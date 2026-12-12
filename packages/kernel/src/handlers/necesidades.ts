@@ -1,0 +1,35 @@
+import { necesidadRegistrar } from "@control-vivo/ontology";
+import { registrarHandler } from "../ejecutor";
+import { bloqueo, resultado } from "./presupuesto/comun";
+
+registrarHandler(
+  necesidadRegistrar,
+  async (
+    { tx, workspace, usuario },
+    { municipio, concepto, cantidad, unidad, prioridad },
+  ) => {
+    const registro = await tx.query<{ id: string }>(
+      `insert into necesidades (workspace_id, municipio, concepto, cantidad, unidad, prioridad, reportada_por)
+     values ($1,$2,$3,$4,$5,$6,$7)
+     on conflict (workspace_id, clave_necesidad(municipio), clave_necesidad(concepto), clave_necesidad(unidad))
+       where estado = 'vigente' do nothing
+     returning id`,
+      [
+        workspace.id,
+        municipio,
+        concepto,
+        cantidad,
+        unidad,
+        prioridad,
+        usuario.id,
+      ],
+    );
+    if (!registro.rowCount) {
+      return bloqueo(
+        "NECESIDAD_DUPLICADA",
+        "Ya se reportó este bien en el municipio con esa unidad. Revise la cobertura antes de volver a solicitarlo.",
+      );
+    }
+    return resultado({ necesidadId: registro.rows[0].id });
+  },
+);
