@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { entornoDeMigracion, urlDeDdl } from "./migraciones";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { entornoDeMigracion, migrar, urlDeDdl } from "./migraciones";
 
 // Las URL se arman por partes para que este archivo no contenga ninguna
 // cadena con forma de credencial.
@@ -17,6 +20,7 @@ const SIN_POOLER = [
   `${pg}:///postgres?host=/var/run/postgresql`,
   `${pg}://u:p@ep-abc.region.ejemplo.test/base?host=localhost`,
   `socket://localhost/var/run/postgresql?db=local_test`,
+  `${pg}://localhost/postgres?application_name=local-pooler.check`,
   directa,
   "no es una url",
 ];
@@ -85,5 +89,33 @@ describe("--directa", () => {
         DATABASE_URL_UNPOOLED: "",
       }),
     ).toThrow("DATABASE_URL_UNPOOLED");
+  });
+});
+
+describe("el comando de migración", () => {
+  const guion = join(import.meta.dir, "..", "scripts", "migrate.ts");
+  // Una carpeta vacía: Bun no encuentra ahí ningún .env que rellene la variable.
+  const correr = (entorno: Record<string, string>) =>
+    Bun.spawnSync(["bun", guion], {
+      cwd: mkdtempSync(join(tmpdir(), "cv-migrar-")),
+      env: { PATH: process.env.PATH ?? "", ...entorno },
+      stderr: "pipe",
+    });
+
+  test("sin DATABASE_URL termina con error y no intenta conectarse", () => {
+    const salida = correr({});
+    expect(salida.exitCode).not.toBe(0);
+    expect(salida.stderr.toString()).toContain("DATABASE_URL no está definida");
+  });
+
+  test("por un pooler termina con el mensaje que nombra --directa", () => {
+    const salida = correr({ DATABASE_URL: alojada });
+    expect(salida.exitCode).not.toBe(0);
+    expect(salida.stderr.toString()).toContain("--directa");
+  });
+
+  test("migrar() sin entorno utilizable falla antes de conectarse", async () => {
+    await expect(migrar({})).rejects.toThrow("DATABASE_URL no está definida");
+    await expect(migrar({ DATABASE_URL: alojada })).rejects.toThrow("pooler");
   });
 });

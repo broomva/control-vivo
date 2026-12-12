@@ -5,6 +5,15 @@ import { esquema } from "./db";
 
 const CARPETA = join(import.meta.dir, "..", "migrations");
 
+/** El host de una URL, o "" si no se puede leer. Solo sirve para rechazar. */
+function anfitrion(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+}
+
 /**
  * La URL para DDL es DATABASE_URL: la misma por la que van las consultas. Aquí
  * no se elige nunca otra base y no se lee ninguna otra variable, así que una
@@ -20,7 +29,7 @@ export function urlDeDdl(
   if (!url) {
     throw new Error("DATABASE_URL no está definida");
   }
-  if (/-pooler\./i.test(url)) {
+  if (/-pooler(\.|$)/i.test(anfitrion(url))) {
     throw new Error(
       "DATABASE_URL pasa por un pooler y el DDL necesita conexión directa. " +
         "Base alojada: `bun run db:migrate --directa`. " +
@@ -53,8 +62,10 @@ export function entornoDeMigracion(
  * Aplica en orden los .sql que falten, en el esquema vigente de la base que
  * nombra DATABASE_URL.
  */
-export async function migrar(): Promise<string[]> {
-  const url = urlDeDdl();
+export async function migrar(
+  entorno: Record<string, string | undefined> = process.env,
+): Promise<string[]> {
+  const url = urlDeDdl(entorno);
   const nombre = esquema();
   const cliente = new Client({ connectionString: url });
   await cliente.connect();
