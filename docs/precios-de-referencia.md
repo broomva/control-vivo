@@ -21,8 +21,10 @@ acción. Si ClickHouse o datos.gov.co no responden, siguen valiendo las
 últimas bandas cargadas.
 
 `bun run db:precios` corre los cuatro pasos contra los servicios reales.
-Necesita la migración `040_precios_referencia.sql` en el esquema de destino
-(`bun run db:precios:migrar` aplica solo las 04x).
+Necesita la migración `040_precios_referencia.sql` en el esquema de destino.
+En la base compartida la aplica quien fusiona, con `bun run db:migrate`; un
+carril no migra la base compartida. `bun run db:precios:migrar` aplica solo
+las 04x a un esquema propio (`CONTROL_VIVO_SCHEMA`) para probar.
 
 ## Fuente
 

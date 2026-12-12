@@ -49,41 +49,48 @@ async function contar(dataset: string): Promise<number> {
   return Number(fila.n);
 }
 
-describe.skipIf(!hayClickHouse)("bandas en ClickHouse", () => {
-  beforeAll(async () => {
-    await prepararClickHouse(base);
-  }, PLAZO_MS);
+describe.skipIf(!hayClickHouse)(
+  "bandas en ClickHouse Cloud (se salta sin CLICKHOUSE_URL, CLICKHOUSE_USER y CLICKHOUSE_PASSWORD)",
+  () => {
+    beforeAll(async () => {
+      await prepararClickHouse(base);
+    }, PLAZO_MS);
 
-  afterAll(async () => {
-    await borrarBaseDePrueba(base);
-  }, PLAZO_MS);
+    afterAll(async () => {
+      await borrarBaseDePrueba(base);
+    }, PLAZO_MS);
 
-  test(
-    "las cercas se calculan por conjunto, no mezclando fuentes",
-    async () => {
-      await cargarCompras("prueba-a", conjuntoA, base);
-      await cargarCompras("prueba-b", conjuntoB, base);
-      const bandas = await leerBandasClickHouse(base);
-      const a = bandas.find((b) => b.dataset_id === "prueba-a");
-      const b = bandas.find((b) => b.dataset_id === "prueba-b");
-      // En A, q1 = q3 = 100: el 150 es atípico dentro de su propio conjunto.
-      expect(a).toMatchObject({ n: "9", descartadas: "1", mediana_cop: "100" });
-      expect(b).toMatchObject({
-        n: "10",
-        descartadas: "0",
-        mediana_cop: "1000",
-      });
-    },
-    PLAZO_MS,
-  );
+    test(
+      "las cercas se calculan por conjunto, no mezclando fuentes",
+      async () => {
+        await cargarCompras("prueba-a", conjuntoA, base);
+        await cargarCompras("prueba-b", conjuntoB, base);
+        const bandas = await leerBandasClickHouse(base);
+        const a = bandas.find((b) => b.dataset_id === "prueba-a");
+        const b = bandas.find((b) => b.dataset_id === "prueba-b");
+        // En A, q1 = q3 = 100: el 150 es atípico dentro de su propio conjunto.
+        expect(a).toMatchObject({
+          n: "9",
+          descartadas: "1",
+          mediana_cop: "100",
+        });
+        expect(b).toMatchObject({
+          n: "10",
+          descartadas: "0",
+          mediana_cop: "1000",
+        });
+      },
+      PLAZO_MS,
+    );
 
-  test(
-    "recargar un conjunto quita las filas que el filtro ya no trae",
-    async () => {
-      await cargarCompras("prueba-a", conjuntoA.slice(0, 5), base);
-      expect(await contar("prueba-a")).toBe(5);
-      expect(await contar("prueba-b")).toBe(10);
-    },
-    PLAZO_MS,
-  );
-});
+    test(
+      "recargar un conjunto quita las filas que el filtro ya no trae",
+      async () => {
+        await cargarCompras("prueba-a", conjuntoA.slice(0, 5), base);
+        expect(await contar("prueba-a")).toBe(5);
+        expect(await contar("prueba-b")).toBe(10);
+      },
+      PLAZO_MS,
+    );
+  },
+);
