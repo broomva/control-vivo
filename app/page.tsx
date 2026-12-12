@@ -1,4 +1,5 @@
 import { leerTablero } from "@control-vivo/kernel";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Ciudadana } from "@/components/atlas/ciudadana";
 import { Etiqueta } from "@/components/nivel";

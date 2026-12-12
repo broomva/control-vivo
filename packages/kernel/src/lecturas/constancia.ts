@@ -23,6 +23,11 @@
  * `pagada`); las `apartada` esperan aprobación y van aparte. Las `anulada` no
  * aparecen, pero sus eventos sí (la lectura los trae y no los liga a nada que
  * se muestre).
+ *
+ * Identidad: toda comparación de ids es `uuid = uuid`. Un id que llega en el
+ * JSON de un evento se convierte con `uuidSeguro`; si no tiene forma de UUID
+ * no coincide con nada (no rompe la lectura). Así un id escrito en mayúsculas
+ * se liga igual que en minúsculas.
  */
 import type { Decision, TipoActor } from "@control-vivo/ontology";
 import { conLectura } from "../db";
@@ -30,6 +35,7 @@ import { conLectura } from "../db";
 export interface ConstanciaCompromiso {
   compromisoId: string;
   montoCop: string;
+  /** Texto libre del soporte: NO se publica; solo sirve para su referencia. */
   soporte: string;
   estado: "vigente" | "retirado";
   creadoEn: string;
@@ -38,10 +44,13 @@ export interface ConstanciaCompromiso {
 
 export interface ConstanciaAsignacion {
   asignacionId: string;
+  rubroId: string;
   rubroCodigo: string;
+  /** Texto libre del rubro: lo público usa el vocabulario de la semilla. */
   rubroNombre: string;
+  /** Texto libre: lo público solo publica nombres del catálogo DIVIPOLA. */
   municipio: string;
-  concepto: string;
+  proveedorId: string;
   estado: "apartada" | "contratada" | "pagada";
   asignadoCop: string;
   /** Facturas liberadas o pagadas: las únicas que cuentan como facturado. */
@@ -64,6 +73,13 @@ export interface ConstanciaEvento {
   compromisoId: string | null;
 }
 
+/** Verificaciones externas registradas para los proveedores de este aporte. */
+export interface ConstanciaVerificacion {
+  fuente: string;
+  origen: "croma" | "simulado";
+  cantidad: number;
+}
+
 export interface LecturaConstancia {
   workspace: { id: string; nombre: string };
   actor: {
@@ -77,6 +93,7 @@ export interface LecturaConstancia {
   compromisos: ConstanciaCompromiso[];
   asignaciones: ConstanciaAsignacion[];
   eventos: ConstanciaEvento[];
+  verificaciones: ConstanciaVerificacion[];
   totales: {
     comprometidoCop: string;
     retiradoCop: string;
@@ -98,10 +115,20 @@ export interface LecturaConstancia {
 const suma = (valores: string[]) =>
   valores.reduce((total, valor) => total + BigInt(valor), 0n);
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** SQL: el texto como uuid si tiene forma de UUID; si no, null (no coincide). */
+function uuidSeguro(expresion: string): string {
+  return `(case when (${expresion}) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (${expresion})::uuid end)`;
+}
+
 export function leerConstancia(
   workspaceId: string,
   actorId: string,
 ): Promise<LecturaConstancia | undefined> {
+  if (!UUID.test(workspaceId) || !UUID.test(actorId)) {
+    return Promise.resolve(undefined);
+  }
   return conLectura(async (tx) => {
     // Una sola foto: los montos y los eventos cuadran entre sí.
     await tx.query("set transaction isolation level repeatable read");
@@ -117,13 +144,14 @@ export function leerConstancia(
       `select a.id::text as actor_id, a.nombre, a.tipo, a.nit, a.creado_en,
               w.id::text as workspace_id, w.nombre as workspace_nombre
          from actores a join workspaces w on w.id = a.workspace_id
-        where a.workspace_id::text = $1 and a.id::text = $2`,
+        where a.workspace_id = $1::uuid and a.id = $2::uuid`,
       [workspaceId, actorId],
     );
     const fila = actor.rows[0];
     if (!fila) {
       return undefined;
     }
+    const ids = [fila.workspace_id, fila.actor_id];
 
     const compromisos = await tx.query<{
       id: string;
@@ -135,17 +163,18 @@ export function leerConstancia(
     }>(
       `select id::text as id, monto_cop::text, soporte, estado, creado_en, retirado_en
          from compromisos_presupuesto
-        where workspace_id = $1 and actor_id = $2
+        where workspace_id = $1::uuid and actor_id = $2::uuid
         order by creado_en, id`,
-      [fila.workspace_id, fila.actor_id],
+      ids,
     );
 
     const asignaciones = await tx.query<{
       id: string;
+      rubro_id: string;
       rubro_codigo: string;
       rubro_nombre: string;
       municipio: string;
-      concepto: string;
+      proveedor_id: string;
       estado: "apartada" | "contratada" | "pagada";
       monto_cop: string;
       pagado_cop: string;
@@ -154,8 +183,9 @@ export function leerConstancia(
       recibida_mil: string | null;
       esperada_mil: string | null;
     }>(
-      `select a.id::text as id, r.codigo as rubro_codigo, r.nombre as rubro_nombre,
-              a.municipio, a.concepto, a.estado, a.monto_cop::text, a.pagado_cop::text,
+      `select a.id::text as id, r.id::text as rubro_id, r.codigo as rubro_codigo,
+              r.nombre as rubro_nombre, a.municipio, a.proveedor_id::text as proveedor_id,
+              a.estado, a.monto_cop::text, a.pagado_cop::text,
               (select coalesce(sum(f.monto_cop), 0)::text from facturas f
                 where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
                   and f.estado in ('registrada', 'pagada')) as facturado_cop,
@@ -168,9 +198,9 @@ export function leerConstancia(
                 where c.workspace_id = a.workspace_id and c.asignacion_id = a.id) as esperada_mil
          from asignaciones a
          join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
-        where a.workspace_id = $1 and a.actor_id = $2 and a.estado <> 'anulada'
+        where a.workspace_id = $1::uuid and a.actor_id = $2::uuid and a.estado <> 'anulada'
         order by a.creado_en, a.id`,
-      [fila.workspace_id, fila.actor_id],
+      ids,
     );
 
     const eventos = await tx.query<{
@@ -184,30 +214,53 @@ export function leerConstancia(
       compromiso_id: string | null;
     }>(
       `with asig as (
-         select id::text as id from asignaciones where workspace_id = $1 and actor_id = $2
+         select id from asignaciones where workspace_id = $1::uuid and actor_id = $2::uuid
        ), comp as (
-         select id::text as id from compromisos_presupuesto where workspace_id = $1 and actor_id = $2
+         select id from compromisos_presupuesto where workspace_id = $1::uuid and actor_id = $2::uuid
        ), fac as (
-         select id::text as id, asignacion_id::text as asignacion_id from facturas
-          where workspace_id = $1 and asignacion_id::text in (select id from asig)
+         select id, asignacion_id from facturas
+          where workspace_id = $1::uuid and asignacion_id in (select id from asig)
        ), ligados as (
-         select e.*,
-                coalesce(e.payload->>'asignacionId', e.resultado->'datos'->>'asignacionId',
-                         (select fac.asignacion_id from fac where fac.id = e.payload->>'facturaId')) as asignacion_id,
-                coalesce(e.payload->>'compromisoId', e.resultado->'datos'->>'compromisoId') as compromiso_id
-           from spine_events e where e.workspace_id = $1
+         select e.seq, e.id, e.action_id, e.decision, e.creado_en, e.hash,
+                coalesce(${uuidSeguro("e.payload->>'asignacionId'")},
+                         ${uuidSeguro("e.resultado->'datos'->>'asignacionId'")},
+                         (select fac.asignacion_id from fac
+                           where fac.id = ${uuidSeguro("e.payload->>'facturaId'")})) as asignacion_id,
+                coalesce(${uuidSeguro("e.payload->>'compromisoId'")},
+                         ${uuidSeguro("e.resultado->'datos'->>'compromisoId'")}) as compromiso_id,
+                ${uuidSeguro("e.payload->>'actorId'")} as actor_en_payload,
+                ${uuidSeguro("e.resultado->'datos'->>'actorId'")} as actor_en_resultado
+           from spine_events e where e.workspace_id = $1::uuid
        )
        select seq::text as seq, id::text as id, action_id, decision, creado_en, hash,
-              case when asignacion_id in (select id from asig) then asignacion_id end as asignacion_id,
-              case when compromiso_id in (select id from comp) then compromiso_id end as compromiso_id
+              case when asignacion_id in (select id from asig) then asignacion_id::text end as asignacion_id,
+              case when compromiso_id in (select id from comp) then compromiso_id::text end as compromiso_id
          from ligados
         where asignacion_id in (select id from asig)
            or compromiso_id in (select id from comp)
-           or (action_id = 'actor.registrar' and resultado->'datos'->>'actorId' = $2::text)
+           or (action_id = 'actor.registrar' and actor_en_resultado = $2::uuid)
            or (action_id in ('asignacion.crear', 'presupuesto.comprometer')
-               and payload->>'actorId' = $2::text)
+               and actor_en_payload = $2::uuid)
         order by ligados.seq`,
-      [fila.workspace_id, fila.actor_id],
+      ids,
+    );
+
+    // Origen registrado de cada verificación de los proveedores de este aporte.
+    const verificaciones = await tx.query<{
+      fuente: string;
+      origen: "croma" | "simulado";
+      cantidad: number;
+    }>(
+      `select v.fuente, v.origen, count(*)::int as cantidad
+         from verificaciones_externas v
+        where v.workspace_id = $1::uuid
+          and v.nit in (select p.nit from proveedores p
+                         where p.workspace_id = $1::uuid
+                           and p.id in (select a.proveedor_id from asignaciones a
+                                         where a.workspace_id = $1::uuid and a.actor_id = $2::uuid))
+        group by v.fuente, v.origen
+        order by v.fuente, v.origen`,
+      ids,
     );
 
     const filasAsignacion: ConstanciaAsignacion[] = asignaciones.rows.map(
@@ -218,10 +271,11 @@ export function leerConstancia(
         const proporcional = esperada > 0n ? (monto * recibida) / esperada : 0n;
         return {
           asignacionId: a.id,
+          rubroId: a.rubro_id,
           rubroCodigo: a.rubro_codigo,
           rubroNombre: a.rubro_nombre,
           municipio: a.municipio,
-          concepto: a.concepto,
+          proveedorId: a.proveedor_id,
           estado: a.estado,
           asignadoCop: a.monto_cop,
           facturadoCop: a.facturado_cop,
@@ -270,6 +324,7 @@ export function leerConstancia(
         asignacionId: e.asignacion_id,
         compromisoId: e.compromiso_id,
       })),
+      verificaciones: verificaciones.rows,
       totales: {
         comprometidoCop: comprometido.toString(),
         retiradoCop: suma(

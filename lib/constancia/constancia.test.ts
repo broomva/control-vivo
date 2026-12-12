@@ -1,21 +1,45 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash, randomUUID } from "node:crypto";
-import { ejecutar, leerConstancia } from "@control-vivo/kernel";
+import { conTransaccion, ejecutar, leerConstancia } from "@control-vivo/kernel";
 import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Documento } from "@/components/constancia/documento";
 import {
   type BaseDePrueba,
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../../packages/kernel/src/pruebas";
 import {
+  agrupar,
+  type ConstanciaPublica,
   codigoVerificacion,
   esPersonaJuridica,
   estadoDe,
+  etiquetasDeVerificacion,
   leerAportantes,
   leerConstanciaPublica,
+  municipioPublico,
   nivelDe,
   verificarConstancia,
 } from ".";
+
+/** El HTML que ve el público, renderizado con el mismo componente de la página. */
+function html(constancia: ConstanciaPublica) {
+  return renderToStaticMarkup(
+    createElement(Documento, { constancia, urlVerificacion: null }),
+  );
+}
+
+async function sql(texto: string, valores: unknown[]) {
+  await conTransaccion(async (tx) => {
+    await tx.query(texto, valores);
+    return { confirmar: true, valor: undefined };
+  });
+}
+
+/** Texto centinela: si aparece en el HTML público, un texto libre se filtró. */
+const CENTINELA = "Zq7Centinela";
 
 function nit(numero: string) {
   return `${numero}-${digitoVerificacionNit(numero)}`;
@@ -77,6 +101,13 @@ describe("constancia de aporte trazable", () => {
   let facturaId: string;
   const niveles: string[] = [];
   const codigos: (string | null)[] = [];
+  // Tercer espacio: validez (retiro en mayúsculas, saldo cambiado, entrega sin aporte).
+  let ws3: string;
+  let entrego: string;
+  const fotos3: Record<string, ConstanciaPublica> = {};
+  // Cuarto espacio: un centinela en cada campo de texto libre.
+  let ws4: string;
+  let libre: string;
 
   async function foto() {
     const c = await leerConstanciaPublica(ws, empresa);
@@ -328,6 +359,216 @@ describe("constancia de aporte trazable", () => {
       motivo: "Ya no se necesita (prueba)",
     });
     fotos2.push(await publica(ws2, aportante)); // 3: con una anulada
+
+    // --- Tercer espacio: la validez es función del contenido.
+    ws3 = await base.crearWorkspace("Emergencia de prueba de validez");
+    const agua3 = await accion(ws3, "rubro.crear", "coordinador", {
+      codigo: "AGUA",
+      nombre: "Agua y saneamiento",
+      frente: "Vida",
+      urgencia: 1,
+      pisoBps: 0,
+    });
+    await accion(ws3, "topes.definir", "coordinador", {
+      reparto: [{ rubroId: agua3.rubroId, bps: 10000 }],
+      motivo: "Reparto de prueba",
+    });
+    entrego = (
+      await accion(ws3, "actor.registrar", "coordinador", {
+        nombre: "Fundación Que Entregó de Prueba",
+        tipo: "privado",
+        nit: nit("901999006"),
+      })
+    ).actorId;
+    const principal = await accion(
+      ws3,
+      "presupuesto.comprometer",
+      "coordinador",
+      {
+        actorId: entrego,
+        montoCop: "50000000",
+        soporte: "Convenio de prueba 06",
+      },
+    );
+    const menor = await accion(ws3, "presupuesto.comprometer", "coordinador", {
+      actorId: entrego,
+      montoCop: "1000000",
+      soporte: "Carta de prueba 06",
+    });
+    const proveedor3 = (
+      await accion(ws3, "proveedor.inscribir", "ordenador", {
+        nit: nit("901999106"),
+        razonSocial: "Proveedor 106 de Prueba S.A.S.",
+        fechaConstitucion: "2012-01-01",
+        actividadCiiu: "3600",
+        representanteLegal: "Representante de Prueba",
+        beneficiariosFinales: ["Beneficiario de Prueba"],
+        contratosPrevios: 4,
+      })
+    ).proveedorId;
+    const asignacion3 = (
+      await accion(ws3, "asignacion.crear", "ordenador", {
+        rubroId: agua3.rubroId,
+        actorId: entrego,
+        proveedorId: proveedor3,
+        concepto: "Carrotanques de prueba",
+        municipio: "medellin",
+        montoCop: "10000000",
+        cantidad: "10",
+        unidad: "viaje",
+        precioUnitarioCop: "1000000",
+      })
+    ).asignacionId;
+    await accion(ws3, "asignacion.aprobar", "aprobador", {
+      asignacionId: asignacion3,
+    });
+    await accion(ws3, "factura.registrar", "ordenador", {
+      asignacionId: asignacion3,
+      nitEmisor: nit("901999106"),
+      numero: "PV-1",
+      cufe: createHash("sha384").update("prueba-validez").digest("hex"),
+      montoCop: "10000000",
+      fecha: "2026-12-12",
+    });
+    await accion(ws3, "recibido.registrar", "receptor", {
+      asignacionId: asignacion3,
+      cantidadEsperada: "10",
+      cantidadRecibida: "10",
+      receptor: RECEPTOR,
+      canal: "web",
+      evidencia: { acta: "Acta de prueba" },
+    });
+    fotos3.entregada = await publica(ws3, entrego);
+    // Un saldo cambia sin evento nuevo: el código cambia igual.
+    await sql(
+      "update compromisos_presupuesto set monto_cop = monto_cop + 1 where id = $1",
+      [principal.compromisoId],
+    );
+    fotos3.saldoCambiado = await publica(ws3, entrego);
+    await sql(
+      "update compromisos_presupuesto set monto_cop = monto_cop - 1 where id = $1",
+      [principal.compromisoId],
+    );
+    fotos3.saldoRestaurado = await publica(ws3, entrego);
+    // Un UUID válido en mayúsculas: el retiro se enlaza igual.
+    await accion(ws3, "presupuesto.retirar", "coordinador", {
+      compromisoId: menor.compromisoId.toUpperCase(),
+      motivo: "Retiro de prueba en mayúsculas",
+    });
+    fotos3.retiroMayusculas = await publica(ws3, entrego.toUpperCase());
+    // Retira el único compromiso que queda, con la entrega ya verificada.
+    await accion(ws3, "presupuesto.retirar", "coordinador", {
+      compromisoId: principal.compromisoId,
+      motivo: "Retiro de prueba total",
+    });
+    fotos3.sinAporte = await publica(ws3, entrego);
+
+    // --- Cuarto espacio: un centinela en cada campo de texto libre.
+    const S = (campo: string) => `${CENTINELA}-${campo}`;
+    ws4 = await base.crearWorkspace("Emergencia de prueba de texto libre");
+    const rubro4 = await accion(ws4, "rubro.crear", "coordinador", {
+      codigo: S("codigo"),
+      nombre: S("nombre-rubro"),
+      frente: S("frente"),
+      urgencia: 1,
+      pisoBps: 0,
+    });
+    await accion(ws4, "topes.definir", "coordinador", {
+      reparto: [{ rubroId: rubro4.rubroId, bps: 10000 }],
+      motivo: S("motivo-topes"),
+    });
+    libre = (
+      await accion(ws4, "actor.registrar", "coordinador", {
+        nombre: "Fundación del Texto Libre de Prueba",
+        tipo: "ong",
+        nit: nit("901999007"),
+      })
+    ).actorId;
+    await accion(ws4, "presupuesto.comprometer", "coordinador", {
+      actorId: libre,
+      montoCop: "100000000",
+      soporte: S("soporte"),
+    });
+    const retirable = await accion(
+      ws4,
+      "presupuesto.comprometer",
+      "coordinador",
+      {
+        actorId: libre,
+        montoCop: "1000000",
+        soporte: S("soporte-2"),
+      },
+    );
+    await accion(ws4, "presupuesto.retirar", "coordinador", {
+      compromisoId: retirable.compromisoId,
+      motivo: S("motivo-retiro"),
+    });
+    const inscribir4 = async (numero: string) =>
+      (
+        await accion(ws4, "proveedor.inscribir", "ordenador", {
+          nit: nit(numero),
+          razonSocial: S(`razon-${numero}`),
+          fechaConstitucion: "2012-01-01",
+          actividadCiiu: "3600",
+          representanteLegal: S("representante"),
+          beneficiariosFinales: [S("beneficiario")],
+          contratosPrevios: 4,
+        })
+      ).proveedorId;
+    const uno = await inscribir4("901999107");
+    const dos = await inscribir4("901999108");
+    const asignar4 = async (proveedorId: string, municipio: string) =>
+      (
+        await accion(ws4, "asignacion.crear", "ordenador", {
+          rubroId: rubro4.rubroId,
+          actorId: libre,
+          proveedorId,
+          concepto: S("concepto"),
+          municipio,
+          montoCop: "10000000",
+          cantidad: "10",
+          unidad: S("unidad"),
+          precioUnitarioCop: "1000000",
+        })
+      ).asignacionId;
+    // Apartada en "M"; aprobadas en "M|pendiente" con dos proveedores.
+    await asignar4(uno, S("municipio"));
+    const q1 = await asignar4(uno, S("municipio|pendiente"));
+    const q2 = await asignar4(uno, S("municipio|pendiente"));
+    const r = await asignar4(dos, S("municipio|pendiente"));
+    const anulada4 = await asignar4(dos, S("municipio"));
+    for (const asignacionId of [q1, q2, r]) {
+      await accion(ws4, "asignacion.aprobar", "aprobador", { asignacionId });
+    }
+    await accion(ws4, "asignacion.anular", "ordenador", {
+      asignacionId: anulada4,
+      motivo: S("motivo-anular"),
+    });
+    const facturar4 = (asignacionId: string, numero: string) =>
+      accion(ws4, "factura.registrar", "ordenador", {
+        asignacionId,
+        nitEmisor: nit("901999107"),
+        numero,
+        cufe: createHash("sha384").update(numero).digest("hex"),
+        montoCop: "10000000",
+        fecha: "2026-12-12",
+      });
+    await facturar4(q1, S("factura-1"));
+    // Mismo emisor y mismo valor: queda en revisión y se libera con un motivo.
+    const parecida = await facturar4(q2, S("factura-2"));
+    await accion(ws4, "factura.resolver", "aprobador", {
+      facturaId: parecida.facturaId,
+      decision: "liberar",
+      motivo: S("motivo-resolver"),
+    });
+    await accion(ws4, "recibido.registrar", "receptor", {
+      asignacionId: q1,
+      cantidadEsperada: "10",
+      cantidadRecibida: "10",
+      receptor: S("receptor"),
+      canal: "web",
+      evidencia: { acta: S("evidencia") },
+    });
   });
 
   async function publica(espacio: string, actorId: string) {
@@ -366,9 +607,12 @@ describe("constancia de aporte trazable", () => {
     const c = await leerConstanciaPublica(ws, empresa);
     expect(c?.fracciones).toHaveLength(1);
     const fraccion = c?.fracciones[0];
+    // Vocabulario fijo: nombre estatutario del rubro, municipio fuera de
+    // DIVIPOLA y proveedor por ordinal; nunca el texto escrito.
     expect(fraccion).toMatchObject({
-      rubroCodigo: "AGUA",
-      municipio: "Municipio de Prueba",
+      rubro: "Agua y saneamiento",
+      municipio: "Municipio no catalogado",
+      proveedor: "Proveedor 1",
       estado: "pagado",
     });
     expect(fraccion?.eventos.map((e) => e.actionId)).toEqual([
@@ -430,7 +674,7 @@ describe("constancia de aporte trazable", () => {
     expect(new Set(codigos).size).toBe(codigos.length);
     const anterior = codigos[2] as string;
     const vigente = codigos[3] as string;
-    expect(vigente).toMatch(/^CV-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
+    expect(vigente).toMatch(/^CV-\d{6}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
     expect((await verificarConstancia(ws, empresa, vigente))?.resultado).toBe(
       "vigente",
     );
@@ -439,15 +683,17 @@ describe("constancia de aporte trazable", () => {
         ?.resultado,
     ).toBe("desactualizada");
     expect(
-      (await verificarConstancia(ws, empresa, "CV-0000-0000-0000"))?.resultado,
+      (await verificarConstancia(ws, empresa, "CV-000000-0000-0000-0000"))
+        ?.resultado,
     ).toBe("desconocida");
-    // El código de otro actor con el mismo evento no sirve aquí.
+    // Un código cuya secuencia no es un evento de este aportante no sirve aquí.
+    const ajenos = (await leerConstancia(ws, persona))?.eventos ?? [];
     expect(
       (
         await verificarConstancia(
           ws,
           empresa,
-          codigoVerificacion(persona, "0".repeat(64)),
+          codigoVerificacion(ajenos[0]?.seq ?? "0", {}),
         )
       )?.resultado,
     ).toBe("desconocida");
@@ -581,6 +827,7 @@ describe("constancia de aporte trazable", () => {
   test("un compromiso retirado sin asignaciones: sin aporte vigente, y sin compromiso: 404", async () => {
     const c = await publica(ws2, retirado);
     expect(c.nivel).toBe("sin_aporte_vigente");
+    expect([c.vigente, c.numero, c.codigo]).toEqual([false, null, null]);
     expect(c.totales).toMatchObject({
       comprometidoCop: "0",
       retiradoCop: "20000000",
@@ -599,5 +846,177 @@ describe("constancia de aporte trazable", () => {
         ["Fundación Que Retiró de Prueba", "0"],
       ].sort(),
     );
+  });
+
+  test("identidad: un UUID en mayúsculas enlaza el retiro y cambia el código", () => {
+    const antes = fotos3.saldoRestaurado;
+    const despues = fotos3.retiroMayusculas;
+    // Leída con el id del actor en mayúsculas, es la misma constancia.
+    expect(despues.actor.actorId).toBe(entrego);
+    const retirado = despues.compromisos.find((c) => c.estado === "retirado");
+    expect(retirado?.eventos.map((e) => e.actionId)).toEqual([
+      "presupuesto.comprometer",
+      "presupuesto.retirar",
+    ]);
+    expect(despues.otrosEventos.map((e) => e.actionId)).not.toContain(
+      "presupuesto.retirar",
+    );
+    expect(despues.totales.comprometidoCop).toBe("50000000");
+    expect(despues.vigente).toBe(true);
+    expect(despues.codigo).not.toBe(antes.codigo);
+  });
+
+  test("validez: cualquier cambio de saldo cambia el código, aunque no haya evento nuevo", async () => {
+    const { entregada, saldoCambiado, saldoRestaurado } = fotos3;
+    expect(saldoCambiado.numero).toBe(entregada.numero);
+    expect(saldoCambiado.codigo).not.toBe(entregada.codigo);
+    // El mismo contenido da el mismo código.
+    expect(saldoRestaurado.codigo).toBe(entregada.codigo);
+    // Hoy no hay compromiso vigente: ningún código viejo responde vigente.
+    for (const viejo of [entregada.codigo, saldoCambiado.codigo]) {
+      const v = await verificarConstancia(ws3, entrego, viejo as string);
+      expect(v).toMatchObject({
+        resultado: "desactualizada",
+        hayVigente: false,
+        numeroVigente: null,
+        codigoVigente: null,
+      });
+    }
+  });
+
+  test("validez: sin compromiso vigente, una entrega verificada no hace constancia", () => {
+    const c = fotos3.sinAporte;
+    expect(fotos3.entregada.nivel).toBe("entregado_y_verificado");
+    expect(c.totales).toMatchObject({
+      comprometidoCop: "0",
+      asignadoCop: "10000000",
+      recibidoCop: "10000000",
+    });
+    expect(c.nivel).toBe("sin_aporte_vigente");
+    expect([c.vigente, c.numero, c.codigo]).toEqual([false, null, null]);
+    const pagina = html(c);
+    expect(pagina).toContain("Historial de aporte");
+    expect(pagina).not.toContain("Constancia de aporte trazable");
+    expect(pagina).not.toContain("Código de verificación");
+    expect(pagina).not.toMatch(/CV-\d{6}-/);
+    expect(pagina).not.toContain("Nº ");
+  });
+
+  test("ningún texto libre de las acciones llega al HTML público", async () => {
+    const c = await publica(ws4, libre);
+    const pagina = html(c);
+    // La página se renderizó con su contenido, y el centinela no está en ningún lado.
+    expect(pagina).toContain("Fundación del Texto Libre de Prueba");
+    expect(c.fracciones.length).toBeGreaterThan(0);
+    expect(c.compromisos).toHaveLength(2);
+    expect(pagina.toLowerCase()).not.toContain(CENTINELA.toLowerCase());
+    expect(JSON.stringify(c).toLowerCase()).not.toContain(
+      CENTINELA.toLowerCase(),
+    );
+    // Y sí estuvo en la base: el centinela entró por cada campo.
+    const lectura = await leerConstancia(ws4, libre);
+    expect(JSON.stringify(lectura)).toContain(CENTINELA);
+    // El soporte se publica como referencia, distinta por compromiso.
+    expect(c.compromisos.map((k) => k.soporteRef)).toEqual([
+      expect.stringMatching(/^SOP-[0-9A-F]{10}$/),
+      expect.stringMatching(/^SOP-[0-9A-F]{10}$/),
+    ]);
+    expect(new Set(c.compromisos.map((k) => k.soporteRef)).size).toBe(2);
+    expect(pagina).toContain(c.compromisos[0].soporteRef);
+  });
+
+  test("las fracciones se agrupan por clave estructurada, con el proveedor en la clave", async () => {
+    const c = await publica(ws4, libre);
+    // Apartada en "M"; aprobadas en "M|pendiente": proveedor 1 (dos) y proveedor 2.
+    const filas = c.fracciones.map((f) => [
+      f.proveedor,
+      f.pendiente,
+      f.asignadoCop,
+    ]);
+    expect(filas).toEqual([
+      ["Proveedor 1", true, "10000000"],
+      ["Proveedor 1", false, "20000000"],
+      ["Proveedor 2", false, "10000000"],
+    ]);
+    expect(c.fracciones.map((f) => f.rubro)).toEqual([
+      "Rubro definido por la coordinación 1",
+      "Rubro definido por la coordinación 1",
+      "Rubro definido por la coordinación 1",
+    ]);
+    // La agrupación nunca concatena: tuplas distintas, grupos distintos.
+    expect(
+      agrupar(
+        [
+          ["r", "M|pendiente", "p", false],
+          ["r", "M", "p", true],
+          ["r|M", "pendiente", "p", false],
+          ["r", "M|pendiente", "p", false],
+        ] as const,
+        (fila) => fila,
+      ).map((g) => g.length),
+    ).toEqual([2, 1, 1]);
+    expect(municipioPublico("medellin")).toBe("MEDELLÍN, ANTIOQUIA");
+    expect(municipioPublico("Municipio|pendiente")).toBe(
+      "Municipio no catalogado",
+    );
+    expect(fotos3.entregada.fracciones[0].municipio).toBe(
+      "MEDELLÍN, ANTIOQUIA",
+    );
+  });
+
+  test("el rótulo de verificación sigue el origen registrado de cada una", async () => {
+    expect(etiquetasDeVerificacion([])).toEqual([
+      "Sin verificaciones externas registradas",
+    ]);
+    expect(
+      etiquetasDeVerificacion([
+        { fuente: "rues", origen: "simulado", cantidad: 2 },
+        { fuente: "dian", origen: "croma", cantidad: 1 },
+      ]),
+    ).toEqual(["RUES: verificación simulada", "DIAN: verificación en línea"]);
+    // Una verificación en línea registrada para su proveedor cambia el rótulo.
+    const antes = await publica(ws3, entrego);
+    await sql(
+      `insert into verificaciones_externas
+         (workspace_id, nit, fuente, solicitado_en, origen, estado, datos)
+       values ($1, $2, 'rues', now(), 'croma', 'encontrado', '{}')`,
+      [ws3, nit("901999106")],
+    );
+    const despues = await publica(ws3, entrego);
+    expect(despues.verificaciones).toContainEqual({
+      fuente: "rues",
+      origen: "croma",
+      cantidad: 1,
+    });
+    const pagina = html(despues);
+    for (const rotulo of etiquetasDeVerificacion(despues.verificaciones)) {
+      expect(pagina).toContain(rotulo);
+    }
+    expect(pagina).toContain("RUES: verificación en línea");
+    expect(etiquetasDeVerificacion(antes.verificaciones)).not.toContain(
+      "RUES: verificación en línea",
+    );
+    expect(pagina).not.toContain("DIAN y RUES simulados");
+  });
+
+  test("el HTML muestra cada evento de compromisos, fracciones y otros", () => {
+    for (const c of [fotos2[3], fotos3.retiroMayusculas, fotos3.sinAporte]) {
+      const pagina = html(c);
+      const grupos = {
+        compromisos: c.compromisos.flatMap((k) => k.eventos),
+        fracciones: c.fracciones.flatMap((f) => f.eventos),
+        otros: c.otrosEventos,
+      };
+      expect(grupos.compromisos.length).toBeGreaterThan(0);
+      for (const [grupo, eventos] of Object.entries(grupos)) {
+        for (const e of eventos) {
+          expect([grupo, e.seq, pagina.includes(`>#${e.seq}<`)]).toEqual([
+            grupo,
+            e.seq,
+            true,
+          ]);
+        }
+      }
+    }
   });
 });

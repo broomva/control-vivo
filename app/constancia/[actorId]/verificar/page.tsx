@@ -19,21 +19,21 @@ const RESPUESTAS: Record<
   vigente: {
     titulo: "Vigente",
     texto:
-      "El código corresponde a la constancia de hoy: no hay eventos más nuevos de este aporte.",
+      "El código coincide con lo que la constancia afirma hoy: mismos montos, estados, eventos y verificaciones.",
     clase: "bg-ok-tenue text-ok",
     glifo: "✓",
   },
   desactualizada: {
     titulo: "Desactualizada",
     texto:
-      "El código es de una versión anterior de esta constancia. Después se registraron eventos nuevos del aporte; consulte la versión vigente.",
+      "El código tiene la forma de uno de este aportante, pero no coincide con lo que la constancia afirma hoy: algo cambió después (un monto, un estado o un evento) o la copia fue alterada. No acredita nada; consulte la versión de hoy.",
     clase: "bg-revision-tenue text-revision",
     glifo: "!",
   },
   desconocida: {
     titulo: "Desconocida",
     texto:
-      "Ningún evento de este aportante produce ese código. La copia no corresponde a una constancia emitida por esta plataforma.",
+      "Ese código no corresponde a ningún evento de este aportante. La copia no corresponde a una constancia emitida por esta plataforma.",
     clase: "bg-bloqueo-tenue text-bloqueo",
     glifo: "✕",
   },
@@ -62,7 +62,7 @@ export default async function VerificarConstancia({
         href={`/constancia/${actorId}`}
         className="text-[14px] font-medium text-tinta-suave hover:text-tinta"
       >
-        ← Constancia vigente
+        {verificacion.hayVigente ? "← Constancia vigente" : "← Historial"}
       </Link>
       <section className="flex flex-col gap-5 rounded-hoja border border-linea bg-superficie px-6 py-8 sm:px-10">
         <div className="flex flex-col gap-1">
@@ -92,8 +92,9 @@ export default async function VerificarConstancia({
           <div className="flex flex-col gap-0.5">
             <dt className="text-[12px] text-tinta-suave">Constancia vigente</dt>
             <dd className="font-mono">
-              Nº {verificacion.numeroVigente} ·{" "}
-              {verificacion.codigoVigente ?? "sin eventos"}
+              {verificacion.numeroVigente && verificacion.codigoVigente
+                ? `Nº ${verificacion.numeroVigente} · ${verificacion.codigoVigente}`
+                : "Ninguna: sin aporte vigente"}
             </dd>
           </div>
         </dl>

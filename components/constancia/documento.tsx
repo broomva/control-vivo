@@ -4,6 +4,7 @@ import {
   type ConstanciaPublica,
   ESTADOS_FRACCION,
   type EventoPublico,
+  etiquetasDeVerificacion,
   type Fraccion,
   NIVELES,
   SIN_APORTE_VIGENTE,
@@ -42,7 +43,7 @@ const REGLAS = [
   {
     titulo: "Rendición de cuentas a quien aportó",
     texto:
-      "Esta constancia se recalcula desde la base y la espina en cada consulta. Su código cambia con cada evento nuevo del aporte, y cualquiera puede verificar si una copia sigue vigente.",
+      "Esta constancia se recalcula desde la base y la espina en cada consulta. Su código es la huella de lo que afirma: cambia con cualquier evento o saldo nuevo del aporte, y cualquiera puede verificar si una copia sigue vigente.",
     codigos: [] as string[],
     archivo: "packages/kernel/src/lecturas/constancia.ts",
   },
@@ -133,10 +134,10 @@ function FraccionFila({ fraccion }: { fraccion: Fraccion }) {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex flex-col">
             <span className="text-[16px] font-semibold tracking-tight">
-              {fraccion.rubroNombre}
+              {fraccion.rubro}
             </span>
             <span className="text-[13px] text-tinta-suave">
-              {fraccion.municipio}
+              {fraccion.municipio} · {fraccion.proveedor}
             </span>
           </div>
           <span className="inline-flex h-7 items-center rounded-md border border-tinta px-2.5 text-[12px] font-semibold uppercase tracking-wide">
@@ -179,9 +180,6 @@ function FraccionFila({ fraccion }: { fraccion: Fraccion }) {
         </span>
       </summary>
       <div className="mt-3 flex flex-col gap-2 border-t border-linea pt-3">
-        <p className="text-[13px] text-tinta-suave">
-          {fraccion.conceptos.join(" · ")}
-        </p>
         <Eventos eventos={fraccion.eventos} />
       </div>
     </details>
@@ -206,18 +204,30 @@ export function Documento({
               Control Vivo · {constancia.emergencia}
             </span>
             <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-[34px]">
-              Constancia de aporte trazable
+              {constancia.vigente
+                ? "Constancia de aporte trazable"
+                : "Historial de aporte"}
             </h1>
           </div>
-          <dl className="flex flex-col items-start gap-1 sm:items-end">
-            <dt className="text-[11px] uppercase tracking-[0.14em] text-tinta-suave">
-              Consecutivo
-            </dt>
-            <dd className="cifra font-mono text-[20px] font-semibold">
-              Nº {constancia.numero}
-            </dd>
-          </dl>
+          {constancia.numero ? (
+            <dl className="flex flex-col items-start gap-1 sm:items-end">
+              <dt className="text-[11px] uppercase tracking-[0.14em] text-tinta-suave">
+                Consecutivo
+              </dt>
+              <dd className="cifra font-mono text-[20px] font-semibold">
+                Nº {constancia.numero}
+              </dd>
+            </dl>
+          ) : null}
         </div>
+        {constancia.vigente ? null : (
+          <div className="flex flex-col gap-1 rounded-ficha border-2 border-bloqueo px-4 py-3 text-[14px]">
+            <span className="font-semibold uppercase tracking-wide text-bloqueo">
+              {SIN_APORTE_VIGENTE.titulo}: no es una constancia
+            </span>
+            <span>{SIN_APORTE_VIGENTE.regla}</span>
+          </div>
+        )}
         <dl className="grid gap-x-8 gap-y-4 text-[14px] sm:grid-cols-2">
           <div className="flex flex-col gap-0.5">
             <dt className="text-[12px] text-tinta-suave">Aportante</dt>
@@ -247,7 +257,9 @@ export function Documento({
         </dl>
         <div className="flex flex-wrap gap-2">
           <Etiqueta>Datos de demostración, ficticios</Etiqueta>
-          <Etiqueta>DIAN y RUES simulados</Etiqueta>
+          {etiquetasDeVerificacion(constancia.verificaciones).map((texto) => (
+            <Etiqueta key={texto}>{texto}</Etiqueta>
+          ))}
         </div>
       </header>
 
@@ -262,10 +274,7 @@ export function Documento({
         </dl>
         <ul className="flex flex-col divide-y divide-linea border-y border-linea text-[14px]">
           {constancia.compromisos.map((c) => (
-            <li
-              key={`${c.creadoEn}-${c.montoCop}`}
-              className="flex flex-col gap-1 py-3"
-            >
+            <li key={c.soporteRef} className="flex flex-col gap-1 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="cifra font-semibold">
                   {formatearCop(c.montoCop)}
@@ -279,7 +288,8 @@ export function Documento({
                 </span>
               </div>
               <span className="text-tinta-suave">
-                Soporte: {c.soporte} · {formatearFecha(c.creadoEn)}
+                Soporte: <span className="font-mono">{c.soporteRef}</span> ·{" "}
+                {formatearFecha(c.creadoEn)}
               </span>
               <details className="group">
                 <summary className="cursor-pointer list-none text-[13px] font-medium text-tinta-suave print:hidden [&::-webkit-details-marker]:hidden">
@@ -449,27 +459,36 @@ export function Documento({
       </Seccion>
 
       <Seccion numero={6} titulo="Verificación">
-        <div className="flex flex-col gap-2 text-[14px]">
-          <span>
-            Código de verificación:{" "}
-            <strong className="cifra font-mono text-[16px]">
-              {constancia.codigo ?? "sin eventos"}
-            </strong>
-          </span>
-          <span className="text-tinta-suave">
-            Se deriva del hash del último evento incluido en esta constancia. Si
-            llega un evento nuevo del aporte, la constancia cambia de número y
-            de código, y esta copia queda desactualizada.
-          </span>
-          {urlVerificacion ? (
-            <a
-              href={urlVerificacion}
-              className="break-all font-mono text-[12px] underline underline-offset-2"
-            >
-              {urlVerificacion}
-            </a>
-          ) : null}
-        </div>
+        {constancia.codigo ? (
+          <div className="flex flex-col gap-2 text-[14px]">
+            <span>
+              Código de verificación:{" "}
+              <strong className="cifra font-mono text-[16px]">
+                {constancia.codigo}
+              </strong>
+            </span>
+            <span className="text-tinta-suave">
+              Es la huella de lo que esta constancia afirma (montos, estados,
+              eventos y verificaciones), con la secuencia del último evento
+              incluido. Si cambia cualquiera de esas cifras o llega un evento
+              nuevo del aporte, el código cambia y esta copia queda
+              desactualizada.
+            </span>
+            {urlVerificacion ? (
+              <a
+                href={urlVerificacion}
+                className="break-all font-mono text-[12px] underline underline-offset-2"
+              >
+                {urlVerificacion}
+              </a>
+            ) : null}
+          </div>
+        ) : (
+          <p className="text-[14px] text-tinta-suave">
+            Sin aporte vigente no hay constancia que verificar: este historial
+            no tiene número ni código, y ningún código lo acredita como vigente.
+          </p>
+        )}
       </Seccion>
 
       <footer className="flex flex-col gap-2 border-t-4 border-double border-tinta pt-5 text-[13px] leading-relaxed">
