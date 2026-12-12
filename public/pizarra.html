@@ -104,10 +104,8 @@
     <button type="button" class="bt" id="menos" title="Alejar">−</button>
     <button type="button" class="bt" id="mas" title="Acercar">+</button>
     <button type="button" class="bt" id="todo" title="Ver todo">Ver todo</button>
-    <button type="button" class="bt" id="exportar" title="Descarga la pizarra como archivo">Exportar</button>
-    <button type="button" class="bt" id="importar" title="Carga un archivo exportado">Importar</button>
+    <button type="button" class="bt" id="exportar" title="Descarga una copia de la pizarra">Exportar</button>
     <button type="button" class="bt" id="reiniciar" title="Vuelve al borrador inicial">Restablecer</button>
-    <input id="archivo" type="file" accept="application/json" hidden>
   </div>
   <div id="pie"><span id="leyenda" style="display:contents"></span><span class="ayuda">Arrastra para moverte · Ctrl o ⌘ + rueda, o pellizco, para acercar · doble clic para editar o crear · Supr borra la nota seleccionada</span></div>
 </div>
@@ -455,45 +453,47 @@
   }
   function avisar(id, texto, normal) { const b = $(id); b.textContent = texto; setTimeout(() => { b.textContent = normal; }, 4000); }
   const TIPOS_VALIDOS = [...Object.keys(TIPOS), "carril"];
-  /* parsearEstado:inicio · tests/pizarra.test.ts extrae y prueba este bloque; no depende de nada de fuera */
-  const TOPE = { bytes: 1000000, nodos: 600, marcos: 60, flechas: 1500, texto: 4000, id: 80, coord: 1000000, ancho: 2000, lado: 100000 };
-  // Devuelve una copia limpia del tablero o null. Todo lo que entra por archivo o por almacenamiento pasa por aquí.
-  function parsearEstado(d, tipos) {
+  /* leerGuardado:inicio · tests/pizarra.test.ts extrae y prueba este bloque; no depende de nada de fuera */
+  // La pizarra solo lee lo que ella misma guardó en este navegador. Aun así no confía en ello:
+  // de un texto guardado sale una copia limpia del tablero, o nada (y se usa el borrador).
+  // No hay topes de largo ni de cantidad: un tablero que la pizarra pudo guardar siempre se puede volver a leer.
+  function leerGuardado(texto, tipos) {
+    let d;
+    try { d = JSON.parse(texto ?? "null"); } catch { return null; }
     const esObjeto = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
     if (!esObjeto(d) || !Array.isArray(d.nodos) || !Array.isArray(d.marcos) || !Array.isArray(d.flechas)) return null;
-    if (d.nodos.length > TOPE.nodos || d.marcos.length > TOPE.marcos || d.flechas.length > TOPE.flechas) return null;
-    const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
-    const texto = (v) => typeof v === "string" && v.length <= TOPE.texto;
-    const clave = (v) => typeof v === "string" && v.length > 0 && v.length <= TOPE.id;
-    const coord = (v) => num(v, -TOPE.coord, TOPE.coord);
+    const num = (v) => typeof v === "number" && Number.isFinite(v);
+    const lado = (v) => num(v) && v > 0;
+    const texto_ = (v) => typeof v === "string";
+    const clave = (v) => typeof v === "string" && v.length > 0;
     const ids = new Set(), deNodo = new Set(), nodos = [], marcos = [], flechas = [];
     for (const n of d.nodos) {
       if (!esObjeto(n) || !clave(n.id) || ids.has(n.id) || typeof n.t !== "string" || !tipos.includes(n.t)) return null;
       const titulo = n.titulo ?? "", txt = n.txt ?? "";
-      if (!texto(titulo) || !texto(txt) || !coord(n.x) || !coord(n.y) || !num(n.w, 40, TOPE.ancho)) return null;
+      if (!texto_(titulo) || !texto_(txt) || !num(n.x) || !num(n.y) || !lado(n.w)) return null;
       ids.add(n.id); deNodo.add(n.id); nodos.push({ id: n.id, t: n.t, titulo, txt, x: n.x, y: n.y, w: n.w });
     }
     for (const m of d.marcos) {
-      if (!esObjeto(m) || !clave(m.id) || ids.has(m.id) || !texto(m.titulo)) return null;
-      if (!coord(m.x) || !coord(m.y) || !num(m.w, 40, TOPE.lado) || !num(m.h, 40, TOPE.lado)) return null;
+      if (!esObjeto(m) || !clave(m.id) || ids.has(m.id) || !texto_(m.titulo)) return null;
+      if (!num(m.x) || !num(m.y) || !lado(m.w) || !lado(m.h)) return null;
       ids.add(m.id); marcos.push({ id: m.id, titulo: m.titulo, x: m.x, y: m.y, w: m.w, h: m.h });
     }
     for (const f of d.flechas) {
       if (!esObjeto(f) || !clave(f.de) || !clave(f.a)) return null;
       const etiqueta = f.etiqueta ?? "";
-      if (!texto(etiqueta)) return null;
+      if (!texto_(etiqueta)) return null;
       if (!deNodo.has(f.de) || !deNodo.has(f.a) || f.de === f.a) continue; // una flecha sin sus dos notas no se pinta
       flechas.push(etiqueta ? { de: f.de, a: f.a, etiqueta } : { de: f.de, a: f.a });
     }
-    return { nodos, marcos, flechas };
+    return { rev: Number.isInteger(d.rev) && d.rev > 0 ? d.rev : 1, estado: { nodos, marcos, flechas } };
   }
-  /* parsearEstado:fin */
+  /* leerGuardado:fin */
   function cargar() {
-    try {
-      const d = JSON.parse(localStorage.getItem(CLAVE) || "null"), limpio = parsearEstado(d, TIPOS_VALIDOS);
-      if (limpio) { revision = Number.isInteger(d.rev) && d.rev > 0 ? d.rev : 1; return limpio; }
-    } catch { /* se usa el borrador */ }
-    return null;
+    let texto = null;
+    try { texto = localStorage.getItem(CLAVE); } catch { /* sin almacenamiento: se usa el borrador */ }
+    const g = leerGuardado(texto, TIPOS_VALIDOS);
+    if (!g) return null;
+    revision = g.rev; return g.estado;
   }
 
   /* ---------- Edición ---------- */
@@ -627,21 +627,6 @@
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, ...estado }, null, 1)], { type: "application/json" }));
     a.download = "pizarra-control-vivo.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
-  $("importar").onclick = () => $("archivo").click();
-  $("archivo").onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    const previo = estado;
-    try {
-      if (f.size > TOPE.bytes) throw new Error("tamaño");
-      const limpio = parsearEstado(JSON.parse(await f.text()), TIPOS_VALIDOS);
-      if (!limpio) throw new Error("formato");
-      estado = limpio; sel = null; origen = null; pintar(); ajustar(); guardar();
-    } catch {
-      if (estado !== previo) { estado = previo; sel = null; origen = null; pintar(); ajustar(); }
-      avisar("importar", "Archivo no válido", "Importar");
-    }
-    e.target.value = "";
   };
   let armado = 0;
   $("reiniciar").onclick = (e) => {
