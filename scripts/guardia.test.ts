@@ -298,6 +298,113 @@ describe("hallazgos de la revisión independiente (PR #5, ronda 1)", () => {
   });
 });
 
+describe("hallazgos de la revisión independiente (PR #5, ronda 2)", () => {
+  // La ronda 2 mostró que partir el comando en trozos antes de mirarlo era
+  // la falla: cada caso de aquí esconde la marca detrás de una envoltura.
+  const detenidos: [string, string][] = [
+    [
+      'psql "$U" -c "BEGIN; TRUNCATE public.spine_events CASCADE; COMMIT;"',
+      "sql-destructivo",
+    ],
+    ["psql \"$U\" <<'SQL'\nTRUNCATE rubros;\nSQL", "sql-destructivo"],
+    ["sh -c 'git reset --hard HEAD'", "sin-destruir-trabajo"],
+    ['bash -c "git push --force origin lane/x"', "sin-force-push"],
+    ["git status && (git clean -fd)", "sin-destruir-trabajo"],
+    ["git restore --staged -W .", "sin-destruir-trabajo"],
+    ['git commit -nm"fix: docs"', "sin-saltar-hooks"],
+    ["git config unset core.hooksPath", "sin-saltar-hooks"],
+    ["git config --unset core.hooksPath", "sin-saltar-hooks"],
+    ["rm -rf /tmp/*", "sin-borrado-amplio"],
+    ["rm -rf /private/tmp/*", "sin-borrado-amplio"],
+    ["find . -name node_modules | xargs rm -rf", "sin-borrado-amplio"],
+    ["cat .env*", "sin-mostrar-secretos"],
+    ['printf "%s\\n" "$S3_SECRET_KEY"', "sin-mostrar-secretos"],
+    ["/usr/bin/env | sort", "sin-mostrar-secretos"],
+    ["sh -c 'cat .env.local'", "sin-mostrar-secretos"],
+    [
+      "gh -R broomva/control-vivo pr merge 5 --squash",
+      "despliegue-solo-orquestador",
+    ],
+    [
+      "cd packages/kernel && bun scripts/migrate.ts",
+      "despliegue-solo-orquestador",
+    ],
+    ["git rm .githooks/pre-commit", "guardia-no-se-edita-sola"],
+    ["cd scripts && rm guardia.ts", "guardia-no-se-edita-sola"],
+  ];
+  for (const [comando, esperada] of detenidos) {
+    test(`detiene: ${comando}`, () => expect(regla(comando)).toBe(esperada));
+  }
+
+  test("el contrato base no se alcanza cambiando de carpeta ni con git", () => {
+    for (const comando of [
+      "cd packages/kernel && echo x >> migrations/001_base.sql",
+      "git -C packages/kernel restore migrations/001_base.sql",
+      "git rm packages/kernel/migrations/001_base.sql",
+    ]) {
+      expect(regla(comando, LANE)).toBe("contrato-base-intocable");
+      expect(regla(comando, ORQUESTADOR)).toBe("contrato-base-intocable");
+    }
+  });
+
+  test("el SQL destructivo tampoco pasa para el orquestador", () => {
+    expect(
+      regla(
+        'psql "$U" -c "BEGIN; TRUNCATE spine_events; COMMIT;"',
+        ORQUESTADOR,
+      ),
+    ).toBe("sql-destructivo");
+  });
+
+  const permitidos = [
+    "sed -n '1,20p' packages/kernel/migrations/001_base.sql",
+    "cp packages/kernel/migrations/001_base.sql /tmp/base.sql",
+    "git restore -S .",
+    'git commit -m "feat: cupo" 2>&1 | tail -n 3',
+    "git commit -m x && git log --oneline -n 3",
+    "git push -u origin HEAD",
+    "git pull origin main",
+    'echo "== base"; psql "$DATABASE_URL" -c "select 1"',
+    "set -a; . ./.env.local; set +a; bun test 2>&1 | tail -5",
+    "grep -n db:migrate package.json",
+    "cat packages/kernel/scripts/migrate.ts",
+    "rm -rf /tmp/cv-*",
+    "docker run -d --rm --name cv-pg -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:5432:5432 postgres:18",
+    "bun test scripts/guardia.test.ts",
+    "cat vercel.json",
+  ];
+  for (const comando of permitidos) {
+    test(`deja pasar: ${comando}`, () => expect(regla(comando)).toBeNull());
+  }
+
+  test("una base de datos local, nombrada en el comando, se puede migrar y sembrar", () => {
+    const local = `DATABASE_URL=${"postgres"}://postgres:postgres@localhost:5432/postgres`;
+    expect(regla(`${local} bun run db:migrate`)).toBeNull();
+    expect(regla(`${local} bun run db:seed`)).toBeNull();
+    expect(regla("bun run db:seed")).toBe("despliegue-solo-orquestador");
+    const remota = `DATABASE_URL=${"postgres"}://u:p@ep-algo.neon.tech/neondb`;
+    expect(regla(`${remota} bun run db:migrate`)).toBe(
+      "despliegue-solo-orquestador",
+    );
+  });
+
+  test("cada herramienta exige su propio campo de ruta", () => {
+    const sinRuta = evaluarHerramienta(
+      { tool_name: "Write", tool_input: { notebook_path: "demo" } },
+      RAIZ,
+      LANE,
+    );
+    expect(sinRuta.permitido).toBe(false);
+    expect(
+      evaluarHerramienta(
+        { tool_name: "NotebookEdit", tool_input: { notebook_path: "/repo/x" } },
+        RAIZ,
+        LANE,
+      ).permitido,
+    ).toBe(true);
+  });
+});
+
 describe("secretos en un diff", () => {
   // Las muestras se arman por partes para que este archivo no contenga
   // ninguna cadena con forma de credencial.

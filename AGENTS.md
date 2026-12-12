@@ -114,13 +114,18 @@ company or person in seed data; state a number the running system did not comput
 | A gate is not edited by the agent it gates (`guardia-no-se-edita-sola`): `.githooks/`, `.claude/settings.json`, `scripts/guardia*.ts`, `scripts/instalar-hooks.ts`, `.github/workflows/`, `.gitleaks.toml` | the hook refuses the edit outside the orchestrator session; the orchestrator reads the diff of every pull request before merging |
 | The base schema is not edited | the hook refuses writes to `001_base.sql` for everyone, the orchestrator included, through the editor and through the shell |
 | No destructive git, wide delete or destructive SQL from a shell | the hook (`sin-destruir-trabajo`, `sin-borrado-amplio`, `sql-destructivo`) |
-| Deploy, merge and shared-database migration are the orchestrator's | the hook outside the orchestrator session (`vercel`, `gh pr merge`, `db:migrate`, `db:seed` and their scripts); in practice, who holds the Vercel and database credentials |
-| Every money write obeys the cap, for people and agents alike | the kernel: one endpoint, one executor that checks the role and locks the workspace; the cap check runs in the handlers of the budget lane, inside that transaction |
+| Deploy, merge and shared-database migration are the orchestrator's | the hook outside the orchestrator session (`vercel`, `gh pr merge`, `db:migrate`, `db:seed` and their scripts; migrate and seed pass when the command itself names a local `DATABASE_URL`); in practice, who holds the Vercel and database credentials |
+| Every money write obeys the cap, for people and agents alike | the kernel: one endpoint, one executor that checks the role and locks the workspace. The cap check itself arrives with the budget lane's handlers (pull request #1); until that merges no money action is registered |
 | The product's own agent cannot move money alone | role `service_agent` in the ontology and the kernel's role check today; simulate before commit and human approval on commit arrive with the agent itself |
 
 What is not enforced by a machine: staying inside your file scope, fictional seed data,
 and "no number the system did not compute". Those are checked when the pull request is
-read. The hook for Claude Code reads commands as text: it is a guard against mistakes, not a
+read.
+
+The hook for Claude Code reads each shell command as one string and refuses when a rule's
+marker appears anywhere in it, also inside `sh -c`, after `cd x &&` or in a commit
+message. So it sometimes refuses an honest command that only mentions a marker: run the
+two commands separately, or put the text in a file. It is a guard against mistakes, not a
 security boundary, and a command written to dodge it will dodge it. An agent on another
 harness is bound by this file, the git hooks and CI. The locks that do not depend on the
 hook are branch protection, CI and who holds the deploy and database credentials.

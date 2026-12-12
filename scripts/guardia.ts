@@ -12,8 +12,8 @@
  * AGENTS.md under "Safe autonomy"; `guardia.test.ts` replays each one.
  *
  * It reads commands as text, so it stops mistakes, not a determined
- * adversary. The locks that do not depend on it are branch protection, CI
- * and who holds the deploy and database credentials.
+ * adversary. The locks that do not depend on it are branch protection, CI,
+ * GitHub push protection and who holds the deploy and database credentials.
  */
 import { spawnSync } from "node:child_process";
 import { basename, isAbsolute, relative, resolve } from "node:path";
@@ -52,7 +52,7 @@ const ARREGLOS = {
   contrato:
     "001_base.sql is the contract between lanes. Add a new numbered migration in your lane's range instead.",
   despliegue:
-    "Deploys, merges and changes to the shared database belong to the orchestrator. Finish your PR and say what needs to run after it merges.",
+    "Deploys, merges and changes to the shared database belong to the orchestrator. Finish your PR and say what needs to run after it merges. For a database on your machine, name it in the command: DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres bun run db:migrate",
   borrado:
     "Recursive delete of a wide or outside target. Delete only named paths inside your checkout or under /tmp.",
 };
@@ -107,280 +107,191 @@ export function evaluarEscritura(
   return PERMITIDO;
 }
 
-/** Splits a command line into simple commands. */
-function segmentos(comando: string): string[] {
-  return comando
-    .split(/&&|\|\||[;|\n]|\$\(|`/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
-}
+/*
+ * Shell commands are read as ONE string. A rule fires when its marker appears
+ * anywhere in it: after `cd x &&`, inside `sh -c '...'`, a subshell, `xargs`
+ * or a heredoc. Nothing is split into commands and no program name is looked
+ * up first, because every way of splitting is also a way of hiding.
+ *
+ * The price: a command that only mentions a marker (a commit message, an
+ * echo) is refused too. Run the two commands separately or put the text in
+ * a file. Within one rule, "the flag belongs to this command" means "no
+ * `;`, `&`, `|` or newline between them", so a flag after a quoted
+ * separator is not seen. CI and branch protection do not have that limit.
+ */
 
-/** Shell-like words of one simple command; quotes group, they are not kept. */
-export function palabras(segmento: string): string[] {
-  const salida: string[] = [];
-  const patron = /"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+)/g;
-  for (const m of segmento.matchAll(patron)) {
-    salida.push(m[1] ?? m[2] ?? m[3] ?? "");
-  }
-  return salida;
-}
+/** Text between a program and its flag: anything but a command separator. */
+const T = String.raw`[^\n;&|]*?`;
+/** A short-flag cluster such as `-f`, `-fd` or `-nm"msg"` holding the letter. */
+const corta = (letra: string) =>
+  String.raw`\s-(?!-)[A-Za-z]*${letra}[A-Za-z]*(?=\s|$|["')])`;
 
-const PREFIJOS = new Set(["sudo", "env", "command", "exec", "time", "nohup"]);
-
-/** Drops `sudo`, `env`, `command` and leading VAR=value assignments. */
-function sinPrefijos(tokens: string[]): string[] {
-  let i = 0;
-  while (i < tokens.length) {
-    const t = tokens[i] ?? "";
-    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t) || PREFIJOS.has(t)) i++;
-    else break;
-  }
-  return tokens.slice(i);
-}
-
-/** True when a short-flag cluster such as `-nm` or `-fd` contains the letter. */
-function tieneBanderaCorta(args: string[], letra: string): boolean {
-  return args.some((a) => /^-[A-Za-z]+$/.test(a) && a.includes(letra));
-}
-
-function esRutaDeGuardia(arg: string): boolean {
-  return RUTAS_DE_GUARDIA.test(arg.replace(/^\.\//, ""));
-}
-
-function evaluarGit(tokens: string[], entorno: Entorno): Veredicto {
-  // Global options come before the subcommand: git -C dir -c k=v push ...
-  let i = 1;
-  while (i < tokens.length) {
-    const t = tokens[i] ?? "";
-    if (t === "-c") {
-      if (/^core\.hookspath\b/i.test(tokens[i + 1] ?? "")) {
-        return negar("sin-saltar-hooks", ARREGLOS.hooks);
-      }
-      i += 2;
-    } else if (t === "-C" || t === "--git-dir" || t === "--work-tree") {
-      i += 2;
-    } else if (t.startsWith("-")) {
-      i += 1;
-    } else {
-      break;
-    }
-  }
-  const sub = tokens[i] ?? "";
-  const args = tokens.slice(i + 1);
-  const tiene = (...banderas: string[]) =>
-    args.some((a) => banderas.some((b) => a === b || a.startsWith(`${b}=`)));
-  const rutas = args.filter((a) => !a.startsWith("-"));
-
-  if (tiene("--no-verify")) return negar("sin-saltar-hooks", ARREGLOS.hooks);
-
-  switch (sub) {
-    case "commit":
-      if (tieneBanderaCorta(args, "n")) {
-        return negar("sin-saltar-hooks", ARREGLOS.hooks);
-      }
-      break;
-    case "config": {
-      const idx = args.findIndex((a) => /^core\.hookspath$/i.test(a));
-      const lee = tiene("--get", "--get-all", "--show-origin", "--list");
-      const escribe =
-        idx >= 0 &&
-        !lee &&
-        (args[idx + 1] !== undefined || tiene("--unset", "--unset-all"));
-      if (escribe) return negar("sin-saltar-hooks", ARREGLOS.hooks);
-      break;
-    }
-    case "push": {
-      const fuerza =
-        tiene(
-          "--force",
-          "--force-with-lease",
-          "--force-if-includes",
-          "--mirror",
-        ) ||
-        tieneBanderaCorta(args, "f") ||
-        rutas.some((r) => r.startsWith("+"));
-      if (fuerza) return negar("sin-force-push", ARREGLOS.force);
-      // rutas[0] is the remote; the rest are refspecs `src:dst` or `name`.
-      const destinos = rutas
-        .slice(1)
-        .map((r) => (r.includes(":") ? (r.split(":").pop() ?? "") : r))
-        .map((d) => d.replace(/^refs\/heads\//, ""));
-      if (destinos.includes("main") || tiene("--all")) {
-        return negar("main-solo-por-pr", ARREGLOS.main);
-      }
-      break;
-    }
-    case "reset":
-      if (tiene("--hard")) {
-        return negar("sin-destruir-trabajo", ARREGLOS.destruir);
-      }
-      break;
-    case "clean":
-      if (tiene("--force") || tieneBanderaCorta(args, "f")) {
-        return negar("sin-destruir-trabajo", ARREGLOS.destruir);
-      }
-      break;
-    case "checkout":
-    case "restore": {
-      const soloIndice =
-        sub === "restore" && tiene("--staged") && !tiene("--worktree");
-      if (soloIndice) break;
-      if (rutas.some((r) => [".", "./", "*", ":/"].includes(r))) {
-        return negar("sin-destruir-trabajo", ARREGLOS.destruir);
-      }
-      if (rutas.some((r) => CONTRATO_BASE.test(r))) {
-        return negar("contrato-base-intocable", ARREGLOS.contrato);
-      }
-      if (!esOrquestador(entorno) && rutas.some(esRutaDeGuardia)) {
-        return negar("guardia-no-se-edita-sola", ARREGLOS.guardia);
-      }
-      break;
-    }
-    case "branch":
-      if (
-        tieneBanderaCorta(args, "D") ||
-        (tiene("--delete") && tiene("--force"))
-      ) {
-        return negar("sin-destruir-trabajo", ARREGLOS.destruir);
-      }
-      break;
-    case "worktree":
-      if (args[0] === "remove" || args[0] === "prune") {
-        return negar("sin-destruir-trabajo", ARREGLOS.destruir);
-      }
-      break;
-    case "stash":
-      if (args[0] === "drop" || args[0] === "clear") {
-        return negar("sin-destruir-trabajo", ARREGLOS.destruir);
-      }
-      break;
-  }
-  return PERMITIDO;
-}
-
-const EN_TMP = /^\/(private\/)?tmp\/[^/]+/;
-
-/** Recursive deletes whose target is wide, outside the checkout, or the repository itself. */
-function evaluarRm(tokens: string[]): Veredicto {
-  const args = tokens.slice(1);
-  const recursivo =
-    args.includes("--recursive") ||
-    args.some((a) => /^-[A-Za-z]+$/.test(a) && /[rR]/.test(a));
-  if (!recursivo) return PERMITIDO;
-  for (const objetivo of args.filter((a) => !a.startsWith("-"))) {
-    const dentroDeTmp = EN_TMP.test(objetivo) && !objetivo.includes("..");
-    if (dentroDeTmp) continue;
-    const ancho =
-      ["/", "~", ".", "./", "*", ".git"].includes(objetivo) ||
-      objetivo.includes("..") ||
-      objetivo.startsWith("~") ||
-      objetivo.startsWith("$") ||
-      objetivo.startsWith("/") ||
-      objetivo.endsWith("/*") ||
-      /(^|\/)\.git(\/|$)/.test(objetivo);
-    if (ancho) return negar("sin-borrado-amplio", ARREGLOS.borrado);
-  }
-  return PERMITIDO;
-}
-
-const MUESTRA_ARCHIVOS = new Set(
-  "cat less more head tail bat grep egrep rg ag sed awk strings xxd od nl cut sort tac open code vim vi nano base64 diff jq tee wc".split(
-    " ",
+const HOOKS_SALTADOS = [
+  /--no-verify\b/,
+  new RegExp(String.raw`\bgit\b${T}\bcommit\b${T}\s-(?!-)[A-Za-z]*n`),
+  // Writing the hooks path: `k=v`, `k value`, `--unset k`, `unset k`, `k --unset`.
+  /core\.hookspath(?:\s*=|\s+--unset|\s+[^\s;&|)'"-])/i,
+  new RegExp(
+    String.raw`(?:--unset(?:-all)?|\bunset|--replace-all|--add|\bset)\b${T}core\.hookspath`,
+    "i",
   ),
+];
+
+const EMPUJE = String.raw`\bgit\b${T}\bpush\b${T}`;
+const EMPUJE_FORZADO = new RegExp(
+  String.raw`${EMPUJE}(?:\s--force(?:-with-lease|-if-includes)?\b|\s--mirror\b|${corta("f")}|\s\+[\w./-]+)`,
 );
-const ESCRIBE_ARCHIVOS = new Set(
-  "tee sed mv cp rm chmod truncate dd install ln touch patch".split(" "),
+const EMPUJE_A_MAIN = new RegExp(
+  String.raw`${EMPUJE}\s(?:--all\b|(?:[^\s:]*:)?(?:refs\/heads\/)?main(?=\s|$|["')]))`,
 );
-const CLIENTES_SQL = new Set(
-  "psql clickhouse clickhouse-client mysql".split(" "),
+
+const GIT = String.raw`\bgit\b${T}`;
+const GIT_DESTRUCTIVO = [
+  new RegExp(String.raw`${GIT}\breset\b${T}\s--hard\b`),
+  new RegExp(String.raw`${GIT}\bclean\b${T}(?:\s--force\b|${corta("f")})`),
+  new RegExp(
+    String.raw`${GIT}\bbranch\b${T}(?:${corta("D")}|\s--delete\b${T}\s--force\b|\s--force\b${T}\s--delete\b)`,
+  ),
+  new RegExp(String.raw`${GIT}\bworktree\s+(?:remove|prune)\b`),
+  new RegExp(String.raw`${GIT}\bstash\s+(?:drop|clear)\b`),
+];
+/** `git checkout .`, `git restore .`: every file in the tree. */
+const GIT_TODO_EL_ARBOL = new RegExp(
+  String.raw`${GIT}\b(?:checkout|restore)\b${T}\s(?:\.\/?|\*|:\/)(?=\s|$|["')])`,
 );
-const SQL_DESTRUCTIVO =
-  /\b(drop\s+(schema|database)\s+(?!(if\s+exists\s+)?"?test_)|drop\s+table\b|truncate\s+|(delete\s+from|update)\s+("?\w+"?\.)?"?spine_events)/i;
-const VARIABLE_SECRETA =
-  /\$\{?[A-Za-z_]*(KEY|SECRET|TOKEN|PASSWORD|PASSWD|DATABASE_URL|POSTGRES_URL)[A-Za-z_]*\}?/;
+const SOLO_INDICE = new RegExp(
+  String.raw`\brestore\b.*(?:\s--staged\b|${corta("S")})`,
+);
+const TOCA_ARBOL = new RegExp(String.raw`(?:\s--worktree\b|${corta("W")})`);
 
-function evaluarSegmento(segmento: string, entorno: Entorno): Veredicto {
-  const tokens = sinPrefijos(palabras(segmento));
-  const programa = basename(tokens[0] ?? "");
-  const args = tokens.slice(1);
-  if (programa === "") return PERMITIDO;
+const EN_TMP = /^\/(private\/)?tmp\/[A-Za-z0-9._-]+/;
+const RM = /(?<![\w.-])rm\b([^\n;&|)]*)/g;
 
-  if (programa === "git") {
-    const v = evaluarGit(tokens, entorno);
-    if (!v.permitido) return v;
-  }
-  if (programa === "rm") {
-    const v = evaluarRm(tokens);
-    if (!v.permitido) return v;
-  }
-
-  // Secrets: showing an env file, dumping the environment, echoing a secret variable.
-  if (MUESTRA_ARCHIVOS.has(programa) && args.some(esArchivoDeSecretos)) {
-    return negar("sin-mostrar-secretos", ARREGLOS.mostrar);
-  }
-  if (programa === "printenv" || (programa === "export" && args.length === 0)) {
-    return negar("sin-mostrar-secretos", ARREGLOS.mostrar);
-  }
-  if (
-    (programa === "echo" || programa === "printf") &&
-    VARIABLE_SECRETA.test(segmento)
-  ) {
-    return negar("sin-mostrar-secretos", ARREGLOS.mostrar);
-  }
-
-  if (CLIENTES_SQL.has(programa) && SQL_DESTRUCTIVO.test(segmento)) {
-    return negar("sql-destructivo", ARREGLOS.sql);
-  }
-
-  // Writes through the shell to the base schema (closed to everyone) and to the gates.
-  const partes = segmento.split(/>>?/);
-  const redirige = partes.length > 1;
-  if (ESCRIBE_ARCHIVOS.has(programa) || redirige) {
-    const destinos = [
-      ...args,
-      ...partes.slice(1).map((d) => palabras(d)[0] ?? ""),
-    ];
-    if (destinos.some((d) => CONTRATO_BASE.test(d))) {
-      return negar("contrato-base-intocable", ARREGLOS.contrato);
-    }
-    if (!esOrquestador(entorno) && destinos.some(esRutaDeGuardia)) {
-      return negar("guardia-no-se-edita-sola", ARREGLOS.guardia);
-    }
-  }
-
-  if (!esOrquestador(entorno)) {
-    const ejecutable = ["bunx", "npx", "pnpx"].includes(programa)
-      ? basename(args[0] ?? "")
-      : programa;
-    const migra =
-      ["bun", "npm", "pnpm", "node"].includes(programa) &&
-      args.some(
-        (a) =>
-          /^db:(migrate|seed)$/.test(a) ||
-          /(^|\/)packages\/kernel\/scripts\/(migrate|seed)\.ts$/.test(a),
-      );
-    const fusiona =
-      programa === "gh" && args[0] === "pr" && args[1] === "merge";
-    if (ejecutable === "vercel" || migra || fusiona) {
-      return negar("despliegue-solo-orquestador", ARREGLOS.despliegue);
+/** Recursive deletes whose target is wide, outside the checkout, or unnamed. */
+function borradoAmplio(comando: string): boolean {
+  for (const m of comando.matchAll(RM)) {
+    const args = (m[1] ?? "")
+      .split(/\s+/)
+      .map((a) => a.replace(/["'`]/g, ""))
+      .filter((a) => a !== "");
+    const recursivo = args.some(
+      (a) => a === "--recursive" || /^-(?!-)[A-Za-z]*[rR]/.test(a),
+    );
+    if (!recursivo) continue;
+    const objetivos = args.filter((a) => !a.startsWith("-"));
+    // `... | xargs rm -rf`: the targets are not in the command to be read.
+    if (objetivos.length === 0) return true;
+    for (const objetivo of objetivos) {
+      if (EN_TMP.test(objetivo) && !objetivo.includes("..")) continue;
+      const ancho =
+        ["/", "~", ".", "./", "*", ".git"].includes(objetivo) ||
+        objetivo.includes("..") ||
+        objetivo.startsWith("~") ||
+        objetivo.startsWith("$") ||
+        objetivo.startsWith("/") ||
+        objetivo.endsWith("/*") ||
+        /(^|\/)\.git(\/|$)/.test(objetivo);
+      if (ancho) return true;
     }
   }
-  return PERMITIDO;
+  return false;
 }
+
+/** `.env`, `.env.local`, `.env*`, at any path. Not `.env.example`, not `process.env`. */
+const ARCHIVO_ENV = String.raw`(?<![\w.])\.env(?!\.example)(?:\.[\w.*-]+|\*)?(?=$|[\s"';|&)>])`;
+const VARIABLE_SECRETA = String.raw`\$\{?(?=[A-Za-z_])[A-Za-z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|DATABASE_URL|POSTGRES_URL)[A-Za-z0-9_]*`;
+const SECRETOS_MOSTRADOS = [
+  // A program that prints file contents, then an env file on the same line.
+  new RegExp(
+    String.raw`\b(?:cat|less|more|head|tail|bat|grep|egrep|rg|ag|sed|awk|strings|xxd|od|nl|cut|sort|tac|open|code|vim?|nano|base64|diff|jq|tee|wc|paste|column|pbcopy)\b[^\n]*?${ARCHIVO_ENV}`,
+  ),
+  new RegExp(String.raw`<\s*["']?[^\s"']*${ARCHIVO_ENV}`),
+  // Dumping the environment: `printenv`, and `env`, `export`, `set` with nothing after.
+  /(?<![\w.-])printenv\b/,
+  /(?<![\w.-])env\s*(?:$|[|>;&)'"`\n])/,
+  /(?:^|[;&|(`'"\n])\s*(?:export|set|declare\s+-[A-Za-z]*[px][A-Za-z]*)\s*(?:$|[|>;&)'"`\n])/,
+  // Printing a variable whose name says it holds a secret.
+  new RegExp(String.raw`\b(?:echo|printf|print)\b${T}${VARIABLE_SECRETA}`),
+  new RegExp(String.raw`<<<\s*["']?${VARIABLE_SECRETA}`),
+];
+
+const CLIENTE_SQL =
+  /(?<![\w.-])(?:psql|clickhouse(?:-client)?|mysql|pg_restore)\b/;
+const SQL_DESTRUCTIVO =
+  /\bdrop\s+(?:schema|database)\s+(?!(?:if\s+exists\s+)?"?test_)|\bdrop\s+table\b|\btruncate\s+|\b(?:delete\s+from|update)\s+(?:"?\w+"?\.)?"?spine_events/i;
+
+/** Loose on purpose: `cd scripts && rm guardia.ts` names the file without its folder. */
+const NOMBRE_CONTRATO = String.raw`001_base\.sql`;
+const NOMBRE_GUARDIA = String.raw`(?:\.githooks\/|\.claude\/settings\.json|guardia(?:\.test)?\.ts|instalar-hooks\.ts|\.github\/workflows\/|\.gitleaks\.toml)`;
+
+/** True when the command writes, moves or deletes a file with that name. */
+function escribePorShell(comando: string, nombre: string): boolean {
+  const resto = String.raw`[^\s"';&|<>]*`;
+  return [
+    String.raw`>>?\s*["']?${resto}${nombre}`,
+    String.raw`\b(?:tee|rm|mv|truncate|dd|patch|chmod|chown|ln|touch|install|unlink|shred)\b${T}${nombre}`,
+    String.raw`\b(?:sed|perl|awk|ruby|python3?)\b${T}\s-(?!-)[A-Za-z]*i${T}${nombre}`,
+    String.raw`${GIT}\b(?:rm|mv|restore|checkout|apply|am)\b${T}${nombre}`,
+    String.raw`\bcp\b${T}${nombre}\S*\s*(?:$|[;&|)\n])`,
+  ].some((patron) => new RegExp(patron).test(comando));
+}
+
+const DESPLIEGA =
+  /(?<![\w./-])vercel\s+(?:deploy|--prod|promote|rollback|redeploy|env|link|pull|alias|domains|remove|rm)\b|(?<![\w./-])vercel\s*(?:$|[;&|)\n'"])/;
+const FUSIONA = new RegExp(String.raw`\bgh\b${T}\bpr\s+merge\b`);
+const MIGRA = new RegExp(
+  String.raw`\b(?:bun|npm|pnpm|yarn)\b${T}\bdb:(?:migrate|seed)\b|\b(?:bun|node|npx|bunx|tsx)\b${T}scripts\/(?:migrate|seed)\.ts\b`,
+);
+/** A database on this machine, named in the command itself, is nobody's shared state. */
+const BASE_LOCAL =
+  /\bDATABASE_URL=["']?postgres(?:ql)?:\/\/[^\s"']*@(?:localhost|127\.0\.0\.1)[:/]/;
 
 export function evaluarComando(
   comando: string,
   entorno: Entorno = process.env,
 ): Veredicto {
+  const alguno = (patrones: RegExp[]) => patrones.some((p) => p.test(comando));
+
   if (/\b(curl|wget)\b[^;&]*\|\s*(sudo\s+)?(ba|z|da)?sh\b/.test(comando)) {
     return negar("sin-ejecutar-remoto", ARREGLOS.remoto);
   }
-  if (/(^|[;&|]\s*)env\s*($|[|>;&])/.test(comando)) {
+  if (alguno(HOOKS_SALTADOS)) return negar("sin-saltar-hooks", ARREGLOS.hooks);
+  if (EMPUJE_FORZADO.test(comando)) {
+    return negar("sin-force-push", ARREGLOS.force);
+  }
+  if (EMPUJE_A_MAIN.test(comando)) {
+    return negar("main-solo-por-pr", ARREGLOS.main);
+  }
+  if (alguno(GIT_DESTRUCTIVO)) {
+    return negar("sin-destruir-trabajo", ARREGLOS.destruir);
+  }
+  const todo = GIT_TODO_EL_ARBOL.exec(comando)?.[0];
+  if (
+    todo !== undefined &&
+    !(SOLO_INDICE.test(todo) && !TOCA_ARBOL.test(todo))
+  ) {
+    return negar("sin-destruir-trabajo", ARREGLOS.destruir);
+  }
+  if (borradoAmplio(comando)) {
+    return negar("sin-borrado-amplio", ARREGLOS.borrado);
+  }
+  if (alguno(SECRETOS_MOSTRADOS)) {
     return negar("sin-mostrar-secretos", ARREGLOS.mostrar);
   }
-  for (const segmento of segmentos(comando)) {
-    const v = evaluarSegmento(segmento, entorno);
-    if (!v.permitido) return v;
+  if (CLIENTE_SQL.test(comando) && SQL_DESTRUCTIVO.test(comando)) {
+    return negar("sql-destructivo", ARREGLOS.sql);
+  }
+  if (escribePorShell(comando, NOMBRE_CONTRATO)) {
+    return negar("contrato-base-intocable", ARREGLOS.contrato);
+  }
+  if (!esOrquestador(entorno)) {
+    if (escribePorShell(comando, NOMBRE_GUARDIA)) {
+      return negar("guardia-no-se-edita-sola", ARREGLOS.guardia);
+    }
+    const migraLoCompartido = MIGRA.test(comando) && !BASE_LOCAL.test(comando);
+    if (DESPLIEGA.test(comando) || FUSIONA.test(comando) || migraLoCompartido) {
+      return negar("despliegue-solo-orquestador", ARREGLOS.despliegue);
+    }
   }
   return PERMITIDO;
 }
@@ -480,7 +391,10 @@ export function evaluarHerramienta(
     case "Write":
     case "MultiEdit":
     case "NotebookEdit": {
-      const ruta = texto(entrada.file_path) ?? texto(entrada.notebook_path);
+      const ruta =
+        herramienta === "NotebookEdit"
+          ? (texto(entrada.notebook_path) ?? texto(entrada.file_path))
+          : texto(entrada.file_path);
       return ruta === null
         ? CARGA_INVALIDA
         : evaluarEscritura(ruta, raiz, entorno);
@@ -552,17 +466,21 @@ async function principal(modo: string | undefined): Promise<void> {
         `The staged changes look like they contain: ${hallados.join(", ")}. Remove the value and read it from process.env.`,
       );
     }
-    const gitleaks = spawnSync(
-      "gitleaks",
-      ["git", "--pre-commit", "--staged", "--redact", "--no-banner", "."],
-      { stdio: "inherit" },
-    );
-    const fallo = gitleaks.error as NodeJS.ErrnoException | undefined;
-    if (fallo?.code === "ENOENT") {
+    // Finding the program and running it are two questions: once it is found,
+    // any failure to run it is a failed scan.
+    const gitleaks = Bun.which("gitleaks");
+    if (gitleaks === null) {
       console.error(
         "guardia: gitleaks is not installed; only the built-in patterns ran. CI runs the full scan.",
       );
-    } else if (fallo !== undefined || gitleaks.status !== 0) {
+      return;
+    }
+    const escaneo = spawnSync(
+      gitleaks,
+      ["git", "--pre-commit", "--staged", "--redact", "--no-banner", "."],
+      { stdio: "inherit" },
+    );
+    if (escaneo.error !== undefined || escaneo.status !== 0) {
       rechazarCommit(
         "gitleaks found a secret in the staged changes or could not finish. Remove the secret; in tests, build keys with llaveDePrueba() instead of a literal.",
       );
