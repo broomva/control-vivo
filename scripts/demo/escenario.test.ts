@@ -7,7 +7,7 @@ import {
   leerTablero,
   verificarEspina,
 } from "@control-vivo/kernel";
-import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
+import type { Rol } from "@control-vivo/ontology";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -20,6 +20,8 @@ import {
   type OpcionesEscenario,
   pasosDelEscenario,
   principal,
+  SALIDA,
+  tablasDelEspacio,
   WORKSPACE_DEMO,
 } from "./escenario";
 
@@ -181,10 +183,10 @@ async function resumen() {
   };
 }
 
-async function eventosNoPing(): Promise<number> {
+async function eventos(): Promise<number> {
   return conLectura(async (tx) => {
     const fila = await tx.query<{ n: string }>(
-      "select count(*)::text as n from spine_events where workspace_id = $1 and action_id <> 'sistema.ping'",
+      "select count(*)::text as n from spine_events where workspace_id = $1",
       [WORKSPACE_DEMO],
     );
     return Number(fila.rows[0].n);
@@ -198,39 +200,60 @@ async function sql(texto: string, valores: unknown[] = []) {
   });
 }
 
-/** Una acción que no es del escenario, por el ejecutor. */
-async function ajena(
+/** Una acción por el ejecutor, con la llave que se le dé. */
+async function accion(
   actionId: string,
   rol: Rol,
   payload: unknown,
-  nombre: string,
+  idempotencyKey: string,
 ) {
   const resultado = await ejecutar({
     workspaceId: WORKSPACE_DEMO,
     actionId,
     payload,
     mode: "commit",
-    idempotencyKey: llaveDePrueba(nombre),
+    idempotencyKey,
     usuario: { id: `prueba-${rol}`, rol },
   });
-  expect([nombre, resultado.error]).toEqual([nombre, undefined]);
+  expect([idempotencyKey, resultado.error]).toEqual([
+    idempotencyKey,
+    undefined,
+  ]);
   return resultado.datos;
+}
+
+/**
+ * Prepara una diferencia sobre la semilla y exige que la corrida se niegue
+ * con el código 2, nombrando cada hallazgo, sin escribir nada.
+ */
+async function seNiega(
+  preparar: () => Promise<unknown>,
+  hallazgos: string[],
+): Promise<string> {
+  return conEspacio(async () => {
+    await preparar();
+    const antes = await resumen();
+    const { codigo, salida } = await correr();
+    expect(salida).toStartWith("SE NIEGA: ");
+    for (const hallazgo of hallazgos) {
+      expect(salida).toContain(hallazgo);
+    }
+    expect(codigo).toBe(SALIDA.seNiega);
+    expect(await resumen()).toEqual(antes);
+    return salida;
+  });
 }
 
 describe("escenario de demostración, corrida limpia", () => {
   let base: BaseDePrueba;
   let primera: Corrida;
-  let segunda: Corrida;
   let despuesDePrimera: Awaited<ReturnType<typeof resumen>>;
-  let despuesDeSegunda: Awaited<ReturnType<typeof resumen>>;
 
   beforeAll(async () => {
     base = await prepararBaseDePrueba();
     await sembrar(base.esquema);
     primera = await correrEscenario();
     despuesDePrimera = await resumen();
-    segunda = await correrEscenario();
-    despuesDeSegunda = await resumen();
   });
 
   afterAll(async () => {
@@ -285,128 +308,217 @@ describe("escenario de demostración, corrida limpia", () => {
     ).toMatchObject({ eventos: 46, integra: true });
   });
 
-  test("la segunda corrida no cambia nada: todo repetido, mismo estado final", () => {
-    expect(segunda.ok).toBe(true);
-    expect(segunda.hechosAntes).toBe(46);
-    expect(segunda.pasos.every((p) => p.repetido)).toBe(true);
-    expect(segunda.pasos.map((p) => [p.id, p.decision, p.codigos])).toEqual(
-      primera.pasos.map((p) => [p.id, p.decision, p.codigos]),
-    );
-    expect(despuesDeSegunda).toEqual(despuesDePrimera);
+  test("una segunda corrida dice ya cargado, sale con 3 y no escribe nada", async () => {
+    const { codigo, salida } = await correr();
+    expect(salida).toStartWith("YA CARGADO: ");
+    expect(salida).toContain("sus 46 pasos están registrados");
+    expect(codigo).toBe(SALIDA.yaCargado);
+    expect(await resumen()).toEqual(despuesDePrimera);
   });
 
   test("se niega a correr sobre otro espacio", async () => {
     const otro = await base.crearWorkspace();
     const { codigo, salida } = await correr({ workspaceId: otro });
-    expect(codigo).not.toBe(0);
+    expect(codigo).toBe(SALIDA.seNiega);
     expect(salida).toContain("solo corre sobre el espacio de demostración");
+  });
+
+  test("revisa todas las tablas que cuelgan de un espacio, salvo los rubros", async () => {
+    const tablas = await conLectura((tx) => tablasDelEspacio(tx));
+    expect(tablas).not.toContain("rubros");
+    expect(tablas).not.toContain("workspaces");
+    for (const tabla of [
+      "actores",
+      "alertas",
+      "asignaciones",
+      "cambios_tope",
+      "compromisos_presupuesto",
+      "facturas",
+      "idempotency_keys",
+      "pagos",
+      "proveedores",
+      "recibidos",
+      "spine_events",
+    ]) {
+      expect(tablas).toContain(tabla);
+    }
   });
 });
 
-describe("regla A: semilla exacta o prefijo del escenario", () => {
-  test("rechaza un cambio manual de topes aunque no haya ningún movimiento", async () => {
-    await conEspacio(async () => {
-      await sql(
-        `update rubros set tope_bps = tope_bps + case codigo when 'EDUCACION' then 100 else -100 end
-          where workspace_id = $1 and codigo in ('EDUCACION', 'RESERVA')`,
-        [WORKSPACE_DEMO],
-      );
-      const antes = await resumen();
-      const { codigo, salida } = await correr();
-      expect(codigo).not.toBe(0);
-      expect(salida).toContain("no está como lo deja la semilla");
-      expect(salida).toContain("el rubro EDUCACION");
-      expect(salida).toContain("el rubro RESERVA");
-      expect(await resumen()).toEqual(antes);
-    });
+describe("solo sobre la semilla exacta: cada diferencia se niega sin escribir", () => {
+  test("otro nombre de espacio", async () => {
+    await seNiega(
+      () =>
+        sql("update workspaces set nombre = 'Otra emergencia' where id = $1", [
+          WORKSPACE_DEMO,
+        ]),
+      ["no es el espacio de demostración de la semilla"],
+    );
   });
 
-  test("rechaza un compromiso ajeno, nombrando la acción y la cuenta", async () => {
-    await conEspacio(async () => {
-      const { actorId } = await ajena(
+  test("otro perfil", async () => {
+    await seNiega(
+      () =>
+        sql("update workspaces set perfil = 'pnud_popp' where id = $1", [
+          WORKSPACE_DEMO,
+        ]),
+      ["perfil pnud_popp en vez de fondo_milagro"],
+    );
+  });
+
+  test("un total comprometido distinto de cero", async () => {
+    await seNiega(
+      () =>
+        sql("update workspaces set total_comprometido_cop = 1 where id = $1", [
+          WORKSPACE_DEMO,
+        ]),
+      ["total comprometido 1"],
+    );
+  });
+
+  test("un evento en la espina, aunque sea un ping sin llave", async () => {
+    await seNiega(async () => {
+      await accion(
+        "sistema.ping",
+        "coordinador",
+        { nota: "despliegue" },
+        llaveDePrueba("ping"),
+      );
+      await sql("delete from idempotency_keys where workspace_id = $1", [
+        WORKSPACE_DEMO,
+      ]);
+    }, ["spine_events (1)"]);
+  });
+
+  test("un ping que lleva una llave del escenario", async () => {
+    await seNiega(
+      () =>
+        accion(
+          "sistema.ping",
+          "coordinador",
+          { nota: "despliegue" },
+          llave("actor-fondo"),
+        ),
+      ["spine_events (1)", "idempotency_keys (1)"],
+    );
+  });
+
+  test("una llave del escenario usada con otro payload", async () => {
+    await seNiega(
+      () =>
+        accion(
+          "actor.registrar",
+          "coordinador",
+          { nombre: "Otro actor (prueba)", tipo: "ong", nit: "1-1" },
+          llave("actor-fondo"),
+        ),
+      ["actores (1)", "spine_events (1)", "idempotency_keys (1)"],
+    );
+  });
+
+  test("una llave de idempotencia huérfana, sin evento ni fila", async () => {
+    const salida = await seNiega(
+      () =>
+        sql(
+          `insert into idempotency_keys (workspace_id, key, action_id, resultado)
+           values ($1, $2, 'actor.registrar', '{"decision": "permitido", "alertas": [], "datos": {}}'::jsonb)`,
+          [WORKSPACE_DEMO, llave("actor-fondo")],
+        ),
+      ["idempotency_keys (1)"],
+    );
+    expect(salida).not.toContain("spine_events");
+  });
+
+  test("una alerta huérfana", async () => {
+    await seNiega(
+      () =>
+        sql(
+          `insert into alertas (workspace_id, nivel, codigo, mensaje)
+           values ($1, 'aviso', 'PRUEBA', 'Alerta suelta (prueba)')`,
+          [WORKSPACE_DEMO],
+        ),
+      ["alertas (1)"],
+    );
+  });
+
+  test("un actor escrito sin pasar por el ejecutor", async () => {
+    await seNiega(
+      () =>
+        sql(
+          `insert into actores (workspace_id, nombre, tipo, nit)
+           values ($1, 'Actor suelto (prueba)', 'ong', '1-1')`,
+          [WORKSPACE_DEMO],
+        ),
+      ["actores (1)"],
+    );
+  });
+
+  test("un compromiso ajeno por el ejecutor", async () => {
+    await seNiega(async () => {
+      const { actorId } = await accion(
         "actor.registrar",
         "coordinador",
         { nombre: "Actor ajeno (prueba)", tipo: "ong", nit: "1-1" },
-        "actor-ajeno",
+        llaveDePrueba("actor-ajeno"),
       );
-      await ajena(
+      await accion(
         "presupuesto.comprometer",
         "coordinador",
         { actorId, montoCop: "1000", soporte: "Aporte ajeno (prueba)" },
-        "aporte-ajeno",
+        llaveDePrueba("aporte-ajeno"),
       );
-      const antes = await resumen();
-      const { codigo, salida } = await correr();
-      expect(codigo).not.toBe(0);
-      expect(salida).toContain("actor.registrar (1)");
-      expect(salida).toContain("presupuesto.comprometer (1)");
-      expect(await resumen()).toEqual(antes);
-    });
+    }, ["total comprometido 1000", "compromisos_presupuesto (1)"]);
   });
 
-  test("rechaza una asignación ajena", async () => {
-    await conEspacio(async () => {
-      const { actorId } = await ajena(
-        "actor.registrar",
-        "coordinador",
-        { nombre: "Actor ajeno (prueba)", tipo: "ong", nit: "1-1" },
-        "actor-ajeno",
-      );
-      await ajena(
-        "presupuesto.comprometer",
-        "coordinador",
-        { actorId, montoCop: "100000000", soporte: "Aporte ajeno (prueba)" },
-        "aporte-ajeno",
-      );
-      const { proveedorId } = await ajena(
-        "proveedor.inscribir",
-        "ordenador",
-        {
-          nit: `990000999-${digitoVerificacionNit("990000999")}`,
-          razonSocial: "Proveedor ajeno (prueba)",
-          fechaConstitucion: "2010-01-01",
-          actividadCiiu: "3600",
-          representanteLegal: "Prueba",
-          beneficiariosFinales: ["Prueba"],
-          contratosPrevios: 3,
-        },
-        "proveedor-ajeno",
-      );
-      const tablero = await leerTablero(WORKSPACE_DEMO);
-      await ajena(
-        "asignacion.crear",
-        "ordenador",
-        {
-          rubroId: tablero?.rubros.find((r) => r.codigo === "AGUA")?.rubroId,
-          actorId,
-          proveedorId,
-          concepto: "Asignación ajena (prueba)",
-          municipio: "Prueba",
-          montoCop: "1000000",
-        },
-        "asignacion-ajena",
-      );
-      const antes = await resumen();
-      const { codigo, salida } = await correr();
-      expect(codigo).not.toBe(0);
-      expect(salida).toContain("asignacion.crear (1)");
-      expect(await resumen()).toEqual(antes);
-    });
+  test("un cambio manual de topes aunque no haya ningún movimiento", async () => {
+    await seNiega(
+      () =>
+        sql(
+          `update rubros set tope_bps = tope_bps + case codigo when 'EDUCACION' then 100 else -100 end
+            where workspace_id = $1 and codigo in ('EDUCACION', 'RESERVA')`,
+          [WORKSPACE_DEMO],
+        ),
+      ["el rubro EDUCACION", "el rubro RESERVA"],
+    );
   });
 
-  test("acepta la semilla limpia con pings y dice cuántos encontró", async () => {
-    await conEspacio(async () => {
-      for (const nota of ["despliegue 1", "despliegue 2"]) {
-        await ajena("sistema.ping", "coordinador", { nota }, nota);
-      }
-      const { codigo, salida } = await correr();
-      expect(salida).toContain("semilla limpia. Pings tolerados: 2");
-      expect(codigo).toBe(0);
-      expect(await resumen()).toMatchObject(FINAL_ESPERADO);
-    });
+  test("dinero usado en un rubro", async () => {
+    await seNiega(
+      () =>
+        sql(
+          "update rubros set apartada_cop = 1 where workspace_id = $1 and codigo = 'AGUA'",
+          [WORKSPACE_DEMO],
+        ),
+      ["el rubro AGUA no está como en la semilla", "usado 1"],
+    );
   });
 
-  test("acepta un prefijo genuino: una corrida cortada sigue donde quedó", async () => {
+  test("un rubro de más", async () => {
+    await seNiega(
+      () =>
+        sql(
+          `insert into rubros (workspace_id, codigo, nombre, frente, urgencia, tope_bps)
+           values ($1, 'EXTRA', 'Rubro extra (prueba)', 'prueba', 9, 0)`,
+          [WORKSPACE_DEMO],
+        ),
+      ["rubro adicional EXTRA"],
+    );
+  });
+
+  test("un rubro de menos", async () => {
+    await seNiega(
+      () =>
+        sql(
+          "delete from rubros where workspace_id = $1 and codigo = 'RESERVA'",
+          [WORKSPACE_DEMO],
+        ),
+      ["falta el rubro RESERVA"],
+    );
+  });
+});
+
+describe("una corrida que no termina deja de ser la semilla", () => {
+  test("cortada a la mitad: la siguiente corrida se niega y dice cómo volver", async () => {
     await conEspacio(async () => {
       await expect(
         correrEscenario({
@@ -417,56 +529,18 @@ describe("regla A: semilla exacta o prefijo del escenario", () => {
           },
         }),
       ).rejects.toThrow("corte simulado");
-      expect(await eventosNoPing()).toBe(18);
+      expect(await eventos()).toBe(18);
+      const antes = await resumen();
       const { codigo, salida } = await correr();
-      expect(salida).toContain("prefijo del escenario, 18 de 46 pasos");
-      expect(codigo).toBe(0);
-      expect(await resumen()).toMatchObject(FINAL_ESPERADO);
-      expect(await eventosNoPing()).toBe(46);
+      expect(codigo).toBe(SALIDA.seNiega);
+      expect(salida).toContain("spine_events (18)");
+      expect(salida).toContain("idempotency_keys (18)");
+      expect(salida).toContain("No hay regreso seguro a la semilla");
+      expect(await resumen()).toEqual(antes);
     });
   });
 
-  test("reanudar otro día conserva la fecha del escenario", async () => {
-    await conEspacio(async () => {
-      await expect(
-        correrEscenario({
-          antesDelPaso: async (id) => {
-            if (id === "fac-agua") {
-              throw new Error("corte simulado");
-            }
-          },
-        }),
-      ).rejects.toThrow("corte simulado");
-      // Simula que la primera corrida fue hace tres días. `creado_en` no
-      // entra en el hash de la espina, así la cadena sigue íntegra.
-      await sql(
-        "update spine_events set creado_en = creado_en - interval '3 days' where workspace_id = $1",
-        [WORKSPACE_DEMO],
-      );
-      const dia = await conLectura(async (tx) => {
-        const fila = await tx.query<{ dia: string }>(
-          "select (min(creado_en) at time zone 'America/Bogota')::date::text as dia from spine_events where workspace_id = $1",
-          [WORKSPACE_DEMO],
-        );
-        return fila.rows[0].dia;
-      });
-      const corrida = await correrEscenario({ hoy: "2030-06-01" });
-      expect(corrida.ok).toBe(true);
-      expect(corrida.dia).toBe(dia);
-      const fechas = await conLectura(async (tx) => {
-        const filas = await tx.query<{ fecha: string }>(
-          "select fecha::text from facturas where workspace_id = $1",
-          [WORKSPACE_DEMO],
-        );
-        return [...new Set(filas.rows.map((f) => f.fecha))];
-      });
-      expect(fechas).toEqual([dia]);
-    });
-  });
-});
-
-describe("regla B: se detiene en la primera sorpresa", () => {
-  test("un tope cambiado a mitad de corrida detiene todo, y la siguiente corrida se niega", async () => {
+  test("un tope cambiado a mitad de corrida la detiene con 1, y la siguiente se niega", async () => {
     await conEspacio(async () => {
       const primera = await correr({
         antesDelPaso: async (id) => {
@@ -480,40 +554,54 @@ describe("regla B: se detiene en la primera sorpresa", () => {
           }
         },
       });
-      expect(primera.codigo).not.toBe(0);
+      expect(primera.codigo).toBe(SALIDA.fallida);
       expect(primera.salida).toContain(
         "DETENIDO en el paso asig-kits-extra: se esperaba bloqueado [CUPO_EXCEDIDO], llegó permitido []",
       );
       // Nada después del paso 19.
-      expect(await eventosNoPing()).toBe(19);
-      const siguiente = await conLectura(async (tx) => {
-        const fila = await tx.query(
-          "select 1 from idempotency_keys where workspace_id = $1 and key = $2",
-          [WORKSPACE_DEMO, llave("asig-botiquines")],
-        );
-        return fila.rowCount;
-      });
-      expect(siguiente).toBe(0);
-
+      expect(await eventos()).toBe(19);
+      const antes = await resumen();
       const otra = await correr();
-      expect(otra.codigo).not.toBe(0);
-      expect(otra.salida).toContain(
-        "El paso asig-kits-extra quedó registrado con un resultado inesperado",
-      );
-      expect(await eventosNoPing()).toBe(19);
+      expect(otra.codigo).toBe(SALIDA.seNiega);
+      expect(await resumen()).toEqual(antes);
     });
   });
 
-  test("una espina rota es una corrida fallida", async () => {
+  test("una llave que otra corrida registró a la vez detiene la corrida", async () => {
     await conEspacio(async () => {
-      expect((await correr()).codigo).toBe(0);
-      await sql(
-        `update spine_events set payload = '{"alterado": true}'::jsonb
-          where workspace_id = $1 and seq = (select min(seq) from spine_events where workspace_id = $1)`,
-        [WORKSPACE_DEMO],
+      const { codigo, salida } = await correr({
+        antesDelPaso: async (id) => {
+          if (id === "aporte-fondo") {
+            await sql(
+              `insert into idempotency_keys (workspace_id, key, action_id, resultado)
+               values ($1, $2, 'presupuesto.comprometer', '{"decision": "permitido", "alertas": [], "datos": {}}'::jsonb)`,
+              [WORKSPACE_DEMO, llave("aporte-fondo")],
+            );
+          }
+        },
+      });
+      expect(codigo).toBe(SALIDA.fallida);
+      expect(salida).toContain(
+        "DETENIDO en el paso aporte-fondo: su llave ya estaba registrada por otra corrida",
       );
-      const { codigo, salida } = await correr();
-      expect(codigo).not.toBe(0);
+      expect(await eventos()).toBe(3);
+    });
+  });
+
+  test("una espina rota al terminar es una corrida fallida", async () => {
+    await conEspacio(async () => {
+      const { codigo, salida } = await correr({
+        antesDelPaso: async (id) => {
+          if (id === "pago-botiquines") {
+            await sql(
+              `update spine_events set payload = '{"alterado": true}'::jsonb
+                where workspace_id = $1 and seq = (select min(seq) from spine_events where workspace_id = $1)`,
+              [WORKSPACE_DEMO],
+            );
+          }
+        },
+      });
+      expect(codigo).toBe(SALIDA.fallida);
       expect(salida).toContain("ROTA en");
     });
   });

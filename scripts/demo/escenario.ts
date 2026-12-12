@@ -2,25 +2,35 @@
  * Escenario de demostración: una emergencia ficticia jugada de punta a punta
  * POR EL EJECUTOR (`ejecutar` del kernel), una acción a la vez, cada una con
  * el usuario de demostración del rol que corresponde y una llave de
- * idempotencia estable. Correrlo dos veces no cambia nada: la segunda vez el
- * ejecutor devuelve el resultado guardado de cada paso.
+ * idempotencia estable.
  *
  * Todo es inventado y lleva la marca "(demo)": actores, proveedores, NIT,
  * municipios y montos. Las verificaciones de DIAN, RUES y lista restrictiva
  * son las simuladas del kernel.
  *
- * Dos reglas lo hacen seguro de correr una vez sobre el espacio alojado:
+ * Una sola invariante: corre solo sobre un espacio que es EXACTAMENTE la
+ * semilla, y nunca continúa una corrida anterior.
  *
- *   A. Antes de escribir, el espacio está EXACTAMENTE como lo deja la semilla
- *      (mismos rubros, porcentajes y pisos, sin movimientos; solo se toleran
- *      eventos `sistema.ping`) O es un prefijo de este escenario: cada evento
- *      que no es ping lleva una llave de este escenario, en su orden, con el
- *      resultado esperado. Cualquier otra cosa: se niega sin escribir.
- *   B. El primer paso cuyo resultado no es el esperado detiene la corrida con
- *      código de salida distinto de cero. Como ese resultado queda en la
- *      espina, una corrida posterior ya no ve un prefijo y se niega.
+ *   - Antes de escribir, `verificarSemilla` exige: el espacio de la semilla,
+ *     perfil `fondo_milagro`, total cero, los rubros de la semilla con sus
+ *     topes, pisos y urgencias y sin dinero usado, y CERO filas del espacio en
+ *     todas las demás tablas que cuelgan de él (espina, llaves de idempotencia,
+ *     alertas, actores, proveedores...), pings incluidos. Cualquier diferencia:
+ *     se niega sin escribir y la nombra.
+ *   - Si los 46 pasos ya están registrados, se niega con "ya cargado".
+ *   - El primer paso cuyo resultado no es el esperado detiene la corrida.
+ *
+ * El ejecutor confirma cada acción en su propia transacción, así que una
+ * corrida cortada a la mitad deja escritos sus primeros pasos. Ese espacio ya
+ * no es la semilla y toda corrida posterior se niega. No hay regreso seguro a
+ * la semilla: la espina nunca se borra y `bun run db:seed` no deshace
+ * movimientos. Para volver a correr, usa una base o un esquema nuevo
+ * (`CONTROL_VIVO_SCHEMA`), migrado y sembrado.
  *
  * Nunca borra nada: solo agrega por medio de acciones.
+ *
+ * Códigos de salida: 0 corrida completa con la espina íntegra; 1 corrida
+ * detenida o espina rota; 2 se niega (no es la semilla); 3 ya cargado.
  *
  *   bun run demo:escenario
  */
@@ -34,7 +44,6 @@ import {
   verificarEspina,
 } from "@control-vivo/kernel";
 import {
-  type Alerta,
   type Decision,
   digitoVerificacionNit,
   type Rol,
@@ -48,6 +57,7 @@ import {
 export { WORKSPACE_DEMO };
 
 const PREFIJO_LLAVE = "demo-escenario:v1:";
+const PERFIL_DEMO = "fondo_milagro";
 
 /** Llave de idempotencia estable por paso. */
 export function llave(paso: string): string {
@@ -713,157 +723,125 @@ function diferencia(
   return `se esperaba ${paso.espera} [${esperados.join(",")}], llegó ${decision} [${llegados.join(",")}]${error ? ` error=${error}` : ""}`;
 }
 
+export const SALIDA = {
+  completa: 0,
+  fallida: 1,
+  seNiega: 2,
+  yaCargado: 3,
+} as const;
+
+/** El espacio no es la semilla: no se escribe nada. */
 export class Rechazo extends Error {}
 
-interface PuntoDePartida {
-  /** Pasos del escenario ya registrados, en orden. */
-  hechos: number;
-  pings: number;
-  /** Fecha del escenario: la del primer evento suyo, si lo hay. */
-  dia: string | null;
+/** Los 46 pasos ya están registrados: no se escribe nada. */
+export class YaCargado extends Rechazo {}
+
+const COMO_VOLVER =
+  "No hay regreso seguro a la semilla: la espina no se borra y bun run db:seed no deshace movimientos. Para correr el escenario, usa una base o un esquema nuevo (CONTROL_VIVO_SCHEMA), con bun run db:migrate y bun run db:seed.";
+
+/** Tablas del esquema vigente que cuelgan de un espacio, salvo los rubros. */
+export async function tablasDelEspacio(tx: Tx): Promise<string[]> {
+  const filas = await tx.query<{ tabla: string }>(
+    `select c.table_name as tabla
+       from information_schema.columns c
+       join information_schema.tables t
+         on t.table_schema = c.table_schema and t.table_name = c.table_name
+      where c.table_schema = current_schema()
+        and c.column_name = 'workspace_id'
+        and t.table_type = 'BASE TABLE'
+        and c.table_name <> 'rubros'
+      order by c.table_name`,
+  );
+  return filas.rows.map((f) => f.tabla);
 }
 
-/** Regla A. No escribe nada; lanza `Rechazo` con lo que encontró. */
-async function verificarPunto(
-  workspaceId: string,
-  dia: string,
-): Promise<PuntoDePartida> {
-  const lista = pasosDelEscenario(dia);
-  return conLectura(async (tx) => {
-    const ws = await tx.query<{ nombre: string; total: string }>(
-      "select nombre, total_comprometido_cop::text as total from workspaces where id = $1",
+/**
+ * Exige que el espacio sea EXACTAMENTE la semilla. No escribe nada; lanza
+ * `YaCargado` si los 46 pasos ya están, o `Rechazo` con cada diferencia.
+ */
+async function verificarSemilla(workspaceId: string): Promise<void> {
+  await conLectura(async (tx) => {
+    const ws = await tx.query<{
+      nombre: string;
+      perfil: string;
+      total: string;
+    }>(
+      "select nombre, perfil, total_comprometido_cop::text as total from workspaces where id = $1",
       [workspaceId],
     );
-    if (ws.rows[0]?.nombre !== NOMBRE_DEMO) {
+    const espacio = ws.rows[0];
+    if (!espacio || espacio.nombre !== NOMBRE_DEMO) {
       throw new Rechazo(
         `El espacio ${workspaceId} no es el espacio de demostración de la semilla. Ejecuta antes bun run db:seed.`,
       );
     }
-    const eventos = await tx.query<{
-      action_id: string;
-      dia: string;
-      llave: string | null;
-      resultado: {
-        decision: string;
-        alertas?: Alerta[];
-        error?: { codigo: string };
-      } | null;
+
+    const cargadas = await tx.query<{ n: string }>(
+      "select count(*)::text as n from idempotency_keys where workspace_id = $1 and key = any($2::text[])",
+      [workspaceId, pasosDelEscenario(hoyEnColombia()).map((p) => llave(p.id))],
+    );
+    if (Number(cargadas.rows[0].n) === 46) {
+      throw new YaCargado(
+        `El escenario ya está cargado en ${workspaceId}: sus 46 pasos están registrados. No se escribe nada. ${COMO_VOLVER}`,
+      );
+    }
+
+    const hallazgos: string[] = [];
+    if (espacio.perfil !== PERFIL_DEMO) {
+      hallazgos.push(`perfil ${espacio.perfil} en vez de ${PERFIL_DEMO}`);
+    }
+    if (espacio.total !== "0") {
+      hallazgos.push(`total comprometido ${espacio.total}`);
+    }
+    for (const tabla of await tablasDelEspacio(tx)) {
+      const fila = await tx.query<{ n: string }>(
+        `select count(*)::text as n from "${tabla.replaceAll('"', '""')}" where workspace_id = $1`,
+        [workspaceId],
+      );
+      if (fila.rows[0].n !== "0") {
+        hallazgos.push(`${tabla} (${fila.rows[0].n})`);
+      }
+    }
+    const rubros = await tx.query<{
+      codigo: string;
+      urgencia: number;
+      es_reserva: boolean;
+      tope_bps: number;
+      piso_bps: number;
+      usado: string;
     }>(
-      `select e.action_id, (e.creado_en at time zone 'America/Bogota')::date::text as dia,
-              k.key as llave, k.resultado
-         from spine_events e
-         left join idempotency_keys k
-           on k.workspace_id = e.workspace_id and k.resultado->>'eventoId' = e.id::text
-        where e.workspace_id = $1 order by e.seq`,
+      `select codigo, urgencia, es_reserva, tope_bps, piso_bps,
+              (apartada_cop + contratada_cop + pagada_cop)::text as usado
+         from rubros where workspace_id = $1`,
       [workspaceId],
     );
-    let pings = 0;
-    const propios: typeof eventos.rows = [];
-    const ajenos = new Map<string, number>();
-    for (const evento of eventos.rows) {
-      if (evento.action_id === "sistema.ping") {
-        pings++;
-      } else if (evento.llave?.startsWith(PREFIJO_LLAVE)) {
-        propios.push(evento);
-      } else {
-        ajenos.set(evento.action_id, (ajenos.get(evento.action_id) ?? 0) + 1);
+    const vigentes = new Map(rubros.rows.map((r) => [r.codigo, r]));
+    for (const semilla of RUBROS) {
+      const rubro = vigentes.get(semilla.codigo);
+      vigentes.delete(semilla.codigo);
+      if (!rubro) {
+        hallazgos.push(`falta el rubro ${semilla.codigo}`);
+      } else if (
+        rubro.tope_bps !== semilla.topeBps ||
+        rubro.piso_bps !== semilla.pisoBps ||
+        rubro.urgencia !== semilla.urgencia ||
+        rubro.es_reserva !== (semilla.esReserva ?? false) ||
+        rubro.usado !== "0"
+      ) {
+        hallazgos.push(
+          `el rubro ${semilla.codigo} no está como en la semilla (tope ${rubro.tope_bps} de ${semilla.topeBps} pb, piso ${rubro.piso_bps} de ${semilla.pisoBps} pb, usado ${rubro.usado})`,
+        );
       }
     }
-    if (ajenos.size) {
+    for (const codigo of vigentes.keys()) {
+      hallazgos.push(`rubro adicional ${codigo}`);
+    }
+    if (hallazgos.length) {
       throw new Rechazo(
-        `El espacio tiene eventos que no son de este escenario: ${[...ajenos]
-          .map(([accion, n]) => `${accion} (${n})`)
-          .join(", ")}. No se toca.`,
+        `El espacio de demostración no está como lo deja la semilla: ${hallazgos.join("; ")}. No se escribe nada. ${COMO_VOLVER}`,
       );
     }
-    for (const [indice, evento] of propios.entries()) {
-      const paso = lista[indice];
-      if (!paso || evento.llave !== llave(paso.id)) {
-        throw new Rechazo(
-          `Los eventos del escenario no son un prefijo en orden: en la posición ${indice + 1} está ${evento.llave?.slice(PREFIJO_LLAVE.length)} y tocaba ${paso?.id ?? "ninguno"}. No se toca.`,
-        );
-      }
-      const resultado = evento.resultado;
-      const motivo = diferencia(
-        paso,
-        resultado?.decision ?? "sin resultado",
-        (resultado?.alertas ?? []).map((a) => a.codigo),
-        resultado?.error?.codigo,
-      );
-      if (evento.action_id !== paso.accion || motivo) {
-        throw new Rechazo(
-          `El paso ${paso.id} quedó registrado con un resultado inesperado (${motivo ?? `acción ${evento.action_id}`}). Ya no es un prefijo del escenario. No se toca.`,
-        );
-      }
-    }
-    if (propios.length === 0) {
-      await verificarSemilla(tx, workspaceId, ws.rows[0].total);
-    }
-    return { hechos: propios.length, pings, dia: propios[0]?.dia ?? null };
   });
-}
-
-/** El espacio está exactamente como lo deja la semilla. */
-async function verificarSemilla(tx: Tx, workspaceId: string, total: string) {
-  const hallazgos: string[] = [];
-  if (total !== "0") {
-    hallazgos.push(`total comprometido ${total}`);
-  }
-  const conteos = await tx.query<{ tabla: string; n: string }>(
-    `select tabla, n::text from (
-       select 'actores' as tabla, count(*) as n from actores where workspace_id = $1
-       union all select 'compromisos_presupuesto', count(*) from compromisos_presupuesto where workspace_id = $1
-       union all select 'proveedores', count(*) from proveedores where workspace_id = $1
-       union all select 'asignaciones', count(*) from asignaciones where workspace_id = $1
-       union all select 'facturas', count(*) from facturas where workspace_id = $1
-       union all select 'recibidos', count(*) from recibidos where workspace_id = $1
-       union all select 'pagos', count(*) from pagos where workspace_id = $1
-       union all select 'cambios_tope', count(*) from cambios_tope where workspace_id = $1
-     ) c where n > 0`,
-    [workspaceId],
-  );
-  for (const fila of conteos.rows) {
-    hallazgos.push(`${fila.tabla} (${fila.n})`);
-  }
-  const rubros = await tx.query<{
-    codigo: string;
-    urgencia: number;
-    es_reserva: boolean;
-    tope_bps: number;
-    piso_bps: number;
-    usado: string;
-  }>(
-    `select codigo, urgencia, es_reserva, tope_bps, piso_bps,
-            (apartada_cop + contratada_cop + pagada_cop)::text as usado
-       from rubros where workspace_id = $1`,
-    [workspaceId],
-  );
-  const vigentes = new Map(rubros.rows.map((r) => [r.codigo, r]));
-  for (const semilla of RUBROS) {
-    const rubro = vigentes.get(semilla.codigo);
-    vigentes.delete(semilla.codigo);
-    if (!rubro) {
-      hallazgos.push(`falta el rubro ${semilla.codigo}`);
-    } else if (
-      rubro.tope_bps !== semilla.topeBps ||
-      rubro.piso_bps !== semilla.pisoBps ||
-      rubro.urgencia !== semilla.urgencia ||
-      rubro.es_reserva !== (semilla.esReserva ?? false) ||
-      rubro.usado !== "0"
-    ) {
-      hallazgos.push(
-        `el rubro ${semilla.codigo} no está como en la semilla (tope ${rubro.tope_bps} de ${semilla.topeBps} pb, piso ${rubro.piso_bps} de ${semilla.pisoBps} pb, usado ${rubro.usado})`,
-      );
-    }
-  }
-  for (const codigo of vigentes.keys()) {
-    hallazgos.push(`rubro adicional ${codigo}`);
-  }
-  if (hallazgos.length) {
-    throw new Rechazo(
-      `El espacio de demostración no está como lo deja la semilla: ${hallazgos.join("; ")}. No se toca.`,
-    );
-  }
 }
 
 export interface PasoCorrido {
@@ -878,8 +856,6 @@ export interface PasoCorrido {
 export interface Corrida {
   ok: boolean;
   dia: string;
-  pings: number;
-  hechosAntes: number;
   pasos: PasoCorrido[];
   /** Regla B: el primer paso inesperado, que detuvo la corrida. */
   detenido?: { id: string; motivo: string };
@@ -888,7 +864,7 @@ export interface Corrida {
 
 export interface OpcionesEscenario {
   workspaceId?: string;
-  /** Fecha si el escenario aún no empezó. Por defecto, hoy en Colombia. */
+  /** Fecha del escenario (facturas, antigüedad). Por defecto, hoy en Colombia. */
   hoy?: string;
   imprimir?: (linea: string) => void;
   /** Para pruebas: corre antes de cada paso (puede cambiar el mundo o fallar). */
@@ -905,14 +881,10 @@ export async function correrEscenario(
       `El escenario solo corre sobre el espacio de demostración ${WORKSPACE_DEMO}.`,
     );
   }
-  const hoy = opciones.hoy ?? hoyEnColombia();
-  const punto = await verificarPunto(workspaceId, hoy);
-  const dia = punto.dia ?? hoy;
-  imprimir(
-    punto.hechos
-      ? `Punto de partida: prefijo del escenario, ${punto.hechos} de 46 pasos ya registrados. Pings tolerados: ${punto.pings}. Fecha del escenario: ${dia}.`
-      : `Punto de partida: semilla limpia. Pings tolerados: ${punto.pings}. Fecha del escenario: ${dia}.`,
-  );
+  // Se fija una sola vez, antes de escribir; ningún paso la vuelve a leer.
+  const dia = opciones.hoy ?? hoyEnColombia();
+  await verificarSemilla(workspaceId);
+  imprimir(`Punto de partida: la semilla exacta. Fecha del escenario: ${dia}.`);
   const tablero = await leerTablero(workspaceId);
   const rubros = {} as Record<CodigoRubro, string>;
   for (const codigo of RUBROS_USADOS) {
@@ -923,13 +895,7 @@ export async function correrEscenario(
     rubros[codigo] = rubro.rubroId;
   }
 
-  const corrida: Corrida = {
-    ok: false,
-    dia,
-    pings: punto.pings,
-    hechosAntes: punto.hechos,
-    pasos: [],
-  };
+  const corrida: Corrida = { ok: false, dia, pasos: [] };
   const ids: Ids = {};
   for (const [indice, paso] of pasosDelEscenario(dia).entries()) {
     await opciones.antesDelPaso?.(paso.id);
@@ -983,12 +949,10 @@ export async function correrEscenario(
         .filter(Boolean)
         .join("  "),
     );
-    const motivo = diferencia(
-      paso,
-      resultado.decision,
-      codigos,
-      resultado.error?.codigo,
-    );
+    // Las llaves empezaron en cero: una repetida es otra corrida a la vez.
+    const motivo = resultado.repetido
+      ? "su llave ya estaba registrada por otra corrida"
+      : diferencia(paso, resultado.decision, codigos, resultado.error?.codigo);
     if (motivo) {
       // Regla B: nada más se escribe después de una sorpresa.
       corrida.detenido = { id: paso.id, motivo };
@@ -1041,13 +1005,18 @@ export async function principal(
 ): Promise<number> {
   try {
     const corrida = await correrEscenario(opciones);
-    return corrida.ok ? 0 : 1;
+    return corrida.ok ? SALIDA.completa : SALIDA.fallida;
   } catch (error) {
     if (!(error instanceof Rechazo)) {
       throw error;
     }
-    (opciones.imprimir ?? console.error)(`SE NIEGA: ${error.message}`);
-    return 1;
+    const imprimir = opciones.imprimir ?? console.error;
+    if (error instanceof YaCargado) {
+      imprimir(`YA CARGADO: ${error.message}`);
+      return SALIDA.yaCargado;
+    }
+    imprimir(`SE NIEGA: ${error.message}`);
+    return SALIDA.seNiega;
   }
 }
 
@@ -1060,7 +1029,7 @@ if (import.meta.main) {
     });
   } catch (error) {
     console.error((error as Error).message);
-    process.exitCode = 1;
+    process.exitCode = SALIDA.fallida;
   } finally {
     await cerrarPool();
   }
