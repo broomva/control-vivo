@@ -98,8 +98,8 @@ una versión o una partida. Los conteos de las distintas fuentes se superponen.
 | [Contratos electrónicos](https://www.datos.gov.co/d/jbjy-vk9h) · valor y plazo | Abierto | ID contrato | Integrada. 979 contratos, 74 con días adicionales positivos. |
 | [Proveedores](https://www.datos.gov.co/d/qmzu-gj57) y [RUES](https://www.datos.gov.co/d/c82u-588k) · registro | Abierto | NIT y código SECOP | Integradas. 182 y 171 filas de entrada respectivamente según `meta.json`. El corte conserva 176 proveedores jurídicos. |
 | [DIVIPOLA](https://www.datos.gov.co/d/gdxc-w37w) · territorio | Abierto | Código municipal | Integrada. 1.122 códigos, 74 en el corte. |
-| [Adiciones](https://www.datos.gov.co/d/cb9c-h8sn) · clase y fecha | Abierto | ID contrato y modificación | Sondeada, utilizable. 287 eventos de 206 contratos entre 8.670.953 filas. 10 adiciones en valor en 9 contratos. |
-| [Modificaciones](https://www.datos.gov.co/d/u8cx-r425) · valor registrado, estado y días | Abierto | ID contrato y modificación | Sondeada, utilizable. 137 de 8.422.500 filas, 94 contratos. 121 filas publicadas en 85 contratos. |
+| [Adiciones](https://www.datos.gov.co/d/cb9c-h8sn) · clase y fecha | Abierto | ID contrato y modificación | Integrada. 287 eventos de 206 contratos entre 8.670.953 filas. 10 adiciones en valor en 9 contratos. |
+| [Modificaciones](https://www.datos.gov.co/d/u8cx-r425) · valor registrado, estado y días | Abierto | ID contrato y modificación | Integrada. 137 de 8.422.500 filas, 94 contratos. 121 filas publicadas en 85 contratos. |
 | [Suspensiones](https://www.datos.gov.co/d/u99c-7mfm) · fechas | Abierto | ID contrato | Sondeada, utilizable. 13 filas de un contrato. |
 | [Procesos](https://www.datos.gov.co/d/p6dx-8zbt) · modalidad, invitaciones y respuestas | Abierto | Portafolio, aviso e ID proceso | Sondeada, utilizable. Por ID de contrato solo 25 cruces. Por portafolio, 971 filas candidatas y 968 procesos para 979 contratos. |
 | [Proponentes](https://www.datos.gov.co/d/hgi6-6wh3) · participación | Abierto | ID procedimiento | Sondeada, utilizable. 52 filas de 31 procesos entre 2.408.325 filas. Sin datos de postores. |
@@ -120,6 +120,15 @@ una versión o una partida. Los conteos de las distintas fuentes se superponen.
 | [Emergencias UNGRD V2](https://www.datos.gov.co/d/2343-nuqp) | Abierto | Fecha y DIVIPOLA | Sondeada, vacía. 0 desde el sismo, las 6.506 filas corresponden a 2025. |
 | [Encuesta MinTIC](https://www.datos.gov.co/d/v3tn-7h59) · afectación institucional | Abierto | Municipio declarado | Integrada como conteo de 409 respuestas. Sin DIVIPOLA explícito para un cruce seguro. |
 | [Fondo Milagro](https://api.us.socrata.com/api/catalog/v1?domains=www.datos.gov.co&q=Fondo%20Milagro) | Catálogo abierto | Sin llave | No disponible. El único resultado fue ajeno al fondo. 0 tablas de contratos identificadas. |
+
+### Archivos complementarios
+
+`bun run scripts/datos/adiciones.ts` genera [adiciones.json](../public/datos/sismo/adiciones.json).
+Se conserva cada evento con su clase y fecha y se enlaza la versión por
+identificador de modificación y contrato. El plazo acumulado proviene de
+`dias_adicionados`. El valor en la versión coincide a menudo con el total
+contratado. No se suma como incremento. `valorAdicionadoCop` queda nulo
+cuando la fuente no identifica el aumento en pesos.
 
 ### Cobertura de Croma
 
