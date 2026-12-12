@@ -69,6 +69,12 @@ export function resumir(
   motorCommit: string,
   rubrosHuella: string,
 ) {
+  const porMotivo = {
+    PERSONA_NATURAL: contador(),
+    SIN_MAPEO: contador(),
+    REGISTRO_INCOMPLETO: contador(),
+    MONTO_CERO: contador(),
+  } satisfies Record<Motivo, ReturnType<typeof contador>>;
   const totales = {
     contratos: filas.length,
     valorCop: "0",
@@ -79,7 +85,7 @@ export function resumir(
       porRegla: contador(),
     },
     bloqueados: contador(),
-    noEvaluados: contador(),
+    noEvaluados: { ...contador(), porMotivo },
   };
   const entidades = new Map<
     string,
@@ -111,14 +117,14 @@ export function resumir(
       valorCop: string;
     }
   >();
-  const sinMapeo = contador();
   let total = 0n;
   for (const { contrato, evaluacion } of filas) {
     const valor = BigInt(contrato.valorCop);
     total += valor;
     const grupo = GRUPO[evaluacion.decision];
     sumar(totales[grupo], valor);
-    if (evaluacion.rubro === "SIN_MAPEO") sumar(sinMapeo, valor);
+    if (evaluacion.decision === "no_evaluado")
+      sumar(porMotivo[evaluacion.motivo], valor);
     if (grupo === "revision") {
       const soloDatos =
         evaluacion.alertas.length > 0 &&
@@ -187,8 +193,7 @@ export function resumir(
       "La fuente pública omite representantes y beneficiarios finales. La experiencia solo incluye contratos anteriores de esta instantánea. La inscripción simulada queda en revisión por falta de beneficiarios publicados. Por eso ningún contrato puede resultar permitido en esta reproducción.",
       "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
       "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
-      "Los contratos en cero o sin matrícula y actividad disponibles no se pueden asignar.",
-      `SIN_MAPEO agrupa ${sinMapeo.n} contratos por ${sinMapeo.valorCop} COP sin rubro identificable, incluidas otras causas de no evaluación.`,
+      `El motor evaluó ${totales.contratos - totales.noEvaluados.n} de ${totales.contratos} contratos y dejó ${totales.noEvaluados.n} sin evaluar (${porMotivo.PERSONA_NATURAL.n} por anonimización de personas naturales, ${porMotivo.SIN_MAPEO.n} por falta de un rubro compatible, ${porMotivo.REGISTRO_INCOMPLETO.n} por datos de registro incompletos y ${porMotivo.MONTO_CERO.n} por valor cero).`,
     ],
   };
 }

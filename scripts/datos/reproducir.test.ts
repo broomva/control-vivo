@@ -218,6 +218,11 @@ function comprobarTotales(
   expect(grupos.reduce((v, g) => v + BigInt(g.valorCop), 0n)).toBe(
     BigInt(t.valorCop),
   );
+  const motivos = Object.values(t.noEvaluados.porMotivo);
+  expect(motivos.reduce((n, m) => n + m.n, 0)).toBe(t.noEvaluados.n);
+  expect(motivos.reduce((v, m) => v + BigInt(m.valorCop), 0n)).toBe(
+    BigInt(t.noEvaluados.valorCop),
+  );
   const { soloPorDatoNoPublico: a, porRegla: b } = t.revision;
   expect(a.n + b.n).toBe(t.revision.n);
   expect(BigInt(a.valorCop) + BigInt(b.valorCop)).toBe(
@@ -284,6 +289,15 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
     motivo: "REGISTRO_INCOMPLETO",
     senalesRegistro: ["SIN_REGISTRO_ABIERTO"],
   });
+  expect(r.totales.noEvaluados.porMotivo).toEqual({
+    PERSONA_NATURAL: { n: 1, valorCop: "9007199254740993" },
+    SIN_MAPEO: { n: 2, valorCop: "200" },
+    REGISTRO_INCOMPLETO: { n: 1, valorCop: "100" },
+    MONTO_CERO: { n: 1, valorCop: "0" },
+  });
+  expect(r.limites).toContain(
+    "El motor evaluó 7 de 12 contratos y dejó 5 sin evaluar (1 por anonimización de personas naturales, 2 por falta de un rubro compatible, 1 por datos de registro incompletos y 1 por valor cero).",
+  );
   expect(r.totales.revision).toEqual({
     n: 6,
     valorCop: "600",
@@ -463,9 +477,8 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
     return { contrato, evaluacion };
   });
   expect(porId.size).toBe(0);
-  const { limites, ...publicado } = r;
-  expect(limites.some((l) => l.includes("motorCommit"))).toBe(true);
-  expect(
-    resumir(filas, r.corteDatos, r.motorCommit, r.rubrosHuella),
-  ).toMatchObject(publicado);
+  expect(r.limites.some((l) => l.includes("motorCommit"))).toBe(true);
+  expect(resumir(filas, r.corteDatos, r.motorCommit, r.rubrosHuella)).toEqual(
+    r,
+  );
 });

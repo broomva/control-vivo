@@ -13,7 +13,16 @@
       "porRegla": { "n": 24, "valorCop": "3328154270" }
     },
     "bloqueados": { "n": 13, "valorCop": "17849164830" },
-    "noEvaluados": { "n": 934, "valorCop": "215743062509" }
+    "noEvaluados": {
+      "n": 934,
+      "valorCop": "215743062509",
+      "porMotivo": {
+        "PERSONA_NATURAL": { "n": 769, "valorCop": "55156852559" },
+        "SIN_MAPEO": { "n": 127, "valorCop": "134952818580" },
+        "REGISTRO_INCOMPLETO": { "n": 25, "valorCop": "25633391370" },
+        "MONTO_CERO": { "n": 13, "valorCop": "0" }
+      }
+    }
   },
   "porAlerta": [
     {
@@ -9891,7 +9900,6 @@
     "La fuente pública omite representantes y beneficiarios finales. La experiencia solo incluye contratos anteriores de esta instantánea. La inscripción simulada queda en revisión por falta de beneficiarios publicados. Por eso ningún contrato puede resultar permitido en esta reproducción.",
     "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
     "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
-    "Los contratos en cero o sin matrícula y actividad disponibles no se pueden asignar.",
-    "SIN_MAPEO agrupa 910 contratos por 189102115330 COP sin rubro identificable, incluidas otras causas de no evaluación."
+    "El motor evaluó 45 de 979 contratos y dejó 934 sin evaluar (769 por anonimización de personas naturales, 127 por falta de un rubro compatible, 25 por datos de registro incompletos y 13 por valor cero)."
   ]
 }

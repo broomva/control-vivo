@@ -136,7 +136,8 @@ incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro
 son valores de demostración. El actor se identifica por NIT y el resumen
 conserva las dependencias que comparten NIT con nombres distintos.
 
-El máximo acumulado por proveedor de $500.000.000 COP es un parámetro de demostración. Su aplicación bloqueó 13 contratos por $17.849.164.830 COP.
+El límite acumulado por proveedor es un parámetro de demostración. El campo
+`limites` publica el máximo aplicado, el número de bloqueos y el monto asociado.
 Cada proveedor se inscribe en un espacio nuevo y recibe el máximo ordinario.
 Estos resultados describen cómo operaría esta configuración de demostración
 sobre registros públicos. Son señales para revisión humana antes de asignar recursos.
@@ -166,8 +167,8 @@ Los casos `no_evaluado` conservan valor y primer motivo aplicable en este orden
 de prioridad. `MONTO_CERO` indica que las acciones exigen un monto positivo,
 `PERSONA_NATURAL` que la identidad está protegida, `REGISTRO_INCOMPLETO` que
 falta el NIT jurídico, la matrícula o el CIIU y `SIN_MAPEO` que falta rubro.
-El conteo de rubros sin mapeo en `limites` incluye también los que tienen otro
-motivo prioritario. El precio de referencia es **no evaluable** porque no hay
+`totales.noEvaluados.porMotivo` cuenta cada contrato y su valor una sola vez.
+Así, `SIN_MAPEO` incluye únicamente exclusiones por falta de rubro. El precio de referencia es **no evaluable** porque no hay
 cantidades ni precios unitarios. La validación de personas naturales también
 es **no evaluable**.
 
