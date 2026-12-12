@@ -72,6 +72,36 @@ function almacenEspia() {
   };
 }
 
+/**
+ * Un localStorage que se puede romper a voluntad, y cuyo contenido otra
+ * pestaña puede cambiar (`datos`).
+ */
+function navegadorControlado() {
+  const datos = new Map<string, string>();
+  const estado = { leerFalla: false, escribirFalla: false };
+  const almacen: Almacen = {
+    getItem: (n) => {
+      if (estado.leerFalla) {
+        throw new DOMException("sin permiso", "SecurityError");
+      }
+      return datos.get(n) ?? null;
+    },
+    setItem: (n, v) => {
+      if (estado.escribirFalla) {
+        throw new DOMException("cuota llena", "QuotaExceededError");
+      }
+      datos.set(n, v);
+    },
+    removeItem: (n) => {
+      if (estado.escribirFalla) {
+        throw new DOMException("sin permiso", "SecurityError");
+      }
+      datos.delete(n);
+    },
+  };
+  return { almacen, datos, estado };
+}
+
 const resultado = {
   decision: "permitido",
   eventoId: "e-1",
@@ -321,5 +351,103 @@ describe("llave de idempotencia persistente", () => {
     // El reintento tras la red caída llevó la misma llave, guardada en la página.
     expect(llavesEnviadas).toHaveLength(2);
     expect(llavesEnviadas[1]).toBe(llavesEnviadas[0]);
+  });
+  test("(i) K1 en el navegador, respuesta perdida, la lectura falla y luego vuelve: siempre K1", async () => {
+    const { almacen, estado } = navegadorControlado();
+    const llavero = crearLlavero(almacen, yo, generador(), almacenEnMemoria());
+    const k1 = (await llavero.llavePara(accion, datos)).llave;
+    estado.leerFalla = true;
+    expect((await llavero.llavePara(accion, datos)).llave).toBe(k1);
+    estado.leerFalla = false;
+    expect((await llavero.llavePara(accion, datos)).llave).toBe(k1);
+  });
+
+  test("(j) K1 solo en la página por cuota; otra pestaña escribe K2 y la suelta: esta página sigue con K1", async () => {
+    const { almacen, estado } = navegadorControlado();
+    const nueva = generador();
+    const estaPagina = crearLlavero(almacen, yo, nueva, almacenEnMemoria());
+    estado.escribirFalla = true;
+    const k1 = (await estaPagina.llavePara(accion, datos)).llave;
+    estado.escribirFalla = false;
+    const otraPestana = crearLlavero(almacen, yo, nueva, almacenEnMemoria());
+    const k2 = (await otraPestana.llavePara(accion, datos)).llave;
+    expect(k2).not.toBe(k1);
+    expect((await estaPagina.llavePara(accion, datos)).llave).toBe(k1);
+    await otraPestana.registrar(accion, datos, k2, "definitivo");
+    expect((await estaPagina.llavePara(accion, datos)).llave).toBe(k1);
+  });
+
+  test("(k) invariante: la misma llave en cada llamada hasta el registrar definitivo, haga lo que haga el navegador", async () => {
+    const { almacen, datos: navegador, estado } = navegadorControlado();
+    const llavero = crearLlavero(almacen, yo, generador(), almacenEnMemoria());
+    const k = (await llavero.llavePara(accion, datos)).llave;
+    const nombre = [...navegador.keys()][0];
+    expect(nombre).toBeDefined();
+    const pasos: [string, () => void][] = [
+      ["la lectura falla", () => Object.assign(estado, { leerFalla: true })],
+      [
+        "la escritura falla",
+        () => Object.assign(estado, { leerFalla: false, escribirFalla: true }),
+      ],
+      [
+        "ambas fallan",
+        () => Object.assign(estado, { leerFalla: true, escribirFalla: true }),
+      ],
+      [
+        "otra pestaña escribe una llave ajena",
+        () => {
+          Object.assign(estado, { leerFalla: false, escribirFalla: false });
+          navegador.set(nombre as string, "llave-ajena");
+        },
+      ],
+      ["otra pestaña borra la entrada", () => navegador.clear()],
+      [
+        "se vacía y la escritura falla",
+        () => {
+          navegador.clear();
+          estado.escribirFalla = true;
+        },
+      ],
+      [
+        "se recupera todo",
+        () => Object.assign(estado, { leerFalla: false, escribirFalla: false }),
+      ],
+      [
+        "llave ajena otra vez, con lectura rota",
+        () => {
+          navegador.set(nombre as string, "llave-ajena-2");
+          estado.leerFalla = true;
+        },
+      ],
+      ["se recupera de nuevo", () => (estado.leerFalla = false)],
+    ];
+    for (const [paso, aplicar] of pasos) {
+      aplicar();
+      expect([paso, (await llavero.llavePara(accion, datos)).llave]).toEqual([
+        paso,
+        k,
+      ]);
+    }
+    await llavero.registrar(accion, datos, k, "definitivo");
+    expect((await llavero.llavePara(accion, datos)).llave).not.toBe(k);
+  });
+
+  test("(l) tras una recarga, la llave del navegador vuelve con persistente true", async () => {
+    const { almacen } = navegadorControlado();
+    const nueva = generador();
+    const antes = await crearLlavero(
+      almacen,
+      yo,
+      nueva,
+      almacenEnMemoria(),
+    ).llavePara(accion, datos);
+    expect(antes.persistente).toBe(true);
+    const despues = await crearLlavero(
+      almacen,
+      yo,
+      nueva,
+      almacenEnMemoria(),
+    ).llavePara(accion, datos);
+    expect(despues).toEqual({ llave: antes.llave, persistente: true });
   });
 });

@@ -7,9 +7,10 @@
  * ejecutor devuelve el resultado guardado en vez de hacer una segunda
  * operación.
  *
- * Esta biblioteca es dueña de la llave pendiente: la guarda en `localStorage`
- * y, si el navegador no deja leer o escribir, en un almacén en memoria único
- * por página. Ninguna llave se entrega sin quedar guardada. El nombre de
+ * Esta biblioteca es dueña de la llave pendiente: la guarda en un almacén en
+ * memoria único por página, que manda, y además en `localStorage` cuando se
+ * puede, para que sobreviva a una recarga. Ninguna llave se entrega sin
+ * quedar guardada. El nombre de
  * la entrada es un SHA-256 de [workspace, usuario, acción, payload] en forma
  * canónica: nada del payload queda en claro. Solo una decisión del servidor
  * para esa misma llave borra la entrada.
@@ -101,9 +102,18 @@ export interface Llavero {
 }
 
 /**
- * `almacen` es el del navegador; `pagina`, el respaldo en memoria. Se lee
- * primero el del navegador y luego el de la página. Una llave nueva va al
- * del navegador y, si ese falla, al de la página.
+ * `almacen` es el del navegador; `pagina`, el almacén en memoria de esta
+ * página, que es la fuente de verdad de las llaves pendientes.
+ *
+ * Invariante: dentro de una misma vida de la página, `llavePara` devuelve la
+ * misma llave desde la primera llamada hasta `registrar(..., esaLlave,
+ * "definitivo")`, haga lo que haga el navegador entre tanto (fallar al leer
+ * o escribir, o que otra pestaña cambie o borre la entrada).
+ *
+ * Por eso se mira primero la página. El navegador solo se lee cuando la
+ * página no tiene nada (el camino tras una recarga), y lo que trae se copia
+ * a la página. Una llave nueva va siempre a la página y, si se puede, al
+ * navegador.
  */
 export function crearLlavero(
   almacen: Almacen,
@@ -111,34 +121,40 @@ export function crearLlavero(
   nueva: () => string = () => crypto.randomUUID(),
   pagina: Almacen = almacenDePagina(),
 ): Llavero {
-  const persistente = almacen !== pagina;
+  /** Deja `llave` en el navegador si no hay otra; dice si quedó ahí. */
+  function enNavegador(nombre: string, llave: string): boolean {
+    if (almacen === pagina) {
+      return false;
+    }
+    try {
+      const guardada = almacen.getItem(nombre);
+      if (guardada === llave) {
+        return true;
+      }
+      if (guardada === null) {
+        almacen.setItem(nombre, llave);
+        return true;
+      }
+    } catch {
+      // Sin lectura o sin escritura: la llave vive solo en la página.
+    }
+    return false;
+  }
+
   return {
     async llavePara(actionId, payload) {
       const nombre = await nombreEntrada(ambito, actionId, payload);
-      let navegadorSirve = true;
-      try {
-        const guardada = almacen.getItem(nombre);
-        if (guardada) {
-          return { llave: guardada, persistente };
-        }
-      } catch {
-        navegadorSirve = false;
-      }
-      const enPagina = pagina.getItem(nombre);
-      if (enPagina) {
-        return { llave: enPagina, persistente: false };
-      }
-      const llave = nueva();
-      if (navegadorSirve) {
+      let llave = pagina.getItem(nombre);
+      if (!llave) {
         try {
-          almacen.setItem(nombre, llave);
-          return { llave, persistente };
+          llave = almacen.getItem(nombre);
         } catch {
-          // Cuota llena o sin permiso: queda en la página.
+          llave = null;
         }
+        llave ||= nueva();
+        pagina.setItem(nombre, llave);
       }
-      pagina.setItem(nombre, llave);
-      return { llave, persistente: false };
+      return { llave, persistente: enNavegador(nombre, llave) };
     },
     async registrar(actionId, payload, llave, desenlace) {
       if (desenlace !== "definitivo") {
