@@ -99,14 +99,14 @@
     <span id="zonas" style="display:contents"></span>
     <span class="hueco"></span>
     <select id="tipo" title="Tipo de la nota nueva o de la seleccionada"></select>
-    <button class="bt" id="nueva" title="Agrega una nota en el centro">+ Nota</button>
-    <button class="bt" id="conectar" title="Clic en una nota y luego en otra. Repetir quita la flecha">Conectar</button>
-    <button class="bt" id="menos" title="Alejar">−</button>
-    <button class="bt" id="mas" title="Acercar">+</button>
-    <button class="bt" id="todo" title="Ver todo">Ver todo</button>
-    <button class="bt" id="exportar" title="Descarga la pizarra como archivo">Exportar</button>
-    <button class="bt" id="importar" title="Carga un archivo exportado">Importar</button>
-    <button class="bt" id="reiniciar" title="Vuelve al borrador inicial">Restablecer</button>
+    <button type="button" class="bt" id="nueva" title="Agrega una nota en el centro">+ Nota</button>
+    <button type="button" class="bt" id="conectar" title="Clic en una nota y luego en otra. Repetir quita la flecha">Conectar</button>
+    <button type="button" class="bt" id="menos" title="Alejar">−</button>
+    <button type="button" class="bt" id="mas" title="Acercar">+</button>
+    <button type="button" class="bt" id="todo" title="Ver todo">Ver todo</button>
+    <button type="button" class="bt" id="exportar" title="Descarga la pizarra como archivo">Exportar</button>
+    <button type="button" class="bt" id="importar" title="Carga un archivo exportado">Importar</button>
+    <button type="button" class="bt" id="reiniciar" title="Vuelve al borrador inicial">Restablecer</button>
     <input id="archivo" type="file" accept="application/json" hidden>
   </div>
   <div id="pie"><span id="leyenda" style="display:contents"></span><span class="ayuda">Arrastra para moverte · Ctrl o ⌘ + rueda, o pellizco, para acercar · doble clic para editar o crear · Supr borra la nota seleccionada</span></div>
@@ -415,7 +415,7 @@
   }
   function pintarZonas() {
     $("zonas").replaceChildren(...estado.marcos.map((m) => {
-      const b = document.createElement("button"); b.className = "bt"; b.textContent = m.titulo.replace(/\s*·.*$/, "") + " · " + m.titulo.replace(/^.*?·\s*/, "").split(/[:,]/)[0];
+      const b = document.createElement("button"); b.type = "button"; b.className = "bt"; b.textContent = `${m.titulo.replace(/\s*·.*$/, "")} · ${m.titulo.replace(/^.*?·\s*/, "").split(/[:,]/)[0]}`;
       b.title = m.titulo; b.onclick = () => ajustar(m); return b;
     }));
   }
