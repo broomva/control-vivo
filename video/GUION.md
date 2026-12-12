@@ -4,7 +4,7 @@ Corte de 01:29 a 24 fps, 1920 × 1080. El recorrido empieza con una pregunta ciu
 
 ## Locución y planos
 
-Grabar en español de Colombia. Entrar en cada marca y respirar al final de la frase. La tercera columna alimenta los subtítulos y la hoja de grabación. Leer **locucion.txt** después de preparar el corte. El montaje toma el total y la fecha de la instantánea publicada. No leer los rótulos.
+La tercera columna alimenta los subtítulos y **locucion.txt**. El montaje toma el total y la fecha de la instantánea publicada. La narración sintética en español de Colombia lee solo las frases de esa hoja.
 
 | Entrada | Plano | Locución | Acción de cámara o captura |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ Solo en esa ventana, usar https://control-vivo.vercel.app. Para la Mesa, solicit
 
 Recortar u ocultar personas, empresas, identificadores, correos y cifras ajenas a la instantánea. Conservar avisos de simulación. El mapa muestra la sede de quien contrata. La constancia documenta el aporte sin atribuirle un pago particular.
 
-Antes de grabar, actualizar la copia de trabajo con la instantánea publicada de `public/datos/sismo/`. Verificar la fecha de corte y los totales del Atlas contra la hoja y las previas. El filtro textual puede incluir coincidencias incidentales. Ninguna señal implica una conclusión sobre un proveedor.
+Antes de exportar, actualizar la copia de trabajo con la instantánea publicada de `public/datos/sismo/`. Verificar la fecha de corte y los totales del Atlas contra la hoja y las previas. El filtro textual puede incluir coincidencias incidentales. Ninguna señal implica una conclusión sobre un proveedor.
 
 ## Preparar, revisar y exportar
 
@@ -66,14 +66,27 @@ bun run preparar
 
 El comando crea `~/.local/state/govtech-2026/video/capturas/` y muestra la carpeta única del corte. En ella quedan `locucion.txt`, el HTML autónomo en `escena/index.html` y un PNG por frase. Para inspeccionar un instante, abrir el HTML con `?t=49`. El mapa provisional lee la geometría del Atlas desde el árbol local o desde `origin/main`. Si ambas fuentes faltan, el plano muestra solo los totales. Geometría de Natural Earth y cabeceras de DIVIPOLA, DANE, adaptadas por el Atlas bajo [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
 
-Guardar los PNG aprobados en `capturas/`. Incluir las variantes con marca de entrada indicadas en la tabla. Se pueden agregar otras por frase. Por ejemplo, `rescate.png` muestra el traslado de porcentaje y `rescate-0045.png` la compra que ya cabe. Cada variante solo reemplaza su frase. Ejecutar `bun run preparar` de nuevo, revisar las previas y confirmar que la hoja coincide con el audio humano antes de mezclar.
+Guardar los PNG aprobados en `capturas/`. Incluir las variantes con marca de entrada indicadas en la tabla. Se pueden agregar otras por frase. Por ejemplo, `rescate.png` muestra el traslado de porcentaje y `rescate-0045.png` la compra que ya cabe. Cada variante solo reemplaza su frase. Ejecutar `bun run preparar` de nuevo, revisar las previas y confirmar el texto público de la hoja antes de pedir la voz.
 
 - `bun run render` permite esquemas para el ensayo.
 - `bun run render --final` exige las capturas base y las variantes indicadas en la tabla. Revisar a mano la procedencia y los datos visibles. El control automático solo comprueba presencia y decodificación.
 - El render usa un trabajador y deja `anim.mp4` mudo con subtítulos integrados, cuadros extraídos por plano, `manifest.json` y `filmcraft.json`. Cada ejecución usa otra carpeta. Conservar estos archivos fuera de Git.
 
-Para la voz del equipo, grabar una pista completa desde el inicio, incluida la pausa final. Desde la carpeta del corte, con la pista ya sincronizada, usar el siguiente comando y revisar el resultado con audífonos.
+## Narración sintética opcional
+
+Usar Node 24 desde `video/`. El corte sin voz funciona sin credencial. Para la versión narrada, definir `CORTE` con la carpeta que imprimió el render y `VOZ` con el identificador de la voz elegida. La voz seleccionada para el ensayo es Lumina, de acento colombiano. Se puede cambiar sin editar el código.
+
+Con la credencial de ElevenLabs ya disponible en la sesión, ejecutar los comandos siguientes. El paso de voz solo lee `ELEVENLABS_API_KEY` del entorno. Mantenerla fuera del repositorio y de los argumentos.
 
 ```sh
-ffmpeg -i anim.mp4 -i voz.wav -map 0:v -map 1:a -c:v copy -af apad -shortest -c:a aac -b:a 192k -movflags +faststart con-voz.mp4
+bun run voz listar
+bun run voz muestras "$CORTE" "$VOZ"
+bun run voz exportar "$CORTE" "$VOZ"
 ```
+
+- `muestras` acepta hasta tres identificadores separados por espacios. Genera los dos primeros subtítulos por voz junto al corte. El paso es opcional.
+- `exportar` compara la hoja con los subtítulos integrados en la composición y envía solo el texto de cada frase, con la pronunciación ajustada en `pronunciacion.mjs`. No envía imágenes, datos del tablero ni archivos. Usa Eleven Multilingual v2.
+- Cada toma queda en `~/.local/state/govtech-2026/video/cache-voz/` con una clave derivada de la voz, el texto, el modelo y sus parámetros. El registro local `consumo.jsonl` suma caracteres enviados, incluidas las muestras. Una toma reutilizada no se solicita de nuevo.
+- Si falta la credencial, una toma no tiene sonido o se sale de su intervalo, la exportación se detiene. Si la frase es demasiado larga, acortarla en la tabla de este guion, volver a renderizar y exportar sobre el nuevo corte. Nunca editar `locucion.txt` a mano.
+- La mezcla conserva los cuadros originales y usa solo voz, a velocidad natural. Normaliza en dos pasadas para web y exporta AAC. Revisar `con-voz.mp4`, `voz.json` y `filmcraft.json` en la subcarpeta de mezcla que imprime el comando. Escuchar en particular el conteo de contratos, las siglas y el cierre.
+- `bun run probar:voz` ejecuta las pruebas con un proveedor simulado y FFmpeg, sin consumir caracteres.

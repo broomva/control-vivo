@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "preparar": "node preparar.mjs",
-    "render": "node preparar.mjs --render"
+    "render": "node preparar.mjs --render",
+    "voz": "node voz.mjs",
+    "probar:voz": "node --test prueba-voz.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/geist": "5.2.5",
