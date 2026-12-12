@@ -1,0 +1,6734 @@
+[
+  {
+    "codigo": "05001",
+    "municipio": "MEDELLÍN",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05002",
+    "municipio": "ABEJORRAL",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05004",
+    "municipio": "ABRIAQUÍ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05021",
+    "municipio": "ALEJANDRÍA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05030",
+    "municipio": "AMAGÁ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05031",
+    "municipio": "AMALFI",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05034",
+    "municipio": "ANDES",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05036",
+    "municipio": "ANGELÓPOLIS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05038",
+    "municipio": "ANGOSTURA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05040",
+    "municipio": "ANORÍ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05042",
+    "municipio": "SANTA FÉ DE ANTIOQUIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05044",
+    "municipio": "ANZÁ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05045",
+    "municipio": "APARTADÓ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05051",
+    "municipio": "ARBOLETES",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05055",
+    "municipio": "ARGELIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05059",
+    "municipio": "ARMENIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05079",
+    "municipio": "BARBOSA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05086",
+    "municipio": "BELMIRA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05088",
+    "municipio": "BELLO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05091",
+    "municipio": "BETANIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05093",
+    "municipio": "BETULIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05101",
+    "municipio": "CIUDAD BOLÍVAR",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05107",
+    "municipio": "BRICEÑO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05113",
+    "municipio": "BURITICÁ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05120",
+    "municipio": "CÁCERES",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05125",
+    "municipio": "CAICEDO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05129",
+    "municipio": "CALDAS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05134",
+    "municipio": "CAMPAMENTO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05138",
+    "municipio": "CAÑASGORDAS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05142",
+    "municipio": "CARACOLÍ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05145",
+    "municipio": "CARAMANTA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05147",
+    "municipio": "CAREPA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05148",
+    "municipio": "EL CARMEN DE VIBORAL",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05150",
+    "municipio": "CAROLINA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05154",
+    "municipio": "CAUCASIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05172",
+    "municipio": "CHIGORODÓ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05190",
+    "municipio": "CISNEROS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05197",
+    "municipio": "COCORNÁ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05206",
+    "municipio": "CONCEPCIÓN",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05209",
+    "municipio": "CONCORDIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05212",
+    "municipio": "COPACABANA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05234",
+    "municipio": "DABEIBA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05237",
+    "municipio": "DONMATÍAS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05240",
+    "municipio": "EBÉJICO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05250",
+    "municipio": "EL BAGRE",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05264",
+    "municipio": "ENTRERRÍOS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05266",
+    "municipio": "ENVIGADO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05282",
+    "municipio": "FREDONIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05284",
+    "municipio": "FRONTINO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05306",
+    "municipio": "GIRALDO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05308",
+    "municipio": "GIRARDOTA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05310",
+    "municipio": "GÓMEZ PLATA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05313",
+    "municipio": "GRANADA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05315",
+    "municipio": "GUADALUPE",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05318",
+    "municipio": "GUARNE",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05321",
+    "municipio": "GUATAPÉ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05347",
+    "municipio": "HELICONIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05353",
+    "municipio": "HISPANIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05360",
+    "municipio": "ITAGÜÍ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05361",
+    "municipio": "ITUANGO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05364",
+    "municipio": "JARDÍN",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05368",
+    "municipio": "JERICÓ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05376",
+    "municipio": "LA CEJA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05380",
+    "municipio": "LA ESTRELLA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05390",
+    "municipio": "LA PINTADA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05400",
+    "municipio": "LA UNIÓN",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05411",
+    "municipio": "LIBORINA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05425",
+    "municipio": "MACEO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05440",
+    "municipio": "MARINILLA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05467",
+    "municipio": "MONTEBELLO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05475",
+    "municipio": "MURINDÓ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05480",
+    "municipio": "MUTATÁ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05483",
+    "municipio": "NARIÑO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05490",
+    "municipio": "NECOCLÍ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05495",
+    "municipio": "NECHÍ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05501",
+    "municipio": "OLAYA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05541",
+    "municipio": "PEÑOL",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05543",
+    "municipio": "PEQUE",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05576",
+    "municipio": "PUEBLORRICO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05579",
+    "municipio": "PUERTO BERRÍO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05585",
+    "municipio": "PUERTO NARE",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05591",
+    "municipio": "PUERTO TRIUNFO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05604",
+    "municipio": "REMEDIOS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05607",
+    "municipio": "RETIRO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05615",
+    "municipio": "RIONEGRO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05628",
+    "municipio": "SABANALARGA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05631",
+    "municipio": "SABANETA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05642",
+    "municipio": "SALGAR",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05647",
+    "municipio": "SAN ANDRÉS DE CUERQUÍA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05649",
+    "municipio": "SAN CARLOS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05652",
+    "municipio": "SAN FRANCISCO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05656",
+    "municipio": "SAN JERÓNIMO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05658",
+    "municipio": "SAN JOSÉ DE LA MONTAÑA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05659",
+    "municipio": "SAN JUAN DE URABÁ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05660",
+    "municipio": "SAN LUIS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05664",
+    "municipio": "SAN PEDRO DE LOS MILAGROS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05665",
+    "municipio": "SAN PEDRO DE URABÁ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05667",
+    "municipio": "SAN RAFAEL",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05670",
+    "municipio": "SAN ROQUE",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05674",
+    "municipio": "SAN VICENTE FERRER",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05679",
+    "municipio": "SANTA BÁRBARA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05686",
+    "municipio": "SANTA ROSA DE OSOS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05690",
+    "municipio": "SANTO DOMINGO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05697",
+    "municipio": "EL SANTUARIO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05736",
+    "municipio": "SEGOVIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05756",
+    "municipio": "SONSÓN",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05761",
+    "municipio": "SOPETRÁN",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05789",
+    "municipio": "TÁMESIS",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05790",
+    "municipio": "TARAZÁ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05792",
+    "municipio": "TARSO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05809",
+    "municipio": "TITIRIBÍ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05819",
+    "municipio": "TOLEDO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05837",
+    "municipio": "TURBO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05842",
+    "municipio": "URAMITA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05847",
+    "municipio": "URRAO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05854",
+    "municipio": "VALDIVIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05856",
+    "municipio": "VALPARAÍSO",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05858",
+    "municipio": "VEGACHÍ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05861",
+    "municipio": "VENECIA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05873",
+    "municipio": "VIGÍA DEL FUERTE",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05885",
+    "municipio": "YALÍ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05887",
+    "municipio": "YARUMAL",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05890",
+    "municipio": "YOLOMBÓ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05893",
+    "municipio": "YONDÓ",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "05895",
+    "municipio": "ZARAGOZA",
+    "departamento": "ANTIOQUIA",
+    "codigoDepartamento": "05"
+  },
+  {
+    "codigo": "08001",
+    "municipio": "BARRANQUILLA",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08078",
+    "municipio": "BARANOA",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08137",
+    "municipio": "CAMPO DE LA CRUZ",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08141",
+    "municipio": "CANDELARIA",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08296",
+    "municipio": "GALAPA",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08372",
+    "municipio": "JUAN DE ACOSTA",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08421",
+    "municipio": "LURUACO",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08433",
+    "municipio": "MALAMBO",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08436",
+    "municipio": "MANATÍ",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08520",
+    "municipio": "PALMAR DE VARELA",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08549",
+    "municipio": "PIOJÓ",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08558",
+    "municipio": "POLONUEVO",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08560",
+    "municipio": "PONEDERA",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08573",
+    "municipio": "PUERTO COLOMBIA",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08606",
+    "municipio": "REPELÓN",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08634",
+    "municipio": "SABANAGRANDE",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08638",
+    "municipio": "SABANALARGA",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08675",
+    "municipio": "SANTA LUCÍA",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08685",
+    "municipio": "SANTO TOMÁS",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08758",
+    "municipio": "SOLEDAD",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08770",
+    "municipio": "SUAN",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08832",
+    "municipio": "TUBARÁ",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "08849",
+    "municipio": "USIACURÍ",
+    "departamento": "ATLÁNTICO",
+    "codigoDepartamento": "08"
+  },
+  {
+    "codigo": "11001",
+    "municipio": "BOGOTÁ, D.C.",
+    "departamento": "BOGOTÁ, D.C.",
+    "codigoDepartamento": "11"
+  },
+  {
+    "codigo": "13001",
+    "municipio": "CARTAGENA DE INDIAS",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13006",
+    "municipio": "ACHÍ",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13030",
+    "municipio": "ALTOS DEL ROSARIO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13042",
+    "municipio": "ARENAL",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13052",
+    "municipio": "ARJONA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13062",
+    "municipio": "ARROYOHONDO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13074",
+    "municipio": "BARRANCO DE LOBA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13140",
+    "municipio": "CALAMAR",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13160",
+    "municipio": "CANTAGALLO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13188",
+    "municipio": "CICUCO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13212",
+    "municipio": "CÓRDOBA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13222",
+    "municipio": "CLEMENCIA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13244",
+    "municipio": "EL CARMEN DE BOLÍVAR",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13248",
+    "municipio": "EL GUAMO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13268",
+    "municipio": "EL PEÑÓN",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13300",
+    "municipio": "HATILLO DE LOBA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13430",
+    "municipio": "MAGANGUÉ",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13433",
+    "municipio": "MAHATES",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13440",
+    "municipio": "MARGARITA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13442",
+    "municipio": "MARÍA LA BAJA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13458",
+    "municipio": "MONTECRISTO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13468",
+    "municipio": "SANTA CRUZ DE MOMPOX",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13473",
+    "municipio": "MORALES",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13490",
+    "municipio": "NOROSÍ",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13549",
+    "municipio": "PINILLOS",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13580",
+    "municipio": "REGIDOR",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13600",
+    "municipio": "RÍO VIEJO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13620",
+    "municipio": "SAN CRISTÓBAL",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13647",
+    "municipio": "SAN ESTANISLAO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13650",
+    "municipio": "SAN FERNANDO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13654",
+    "municipio": "SAN JACINTO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13655",
+    "municipio": "SAN JACINTO DEL CAUCA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13657",
+    "municipio": "SAN JUAN NEPOMUCENO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13667",
+    "municipio": "SAN MARTÍN DE LOBA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13670",
+    "municipio": "SAN PABLO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13673",
+    "municipio": "SANTA CATALINA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13683",
+    "municipio": "SANTA ROSA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13688",
+    "municipio": "SANTA ROSA DEL SUR",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13744",
+    "municipio": "SIMITÍ",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13760",
+    "municipio": "SOPLAVIENTO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13780",
+    "municipio": "TALAIGUA NUEVO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13810",
+    "municipio": "TIQUISIO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13836",
+    "municipio": "TURBACO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13838",
+    "municipio": "TURBANÁ",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13873",
+    "municipio": "VILLANUEVA",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "13894",
+    "municipio": "ZAMBRANO",
+    "departamento": "BOLÍVAR",
+    "codigoDepartamento": "13"
+  },
+  {
+    "codigo": "15001",
+    "municipio": "TUNJA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15022",
+    "municipio": "ALMEIDA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15047",
+    "municipio": "AQUITANIA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15051",
+    "municipio": "ARCABUCO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15087",
+    "municipio": "BELÉN",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15090",
+    "municipio": "BERBEO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15092",
+    "municipio": "BETÉITIVA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15097",
+    "municipio": "BOAVITA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15104",
+    "municipio": "BOYACÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15106",
+    "municipio": "BRICEÑO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15109",
+    "municipio": "BUENAVISTA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15114",
+    "municipio": "BUSBANZÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15131",
+    "municipio": "CALDAS",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15135",
+    "municipio": "CAMPOHERMOSO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15162",
+    "municipio": "CERINZA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15172",
+    "municipio": "CHINAVITA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15176",
+    "municipio": "CHIQUINQUIRÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15180",
+    "municipio": "CHISCAS",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15183",
+    "municipio": "CHITA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15185",
+    "municipio": "CHITARAQUE",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15187",
+    "municipio": "CHIVATÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15189",
+    "municipio": "CIÉNEGA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15204",
+    "municipio": "CÓMBITA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15212",
+    "municipio": "COPER",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15215",
+    "municipio": "CORRALES",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15218",
+    "municipio": "COVARACHÍA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15223",
+    "municipio": "CUBARÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15224",
+    "municipio": "CUCAITA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15226",
+    "municipio": "CUÍTIVA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15232",
+    "municipio": "CHÍQUIZA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15236",
+    "municipio": "CHIVOR",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15238",
+    "municipio": "DUITAMA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15244",
+    "municipio": "EL COCUY",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15248",
+    "municipio": "EL ESPINO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15272",
+    "municipio": "FIRAVITOBA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15276",
+    "municipio": "FLORESTA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15293",
+    "municipio": "GACHANTIVÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15296",
+    "municipio": "GÁMEZA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15299",
+    "municipio": "GARAGOA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15317",
+    "municipio": "GUACAMAYAS",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15322",
+    "municipio": "GUATEQUE",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15325",
+    "municipio": "GUAYATÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15332",
+    "municipio": "GÜICÁN DE LA SIERRA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15362",
+    "municipio": "IZA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15367",
+    "municipio": "JENESANO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15368",
+    "municipio": "JERICÓ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15377",
+    "municipio": "LABRANZAGRANDE",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15380",
+    "municipio": "LA CAPILLA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15401",
+    "municipio": "LA VICTORIA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15403",
+    "municipio": "LA UVITA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15407",
+    "municipio": "VILLA DE LEYVA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15425",
+    "municipio": "MACANAL",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15442",
+    "municipio": "MARIPÍ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15455",
+    "municipio": "MIRAFLORES",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15464",
+    "municipio": "MONGUA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15466",
+    "municipio": "MONGUÍ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15469",
+    "municipio": "MONIQUIRÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15476",
+    "municipio": "MOTAVITA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15480",
+    "municipio": "MUZO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15491",
+    "municipio": "NOBSA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15494",
+    "municipio": "NUEVO COLÓN",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15500",
+    "municipio": "OICATÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15507",
+    "municipio": "OTANCHE",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15511",
+    "municipio": "PACHAVITA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15514",
+    "municipio": "PÁEZ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15516",
+    "municipio": "PAIPA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15518",
+    "municipio": "PAJARITO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15522",
+    "municipio": "PANQUEBA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15531",
+    "municipio": "PAUNA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15533",
+    "municipio": "PAYA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15537",
+    "municipio": "PAZ DE RÍO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15542",
+    "municipio": "PESCA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15550",
+    "municipio": "PISBA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15572",
+    "municipio": "PUERTO BOYACÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15580",
+    "municipio": "QUÍPAMA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15599",
+    "municipio": "RAMIRIQUÍ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15600",
+    "municipio": "RÁQUIRA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15621",
+    "municipio": "RONDÓN",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15632",
+    "municipio": "SABOYÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15638",
+    "municipio": "SÁCHICA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15646",
+    "municipio": "SAMACÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15660",
+    "municipio": "SAN EDUARDO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15664",
+    "municipio": "SAN JOSÉ DE PARE",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15667",
+    "municipio": "SAN LUIS DE GACENO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15673",
+    "municipio": "SAN MATEO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15676",
+    "municipio": "SAN MIGUEL DE SEMA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15681",
+    "municipio": "SAN PABLO DE BORBUR",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15686",
+    "municipio": "SANTANA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15690",
+    "municipio": "SANTA MARÍA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15693",
+    "municipio": "SANTA ROSA DE VITERBO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15696",
+    "municipio": "SANTA SOFÍA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15720",
+    "municipio": "SATIVANORTE",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15723",
+    "municipio": "SATIVASUR",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15740",
+    "municipio": "SIACHOQUE",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15753",
+    "municipio": "SOATÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15755",
+    "municipio": "SOCOTÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15757",
+    "municipio": "SOCHA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15759",
+    "municipio": "SOGAMOSO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15761",
+    "municipio": "SOMONDOCO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15762",
+    "municipio": "SORA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15763",
+    "municipio": "SOTAQUIRÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15764",
+    "municipio": "SORACÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15774",
+    "municipio": "SUSACÓN",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15776",
+    "municipio": "SUTAMARCHÁN",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15778",
+    "municipio": "SUTATENZA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15790",
+    "municipio": "TASCO",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15798",
+    "municipio": "TENZA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15804",
+    "municipio": "TIBANÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15806",
+    "municipio": "TIBASOSA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15808",
+    "municipio": "TINJACÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15810",
+    "municipio": "TIPACOQUE",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15814",
+    "municipio": "TOCA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15816",
+    "municipio": "TOGÜÍ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15820",
+    "municipio": "TÓPAGA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15822",
+    "municipio": "TOTA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15832",
+    "municipio": "TUNUNGUÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15835",
+    "municipio": "TURMEQUÉ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15837",
+    "municipio": "TUTA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15839",
+    "municipio": "TUTAZÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15842",
+    "municipio": "ÚMBITA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15861",
+    "municipio": "VENTAQUEMADA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15879",
+    "municipio": "VIRACACHÁ",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "15897",
+    "municipio": "ZETAQUIRA",
+    "departamento": "BOYACÁ",
+    "codigoDepartamento": "15"
+  },
+  {
+    "codigo": "17001",
+    "municipio": "MANIZALES",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17013",
+    "municipio": "AGUADAS",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17042",
+    "municipio": "ANSERMA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17050",
+    "municipio": "ARANZAZU",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17088",
+    "municipio": "BELALCÁZAR",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17174",
+    "municipio": "CHINCHINÁ",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17272",
+    "municipio": "FILADELFIA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17380",
+    "municipio": "LA DORADA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17388",
+    "municipio": "LA MERCED",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17433",
+    "municipio": "MANZANARES",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17442",
+    "municipio": "MARMATO",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17444",
+    "municipio": "MARQUETALIA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17446",
+    "municipio": "MARULANDA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17486",
+    "municipio": "NEIRA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17495",
+    "municipio": "NORCASIA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17513",
+    "municipio": "PÁCORA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17524",
+    "municipio": "PALESTINA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17541",
+    "municipio": "PENSILVANIA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17614",
+    "municipio": "RIOSUCIO",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17616",
+    "municipio": "RISARALDA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17653",
+    "municipio": "SALAMINA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17662",
+    "municipio": "SAMANÁ",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17665",
+    "municipio": "SAN JOSÉ",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17777",
+    "municipio": "SUPÍA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17867",
+    "municipio": "VICTORIA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17873",
+    "municipio": "VILLAMARÍA",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "17877",
+    "municipio": "VITERBO",
+    "departamento": "CALDAS",
+    "codigoDepartamento": "17"
+  },
+  {
+    "codigo": "18001",
+    "municipio": "FLORENCIA",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18029",
+    "municipio": "ALBANIA",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18094",
+    "municipio": "BELÉN DE LOS ANDAQUÍES",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18150",
+    "municipio": "CARTAGENA DEL CHAIRÁ",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18205",
+    "municipio": "CURILLO",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18247",
+    "municipio": "EL DONCELLO",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18256",
+    "municipio": "EL PAUJÍL",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18410",
+    "municipio": "LA MONTAÑITA",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18460",
+    "municipio": "MILÁN",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18479",
+    "municipio": "MORELIA",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18592",
+    "municipio": "PUERTO RICO",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18610",
+    "municipio": "SAN JOSÉ DEL FRAGUA",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18753",
+    "municipio": "SAN VICENTE DEL CAGUÁN",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18756",
+    "municipio": "SOLANO",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18785",
+    "municipio": "SOLITA",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "18860",
+    "municipio": "VALPARAÍSO",
+    "departamento": "CAQUETÁ",
+    "codigoDepartamento": "18"
+  },
+  {
+    "codigo": "19001",
+    "municipio": "POPAYÁN",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19022",
+    "municipio": "ALMAGUER",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19050",
+    "municipio": "ARGELIA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19075",
+    "municipio": "BALBOA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19100",
+    "municipio": "BOLÍVAR",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19110",
+    "municipio": "BUENOS AIRES",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19130",
+    "municipio": "CAJIBÍO",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19137",
+    "municipio": "CALDONO",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19142",
+    "municipio": "CALOTO",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19212",
+    "municipio": "CORINTO",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19256",
+    "municipio": "EL TAMBO",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19290",
+    "municipio": "FLORENCIA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19300",
+    "municipio": "GUACHENÉ",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19318",
+    "municipio": "GUAPI",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19355",
+    "municipio": "INZÁ",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19364",
+    "municipio": "JAMBALÓ",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19392",
+    "municipio": "LA SIERRA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19397",
+    "municipio": "LA VEGA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19418",
+    "municipio": "LÓPEZ DE MICAY",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19450",
+    "municipio": "MERCADERES",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19455",
+    "municipio": "MIRANDA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19473",
+    "municipio": "MORALES",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19513",
+    "municipio": "PADILLA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19517",
+    "municipio": "PÁEZ",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19532",
+    "municipio": "PATÍA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19533",
+    "municipio": "PIAMONTE",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19548",
+    "municipio": "PIENDAMÓ - TUNÍA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19573",
+    "municipio": "PUERTO TEJADA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19585",
+    "municipio": "PURACÉ",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19622",
+    "municipio": "ROSAS",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19693",
+    "municipio": "SAN SEBASTIÁN",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19698",
+    "municipio": "SANTANDER DE QUILICHAO",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19701",
+    "municipio": "SANTA ROSA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19743",
+    "municipio": "SILVIA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19760",
+    "municipio": "SOTARÁ - PAISPAMBA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19780",
+    "municipio": "SUÁREZ",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19785",
+    "municipio": "SUCRE",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19807",
+    "municipio": "TIMBÍO",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19809",
+    "municipio": "TIMBIQUÍ",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19821",
+    "municipio": "TORIBÍO",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19824",
+    "municipio": "TOTORÓ",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "19845",
+    "municipio": "VILLA RICA",
+    "departamento": "CAUCA",
+    "codigoDepartamento": "19"
+  },
+  {
+    "codigo": "20001",
+    "municipio": "VALLEDUPAR",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20011",
+    "municipio": "AGUACHICA",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20013",
+    "municipio": "AGUSTÍN CODAZZI",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20032",
+    "municipio": "ASTREA",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20045",
+    "municipio": "BECERRIL",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20060",
+    "municipio": "BOSCONIA",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20175",
+    "municipio": "CHIMICHAGUA",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20178",
+    "municipio": "CHIRIGUANÁ",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20228",
+    "municipio": "CURUMANÍ",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20238",
+    "municipio": "EL COPEY",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20250",
+    "municipio": "EL PASO",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20295",
+    "municipio": "GAMARRA",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20310",
+    "municipio": "GONZÁLEZ",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20383",
+    "municipio": "LA GLORIA",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20400",
+    "municipio": "LA JAGUA DE IBIRICO",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20443",
+    "municipio": "MANAURE BALCÓN DEL CESAR",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20517",
+    "municipio": "PAILITAS",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20550",
+    "municipio": "PELAYA",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20570",
+    "municipio": "PUEBLO BELLO",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20614",
+    "municipio": "RÍO DE ORO",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20621",
+    "municipio": "LA PAZ",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20710",
+    "municipio": "SAN ALBERTO",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20750",
+    "municipio": "SAN DIEGO",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20770",
+    "municipio": "SAN MARTÍN",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "20787",
+    "municipio": "TAMALAMEQUE",
+    "departamento": "CESAR",
+    "codigoDepartamento": "20"
+  },
+  {
+    "codigo": "23001",
+    "municipio": "MONTERÍA",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23068",
+    "municipio": "AYAPEL",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23079",
+    "municipio": "BUENAVISTA",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23090",
+    "municipio": "CANALETE",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23162",
+    "municipio": "CERETÉ",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23168",
+    "municipio": "CHIMÁ",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23182",
+    "municipio": "CHINÚ",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23189",
+    "municipio": "CIÉNAGA DE ORO",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23300",
+    "municipio": "COTORRA",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23350",
+    "municipio": "LA APARTADA",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23417",
+    "municipio": "LORICA",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23419",
+    "municipio": "LOS CÓRDOBAS",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23464",
+    "municipio": "MOMIL",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23466",
+    "municipio": "MONTELÍBANO",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23500",
+    "municipio": "MOÑITOS",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23555",
+    "municipio": "PLANETA RICA",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23570",
+    "municipio": "PUEBLO NUEVO",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23574",
+    "municipio": "PUERTO ESCONDIDO",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23580",
+    "municipio": "PUERTO LIBERTADOR",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23586",
+    "municipio": "PURÍSIMA DE LA CONCEPCIÓN",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23660",
+    "municipio": "SAHAGÚN",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23670",
+    "municipio": "SAN ANDRÉS DE SOTAVENTO",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23672",
+    "municipio": "SAN ANTERO",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23675",
+    "municipio": "SAN BERNARDO DEL VIENTO",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23678",
+    "municipio": "SAN CARLOS",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23682",
+    "municipio": "SAN JOSÉ DE URÉ",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23686",
+    "municipio": "SAN PELAYO",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23807",
+    "municipio": "TIERRALTA",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23815",
+    "municipio": "TUCHÍN",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "23855",
+    "municipio": "VALENCIA",
+    "departamento": "CÓRDOBA",
+    "codigoDepartamento": "23"
+  },
+  {
+    "codigo": "25001",
+    "municipio": "AGUA DE DIOS",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25019",
+    "municipio": "ALBÁN",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25035",
+    "municipio": "ANAPOIMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25040",
+    "municipio": "ANOLAIMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25053",
+    "municipio": "ARBELÁEZ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25086",
+    "municipio": "BELTRÁN",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25095",
+    "municipio": "BITUIMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25099",
+    "municipio": "BOJACÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25120",
+    "municipio": "CABRERA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25123",
+    "municipio": "CACHIPAY",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25126",
+    "municipio": "CAJICÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25148",
+    "municipio": "CAPARRAPÍ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25151",
+    "municipio": "CÁQUEZA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25154",
+    "municipio": "CARMEN DE CARUPA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25168",
+    "municipio": "CHAGUANÍ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25175",
+    "municipio": "CHÍA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25178",
+    "municipio": "CHIPAQUE",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25181",
+    "municipio": "CHOACHÍ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25183",
+    "municipio": "CHOCONTÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25200",
+    "municipio": "COGUA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25214",
+    "municipio": "COTA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25224",
+    "municipio": "CUCUNUBÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25245",
+    "municipio": "EL COLEGIO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25258",
+    "municipio": "EL PEÑÓN",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25260",
+    "municipio": "EL ROSAL",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25269",
+    "municipio": "FACATATIVÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25279",
+    "municipio": "FÓMEQUE",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25281",
+    "municipio": "FOSCA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25286",
+    "municipio": "FUNZA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25288",
+    "municipio": "FÚQUENE",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25290",
+    "municipio": "FUSAGASUGÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25293",
+    "municipio": "GACHALÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25295",
+    "municipio": "GACHANCIPÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25297",
+    "municipio": "GACHETÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25299",
+    "municipio": "GAMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25307",
+    "municipio": "GIRARDOT",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25312",
+    "municipio": "GRANADA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25317",
+    "municipio": "GUACHETÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25320",
+    "municipio": "GUADUAS",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25322",
+    "municipio": "GUASCA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25324",
+    "municipio": "GUATAQUÍ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25326",
+    "municipio": "GUATAVITA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25328",
+    "municipio": "GUAYABAL DE SÍQUIMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25335",
+    "municipio": "GUAYABETAL",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25339",
+    "municipio": "GUTIÉRREZ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25368",
+    "municipio": "JERUSALÉN",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25372",
+    "municipio": "JUNÍN",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25377",
+    "municipio": "LA CALERA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25386",
+    "municipio": "LA MESA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25394",
+    "municipio": "LA PALMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25398",
+    "municipio": "LA PEÑA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25402",
+    "municipio": "LA VEGA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25407",
+    "municipio": "LENGUAZAQUE",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25426",
+    "municipio": "MACHETÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25430",
+    "municipio": "MADRID",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25436",
+    "municipio": "MANTA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25438",
+    "municipio": "MEDINA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25473",
+    "municipio": "MOSQUERA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25483",
+    "municipio": "NARIÑO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25486",
+    "municipio": "NEMOCÓN",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25488",
+    "municipio": "NILO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25489",
+    "municipio": "NIMAIMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25491",
+    "municipio": "NOCAIMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25506",
+    "municipio": "VENECIA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25513",
+    "municipio": "PACHO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25518",
+    "municipio": "PAIME",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25524",
+    "municipio": "PANDI",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25530",
+    "municipio": "PARATEBUENO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25535",
+    "municipio": "PASCA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25572",
+    "municipio": "PUERTO SALGAR",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25580",
+    "municipio": "PULÍ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25592",
+    "municipio": "QUEBRADANEGRA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25594",
+    "municipio": "QUETAME",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25596",
+    "municipio": "QUIPILE",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25599",
+    "municipio": "APULO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25612",
+    "municipio": "RICAURTE",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25645",
+    "municipio": "SAN ANTONIO DEL TEQUENDAMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25649",
+    "municipio": "SAN BERNARDO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25653",
+    "municipio": "SAN CAYETANO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25658",
+    "municipio": "SAN FRANCISCO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25662",
+    "municipio": "SAN JUAN DE RIOSECO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25718",
+    "municipio": "SASAIMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25736",
+    "municipio": "SESQUILÉ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25740",
+    "municipio": "SIBATÉ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25743",
+    "municipio": "SILVANIA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25745",
+    "municipio": "SIMIJACA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25754",
+    "municipio": "SOACHA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25758",
+    "municipio": "SOPÓ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25769",
+    "municipio": "SUBACHOQUE",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25772",
+    "municipio": "SUESCA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25777",
+    "municipio": "SUPATÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25779",
+    "municipio": "SUSA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25781",
+    "municipio": "SUTATAUSA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25785",
+    "municipio": "TABIO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25793",
+    "municipio": "TAUSA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25797",
+    "municipio": "TENA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25799",
+    "municipio": "TENJO",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25805",
+    "municipio": "TIBACUY",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25807",
+    "municipio": "TIBIRITA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25815",
+    "municipio": "TOCAIMA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25817",
+    "municipio": "TOCANCIPÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25823",
+    "municipio": "TOPAIPÍ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25839",
+    "municipio": "UBALÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25841",
+    "municipio": "UBAQUE",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25843",
+    "municipio": "VILLA DE SAN DIEGO DE UBATÉ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25845",
+    "municipio": "UNE",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25851",
+    "municipio": "ÚTICA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25862",
+    "municipio": "VERGARA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25867",
+    "municipio": "VIANÍ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25871",
+    "municipio": "VILLAGÓMEZ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25873",
+    "municipio": "VILLAPINZÓN",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25875",
+    "municipio": "VILLETA",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25878",
+    "municipio": "VIOTÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25885",
+    "municipio": "YACOPÍ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25898",
+    "municipio": "ZIPACÓN",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "25899",
+    "municipio": "ZIPAQUIRÁ",
+    "departamento": "CUNDINAMARCA",
+    "codigoDepartamento": "25"
+  },
+  {
+    "codigo": "27001",
+    "municipio": "QUIBDÓ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27006",
+    "municipio": "ACANDÍ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27025",
+    "municipio": "ALTO BAUDÓ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27050",
+    "municipio": "ATRATO",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27073",
+    "municipio": "BAGADÓ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27075",
+    "municipio": "BAHÍA SOLANO",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27077",
+    "municipio": "BAJO BAUDÓ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27099",
+    "municipio": "BOJAYÁ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27135",
+    "municipio": "EL CANTÓN DEL SAN PABLO",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27150",
+    "municipio": "CARMEN DEL DARIÉN",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27160",
+    "municipio": "CÉRTEGUI",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27205",
+    "municipio": "CONDOTO",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27245",
+    "municipio": "EL CARMEN DE ATRATO",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27250",
+    "municipio": "EL LITORAL DEL SAN JUAN",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27361",
+    "municipio": "ISTMINA",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27372",
+    "municipio": "JURADÓ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27413",
+    "municipio": "LLORÓ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27425",
+    "municipio": "MEDIO ATRATO",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27430",
+    "municipio": "MEDIO BAUDÓ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27450",
+    "municipio": "MEDIO SAN JUAN",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27491",
+    "municipio": "NÓVITA",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27493",
+    "municipio": "NUEVO BELÉN DE BAJIRÁ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27495",
+    "municipio": "NUQUÍ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27580",
+    "municipio": "RÍO IRÓ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27600",
+    "municipio": "RÍO QUITO",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27615",
+    "municipio": "RIOSUCIO",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27660",
+    "municipio": "SAN JOSÉ DEL PALMAR",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27745",
+    "municipio": "SIPÍ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27787",
+    "municipio": "TADÓ",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27800",
+    "municipio": "UNGUÍA",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "27810",
+    "municipio": "UNIÓN PANAMERICANA",
+    "departamento": "CHOCÓ",
+    "codigoDepartamento": "27"
+  },
+  {
+    "codigo": "41001",
+    "municipio": "NEIVA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41006",
+    "municipio": "ACEVEDO",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41013",
+    "municipio": "AGRADO",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41016",
+    "municipio": "AIPE",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41020",
+    "municipio": "ALGECIRAS",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41026",
+    "municipio": "ALTAMIRA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41078",
+    "municipio": "BARAYA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41132",
+    "municipio": "CAMPOALEGRE",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41206",
+    "municipio": "COLOMBIA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41244",
+    "municipio": "ELÍAS",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41298",
+    "municipio": "GARZÓN",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41306",
+    "municipio": "GIGANTE",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41319",
+    "municipio": "GUADALUPE",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41349",
+    "municipio": "HOBO",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41357",
+    "municipio": "ÍQUIRA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41359",
+    "municipio": "ISNOS",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41378",
+    "municipio": "LA ARGENTINA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41396",
+    "municipio": "LA PLATA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41483",
+    "municipio": "NÁTAGA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41503",
+    "municipio": "OPORAPA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41518",
+    "municipio": "PAICOL",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41524",
+    "municipio": "PALERMO",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41530",
+    "municipio": "PALESTINA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41548",
+    "municipio": "PITAL",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41551",
+    "municipio": "PITALITO",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41615",
+    "municipio": "RIVERA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41660",
+    "municipio": "SALADOBLANCO",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41668",
+    "municipio": "SAN AGUSTÍN",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41676",
+    "municipio": "SANTA MARÍA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41770",
+    "municipio": "SUAZA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41791",
+    "municipio": "TARQUI",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41797",
+    "municipio": "TESALIA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41799",
+    "municipio": "TELLO",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41801",
+    "municipio": "TERUEL",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41807",
+    "municipio": "TIMANÁ",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41872",
+    "municipio": "VILLAVIEJA",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "41885",
+    "municipio": "YAGUARÁ",
+    "departamento": "HUILA",
+    "codigoDepartamento": "41"
+  },
+  {
+    "codigo": "44001",
+    "municipio": "RIOHACHA",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44035",
+    "municipio": "ALBANIA",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44078",
+    "municipio": "BARRANCAS",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44090",
+    "municipio": "DIBULLA",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44098",
+    "municipio": "DISTRACCIÓN",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44110",
+    "municipio": "EL MOLINO",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44279",
+    "municipio": "FONSECA",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44378",
+    "municipio": "HATONUEVO",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44420",
+    "municipio": "LA JAGUA DEL PILAR",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44430",
+    "municipio": "MAICAO",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44560",
+    "municipio": "MANAURE",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44650",
+    "municipio": "SAN JUAN DEL CESAR",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44847",
+    "municipio": "URIBIA",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44855",
+    "municipio": "URUMITA",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "44874",
+    "municipio": "VILLANUEVA",
+    "departamento": "LA GUAJIRA",
+    "codigoDepartamento": "44"
+  },
+  {
+    "codigo": "47001",
+    "municipio": "SANTA MARTA",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47030",
+    "municipio": "ALGARROBO",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47053",
+    "municipio": "ARACATACA",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47058",
+    "municipio": "ARIGUANÍ",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47161",
+    "municipio": "CERRO DE SAN ANTONIO",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47170",
+    "municipio": "CHIVOLO",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47189",
+    "municipio": "CIÉNAGA",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47205",
+    "municipio": "CONCORDIA",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47245",
+    "municipio": "EL BANCO",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47258",
+    "municipio": "EL PIÑÓN",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47268",
+    "municipio": "EL RETÉN",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47288",
+    "municipio": "FUNDACIÓN",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47318",
+    "municipio": "GUAMAL",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47460",
+    "municipio": "NUEVA GRANADA",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47541",
+    "municipio": "PEDRAZA",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47545",
+    "municipio": "PIJIÑO DEL CARMEN",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47551",
+    "municipio": "PIVIJAY",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47555",
+    "municipio": "PLATO",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47570",
+    "municipio": "PUEBLOVIEJO",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47605",
+    "municipio": "REMOLINO",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47660",
+    "municipio": "SABANAS DE SAN ÁNGEL",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47675",
+    "municipio": "SALAMINA",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47692",
+    "municipio": "SAN SEBASTIÁN DE BUENAVISTA",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47703",
+    "municipio": "SAN ZENÓN",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47707",
+    "municipio": "SANTA ANA",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47720",
+    "municipio": "SANTA BÁRBARA DE PINTO",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47745",
+    "municipio": "SITIONUEVO",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47798",
+    "municipio": "TENERIFE",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47960",
+    "municipio": "ZAPAYÁN",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "47980",
+    "municipio": "ZONA BANANERA",
+    "departamento": "MAGDALENA",
+    "codigoDepartamento": "47"
+  },
+  {
+    "codigo": "50001",
+    "municipio": "VILLAVICENCIO",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50006",
+    "municipio": "ACACÍAS",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50110",
+    "municipio": "BARRANCA DE UPÍA",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50124",
+    "municipio": "CABUYARO",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50150",
+    "municipio": "CASTILLA LA NUEVA",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50223",
+    "municipio": "CUBARRAL",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50226",
+    "municipio": "CUMARAL",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50245",
+    "municipio": "EL CALVARIO",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50251",
+    "municipio": "EL CASTILLO",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50270",
+    "municipio": "EL DORADO",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50287",
+    "municipio": "FUENTE DE ORO",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50313",
+    "municipio": "GRANADA",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50318",
+    "municipio": "GUAMAL",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50325",
+    "municipio": "MAPIRIPÁN",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50330",
+    "municipio": "MESETAS",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50350",
+    "municipio": "LA MACARENA",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50370",
+    "municipio": "URIBE",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50400",
+    "municipio": "LEJANÍAS",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50450",
+    "municipio": "PUERTO CONCORDIA",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50568",
+    "municipio": "PUERTO GAITÁN",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50573",
+    "municipio": "PUERTO LÓPEZ",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50577",
+    "municipio": "PUERTO LLERAS",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50590",
+    "municipio": "PUERTO RICO",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50606",
+    "municipio": "RESTREPO",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50680",
+    "municipio": "SAN CARLOS DE GUAROA",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50683",
+    "municipio": "SAN JUAN DE ARAMA",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50686",
+    "municipio": "SAN JUANITO",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50689",
+    "municipio": "SAN MARTÍN",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "50711",
+    "municipio": "VISTAHERMOSA",
+    "departamento": "META",
+    "codigoDepartamento": "50"
+  },
+  {
+    "codigo": "52001",
+    "municipio": "PASTO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52019",
+    "municipio": "ALBÁN",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52022",
+    "municipio": "ALDANA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52036",
+    "municipio": "ANCUYA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52051",
+    "municipio": "ARBOLEDA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52079",
+    "municipio": "BARBACOAS",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52083",
+    "municipio": "BELÉN",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52110",
+    "municipio": "BUESACO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52203",
+    "municipio": "COLÓN",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52207",
+    "municipio": "CONSACÁ",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52210",
+    "municipio": "CONTADERO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52215",
+    "municipio": "CÓRDOBA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52224",
+    "municipio": "CUASPUD CARLOSAMA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52227",
+    "municipio": "CUMBAL",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52233",
+    "municipio": "CUMBITARA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52240",
+    "municipio": "CHACHAGÜÍ",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52250",
+    "municipio": "EL CHARCO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52254",
+    "municipio": "EL PEÑOL",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52256",
+    "municipio": "EL ROSARIO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52258",
+    "municipio": "EL TABLÓN DE GÓMEZ",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52260",
+    "municipio": "EL TAMBO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52287",
+    "municipio": "FUNES",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52317",
+    "municipio": "GUACHUCAL",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52320",
+    "municipio": "GUAITARILLA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52323",
+    "municipio": "GUALMATÁN",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52352",
+    "municipio": "ILES",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52354",
+    "municipio": "IMUÉS",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52356",
+    "municipio": "IPIALES",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52378",
+    "municipio": "LA CRUZ",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52381",
+    "municipio": "LA FLORIDA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52385",
+    "municipio": "LA LLANADA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52390",
+    "municipio": "LA TOLA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52399",
+    "municipio": "LA UNIÓN",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52405",
+    "municipio": "LEIVA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52411",
+    "municipio": "LINARES",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52418",
+    "municipio": "LOS ANDES",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52427",
+    "municipio": "MAGÜÍ",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52435",
+    "municipio": "MALLAMA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52473",
+    "municipio": "MOSQUERA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52480",
+    "municipio": "NARIÑO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52490",
+    "municipio": "OLAYA HERRERA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52506",
+    "municipio": "OSPINA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52520",
+    "municipio": "FRANCISCO PIZARRO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52540",
+    "municipio": "POLICARPA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52560",
+    "municipio": "POTOSÍ",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52565",
+    "municipio": "PROVIDENCIA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52573",
+    "municipio": "PUERRES",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52585",
+    "municipio": "PUPIALES",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52612",
+    "municipio": "RICAURTE",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52621",
+    "municipio": "ROBERTO PAYÁN",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52678",
+    "municipio": "SAMANIEGO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52683",
+    "municipio": "SANDONÁ",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52685",
+    "municipio": "SAN BERNARDO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52687",
+    "municipio": "SAN LORENZO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52693",
+    "municipio": "SAN PABLO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52694",
+    "municipio": "SAN PEDRO DE CARTAGO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52696",
+    "municipio": "SANTA BÁRBARA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52699",
+    "municipio": "SANTACRUZ",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52720",
+    "municipio": "SAPUYES",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52786",
+    "municipio": "TAMINANGO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52788",
+    "municipio": "TANGUA",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52835",
+    "municipio": "SAN ANDRÉS DE TUMACO",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52838",
+    "municipio": "TÚQUERRES",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "52885",
+    "municipio": "YACUANQUER",
+    "departamento": "NARIÑO",
+    "codigoDepartamento": "52"
+  },
+  {
+    "codigo": "54001",
+    "municipio": "SAN JOSÉ DE CÚCUTA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54003",
+    "municipio": "ÁBREGO",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54051",
+    "municipio": "ARBOLEDAS",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54099",
+    "municipio": "BOCHALEMA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54109",
+    "municipio": "BUCARASICA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54125",
+    "municipio": "CÁCOTA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54128",
+    "municipio": "CÁCHIRA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54172",
+    "municipio": "CHINÁCOTA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54174",
+    "municipio": "CHITAGÁ",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54206",
+    "municipio": "CONVENCIÓN",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54223",
+    "municipio": "CUCUTILLA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54239",
+    "municipio": "DURANIA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54245",
+    "municipio": "EL CARMEN",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54250",
+    "municipio": "EL TARRA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54261",
+    "municipio": "EL ZULIA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54313",
+    "municipio": "GRAMALOTE",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54344",
+    "municipio": "HACARÍ",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54347",
+    "municipio": "HERRÁN",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54377",
+    "municipio": "LABATECA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54385",
+    "municipio": "LA ESPERANZA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54398",
+    "municipio": "LA PLAYA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54405",
+    "municipio": "LOS PATIOS",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54418",
+    "municipio": "LOURDES",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54480",
+    "municipio": "MUTISCUA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54498",
+    "municipio": "OCAÑA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54518",
+    "municipio": "PAMPLONA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54520",
+    "municipio": "PAMPLONITA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54553",
+    "municipio": "PUERTO SANTANDER",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54599",
+    "municipio": "RAGONVALIA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54660",
+    "municipio": "SALAZAR",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54670",
+    "municipio": "SAN CALIXTO",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54673",
+    "municipio": "SAN CAYETANO",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54680",
+    "municipio": "SANTIAGO",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54720",
+    "municipio": "SARDINATA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54743",
+    "municipio": "SILOS",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54800",
+    "municipio": "TEORAMA",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54810",
+    "municipio": "TIBÚ",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54820",
+    "municipio": "TOLEDO",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54871",
+    "municipio": "VILLA CARO",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "54874",
+    "municipio": "VILLA DEL ROSARIO",
+    "departamento": "NORTE DE SANTANDER",
+    "codigoDepartamento": "54"
+  },
+  {
+    "codigo": "63001",
+    "municipio": "ARMENIA",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63111",
+    "municipio": "BUENAVISTA",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63130",
+    "municipio": "CALARCÁ",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63190",
+    "municipio": "CIRCASIA",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63212",
+    "municipio": "CÓRDOBA",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63272",
+    "municipio": "FILANDIA",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63302",
+    "municipio": "GÉNOVA",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63401",
+    "municipio": "LA TEBAIDA",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63470",
+    "municipio": "MONTENEGRO",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63548",
+    "municipio": "PIJAO",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63594",
+    "municipio": "QUIMBAYA",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "63690",
+    "municipio": "SALENTO",
+    "departamento": "QUINDÍO",
+    "codigoDepartamento": "63"
+  },
+  {
+    "codigo": "66001",
+    "municipio": "PEREIRA",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66045",
+    "municipio": "APÍA",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66075",
+    "municipio": "BALBOA",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66088",
+    "municipio": "BELÉN DE UMBRÍA",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66170",
+    "municipio": "DOSQUEBRADAS",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66318",
+    "municipio": "GUÁTICA",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66383",
+    "municipio": "LA CELIA",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66400",
+    "municipio": "LA VIRGINIA",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66440",
+    "municipio": "MARSELLA",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66456",
+    "municipio": "MISTRATÓ",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66572",
+    "municipio": "PUEBLO RICO",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66594",
+    "municipio": "QUINCHÍA",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66682",
+    "municipio": "SANTA ROSA DE CABAL",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "66687",
+    "municipio": "SANTUARIO",
+    "departamento": "RISARALDA",
+    "codigoDepartamento": "66"
+  },
+  {
+    "codigo": "68001",
+    "municipio": "BUCARAMANGA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68013",
+    "municipio": "AGUADA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68020",
+    "municipio": "ALBANIA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68051",
+    "municipio": "ARATOCA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68077",
+    "municipio": "BARBOSA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68079",
+    "municipio": "BARICHARA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68081",
+    "municipio": "BARRANCABERMEJA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68092",
+    "municipio": "BETULIA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68101",
+    "municipio": "BOLÍVAR",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68121",
+    "municipio": "CABRERA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68132",
+    "municipio": "CALIFORNIA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68147",
+    "municipio": "CAPITANEJO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68152",
+    "municipio": "CARCASÍ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68160",
+    "municipio": "CEPITÁ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68162",
+    "municipio": "CERRITO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68167",
+    "municipio": "CHARALÁ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68169",
+    "municipio": "CHARTA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68176",
+    "municipio": "CHIMA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68179",
+    "municipio": "CHIPATÁ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68190",
+    "municipio": "CIMITARRA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68207",
+    "municipio": "CONCEPCIÓN",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68209",
+    "municipio": "CONFINES",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68211",
+    "municipio": "CONTRATACIÓN",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68217",
+    "municipio": "COROMORO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68229",
+    "municipio": "CURITÍ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68235",
+    "municipio": "EL CARMEN DE CHUCURÍ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68245",
+    "municipio": "EL GUACAMAYO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68250",
+    "municipio": "EL PEÑÓN",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68255",
+    "municipio": "EL PLAYÓN",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68264",
+    "municipio": "ENCINO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68266",
+    "municipio": "ENCISO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68271",
+    "municipio": "FLORIÁN",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68276",
+    "municipio": "FLORIDABLANCA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68296",
+    "municipio": "GALÁN",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68298",
+    "municipio": "GÁMBITA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68307",
+    "municipio": "GIRÓN",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68318",
+    "municipio": "GUACA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68320",
+    "municipio": "GUADALUPE",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68322",
+    "municipio": "GUAPOTÁ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68324",
+    "municipio": "GUAVATÁ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68327",
+    "municipio": "GÜEPSA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68344",
+    "municipio": "HATO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68368",
+    "municipio": "JESÚS MARÍA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68370",
+    "municipio": "JORDÁN",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68377",
+    "municipio": "LA BELLEZA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68385",
+    "municipio": "LANDÁZURI",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68397",
+    "municipio": "LA PAZ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68406",
+    "municipio": "LEBRIJA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68418",
+    "municipio": "LOS SANTOS",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68425",
+    "municipio": "MACARAVITA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68432",
+    "municipio": "MÁLAGA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68444",
+    "municipio": "MATANZA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68464",
+    "municipio": "MOGOTES",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68468",
+    "municipio": "MOLAGAVITA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68498",
+    "municipio": "OCAMONTE",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68500",
+    "municipio": "OIBA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68502",
+    "municipio": "ONZAGA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68522",
+    "municipio": "PALMAR",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68524",
+    "municipio": "PALMAS DEL SOCORRO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68533",
+    "municipio": "PÁRAMO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68547",
+    "municipio": "PIEDECUESTA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68549",
+    "municipio": "PINCHOTE",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68572",
+    "municipio": "PUENTE NACIONAL",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68573",
+    "municipio": "PUERTO PARRA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68575",
+    "municipio": "PUERTO WILCHES",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68615",
+    "municipio": "RIONEGRO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68655",
+    "municipio": "SABANA DE TORRES",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68669",
+    "municipio": "SAN ANDRÉS",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68673",
+    "municipio": "SAN BENITO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68679",
+    "municipio": "SAN GIL",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68682",
+    "municipio": "SAN JOAQUÍN",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68684",
+    "municipio": "SAN JOSÉ DE MIRANDA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68686",
+    "municipio": "SAN MIGUEL",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68689",
+    "municipio": "SAN VICENTE DE CHUCURÍ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68705",
+    "municipio": "SANTA BÁRBARA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68720",
+    "municipio": "SANTA HELENA DEL OPÓN",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68745",
+    "municipio": "SIMACOTA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68755",
+    "municipio": "SOCORRO",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68770",
+    "municipio": "SUAITA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68773",
+    "municipio": "SUCRE",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68780",
+    "municipio": "SURATÁ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68820",
+    "municipio": "TONA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68855",
+    "municipio": "VALLE DE SAN JOSÉ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68861",
+    "municipio": "VÉLEZ",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68867",
+    "municipio": "VETAS",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68872",
+    "municipio": "VILLANUEVA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "68895",
+    "municipio": "ZAPATOCA",
+    "departamento": "SANTANDER",
+    "codigoDepartamento": "68"
+  },
+  {
+    "codigo": "70001",
+    "municipio": "SINCELEJO",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70110",
+    "municipio": "BUENAVISTA",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70124",
+    "municipio": "CAIMITO",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70204",
+    "municipio": "COLOSÓ",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70215",
+    "municipio": "COROZAL",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70221",
+    "municipio": "COVEÑAS",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70230",
+    "municipio": "CHALÁN",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70233",
+    "municipio": "EL ROBLE",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70235",
+    "municipio": "GALERAS",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70265",
+    "municipio": "GUARANDA",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70400",
+    "municipio": "LA UNIÓN",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70418",
+    "municipio": "LOS PALMITOS",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70429",
+    "municipio": "MAJAGUAL",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70473",
+    "municipio": "MORROA",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70508",
+    "municipio": "OVEJAS",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70523",
+    "municipio": "PALMITO",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70670",
+    "municipio": "SAMPUÉS",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70678",
+    "municipio": "SAN BENITO ABAD",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70702",
+    "municipio": "SAN JUAN DE BETULIA",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70708",
+    "municipio": "SAN MARCOS",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70713",
+    "municipio": "SAN ONOFRE",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70717",
+    "municipio": "SAN PEDRO",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70742",
+    "municipio": "SAN LUIS DE SINCÉ",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70771",
+    "municipio": "SUCRE",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70820",
+    "municipio": "SANTIAGO DE TOLÚ",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "70823",
+    "municipio": "SAN JOSÉ DE TOLUVIEJO",
+    "departamento": "SUCRE",
+    "codigoDepartamento": "70"
+  },
+  {
+    "codigo": "73001",
+    "municipio": "IBAGUÉ",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73024",
+    "municipio": "ALPUJARRA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73026",
+    "municipio": "ALVARADO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73030",
+    "municipio": "AMBALEMA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73043",
+    "municipio": "ANZOÁTEGUI",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73055",
+    "municipio": "ARMERO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73067",
+    "municipio": "ATACO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73124",
+    "municipio": "CAJAMARCA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73148",
+    "municipio": "CARMEN DE APICALÁ",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73152",
+    "municipio": "CASABIANCA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73168",
+    "municipio": "CHAPARRAL",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73200",
+    "municipio": "COELLO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73217",
+    "municipio": "COYAIMA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73226",
+    "municipio": "CUNDAY",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73236",
+    "municipio": "DOLORES",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73268",
+    "municipio": "ESPINAL",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73270",
+    "municipio": "FALAN",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73275",
+    "municipio": "FLANDES",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73283",
+    "municipio": "FRESNO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73319",
+    "municipio": "GUAMO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73347",
+    "municipio": "HERVEO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73349",
+    "municipio": "HONDA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73352",
+    "municipio": "ICONONZO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73408",
+    "municipio": "LÉRIDA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73411",
+    "municipio": "LÍBANO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73443",
+    "municipio": "SAN SEBASTIÁN DE MARIQUITA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73449",
+    "municipio": "MELGAR",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73461",
+    "municipio": "MURILLO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73483",
+    "municipio": "NATAGAIMA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73504",
+    "municipio": "ORTEGA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73520",
+    "municipio": "PALOCABILDO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73547",
+    "municipio": "PIEDRAS",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73555",
+    "municipio": "PLANADAS",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73563",
+    "municipio": "PRADO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73585",
+    "municipio": "PURIFICACIÓN",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73616",
+    "municipio": "RIOBLANCO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73622",
+    "municipio": "RONCESVALLES",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73624",
+    "municipio": "ROVIRA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73671",
+    "municipio": "SALDAÑA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73675",
+    "municipio": "SAN ANTONIO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73678",
+    "municipio": "SAN LUIS",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73686",
+    "municipio": "SANTA ISABEL",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73770",
+    "municipio": "SUÁREZ",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73854",
+    "municipio": "VALLE DE SAN JUAN",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73861",
+    "municipio": "VENADILLO",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73870",
+    "municipio": "VILLAHERMOSA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "73873",
+    "municipio": "VILLARRICA",
+    "departamento": "TOLIMA",
+    "codigoDepartamento": "73"
+  },
+  {
+    "codigo": "76001",
+    "municipio": "SANTIAGO DE CALI",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76020",
+    "municipio": "ALCALÁ",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76036",
+    "municipio": "ANDALUCÍA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76041",
+    "municipio": "ANSERMANUEVO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76054",
+    "municipio": "ARGELIA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76100",
+    "municipio": "BOLÍVAR",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76109",
+    "municipio": "BUENAVENTURA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76111",
+    "municipio": "GUADALAJARA DE BUGA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76113",
+    "municipio": "BUGALAGRANDE",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76122",
+    "municipio": "CAICEDONIA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76126",
+    "municipio": "CALIMA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76130",
+    "municipio": "CANDELARIA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76147",
+    "municipio": "CARTAGO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76233",
+    "municipio": "DAGUA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76243",
+    "municipio": "EL ÁGUILA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76246",
+    "municipio": "EL CAIRO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76248",
+    "municipio": "EL CERRITO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76250",
+    "municipio": "EL DOVIO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76275",
+    "municipio": "FLORIDA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76306",
+    "municipio": "GINEBRA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76318",
+    "municipio": "GUACARÍ",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76364",
+    "municipio": "JAMUNDÍ",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76377",
+    "municipio": "LA CUMBRE",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76400",
+    "municipio": "LA UNIÓN",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76403",
+    "municipio": "LA VICTORIA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76497",
+    "municipio": "OBANDO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76520",
+    "municipio": "PALMIRA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76563",
+    "municipio": "PRADERA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76606",
+    "municipio": "RESTREPO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76616",
+    "municipio": "RIOFRÍO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76622",
+    "municipio": "ROLDANILLO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76670",
+    "municipio": "SAN PEDRO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76736",
+    "municipio": "SEVILLA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76823",
+    "municipio": "TORO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76828",
+    "municipio": "TRUJILLO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76834",
+    "municipio": "TULUÁ",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76845",
+    "municipio": "ULLOA",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76863",
+    "municipio": "VERSALLES",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76869",
+    "municipio": "VIJES",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76890",
+    "municipio": "YOTOCO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76892",
+    "municipio": "YUMBO",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "76895",
+    "municipio": "ZARZAL",
+    "departamento": "VALLE DEL CAUCA",
+    "codigoDepartamento": "76"
+  },
+  {
+    "codigo": "81001",
+    "municipio": "ARAUCA",
+    "departamento": "ARAUCA",
+    "codigoDepartamento": "81"
+  },
+  {
+    "codigo": "81065",
+    "municipio": "ARAUQUITA",
+    "departamento": "ARAUCA",
+    "codigoDepartamento": "81"
+  },
+  {
+    "codigo": "81220",
+    "municipio": "CRAVO NORTE",
+    "departamento": "ARAUCA",
+    "codigoDepartamento": "81"
+  },
+  {
+    "codigo": "81300",
+    "municipio": "FORTUL",
+    "departamento": "ARAUCA",
+    "codigoDepartamento": "81"
+  },
+  {
+    "codigo": "81591",
+    "municipio": "PUERTO RONDÓN",
+    "departamento": "ARAUCA",
+    "codigoDepartamento": "81"
+  },
+  {
+    "codigo": "81736",
+    "municipio": "SARAVENA",
+    "departamento": "ARAUCA",
+    "codigoDepartamento": "81"
+  },
+  {
+    "codigo": "81794",
+    "municipio": "TAME",
+    "departamento": "ARAUCA",
+    "codigoDepartamento": "81"
+  },
+  {
+    "codigo": "85001",
+    "municipio": "YOPAL",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85010",
+    "municipio": "AGUAZUL",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85015",
+    "municipio": "CHÁMEZA",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85125",
+    "municipio": "HATO COROZAL",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85136",
+    "municipio": "LA SALINA",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85139",
+    "municipio": "MANÍ",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85162",
+    "municipio": "MONTERREY",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85225",
+    "municipio": "NUNCHÍA",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85230",
+    "municipio": "OROCUÉ",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85250",
+    "municipio": "PAZ DE ARIPORO",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85263",
+    "municipio": "PORE",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85279",
+    "municipio": "RECETOR",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85300",
+    "municipio": "SABANALARGA",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85315",
+    "municipio": "SÁCAMA",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85325",
+    "municipio": "SAN LUIS DE PALENQUE",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85400",
+    "municipio": "TÁMARA",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85410",
+    "municipio": "TAURAMENA",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85430",
+    "municipio": "TRINIDAD",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "85440",
+    "municipio": "VILLANUEVA",
+    "departamento": "CASANARE",
+    "codigoDepartamento": "85"
+  },
+  {
+    "codigo": "86001",
+    "municipio": "MOCOA",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86219",
+    "municipio": "COLÓN",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86320",
+    "municipio": "ORITO",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86568",
+    "municipio": "PUERTO ASÍS",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86569",
+    "municipio": "PUERTO CAICEDO",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86571",
+    "municipio": "PUERTO GUZMÁN",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86573",
+    "municipio": "PUERTO LEGUÍZAMO",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86749",
+    "municipio": "SIBUNDOY",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86755",
+    "municipio": "SAN FRANCISCO",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86757",
+    "municipio": "SAN MIGUEL",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86760",
+    "municipio": "SANTIAGO",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86865",
+    "municipio": "VALLE DEL GUAMUEZ",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "86885",
+    "municipio": "VILLAGARZÓN",
+    "departamento": "PUTUMAYO",
+    "codigoDepartamento": "86"
+  },
+  {
+    "codigo": "88001",
+    "municipio": "SAN ANDRÉS",
+    "departamento": "ARCHIPIÉLAGO DE SAN ANDRÉS, PROVIDENCIA Y SANTA CATALINA",
+    "codigoDepartamento": "88"
+  },
+  {
+    "codigo": "88564",
+    "municipio": "PROVIDENCIA",
+    "departamento": "ARCHIPIÉLAGO DE SAN ANDRÉS, PROVIDENCIA Y SANTA CATALINA",
+    "codigoDepartamento": "88"
+  },
+  {
+    "codigo": "91001",
+    "municipio": "LETICIA",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "91263",
+    "municipio": "EL ENCANTO",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "91405",
+    "municipio": "LA CHORRERA",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "91407",
+    "municipio": "LA PEDRERA",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "91430",
+    "municipio": "LA VICTORIA",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "91460",
+    "municipio": "MIRITÍ - PARANÁ",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "91530",
+    "municipio": "PUERTO ALEGRÍA",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "91536",
+    "municipio": "PUERTO ARICA",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "91540",
+    "municipio": "PUERTO NARIÑO",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "91669",
+    "municipio": "PUERTO SANTANDER",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "91798",
+    "municipio": "TARAPACÁ",
+    "departamento": "AMAZONAS",
+    "codigoDepartamento": "91"
+  },
+  {
+    "codigo": "94001",
+    "municipio": "INÍRIDA",
+    "departamento": "GUAINÍA",
+    "codigoDepartamento": "94"
+  },
+  {
+    "codigo": "94343",
+    "municipio": "BARRANCOMINAS",
+    "departamento": "GUAINÍA",
+    "codigoDepartamento": "94"
+  },
+  {
+    "codigo": "94883",
+    "municipio": "SAN FELIPE",
+    "departamento": "GUAINÍA",
+    "codigoDepartamento": "94"
+  },
+  {
+    "codigo": "94884",
+    "municipio": "PUERTO COLOMBIA",
+    "departamento": "GUAINÍA",
+    "codigoDepartamento": "94"
+  },
+  {
+    "codigo": "94885",
+    "municipio": "LA GUADALUPE",
+    "departamento": "GUAINÍA",
+    "codigoDepartamento": "94"
+  },
+  {
+    "codigo": "94886",
+    "municipio": "CACAHUAL",
+    "departamento": "GUAINÍA",
+    "codigoDepartamento": "94"
+  },
+  {
+    "codigo": "94887",
+    "municipio": "PANA PANA",
+    "departamento": "GUAINÍA",
+    "codigoDepartamento": "94"
+  },
+  {
+    "codigo": "94888",
+    "municipio": "MORICHAL",
+    "departamento": "GUAINÍA",
+    "codigoDepartamento": "94"
+  },
+  {
+    "codigo": "95001",
+    "municipio": "SAN JOSÉ DEL GUAVIARE",
+    "departamento": "GUAVIARE",
+    "codigoDepartamento": "95"
+  },
+  {
+    "codigo": "95015",
+    "municipio": "CALAMAR",
+    "departamento": "GUAVIARE",
+    "codigoDepartamento": "95"
+  },
+  {
+    "codigo": "95025",
+    "municipio": "EL RETORNO",
+    "departamento": "GUAVIARE",
+    "codigoDepartamento": "95"
+  },
+  {
+    "codigo": "95200",
+    "municipio": "MIRAFLORES",
+    "departamento": "GUAVIARE",
+    "codigoDepartamento": "95"
+  },
+  {
+    "codigo": "97001",
+    "municipio": "MITÚ",
+    "departamento": "VAUPÉS",
+    "codigoDepartamento": "97"
+  },
+  {
+    "codigo": "97161",
+    "municipio": "CARURÚ",
+    "departamento": "VAUPÉS",
+    "codigoDepartamento": "97"
+  },
+  {
+    "codigo": "97511",
+    "municipio": "PACOA",
+    "departamento": "VAUPÉS",
+    "codigoDepartamento": "97"
+  },
+  {
+    "codigo": "97666",
+    "municipio": "TARAIRA",
+    "departamento": "VAUPÉS",
+    "codigoDepartamento": "97"
+  },
+  {
+    "codigo": "97777",
+    "municipio": "PAPUNAHUA",
+    "departamento": "VAUPÉS",
+    "codigoDepartamento": "97"
+  },
+  {
+    "codigo": "97889",
+    "municipio": "YAVARATÉ",
+    "departamento": "VAUPÉS",
+    "codigoDepartamento": "97"
+  },
+  {
+    "codigo": "99001",
+    "municipio": "PUERTO CARREÑO",
+    "departamento": "VICHADA",
+    "codigoDepartamento": "99"
+  },
+  {
+    "codigo": "99524",
+    "municipio": "LA PRIMAVERA",
+    "departamento": "VICHADA",
+    "codigoDepartamento": "99"
+  },
+  {
+    "codigo": "99624",
+    "municipio": "SANTA ROSALÍA",
+    "departamento": "VICHADA",
+    "codigoDepartamento": "99"
+  },
+  {
+    "codigo": "99773",
+    "municipio": "CUMARIBO",
+    "departamento": "VICHADA",
+    "codigoDepartamento": "99"
+  }
+]

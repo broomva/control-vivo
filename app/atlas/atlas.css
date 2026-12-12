@@ -1,0 +1,871 @@
+.atlas {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.atlas .contenido {
+  position: relative;
+  min-width: 0;
+}
+.atlas :is(button, select, summary, input[type="range"]) {
+  cursor: pointer;
+}
+.atlas :is(button, select, input[type="search"], .vistas a) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  border-radius: var(--r-pill);
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 6px 14px;
+  transition:
+    background-color 180ms,
+    color 180ms,
+    scale 140ms,
+    opacity 180ms;
+}
+.atlas :is(select, input[type="search"]) {
+  min-height: 36px;
+  text-overflow: ellipsis;
+}
+.atlas .herramientas select {
+  width: min(340px, 100%);
+  padding-right: 26px;
+}
+.atlas :is(button:not(:disabled), .vistas a):active {
+  scale: 0.97;
+}
+.atlas :is(button:not(:disabled), .vistas a, select):hover {
+  background: var(--tenue);
+  border-color: var(--croma-border-strong);
+}
+.atlas :is(button:disabled) {
+  cursor: default;
+  opacity: 0.62;
+}
+.atlas :focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 3px;
+}
+.atlas
+  :is(
+    .fila,
+    .herramientas,
+    .leyenda,
+    .vistas,
+    .capas,
+    .reloj,
+    .encabezado,
+    .resumen-fondos,
+    .incidentes
+  ) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.atlas :is(.vistas, .capas) {
+  justify-content: flex-start;
+  gap: 4px;
+}
+.atlas .vistas {
+  padding-right: 100px;
+}
+.atlas :is(.vistas a, .capas button) {
+  font-size: 12px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--tinta-suave);
+  font-weight: 500;
+}
+.atlas
+  :is(
+    button[aria-pressed="true"]:not(.pausa),
+    .vistas a[aria-current],
+    .resumen-fondos button
+  ) {
+  color: var(--croma-accent-fg);
+  background: var(--croma-accent);
+  border-color: transparent;
+}
+.atlas .pausa {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-size: 12px;
+  padding-inline: 12px;
+}
+.atlas .encabezado {
+  margin: 22px 0;
+  justify-content: flex-start;
+  gap: 10px 18px;
+}
+.atlas h1 {
+  font-size: clamp(32px, 4vw, 52px);
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.atlas h2 {
+  font-size: clamp(25px, 2.1vw, 32px);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.atlas
+  :is(
+    .fuentes,
+    .nota,
+    small,
+    .leyenda,
+    .herramientas,
+    .registros details,
+    .origen,
+    .clave-mapa
+  ) {
+  font-size: 13px;
+  color: var(--tinta-suave);
+  line-height: 1.5;
+}
+.atlas .fuentes {
+  width: 100%;
+  font-size: 12px;
+}
+.atlas :is(.fuentes a, .registros a, .origen, .cruce) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.atlas .cruce {
+  display: inline-block;
+  margin-top: 24px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.atlas .nota {
+  margin-top: 12px;
+}
+.atlas :is(.rotulo, .ceja, .sello, .reloj output, code, .cadena small) {
+  font: 500 12px / 1.45 var(--font-geist-mono);
+  color: var(--tinta-suave);
+  letter-spacing: normal;
+}
+.atlas :is(.rotulo, .ceja) {
+  font-size: 11px;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+.atlas .sello {
+  border-radius: var(--r-pill);
+  padding: 6px 12px;
+  background: var(--tenue);
+}
+.atlas
+  :is(.ok, .revision, .bloqueo, .permitido, .bloqueado):where(
+    :not(circle)
+  )::before,
+.atlas .red i,
+.atlas .pagado > span::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 6px;
+  height: 6px;
+  background: var(--ok);
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.atlas .revision::before,
+.atlas .red .alarma i {
+  background: var(--revision);
+}
+.atlas :is(.bloqueo, .bloqueado)::before {
+  background: var(--bloqueo);
+}
+.atlas .herramientas {
+  margin: 14px 0;
+}
+.atlas :is(.trama, .resumen-fondos, .incidentes, .controles) {
+  position: relative;
+  border-block: 1px solid var(--croma-line);
+  padding-block: 16px;
+}
+.atlas :is(.trama, .resumen-fondos)::before,
+.atlas :is(.trama, .resumen-fondos)::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--tinta-tenue);
+}
+.atlas :is(.trama, .resumen-fondos)::before {
+  left: 0;
+}
+.atlas :is(.trama, .resumen-fondos)::after {
+  right: 0;
+}
+.atlas .trama {
+  background-image: radial-gradient(var(--croma-dot) 0.7px, transparent 0.8px);
+  background-size: 16px 16px;
+}
+.atlas .resumen-fondos > div {
+  font-size: 13px;
+  color: var(--tinta-suave);
+}
+.atlas .resumen-fondos strong {
+  display: block;
+  font-size: clamp(18px, 2vw, 28px);
+  color: var(--tinta);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.atlas .resumen-fondos button {
+  min-height: 40px;
+  font-size: 14px;
+  padding-inline: 20px;
+  font-weight: 600;
+}
+.atlas .resumen-fondos button:hover {
+  background: var(--croma-accent-dim);
+}
+.atlas .reloj {
+  gap: 16px;
+  margin: 12px 0;
+}
+.atlas input[type="range"] {
+  accent-color: var(--tinta);
+  height: 24px;
+  min-width: 0;
+  width: 100%;
+}
+.atlas .reloj input {
+  flex: 1;
+}
+.atlas :is(.escena, .con-lista) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.atlas .con-lista {
+  grid-template-columns: minmax(0, 1fr) 310px;
+}
+.atlas .panel {
+  min-width: 0;
+  background: var(--croma-panel);
+  padding: 20px;
+  border-radius: var(--r-panel);
+  box-shadow: var(--croma-ring-sm);
+  font-size: 14px;
+}
+.atlas .panel :is(select, input) {
+  width: 100%;
+  max-width: 100%;
+}
+.atlas .panel .ceja,
+.atlas .panel .rotulo {
+  margin: 18px 0 6px;
+}
+.atlas .panel h2 {
+  margin-bottom: 10px;
+}
+.atlas .lateral {
+  max-height: 610px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.atlas .lateral input {
+  margin-top: 14px;
+}
+.atlas .lista {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.atlas .lista li {
+  border-top: 1px solid var(--linea);
+  padding-block: 12px;
+  line-height: 1.5;
+}
+.atlas .lista p {
+  margin: 4px 0;
+}
+.atlas .campos li {
+  padding-block: 6px;
+}
+.atlas .vidrio {
+  background: var(--croma-panel);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-glass);
+  box-shadow: var(--croma-shadow-sm);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .atlas .vidrio {
+    backdrop-filter: blur(20px) saturate(185%);
+    background: color-mix(in oklab, var(--croma-panel) 79%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--croma-bevel),
+      var(--croma-shadow-sm);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .atlas .vidrio {
+    background: var(--croma-panel);
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+.atlas :is(.sankey, .circuito) {
+  display: grid;
+  gap: clamp(26px, 4vw, 66px);
+  padding-block: 16px 22px;
+}
+.atlas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.atlas :is(.sankey, .circuito) section {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 26px;
+  pointer-events: none;
+}
+.atlas :is(.sankey, .circuito) h2 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  color: var(--tinta-suave);
+  font: 500 11px / 1.3 var(--font-geist-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.atlas :is(.sankey button, .compuerta, .entidad, .destino, .anillo) {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  justify-content: center;
+  font-size: 12px;
+  gap: 4px;
+  line-height: 1.15;
+  min-height: 64px;
+  border-radius: var(--r-card);
+  border: 0;
+  background: var(--tenue);
+  padding: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.atlas .sankey button > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.atlas .sankey button > strong {
+  font-weight: 650;
+  font-size: clamp(11px, 0.95vw, 14px);
+  letter-spacing: -0.02em;
+}
+.atlas .sankey button:hover {
+  box-shadow: var(--croma-ring-sm);
+}
+.atlas .sankey button.apagado {
+  opacity: 0.45;
+}
+.atlas .glosa {
+  position: absolute;
+  pointer-events: none;
+  padding: 12px;
+  background: var(--tinta);
+  color: var(--superficie);
+  border-radius: var(--r-card);
+  z-index: 2;
+  font-size: 13px;
+}
+.atlas .con-lista .sankey {
+  gap: 24px;
+}
+.atlas .con-lista .sankey button {
+  padding: 8px 5px;
+  font-size: 11px;
+}
+.atlas .con-lista .sankey button > strong {
+  font-size: 11px;
+}
+.atlas .mapa {
+  padding: 0;
+}
+.atlas .mapa svg {
+  width: 100%;
+  height: clamp(420px, 62vh, 620px);
+}
+.atlas .mapa svg > path {
+  stroke: var(--croma-border-strong);
+  stroke-width: 0.8;
+}
+.atlas .mapa circle {
+  cursor: pointer;
+  transition: r 280ms;
+}
+.atlas .mapa circle.bloqueo {
+  color: var(--bloqueo);
+}
+.atlas .mapa circle.revision {
+  color: var(--revision);
+}
+.atlas .mapa circle.ok {
+  color: var(--ok);
+}
+.atlas .control-mapa {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  padding: 4px;
+}
+.atlas .control-mapa button {
+  border: 0;
+  background: none;
+}
+.atlas .clave-mapa {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+  width: max-content;
+  max-width: 96%;
+  font-size: 12px;
+}
+.atlas .clave-mapa i {
+  width: 54px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--tinta-tenue), var(--tinta));
+}
+.atlas .red {
+  aspect-ratio: 680 / 520;
+  position: relative;
+  padding: 0;
+}
+.atlas .red svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.atlas .red path[role="button"] {
+  cursor: pointer;
+}
+.atlas .red path[role="button"]:hover {
+  stroke: var(--tinta-suave);
+  stroke-width: 5;
+}
+.atlas .red button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 24%;
+  padding: 7px 10px;
+  box-shadow: var(--croma-shadow-sm);
+  transition:
+    left 280ms ease-out,
+    top 280ms ease-out,
+    background-color 180ms;
+}
+.atlas .red i {
+  background: var(--tinta-tenue);
+}
+.atlas .cadena {
+  padding: 20px 0;
+}
+.atlas .tiempo {
+  display: flex;
+  align-items: center;
+  height: 66px;
+  margin-top: 24px;
+}
+.atlas .tiempo button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  flex: 1;
+  min-width: 0;
+  background: none;
+}
+.atlas .tiempo button::before {
+  content: "";
+  display: block;
+  height: 24px;
+  width: 4px;
+  max-width: 90%;
+  margin: auto;
+  background: var(--tinta-tenue);
+  border-radius: var(--r-pill);
+}
+.atlas .tiempo button.bloqueado::before {
+  height: 42px;
+  background: var(--bloqueo);
+}
+.atlas .tiempo button[data-incidente="true"]::after {
+  content: "◆";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--revision);
+  font-size: 10px;
+}
+.atlas .tiempo button[aria-pressed="true"] {
+  background: none;
+}
+.atlas .tiempo button[aria-pressed="true"]::before {
+  height: 56px;
+  background: var(--tinta);
+}
+.atlas .eslabones {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+}
+.atlas .eslabones button {
+  flex: 1;
+  display: grid;
+  gap: 9px;
+  border: 0;
+  text-align: left;
+  border-radius: var(--r-card);
+  padding: 14px 16px;
+  background: color-mix(in oklab, var(--tenue) 65%, var(--superficie));
+}
+.atlas .eslabones button[aria-pressed="true"] small {
+  color: inherit;
+}
+.atlas .ficha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 20px;
+}
+.atlas .ficha .ceja {
+  margin-top: 0;
+}
+.atlas .controles {
+  margin-top: 24px;
+}
+.atlas .controles summary {
+  font-weight: 600;
+}
+.atlas .circuito {
+  grid-template-columns: 1fr 1fr 1.6fr 1fr 1fr;
+  gap: 32px;
+}
+.atlas .circuito canvas,
+.atlas .freno canvas {
+  pointer-events: none;
+}
+.atlas .circuito .anillo {
+  aspect-ratio: 1;
+  align-items: center;
+  text-align: center;
+  border-radius: var(--r-panel);
+  background: var(--croma-panel);
+}
+.atlas .anillo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.atlas .barra {
+  position: relative;
+  display: block;
+  background: var(--linea);
+  height: 7px;
+  margin-block: 5px;
+}
+.atlas .barra span {
+  display: block;
+  background: var(--tinta);
+  height: 100%;
+  transition: width 280ms ease-out;
+}
+.atlas .barra i {
+  position: absolute;
+  top: -4px;
+  height: 15px;
+  width: 2px;
+  background: var(--tinta);
+  transition: left 280ms ease-out;
+}
+.atlas .excedido .barra span {
+  background: var(--bloqueo);
+}
+.atlas .incidentes {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.atlas .incidentes svg {
+  display: inline;
+}
+.atlas .freno {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 64px;
+}
+.atlas .aviso {
+  margin-bottom: 12px;
+}
+@media (max-width: 1100px) {
+  .atlas .con-lista {
+    grid-template-columns: 1fr;
+  }
+  .atlas .sankey {
+    gap: 22px;
+  }
+  .atlas .sankey button {
+    padding: 8px 5px;
+  }
+}
+@media (max-width: 860px) {
+  .atlas .escena {
+    grid-template-columns: 1fr;
+  }
+  .atlas .lateral {
+    max-height: none;
+  }
+  .atlas :is(.sankey, .circuito) {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+  .atlas :is(.sankey, .circuito) section {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding-top: 22px;
+  }
+  .atlas :is(.sankey, .circuito) h2 {
+    width: max-content;
+    max-width: 100%;
+    background: var(--fondo);
+    padding-right: 5px;
+  }
+  .atlas .sankey button {
+    flex: 1 1 28%;
+    max-width: 48%;
+    font-size: 11px;
+    padding: 8px 6px;
+  }
+  .atlas .sankey button > strong {
+    font-size: 11px;
+  }
+  .atlas .circuito section > *:not(h2) {
+    flex: 1 1 140px;
+    max-width: 220px;
+  }
+  .atlas .ficha {
+    grid-template-columns: 1fr;
+  }
+  .atlas .eslabones {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .atlas .eslabones button {
+    flex: 1 1 135px;
+    padding: 10px;
+  }
+  .atlas .eslabones button[aria-pressed="true"] {
+    order: -1;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .atlas .vistas {
+    gap: 0;
+    padding-right: 40px;
+  }
+  .atlas :is(.vistas a, .capas button, .pausa) {
+    padding-inline: 8px;
+  }
+  .atlas .encabezado {
+    margin: 16px 0;
+  }
+  .atlas .resumen-fondos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 4px;
+  }
+  .atlas .resumen-fondos > div {
+    font-size: 12px;
+  }
+  .atlas .resumen-fondos strong {
+    font-size: 16px;
+  }
+  .atlas .resumen-fondos button {
+    font-size: 12px;
+    padding: 6px 8px;
+    min-height: 34px;
+  }
+
+  .atlas .reloj {
+    gap: 6px;
+  }
+  .atlas .reloj button {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .atlas .red {
+    aspect-ratio: 1 / 1.2;
+  }
+  .atlas .red button {
+    font-size: 10px;
+    min-height: 26px;
+    padding: 4px;
+    max-width: 26%;
+  }
+  .atlas .red i {
+    display: none;
+  }
+  .atlas .mapa svg {
+    height: 322px;
+  }
+  .atlas .clave-mapa {
+    bottom: 8px;
+    width: 96%;
+    justify-content: center;
+    font-size: 10px;
+    padding: 8px;
+    gap: 4px;
+  }
+  .atlas .clave-mapa i {
+    min-width: 30px;
+    width: 32px;
+  }
+  .atlas .cadena small {
+    font-size: 10px;
+  }
+  .atlas .herramientas select {
+    width: 100%;
+  }
+  .atlas .pausa {
+    width: 34px;
+  }
+  .atlas .senales .lateral {
+    grid-row: 1;
+    max-height: 470px;
+  }
+  .atlas .senales .lateral .ceja {
+    margin-top: 10px;
+  }
+  .atlas .senales .lateral .lista {
+    margin-top: 6px;
+  }
+  .atlas .senales .lateral h2 {
+    font-size: 23px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas
+    .contenido
+    :is(button, select, a, circle, .barra span, .barra i, input) {
+    transition: none;
+  }
+}
+.atlas
+  .contenido[data-pausa="true"]
+  :is(button, select, a, circle, .barra span, .barra i, input) {
+  transition: none;
+}
+
+.atlas .circuito .anillo svg {
+  padding: 5px;
+}
+.atlas .sankey button:is([aria-pressed="true"], :hover, :focus-visible) > span {
+  -webkit-line-clamp: unset;
+}
+.atlas .red path,
+.atlas .mapa circle {
+  outline-offset: 2px;
+}
+.atlas .sankey button span:first-letter {
+  text-transform: uppercase;
+}
+.atlas .escena .mapa svg {
+  animation: atlas-mapa 240ms ease-out;
+}
+@keyframes atlas-mapa {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.atlas [data-pausa="true"] .mapa svg {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas .escena .mapa svg {
+    animation: none;
+  }
+}
+
+.atlas .sankey button[aria-pressed="true"] small {
+  color: inherit;
+}
+.atlas .alcance {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  background: var(--fondo);
+  padding-block: 10px;
+  border-top: 1px solid var(--linea);
+  max-height: 50vh;
+  overflow: auto;
+}
+.atlas .alcance summary {
+  color: var(--tinta);
+  font-weight: 600;
+}
+.atlas .alcance p {
+  margin-block: 6px;
+}
+.atlas .resultado,
+.atlas .contexto {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: var(--r-card);
+  background: var(--tenue);
+  font-size: 13px;
+}
+.atlas .contexto strong {
+  font-size: 18px;
+  line-height: 1.15;
+}
+.atlas .contexto small {
+  display: block;
+  margin-block: 8px;
+}
+.atlas .lateral {
+  scroll-margin-top: 65px;
+}

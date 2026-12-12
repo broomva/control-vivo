@@ -113,7 +113,8 @@ export const asignacionCrear = definirAccion({
     montoCop: montoPositivo,
     cantidad: cantidad.optional(),
     unidad: texto.optional(),
-    precioUnitarioCop: montoCop.optional(),
+    // Un precio unitario cero para un monto positivo nunca es cierto.
+    precioUnitarioCop: montoPositivo.optional(),
   }),
 });
 
