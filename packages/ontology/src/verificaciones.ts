@@ -1,0 +1,169 @@
+import type { Alerta } from "./acciones/contrato";
+
+// Parámetros de demostración que fijaría el coordinador, no valores medidos.
+export const DIAS_INSCRIPCION_ORDINARIA = 7;
+export const MAXIMO_ORDINARIO_COP = 500_000_000n;
+export const MAXIMO_TARDIO_COP = 50_000_000n;
+
+const DIA_MS = 86_400_000;
+const PESOS_NIT = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71];
+
+/** Módulo 11 de la DIAN, aplicado al número sin el dígito de verificación. */
+export function digitoVerificacionNit(nit: string): number {
+  if (!/^\d{1,15}$/.test(nit)) throw new Error("Número de NIT inválido");
+  let suma = 0;
+  for (let i = 0; i < nit.length; i++) {
+    suma += Number(nit[nit.length - 1 - i]) * PESOS_NIT[i];
+  }
+  const resto = suma % 11;
+  return resto < 2 ? resto : 11 - resto;
+}
+
+export function nitValido(nit: string): boolean {
+  const partes = /^([1-9]\d{0,14})-(\d)$/.exec(nit);
+  return !!partes && digitoVerificacionNit(partes[1]) === Number(partes[2]);
+}
+
+// Único NIT ficticio de la lista de demostración. El solicitante no decide el resultado.
+const NIT_RESTRINGIDO_SIMULADO = "999999999999999-2";
+
+export const HALLAZGOS_PROVEEDOR = {
+  NIT_INVALIDO: "El NIT o su dígito de verificación es inválido.",
+  PROVEEDOR_LISTA_RESTRICTIVA:
+    "El proveedor figura en la lista restrictiva (control SIMULADO).",
+  EMPRESA_RECIENTE: "La empresa tiene menos de doce meses de constituida.",
+  SIN_BENEFICIARIOS_FINALES: "El proveedor no declaró beneficiarios finales.",
+  SIN_EXPERIENCIA: "El proveedor no reportó contratos previos.",
+};
+
+/** Fechas civiles de Colombia en formato AAAA-MM-DD. La inscripción ocurre hoy. */
+export function verificarProveedorSimulado(
+  input: {
+    nit: string;
+    fechaConstitucion: string;
+    beneficiariosFinales: readonly string[];
+    contratosPrevios: number;
+    fechaCreacionWorkspace: string;
+  },
+  hoy: string,
+) {
+  const hallazgos: (keyof typeof HALLAZGOS_PROVEEDOR)[] = [];
+  if (!nitValido(input.nit)) hallazgos.push("NIT_INVALIDO");
+  const enListaRestrictiva = input.nit === NIT_RESTRINGIDO_SIMULADO;
+  if (enListaRestrictiva) hallazgos.push("PROVEEDOR_LISTA_RESTRICTIVA");
+  const limite = new Date(hoy);
+  limite.setUTCFullYear(limite.getUTCFullYear() - 1);
+  // El 29 de febrero, el límite del año anterior es el 28, no el 1 de marzo.
+  if (limite.getUTCMonth() !== new Date(hoy).getUTCMonth())
+    limite.setUTCDate(0);
+  if (Date.parse(input.fechaConstitucion) > limite.getTime())
+    hallazgos.push("EMPRESA_RECIENTE");
+  if (!input.beneficiariosFinales.length)
+    hallazgos.push("SIN_BENEFICIARIOS_FINALES");
+  if (!input.contratosPrevios) hallazgos.push("SIN_EXPERIENCIA");
+
+  const tardio =
+    Date.parse(hoy) - Date.parse(input.fechaCreacionWorkspace) >
+    DIAS_INSCRIPCION_ORDINARIA * DIA_MS;
+  return {
+    simulada: true,
+    enListaRestrictiva,
+    hallazgos,
+    estado:
+      enListaRestrictiva || hallazgos.includes("NIT_INVALIDO")
+        ? "rechazado"
+        : hallazgos.length
+          ? "nuevo_en_revision"
+          : "precalificado",
+    montoMaximoCop: tardio ? MAXIMO_TARDIO_COP : MAXIMO_ORDINARIO_COP,
+  } as const;
+}
+
+export function cufeValido(cufe: string): boolean {
+  return /^[0-9a-f]{96}$/i.test(cufe);
+}
+
+export function verificarFacturaDianSimulada(cufe: string) {
+  const valida = cufeValido(cufe);
+  return {
+    simulada: true,
+    valida,
+    motivo: valida
+      ? "El formato del CUFE es válido (DIAN simulada)."
+      : "El CUFE debe tener 96 caracteres hexadecimales (DIAN simulada).",
+  } as const;
+}
+
+// Afinidades orientativas por prefijo CIIU. La reserva no tiene actividad propia.
+const AFINIDADES = new Map<string, string[]>([
+  ["AGUA", ["36", "37", "1104", "422"]],
+  ["ALIMENTACION", ["01", "10", "11", "463", "4711", "472", "56"]],
+  ["SALUD", ["21", "325", "4645", "4773", "86"]],
+  ["AYUDA_NO_ALIMENTARIA", ["13", "14", "31", "464", "475"]],
+  ["ALOJAMIENTO", ["41", "55", "68"]],
+  ["ESCOMBROS", ["38", "39", "43"]],
+  ["VIAS", ["42", "43", "49", "50", "51"]],
+  ["SERVICIOS", ["35", "36", "37", "38", "42", "61"]],
+  ["EDUCACION", ["18", "4761", "58", "85"]],
+  ["LOGISTICA", ["49", "50", "51", "52", "53"]],
+]);
+
+function evaluarActividad(ciiu: string, codigo: string) {
+  const actividadCiiu = ciiu.trim();
+  const rubroCodigo = codigo.trim().toUpperCase();
+  const prefijos = AFINIDADES.get(rubroCodigo);
+  const afin = prefijos?.some((prefijo) => actividadCiiu.startsWith(prefijo));
+  return { actividadCiiu, rubroCodigo, afin };
+}
+
+export function actividadAfinARubro(
+  ciiu: string,
+  rubroCodigo: string,
+): boolean | "no determinable" {
+  return evaluarActividad(ciiu, rubroCodigo).afin ?? "no determinable";
+}
+
+export function alertaActividadProveedor(
+  actividadCiiu: string,
+  rubroCodigo: string,
+): Alerta | null {
+  const { afin, ...datos } = evaluarActividad(actividadCiiu, rubroCodigo);
+  if (afin !== false) return null;
+  return {
+    nivel: "revision",
+    codigo: "PROVEEDOR_ACTIVIDAD_AJENA",
+    mensaje: "La actividad del proveedor no corresponde al rubro.",
+    datos,
+  };
+}
+
+// La clave de la migración 021 conserva un cero si todo el bloque numérico es cero.
+export function normalizarNumeroFactura(numero: string): string {
+  return numero
+    .toUpperCase()
+    .replace(/[\s\u2010-\u2015\u2212-]+/g, "")
+    .replace(/(^|\D)0+(?=\d)/g, "$1");
+}
+
+export function normalizarTipoFactura(tipo: string): string {
+  return tipo.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+interface FacturaComparable {
+  nitEmisor: string;
+  numero: string;
+  montoCop: string;
+  fecha: string;
+}
+
+export function facturaParecida(
+  a: FacturaComparable,
+  b: FacturaComparable,
+): boolean {
+  return (
+    a.nitEmisor === b.nitEmisor &&
+    normalizarNumeroFactura(a.numero) !== normalizarNumeroFactura(b.numero) &&
+    BigInt(a.montoCop) === BigInt(b.montoCop) &&
+    Math.abs(Date.parse(a.fecha) - Date.parse(b.fecha)) <= 7 * DIA_MS
+  );
+}
