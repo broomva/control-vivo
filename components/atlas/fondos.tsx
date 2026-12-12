@@ -262,7 +262,12 @@ export function Fondos({
           ))}
         </details>
       )}
-      {control && children}
+      {control && children && (
+        <section className="espacio-demo">
+          <h2 className="ceja">Flujo de la plataforma · Demo ficticia</h2>
+          {children}
+        </section>
+      )}
     </>
   );
 }

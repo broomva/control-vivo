@@ -851,14 +851,11 @@
   .atlas .incidentes {
     margin-bottom: 12px;
   }
-  .atlas .contenido:has(.circuito) {
+  .atlas .espacio-demo {
     display: flex;
     flex-direction: column;
   }
-  .atlas .contenido:has(.circuito) .encabezado {
-    order: -2;
-  }
-  .atlas .contenido:has(.circuito) .incidentes {
+  .atlas .espacio-demo .incidentes {
     order: -1;
     gap: 6px;
     padding: 12px 15px;
@@ -1203,4 +1200,13 @@
   .atlas .sankey button strong {
     font-size: clamp(9px, 2.55vw, 12px);
   }
+}
+.atlas .espacio-demo {
+  border-top: 1px solid var(--borde);
+  padding-top: 20px;
+  margin-top: 16px;
+}
+.atlas .espacio-demo h2.ceja {
+  order: -2;
+  margin-bottom: 16px;
 }
