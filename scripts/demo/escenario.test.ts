@@ -316,6 +316,14 @@ describe("escenario de demostración, corrida limpia", () => {
     expect(await resumen()).toEqual(despuesDePrimera);
   });
 
+  test("principal() devuelve 0 sobre una semilla limpia", async () => {
+    await conEspacio(async () => {
+      const { codigo, salida } = await correr();
+      expect(salida).toContain("Espina: 46 eventos, íntegra.");
+      expect(codigo).toBe(SALIDA.completa);
+    });
+  });
+
   test("se niega a correr sobre otro espacio", async () => {
     const otro = await base.crearWorkspace();
     const { codigo, salida } = await correr({ workspaceId: otro });
@@ -345,7 +353,81 @@ describe("escenario de demostración, corrida limpia", () => {
   });
 });
 
+/** Corre con CONTROL_VIVO_SCHEMA apuntando a otro esquema; luego lo restaura. */
+async function correrEnEsquema(otro: string) {
+  const propio = process.env.CONTROL_VIVO_SCHEMA;
+  process.env.CONTROL_VIVO_SCHEMA = otro;
+  try {
+    return await correr();
+  } finally {
+    process.env.CONTROL_VIVO_SCHEMA = propio;
+  }
+}
+
+describe("solo en el esquema pedido", () => {
+  test("un esquema vacío se niega aunque public tenga tablas", async () => {
+    await conEspacio(async (base) => {
+      const vacio = `${base.esquema}_vacio`;
+      await sql(`create schema "${vacio}"`);
+      try {
+        const antes = await resumen();
+        const { codigo, salida } = await correrEnEsquema(vacio);
+        expect(salida).toStartWith("SE NIEGA: ");
+        expect(salida).toContain(
+          `El esquema ${vacio} no es donde se escribiría`,
+        );
+        expect(codigo).toBe(SALIDA.seNiega);
+        expect(await resumen()).toEqual(antes);
+      } finally {
+        await sql(`drop schema "${vacio}" cascade`);
+      }
+    });
+  });
+
+  test("un esquema con workspaces pero sin espina, llaves ni alertas se niega", async () => {
+    await conEspacio(async (base) => {
+      const corto = `${base.esquema}_corto`;
+      await sql(`create schema "${corto}"`);
+      await sql(
+        `create table "${corto}".workspaces as select * from "${base.esquema}".workspaces`,
+      );
+      try {
+        const { codigo, salida } = await correrEnEsquema(corto);
+        expect(salida).toContain(
+          `El esquema ${corto} no tiene spine_events, idempotency_keys, alertas`,
+        );
+        expect(codigo).toBe(SALIDA.seNiega);
+      } finally {
+        await sql(`drop schema "${corto}" cascade`);
+      }
+    });
+  });
+
+  test("un esquema que no existe se niega", async () => {
+    await conEspacio(async (base) => {
+      const falta = `${base.esquema}_falta`;
+      const antes = await resumen();
+      const { codigo, salida } = await correrEnEsquema(falta);
+      expect(salida).toStartWith("SE NIEGA: ");
+      expect(salida).toContain(`El esquema ${falta} no es donde se escribiría`);
+      expect(codigo).toBe(SALIDA.seNiega);
+      expect(await resumen()).toEqual(antes);
+    });
+  });
+});
+
 describe("solo sobre la semilla exacta: cada diferencia se niega sin escribir", () => {
+  test("una semilla más vieja que la inscripción ordinaria", async () => {
+    await seNiega(
+      () =>
+        sql(
+          "update workspaces set creado_en = now() - interval '9 days' where id = $1",
+          [WORKSPACE_DEMO],
+        ),
+      ["más que los 7 de inscripción ordinaria", "siembra un espacio nuevo"],
+    );
+  });
+
   test("otro nombre de espacio", async () => {
     await seNiega(
       () =>
@@ -588,6 +670,51 @@ describe("una corrida que no termina deja de ser la semilla", () => {
     });
   });
 
+  test("el paso 46 con otra decisión no cuenta como ya cargado", async () => {
+    await conEspacio(async () => {
+      const primera = await correr({
+        antesDelPaso: async (id) => {
+          if (id === "pago-botiquines") {
+            await sql("delete from recibidos where workspace_id = $1", [
+              WORKSPACE_DEMO,
+            ]);
+          }
+        },
+      });
+      expect(primera.codigo).toBe(SALIDA.fallida);
+      expect(primera.salida).toContain(
+        "DETENIDO en el paso pago-botiquines: se esperaba permitido [], llegó bloqueado [SIN_RECIBIDO]",
+      );
+      const antes = await resumen();
+      expect(antes.conteos.idempotency_keys).toBe("46");
+      const otra = await correr();
+      expect(otra.salida).toStartWith("SE NIEGA: ");
+      expect(otra.codigo).toBe(SALIDA.seNiega);
+      expect(await resumen()).toEqual(antes);
+    });
+  });
+
+  test("un evento ajeno entre pasos hace fallar la corrida", async () => {
+    await conEspacio(async () => {
+      const { codigo, salida } = await correr({
+        antesDelPaso: async (id) => {
+          if (id === "fac-agua") {
+            await accion(
+              "sistema.ping",
+              "coordinador",
+              { nota: "a la vez" },
+              llaveDePrueba("ping-ajeno"),
+            );
+          }
+        },
+      });
+      expect(salida).toContain(
+        "la espina tiene 47 eventos y la corrida escribió 46",
+      );
+      expect(codigo).toBe(SALIDA.fallida);
+    });
+  });
+
   test("una espina rota al terminar es una corrida fallida", async () => {
     await conEspacio(async () => {
       const { codigo, salida } = await correr({
@@ -603,6 +730,8 @@ describe("una corrida que no termina deja de ser la semilla", () => {
       });
       expect(codigo).toBe(SALIDA.fallida);
       expect(salida).toContain("ROTA en");
+      // 46 llaves con la espina rota tampoco es "ya cargado".
+      expect((await correr()).codigo).toBe(SALIDA.seNiega);
     });
   });
 });

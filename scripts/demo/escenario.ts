@@ -20,6 +20,10 @@
  *   - Si los 46 pasos ya están registrados, se niega con "ya cargado".
  *   - El primer paso cuyo resultado no es el esperado detiene la corrida.
  *
+ * No bloquea a otros escritores entre un paso y el siguiente: si alguien
+ * escribe en el espacio durante la corrida, la espina termina con más eventos
+ * que pasos y la corrida falla (código 1).
+ *
  * El ejecutor confirma cada acción en su propia transacción, así que una
  * corrida cortada a la mitad deja escritos sus primeros pasos. Ese espacio ya
  * no es la semilla y toda corrida posterior se niega. No hay regreso seguro a
@@ -44,7 +48,9 @@ import {
   verificarEspina,
 } from "@control-vivo/kernel";
 import {
+  type Alerta,
   type Decision,
+  DIAS_INSCRIPCION_ORDINARIA,
   digitoVerificacionNit,
   type Rol,
 } from "@control-vivo/ontology";
@@ -53,6 +59,7 @@ import {
   RUBROS,
   WORKSPACE_DEMO,
 } from "../../packages/kernel/scripts/seed";
+import { esquema } from "../../packages/kernel/src/db";
 
 export { WORKSPACE_DEMO };
 
@@ -761,12 +768,42 @@ export async function tablasDelEspacio(tx: Tx): Promise<string[]> {
  */
 async function verificarSemilla(workspaceId: string): Promise<void> {
   await conLectura(async (tx) => {
+    // Sin esto, un esquema vacío o inexistente cae en `public` sin avisar.
+    const esperado = esquema();
+    const donde = await tx.query<{
+      actual: string | null;
+      tabla: string | null;
+    }>(
+      `select current_schema() as actual,
+              (select n.nspname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                where c.oid = to_regclass('workspaces')) as tabla`,
+    );
+    const { actual, tabla } = donde.rows[0];
+    if (actual !== esperado || tabla !== esperado) {
+      throw new Rechazo(
+        `El esquema ${esperado} no es donde se escribiría: el esquema vigente es ${actual ?? "ninguno"} y workspaces está en ${tabla ?? "ninguno"}. Migra y siembra ${esperado} antes. No se escribe nada.`,
+      );
+    }
+    const tablas = await tablasDelEspacio(tx);
+    const faltan = ["spine_events", "idempotency_keys", "alertas"].filter(
+      (t) => !tablas.includes(t),
+    );
+    if (faltan.length) {
+      throw new Rechazo(
+        `El esquema ${esperado} no tiene ${faltan.join(", ")}. Migra y siembra antes. No se escribe nada.`,
+      );
+    }
+
     const ws = await tx.query<{
       nombre: string;
       perfil: string;
       total: string;
+      dias: number;
     }>(
-      "select nombre, perfil, total_comprometido_cop::text as total from workspaces where id = $1",
+      `select nombre, perfil, total_comprometido_cop::text as total,
+              (now() at time zone 'America/Bogota')::date
+                - (creado_en at time zone 'America/Bogota')::date as dias
+         from workspaces where id = $1`,
       [workspaceId],
     );
     const espacio = ws.rows[0];
@@ -776,14 +813,43 @@ async function verificarSemilla(workspaceId: string): Promise<void> {
       );
     }
 
-    const cargadas = await tx.query<{ n: string }>(
-      "select count(*)::text as n from idempotency_keys where workspace_id = $1 and key = any($2::text[])",
-      [workspaceId, pasosDelEscenario(hoyEnColombia()).map((p) => llave(p.id))],
+    const lista = pasosDelEscenario(hoyEnColombia());
+    const cargadas = await tx.query<{
+      key: string;
+      action_id: string;
+      resultado: {
+        decision: string;
+        alertas?: Alerta[];
+        error?: { codigo: string };
+      };
+    }>(
+      "select key, action_id, resultado from idempotency_keys where workspace_id = $1 and key = any($2::text[])",
+      [workspaceId, lista.map((p) => llave(p.id))],
     );
-    if (Number(cargadas.rows[0].n) === 46) {
-      throw new YaCargado(
-        `El escenario ya está cargado en ${workspaceId}: sus 46 pasos están registrados. No se escribe nada. ${COMO_VOLVER}`,
-      );
+    if (cargadas.rows.length === lista.length) {
+      // Ya cargado solo si cada paso dio lo esperado y la espina está íntegra.
+      const porLlave = new Map(cargadas.rows.map((f) => [f.key, f]));
+      const completo = lista.every((paso) => {
+        const fila = porLlave.get(llave(paso.id));
+        return (
+          fila?.action_id === paso.accion &&
+          diferencia(
+            paso,
+            fila.resultado.decision,
+            (fila.resultado.alertas ?? []).map((a) => a.codigo),
+            fila.resultado.error?.codigo,
+          ) === null
+        );
+      });
+      if (
+        completo &&
+        espacio.perfil === PERFIL_DEMO &&
+        (await verificarEspina(tx, workspaceId)).integra
+      ) {
+        throw new YaCargado(
+          `El escenario ya está cargado en ${workspaceId}: sus 46 pasos están registrados con lo esperado y la espina está íntegra. No se escribe nada. ${COMO_VOLVER}`,
+        );
+      }
     }
 
     const hallazgos: string[] = [];
@@ -793,7 +859,12 @@ async function verificarSemilla(workspaceId: string): Promise<void> {
     if (espacio.total !== "0") {
       hallazgos.push(`total comprometido ${espacio.total}`);
     }
-    for (const tabla of await tablasDelEspacio(tx)) {
+    if (espacio.dias > DIAS_INSCRIPCION_ORDINARIA) {
+      hallazgos.push(
+        `el espacio se creó hace ${espacio.dias} días, más que los ${DIAS_INSCRIPCION_ORDINARIA} de inscripción ordinaria: los proveedores tendrían el máximo tardío y el paso 13 se detendría; siembra un espacio nuevo`,
+      );
+    }
+    for (const tabla of tablas) {
       const fila = await tx.query<{ n: string }>(
         `select count(*)::text as n from "${tabla.replaceAll('"', '""')}" where workspace_id = $1`,
         [workspaceId],
@@ -969,7 +1040,9 @@ export async function correrEscenario(
   }
 
   corrida.espina = await conLectura((tx) => verificarEspina(tx, workspaceId));
-  corrida.ok = corrida.espina.integra;
+  // Más eventos que pasos: alguien escribió en el espacio durante la corrida.
+  corrida.ok =
+    corrida.espina.integra && corrida.espina.eventos === corrida.pasos.length;
   const final = await leerTablero(workspaceId);
   const cuenta = (d: string) =>
     corrida.pasos.filter((p) => p.decision === d).length;
@@ -996,6 +1069,11 @@ export async function correrEscenario(
   imprimir(
     `Espina: ${corrida.espina.eventos} eventos, ${corrida.espina.integra ? "íntegra" : `ROTA en ${corrida.espina.rotaEnSeq}`}.`,
   );
+  if (corrida.espina.eventos !== corrida.pasos.length) {
+    imprimir(
+      `FALLIDA: la espina tiene ${corrida.espina.eventos} eventos y la corrida escribió ${corrida.pasos.length}; hubo escrituras ajenas durante la corrida.`,
+    );
+  }
   return corrida;
 }
 
