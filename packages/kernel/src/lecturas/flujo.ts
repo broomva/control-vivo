@@ -252,9 +252,10 @@ async function leerFlujo(
   );
   const {
     rows: [ultimo],
-  } = await tx.query<{ seq: string; creado_en: Date }>(
-    `select seq::text, creado_en from spine_events
-      where workspace_id = $1 order by seq desc limit 1`,
+  } = await tx.query<{ ultimo_seq: string; creado_en: Date }>(
+    // Ordena por la columna bigint, no por su texto: "9" > "46" como texto.
+    `select seq::text as ultimo_seq, creado_en from spine_events
+      where workspace_id = $1 order by spine_events.seq desc limit 1`,
     [workspaceId],
   );
 
@@ -395,7 +396,7 @@ async function leerFlujo(
       contratos: e.contratos,
     })),
     actualizadoEn: (ultimo?.creado_en ?? ws.creado_en).toISOString(),
-    ultimoEvento: ultimo?.seq ?? null,
+    ultimoEvento: ultimo?.ultimo_seq ?? null,
   };
 }
 
