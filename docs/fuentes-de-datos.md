@@ -114,3 +114,67 @@ proteger datos personales en un repositorio y sitio públicos:
    nunca como acusaciones.
 5. `scripts/datos/sismo.test.ts` verifica estas invariantes sobre todos los
    archivos publicados en `public/datos/sismo/` en cada corrida de CI.
+
+## Reproducción
+
+Con PostgreSQL local migrado, `bun run datos:reproducir` genera
+[`reproduccion.json`](../public/datos/sismo/reproduccion.json) sin consultar
+servicios externos. Cada corrida crea un espacio nuevo del perfil
+`fondo_milagro`, aplica los topes de la semilla y publica el archivo solo al
+terminar. Se rechaza reutilizar el espacio. Solo el orquestador puede habilitar
+una base alojada con `--hospedada` tras revisión. `motorCommit` identifica el último
+commit que tocó el kernel o la ontología y `corteDatos` viene de la instantánea.
+
+En orden de firma y luego de ID, el ejecutor compromete cada monto positivo a
+nombre de la entidad antes de intentar asignarlo. También suma los montos sin
+asignación evaluable. El actor se identifica por NIT y el resumen conserva las
+dependencias que comparten NIT con nombres distintos. Los topes ilustran qué
+habría pasado bajo esta política de demostración. Las alertas son señales para
+revisión humana antes de mover recursos.
+
+El rubro es una aproximación. Se usa el prefijo UNSPSC más largo y, si falta
+correspondencia, el tipo de contrato. La reserva queda fuera de la asignación.
+
+| Rubro | Prefijos UNSPSC | Tipo en ausencia de correspondencia |
+|---|---|---|
+| AGUA | 831015 | |
+| ALIMENTACION | 50, 9010, 931316 | |
+| SALUD | 42, 85 | |
+| AYUDA_NO_ALIMENTARIA | 30, 31, 56 | |
+| ALOJAMIENTO | 9011, 721110 | Arrendamiento de inmuebles |
+| ESCOMBROS | 22, 76, 721415, 721417 | |
+| VIAS | 78, 721410, 721411 | |
+| SERVICIOS | 26, 39, 83 | |
+| EDUCACION | 86, 721214 | |
+| LOGISTICA | 15, 27, 43, 80, 81, 82, 84 | Arrendamiento de muebles, Consultoría |
+| SIN_MAPEO | Los demás sin correspondencia | |
+
+Los casos `no_evaluado` conservan valor y primer motivo aplicable en este orden
+de prioridad. `MONTO_CERO` indica que las acciones exigen un monto positivo,
+`PERSONA_NATURAL` que la identidad está protegida, `REGISTRO_INCOMPLETO` que
+falta el NIT jurídico, la matrícula o el CIIU y `SIN_MAPEO` que falta rubro.
+El conteo de rubros sin mapeo en `limites` incluye también los que tienen otro
+motivo prioritario. El precio de referencia es **no evaluable** porque no hay
+cantidades ni precios unitarios. La validación de personas naturales también
+es **no evaluable**.
+
+Para la inscripción simulada se conserva el NIT con su dígito de verificación
+(calculado si falta), el CIIU y la fecha de matrícula RUES como aproximación
+de la constitución. El representante figura como «No disponible en la fuente
+pública», la lista de beneficiarios está vacía y la experiencia cuenta solo
+contratos anteriores de la instantánea al inscribir. El motor usa `now()` para
+la antigüedad y la oportunidad de la inscripción. No se reconstruye el reloj
+de cada decisión. La acción no recibe la fecha de alta SECOP, el estado de
+matrícula ni la renovación. `senalesRegistro` conserva los códigos de
+`proveedores.json` por separado y nunca modifica la decisión.
+
+| Alertas de la asignación | Origen | Interpretación en esta reproducción |
+|---|---|---|
+| `PROVEEDOR_EN_REVISION` | `dato_no_publico` | La falta de beneficiarios publicados basta para dejar pendiente la inscripción, incluso en empresas con experiencia. |
+| `PRECIO_SIN_COMPARAR` | `dato_no_publico` | Faltan datos unitarios. |
+| Las demás, incluidas `PROVEEDOR_ACTIVIDAD_AJENA`, `CUPO_EXCEDIDO` y `PROVEEDOR_SOBRE_MAXIMO` | `regla` | El motor aplicó un control de actividad, cupo u otra regla. |
+
+Se conserva la decisión de asignación del motor o el bloqueo de inscripción si
+impide asignar. `soloPorDatoNoPublico` exige que todas las alertas de la revisión
+sean de ese origen. Si concurre otra regla, la revisión cuenta una vez en
+`porRegla`. Un contrato puede contribuir a varios códigos de `porAlerta`.

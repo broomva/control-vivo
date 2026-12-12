@@ -15,6 +15,7 @@
     "db:seed": "bun packages/kernel/scripts/seed.ts",
     "db:precios": "bun packages/kernel/scripts/precios/cargar.ts",
     "db:precios:migrar": "bun packages/kernel/scripts/precios/migrar.ts",
+    "datos:reproducir": "bun scripts/datos/reproducir.ts",
     "datos:sismo": "bun scripts/datos/sismo.ts"
   },
   "dependencies": {
