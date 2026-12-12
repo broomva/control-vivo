@@ -4,6 +4,7 @@ import { conexiones } from "@/lib/atlas/fondo";
 import { compactar, type fondos, titulos } from "@/lib/atlas/fondos";
 import type { Capa } from "@/lib/atlas/sismo";
 import { formatearCop as cop } from "@/lib/formato";
+import { TablaEnlaces } from "./alternativa";
 import { Pesos } from "./base";
 import { Cintas } from "./cintas";
 
@@ -32,7 +33,9 @@ export function Selector({
       {capas.map((c) => (
         <optgroup key={c} label={titulos[c]}>
           {red.nodos
-            .filter((n) => n.capa === c && n.valorCop !== "0")
+            .filter(
+              (n) => n.capa === c && (n.valorCop !== "0" || c === "decision"),
+            )
             .map((n) => (
               <option key={n.id} value={n.id}>
                 {n.etiqueta}
@@ -75,7 +78,7 @@ export function useDiagrama(red: Red, capas: Capa[], seleccion: string) {
       for (const id of visibles)
         if (!coincide(porNodo.get(id) ?? new Set())) visibles.delete(id);
     }
-    return { pasos, columnas, foco, ids, visibles, rutas, capas };
+    return { pasos, columnas, foco, ids, visibles, rutas, capas, porNodo };
   }, [red, capas, seleccion, movil]);
 }
 export function Diagrama({
@@ -88,6 +91,7 @@ export function Diagrama({
   elegir: (id: string) => void;
 }) {
   const { pasos, columnas, foco, visibles, rutas, capas } = vista;
+  const nombres = new Map(columnas.flat().map((n) => [n.id, n.etiqueta]));
   const pagado = columnas
     .at(-1)
     ?.find((n) => n.etiqueta.toLowerCase() === "pagado")?.id;
@@ -96,6 +100,15 @@ export function Diagrama({
       className="sankey trama"
       style={{ gridTemplateColumns: `repeat(${capas.length},minmax(0,1fr))` }}
     >
+      <TablaEnlaces
+        titulo="Enlaces del flujo y número de contratos o asignaciones"
+        filas={pasos.map((p) => ({
+          desde: nombres.get(p.origen) ?? "Origen",
+          hasta: nombres.get(p.destino) ?? "Destino",
+          monto: p.valorCop,
+          cantidad: p.contratos,
+        }))}
+      />
       <Cintas
         pasos={pasos}
         total={total}
@@ -116,6 +129,9 @@ export function Diagrama({
               onClick={() => elegir(n === foco ? "" : n.id)}
             >
               <span>{n.etiqueta}</span>
+              {n.capa === "decision" && (
+                <small>{vista.porNodo.get(n.id)?.size ?? 0} contratos</small>
+              )}
               <strong>
                 <Pesos valor={n.valorCop} />
               </strong>

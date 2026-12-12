@@ -142,5 +142,14 @@ export function Canales({ canales }: { canales: Canal[] }) {
       cancelAnimationFrame(cuadro);
     };
   }, [canales, pausa]);
-  return <canvas ref={ref} />;
+  return (
+    <canvas
+      aria-label={
+        canales[0]?.tipo === "bloqueo"
+          ? "Intento detenido antes del pago"
+          : "Flujo de cupos y pagos. Desglose en la tabla de enlaces."
+      }
+      ref={ref}
+    />
+  );
 }

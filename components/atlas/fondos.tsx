@@ -7,6 +7,7 @@ import { formatearPorcentaje, proporcionBps, sumarCop } from "@/lib/formato";
 import { Pesos, usePausa } from "./base";
 import { Diagrama, Selector, useDiagrama } from "./diagrama";
 import { Registros } from "./registros";
+import { Alcance, Comparar } from "./simulacion";
 
 export function Fondos({ datos }: { datos: Sismo }) {
   const [seleccion, elegir] = useState("");
@@ -89,28 +90,13 @@ export function Fondos({ datos }: { datos: Sismo }) {
     <>
       <div className="herramientas">
         {reproduccion ? (
-          <div className="capas">
-            <button
-              type="button"
-              aria-pressed={!control}
-              onClick={() => {
-                seguir("");
-                comparar(false);
-              }}
-            >
-              Lo que ve hoy el Estado
-            </button>
-            <button
-              type="button"
-              aria-pressed={control}
-              onClick={() => {
-                seguir("");
-                comparar(true);
-              }}
-            >
-              Lo que vería con Control Vivo
-            </button>
-          </div>
+          <Comparar
+            activo={control}
+            cambiar={(activo) => {
+              seguir("");
+              comparar(activo);
+            }}
+          />
         ) : (
           <span>Selecciona un nodo para seguir el dinero hasta el pago.</span>
         )}
@@ -175,21 +161,7 @@ export function Fondos({ datos }: { datos: Sismo }) {
         />
         <output>{semana}</output>
       </div>
-      {simulacion && (
-        <details className="nota">
-          <summary>
-            Simulación de revisión humana · Ver alcance y límites del motor
-          </summary>
-          <p>
-            La decisión se calcula sobre cada contrato completo con el motor{" "}
-            {simulacion.motorCommit.slice(0, 7)}. Los pagos corresponden al
-            corte de SECOP II.
-          </p>
-          {simulacion.limites.map((l) => (
-            <p key={l}>{l}</p>
-          ))}
-        </details>
-      )}
+      {simulacion && <Alcance motor={simulacion} />}
       <div className={abierto ? "con-lista" : ""}>
         <div>
           <Diagrama vista={vista} total={valor} elegir={seguir} />
@@ -202,7 +174,7 @@ export function Fondos({ datos }: { datos: Sismo }) {
           </p>
         </div>
         {abierto && (
-          <aside ref={panel} tabIndex={-1} className="panel vidrio lateral">
+          <aside ref={panel} tabIndex={-1} className="panel lateral">
             <div className="fila">
               <strong>{foco?.etiqueta ?? "Todos los contratos"}</strong>
               <button
@@ -215,11 +187,7 @@ export function Fondos({ datos }: { datos: Sismo }) {
                 Limpiar
               </button>
             </div>
-            <Registros
-              key={foco?.id}
-              filas={lista}
-              reproduccion={reproduccion}
-            />
+            <Registros key={foco?.id} filas={lista} reproduccion={simulacion} />
           </aside>
         )}
       </div>

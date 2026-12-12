@@ -50,7 +50,11 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
       </div>
       <div className="escena">
         <div className="mapa trama">
-          <svg viewBox="-8 0 510 574" aria-label="Colombia por departamento">
+          <svg
+            role="img"
+            viewBox="-8 0 510 574"
+            aria-label="Colombia por departamento"
+          >
             {lugares.map(([d, path]) => (
               <path key={d} d={path} fill="var(--tenue)" />
             ))}
@@ -79,7 +83,10 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
                   fill="currentColor"
                   onClick={() => elegir(m)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") elegir(m);
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      elegir(m);
+                    }
                   }}
                 >
                   <title>{m}</title>
@@ -88,7 +95,7 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
             })}
           </svg>
         </div>
-        <aside className="vidrio panel">
+        <aside className="panel">
           <div key={capa} className="entrada">
             <div className="ceja">{capa}</div>
             <h2>{municipio ?? "Sin registros"}</h2>

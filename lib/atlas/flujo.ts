@@ -2,6 +2,28 @@ import { estadoCupo, type Tablero } from "@control-vivo/ontology";
 import { sumarCop } from "@/lib/formato";
 import type { Detalle } from "./datos";
 
+export function agruparProveedores(
+  detalle: Pick<Detalle, "proveedores" | "asignaciones">,
+) {
+  const grupos = new Map<
+    string,
+    { proveedorId: string; nombre: string; compras: Detalle["asignaciones"] }
+  >();
+  const porId = new Map(detalle.proveedores.map((p) => [p.proveedorId, p]));
+  for (const compra of detalle.asignaciones) {
+    const p = porId.get(compra.proveedorId);
+    if (!p) continue;
+    const proveedorId = p.natural ? "personas-naturales" : p.proveedorId;
+    const grupo = grupos.get(proveedorId) ?? {
+      proveedorId,
+      nombre: p.nombre,
+      compras: [] as Detalle["asignaciones"],
+    };
+    grupo.compras.push(compra);
+    grupos.set(proveedorId, grupo);
+  }
+  return [...grupos.values()];
+}
 export function flujo(tablero: Tablero, detalle?: Detalle, retiro?: string) {
   const actores = detalle?.actores
     .map((a) => ({
@@ -32,24 +54,24 @@ export function flujo(tablero: Tablero, detalle?: Detalle, retiro?: string) {
       congelado: cupo.congelado,
     };
   });
-  const proveedores = detalle?.proveedores
-    .map((p) => {
-      const compras = detalle.asignaciones.filter(
-        (a) => a.proveedorId === p.proveedorId,
+  const proveedores =
+    detalle &&
+    agruparProveedores(detalle)
+      .map((p) => {
+        const compras = p.compras;
+        return {
+          ...p,
+          monto: sumarCop(...compras.map((a) => a.montoCop)),
+          pagado: sumarCop(...compras.map((a) => a.pagadoCop)),
+          compras,
+        };
+      })
+      .filter((p) => p.compras.length)
+      .sort(
+        (a, b) =>
+          rubros.findIndex((r) => r.rubroId === a.compras[0].rubroId) -
+          rubros.findIndex((r) => r.rubroId === b.compras[0].rubroId),
       );
-      return {
-        ...p,
-        monto: sumarCop(...compras.map((a) => a.montoCop)),
-        pagado: sumarCop(...compras.map((a) => a.pagadoCop)),
-        compras,
-      };
-    })
-    .filter((p) => p.compras.length)
-    .sort(
-      (a, b) =>
-        rubros.findIndex((r) => r.rubroId === a.compras[0].rubroId) -
-        rubros.findIndex((r) => r.rubroId === b.compras[0].rubroId),
-    );
   return {
     actores,
     rubros,

@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
-import { descripcion } from "@/lib/atlas/reproduccion";
-import type { Sismo } from "@/lib/atlas/sismo";
+import { enlacePublico, type Necesidad, type Sismo } from "@/lib/atlas/sismo";
 import { fuenteSenal, puntoMunicipio } from "@/lib/atlas/territorio";
 import {
   formatearCop as cop,
@@ -10,6 +9,7 @@ import {
 } from "@/lib/formato";
 import limites from "@/public/geo/colombia.json";
 import { Registros } from "./registros";
+import { Alcance, Comparar, Resultado } from "./simulacion";
 
 const epicentro = puntoMunicipio("27660");
 const zonas = Object.entries(limites);
@@ -20,6 +20,8 @@ export function Territorio({
   datos: Sismo;
   senales: boolean;
 }) {
+  const [control, comparar] = useState(false);
+  const simulacion = control ? datos.reproduccion : undefined;
   const [divipola, elegir] = useState("");
   const [nit, seleccionar] = useState("");
   const [pais, ampliar] = useState(false);
@@ -45,10 +47,11 @@ export function Territorio({
     (c) => c.entidad.divipola === lugar?.divipola,
   );
   const localesNit = new Set(locales.map((c) => c.proveedor.id));
-  const decisiones = new Map(
-    datos.reproduccion?.contratos.map((e) => [e.id, e]),
-  );
+  const decisiones = new Map(simulacion?.contratos.map((e) => [e.id, e]));
   const maximo = lista[0]?.valorCop ?? "0";
+  const contexto = datos.necesidad?.municipios.find(
+    (m) => m.codigo === lugar?.divipola,
+  );
   const centro = lugar && puntoMunicipio(lugar.divipola);
   const regional =
     centro &&
@@ -64,11 +67,15 @@ export function Territorio({
   return (
     <>
       <div className="herramientas">
-        <span>
-          {senales
-            ? "Para revisión humana · Registros públicos"
-            : "Ubicación de las entidades contratantes"}
-        </span>
+        {datos.reproduccion ? (
+          <Comparar activo={control} cambiar={comparar} />
+        ) : (
+          <span>
+            {senales
+              ? "Para revisión humana · Registros públicos"
+              : "Ubicación de las entidades contratantes"}
+          </span>
+        )}
         {senales ? (
           <select
             value={nit}
@@ -93,6 +100,7 @@ export function Territorio({
         )}
       </div>
 
+      {simulacion && <Alcance motor={simulacion} />}
       <div className={senales ? "escena senales" : "escena"}>
         <div>
           <div className="trama mapa contratos">
@@ -106,6 +114,7 @@ export function Territorio({
               </button>
             </div>
             <svg
+              role="img"
               key={general ? "pais" : "region"}
               viewBox={general ? "-8 0 510 574" : "118 193 140 157"}
               aria-label="Municipios de las entidades contratantes"
@@ -171,7 +180,7 @@ export function Territorio({
                     strokeWidth="3"
                     paintOrder="stroke"
                   >
-                    Epicentro
+                    Epicentro · SGC
                   </text>
                   <text
                     x="-130"
@@ -213,11 +222,20 @@ export function Territorio({
             </div>
           </div>
           <p className="nota">
-            Municipio de la entidad contratante. El lugar de ejecución puede ser
-            distinto. Límites de Natural Earth y cabeceras de DANE · DIVIPOLA.
+            <a
+              href="https://www2.sgc.gov.co/Noticias/Paginas/SGC-actualiza-la-informacion-sobre-el-sismo-ocurrido-en-San-Jose-del-Palmar-Choco.aspx"
+              target="_blank"
+              rel="noreferrer"
+              className="origen"
+            >
+              Epicentro según el Servicio Geológico Colombiano ↗
+            </a>{" "}
+            · El marcador indica la cabecera municipal. Municipio de la entidad
+            contratante. El lugar de ejecución puede ser distinto. Límites de
+            Natural Earth y cabeceras de DANE · DIVIPOLA.
           </p>
         </div>
-        <aside className="panel vidrio lateral" key={nit}>
+        <aside className="panel lateral" key={nit}>
           {lugar ? (
             <>
               <select
@@ -238,6 +256,13 @@ export function Territorio({
                 {cop(lugar.pagadoCop)} pagados ·{" "}
                 {porcentaje(proporcionBps(lugar.pagadoCop, lugar.valorCop))}
               </p>
+              {!senales && datos.necesidad && contexto && (
+                <Contexto
+                  lugar={contexto}
+                  datos={datos.necesidad}
+                  monto={lugar.valorCop}
+                />
+              )}
               {!centro && <p>Ubicación sin coordenadas en DIVIPOLA.</p>}
               {senales && (
                 <>
@@ -251,17 +276,20 @@ export function Territorio({
                       .map((p) => (
                         <li key={p.nit}>
                           <strong>{p.nombre}</strong>
-                          {datos.reproduccion &&
+                          {simulacion &&
                             locales
                               .filter((c) => c.proveedor.id === p.nit)
                               .map((c) => {
                                 const e = decisiones.get(c.id);
                                 return (
                                   e && (
-                                    <p key={c.id} className="nota">
-                                      Simulación de Control Vivo ·{" "}
-                                      {descripcion(e)} · {c.id}
-                                    </p>
+                                    <div key={c.id} className="nota">
+                                      {c.id}
+                                      <Resultado
+                                        evaluacion={e}
+                                        motor={simulacion}
+                                      />
+                                    </div>
                                   )
                                 );
                               })}
@@ -270,16 +298,20 @@ export function Territorio({
                               <p className="revision">{s.detalle}</p>
                               {fuenteSenal(s.codigo).map((id) => {
                                 const f = meta.fuentes.find((f) => f.id === id);
+                                const url = enlacePublico(
+                                  f?.url ?? `https://www.datos.gov.co/d/${id}`,
+                                );
+                                if (!url)
+                                  return (
+                                    <span key={id}>{f?.nombre ?? id}</span>
+                                  );
                                 return (
                                   <a
                                     className="origen"
                                     key={id}
                                     target="_blank"
                                     rel="noreferrer"
-                                    href={
-                                      f?.url ??
-                                      `https://www.datos.gov.co/d/${id}`
-                                    }
+                                    href={url}
                                   >
                                     {f?.nombre ?? id} ↗{" "}
                                   </a>
@@ -295,7 +327,7 @@ export function Territorio({
               <Registros
                 key={lugar.divipola + nit}
                 filas={locales}
-                reproduccion={datos.reproduccion}
+                reproduccion={simulacion}
               />
             </>
           ) : (
@@ -304,5 +336,53 @@ export function Territorio({
         </aside>
       </div>
     </>
+  );
+}
+
+function Contexto({
+  lugar,
+  datos,
+  monto,
+}: {
+  lugar: Necesidad["municipios"][number];
+  datos: Necesidad;
+  monto: string;
+}) {
+  const poblacion = lugar.poblacion;
+  const porPersona = poblacion
+    ? cop(String((BigInt(monto) + BigInt(poblacion) / 2n) / BigInt(poblacion)))
+    : "Sin dato";
+  return (
+    <section className="contexto">
+      <div className="fila">
+        <div>
+          Contratado por persona<strong className="block">{porPersona}</strong>
+        </div>
+        <div>
+          Pobreza multidimensional
+          <strong className="block">
+            {lugar.ipm === null
+              ? "Sin dato"
+              : `${lugar.ipm.toLocaleString("es-CO")} %`}
+          </strong>
+        </div>
+      </div>
+      <small>
+        {datos.fuente.nombre} · vía {datos.fuente.via}. Contexto previo al
+        sismo.
+      </small>
+      <details>
+        <summary>Población y límites</summary>
+        <p>Habitantes · {poblacion?.toLocaleString("es-CO") ?? "Sin dato"}</p>
+        <p>Hogares · {lugar.hogares?.toLocaleString("es-CO") ?? "Sin dato"}</p>
+        <p>
+          Viviendas sin acueducto ·{" "}
+          {lugar.viviendasSinAcueducto?.toLocaleString("es-CO") ?? "Sin dato"}
+        </p>
+        {datos.limites.map((l) => (
+          <p key={l}>{l}</p>
+        ))}
+      </details>
+    </section>
   );
 }

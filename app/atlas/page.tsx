@@ -4,6 +4,7 @@ import { Fondos } from "@/components/atlas/fondos";
 import { Territorio } from "@/components/atlas/territorio";
 import { internas, Vistas } from "@/components/atlas/vistas";
 import { instantanea } from "@/lib/atlas/instantanea";
+import { enlacePublico } from "@/lib/atlas/sismo";
 
 export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
   const { vista: clave } = await searchParams;
@@ -16,6 +17,7 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
   const fuente =
     datos?.meta.fuentes.find((f) => f.id === "jbjy-vk9h") ??
     datos?.meta.fuentes[0];
+  const url = fuente && enlacePublico(fuente.url);
   return (
     <Ciudadana atlas>
       <Vistas
@@ -26,9 +28,13 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
             <>
               <span className="sello ok">Datos reales · SECOP II</span>
               <p className="fuentes">
-                <a href={fuente.url} target="_blank" rel="noreferrer">
-                  {fuente.nombre} ↗
-                </a>{" "}
+                {url ? (
+                  <a href={url} target="_blank" rel="noreferrer">
+                    {fuente.nombre} ↗
+                  </a>
+                ) : (
+                  fuente.nombre
+                )}{" "}
                 · {fuente.publicador} · Corte{" "}
                 {datos.meta.corteDatos.slice(0, 10)}
               </p>

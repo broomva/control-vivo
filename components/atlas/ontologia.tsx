@@ -265,7 +265,7 @@ export function Ontologia({
               : "Selecciona un objeto para explorar sus acciones. Cada decisión queda registrada en un evento."}
           </p>
         </div>
-        <aside className="vidrio panel">
+        <aside className="panel">
           {!vivo && (
             <select
               aria-label="Contrato de acción"

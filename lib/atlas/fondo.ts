@@ -47,3 +47,34 @@ export function comprometido(datos: LecturaFondo) {
       .map((n) => n.valorCop),
   );
 }
+
+export function esLectura(datos: unknown): datos is LecturaFondo {
+  if (!datos || typeof datos !== "object") return false;
+  const d = datos as Partial<LecturaFondo>;
+  const entero = (n: unknown) => typeof n === "string" && /^\d+$/.test(n);
+  return (
+    Array.isArray(d.capas) &&
+    d.capas.join(",") === "aportante,fondo,rubro,proveedor,etapa" &&
+    typeof d.actualizadoEn === "string" &&
+    Number.isFinite(Date.parse(d.actualizadoEn)) &&
+    (d.ultimoEvento === null ||
+      entero(d.ultimoEvento) ||
+      Number.isSafeInteger(d.ultimoEvento)) &&
+    Array.isArray(d.nodos) &&
+    d.nodos.every(
+      (n) =>
+        typeof n?.id === "string" &&
+        d.capas?.includes(n.capa) &&
+        typeof n.etiqueta === "string" &&
+        entero(n.valorCop),
+    ) &&
+    Array.isArray(d.enlaces) &&
+    d.enlaces.every(
+      (e) =>
+        typeof e?.origen === "string" &&
+        typeof e.destino === "string" &&
+        entero(e.valorCop) &&
+        Number.isSafeInteger(e.contratos),
+    )
+  );
+}

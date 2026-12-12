@@ -195,6 +195,10 @@ export function fondos(
     : [...enlaces.values()];
   const nodos = red.nodos.map((n) => ({
     ...n,
+    etiqueta:
+      n.capa === "estado"
+        ? n.etiqueta.charAt(0).toUpperCase() + n.etiqueta.slice(1)
+        : n.etiqueta,
     valorCop: completo
       ? n.valorCop
       : sumarCop(
@@ -219,7 +223,10 @@ export function compactar(
   const alias = new Map<string, string>();
   const columnas = capas.map((capa) => {
     const todos = datos.nodos
-      .filter((n) => n.capa === capa && BigInt(n.valorCop) > 0n)
+      .filter(
+        (n) =>
+          n.capa === capa && (BigInt(n.valorCop) > 0n || n.capa === "decision"),
+      )
       .sort((a, b) =>
         BigInt(a.valorCop) > BigInt(b.valorCop)
           ? -1

@@ -1,12 +1,13 @@
 "use client";
 import { useMemo, useState } from "react";
-import { descripcion } from "@/lib/atlas/reproduccion";
 import {
   type ContratoSecop,
+  enlacePublico,
   proveedor,
   type Reproduccion,
 } from "@/lib/atlas/sismo";
 import { formatearCop as cop } from "@/lib/formato";
+import { Resultado } from "./simulacion";
 
 export function Registros({
   filas,
@@ -42,6 +43,7 @@ export function Registros({
       <ul className="lista registros">
         {visibles.slice(0, limite).map((c) => {
           const e = evaluaciones.get(c.id);
+          const url = enlacePublico(c.url);
           return (
             <li key={c.id}>
               <strong>
@@ -61,17 +63,11 @@ export function Registros({
                   {c.objeto}
                 </details>
               )}
-              {e && (
-                <p>
-                  Simulación de Control Vivo · {descripcion(e)}
-                  {e.rubro && <> · {e.rubro}</>}
-                  {e.alertas.length > 0 && (
-                    <small className="block">{e.alertas.join(" · ")}</small>
-                  )}
-                </p>
+              {e && reproduccion && (
+                <Resultado evaluacion={e} motor={reproduccion} />
               )}
-              {/^https:\/\//.test(c.url) ? (
-                <a href={c.url} rel="noopener noreferrer" target="_blank">
+              {url ? (
+                <a href={url} rel="noopener noreferrer" target="_blank">
                   {c.id} · Ver en SECOP II ↗
                 </a>
               ) : (

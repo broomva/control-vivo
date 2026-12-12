@@ -224,7 +224,7 @@
   font-size: clamp(18px, 2vw, 28px);
   color: var(--tinta);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.15;
   letter-spacing: -0.02em;
 }
 .atlas .resumen-fondos button {
@@ -364,7 +364,7 @@
   justify-content: center;
   font-size: 12px;
   gap: 4px;
-  line-height: 1.25;
+  line-height: 1.15;
   min-height: 64px;
   border-radius: var(--r-card);
   border: 0;
@@ -587,7 +587,8 @@
   aspect-ratio: 1;
   align-items: center;
   text-align: center;
-  border-radius: var(--r-glass);
+  border-radius: var(--r-panel);
+  background: var(--croma-panel);
 }
 .atlas .anillo svg {
   position: absolute;
@@ -799,7 +800,7 @@
 .atlas .circuito .anillo svg {
   padding: 5px;
 }
-.atlas .sankey button[aria-pressed="true"] > span {
+.atlas .sankey button:is([aria-pressed="true"], :hover, :focus-visible) > span {
   -webkit-line-clamp: unset;
 }
 .atlas .red path,
@@ -827,4 +828,44 @@
   .atlas .escena .mapa svg {
     animation: none;
   }
+}
+
+.atlas .sankey button[aria-pressed="true"] small {
+  color: inherit;
+}
+.atlas .alcance {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  background: var(--fondo);
+  padding-block: 10px;
+  border-top: 1px solid var(--linea);
+  max-height: 50vh;
+  overflow: auto;
+}
+.atlas .alcance summary {
+  color: var(--tinta);
+  font-weight: 600;
+}
+.atlas .alcance p {
+  margin-block: 6px;
+}
+.atlas .resultado,
+.atlas .contexto {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: var(--r-card);
+  background: var(--tenue);
+  font-size: 13px;
+}
+.atlas .contexto strong {
+  font-size: 18px;
+  line-height: 1.15;
+}
+.atlas .contexto small {
+  display: block;
+  margin-block: 8px;
+}
+.atlas .lateral {
+  scroll-margin-top: 65px;
 }

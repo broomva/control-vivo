@@ -193,7 +193,10 @@ export function Cintas({
   }, [pasos, pausa, total, resaltadas, pagado]);
   return (
     <>
-      <canvas ref={ref} />
+      <canvas
+        aria-label="Recorrido de los fondos. Desglose en la tabla de enlaces."
+        ref={ref}
+      />
       {info && pasos.includes(info.paso) && (
         <div className="glosa" style={{ top: info.y, left: info.x }}>
           <strong>{formatearCop(info.paso.valorCop)}</strong>

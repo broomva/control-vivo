@@ -11,6 +11,7 @@ import {
   sumarCop,
 } from "@/lib/formato";
 import type { ResumenPublico } from "@/lib/lecturas";
+import { TablaEnlaces } from "./alternativa";
 import { Icono, Pesos } from "./base";
 import { type Canal, Canales } from "./canales";
 
@@ -54,6 +55,21 @@ export function Flujo({
     bloqueos.find((a) => a.codigo.includes("DUPLICADA")) ??
     bloqueos[0];
   const canales: Canal[] = [];
+  const nombres = new Map<string, string>([
+    ["origen", "Aportes"],
+    ["total", "Fondo común"],
+    ["destino", "Asignaciones"],
+    ["pagado", "Pagado"],
+  ]);
+  for (const a of actores ?? []) nombres.set(a.actorId, a.nombre);
+  for (const r of visibles) nombres.set(r.rubroId, r.nombre);
+  for (const p of proveedores ?? []) nombres.set(p.proveedorId, p.nombre);
+  const filas: {
+    desde: string;
+    hasta: string;
+    monto: string;
+    cantidad?: number;
+  }[] = [];
   function conectar(
     desde: string,
     hasta: string,
@@ -61,6 +77,17 @@ export function Flujo({
     base: string,
     tipo?: Canal["tipo"],
   ) {
+    const cantidad =
+      proveedores
+        ?.find((p) => p.proveedorId === desde)
+        ?.compras.filter((c) => c.pagadoCop !== "0").length ??
+      (proveedores?.some((p) => p.proveedorId === hasta) ? 1 : undefined);
+    filas.push({
+      desde: nombres.get(desde) ?? "Origen",
+      hasta: nombres.get(hasta) ?? "Destino",
+      monto,
+      cantidad,
+    });
     canales.push({ desde, hasta, peso: fraccion(monto, base), tipo });
   }
   if (actores)
@@ -121,6 +148,10 @@ export function Flujo({
         </div>
       )}
       <div className="circuito trama">
+        <TablaEnlaces
+          titulo="Aportes, cupos, asignaciones y pagos"
+          filas={filas}
+        />
         <Canales canales={canales} />
         <section>
           <h2>Aportes</h2>
@@ -144,7 +175,7 @@ export function Flujo({
         </section>
         <section>
           <h2>Total común</h2>
-          <div className="anillo vidrio" data-nodo="total">
+          <div className="anillo panel" data-nodo="total">
             <svg aria-hidden="true" viewBox="0 0 100 100">
               <circle
                 cx="50"

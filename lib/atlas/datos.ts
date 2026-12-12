@@ -1,6 +1,25 @@
 import * as kernel from "@control-vivo/kernel";
 import { leerAlertas } from "@/lib/lecturas";
 
+// Mismo criterio conservador de identificación que la lectura del fondo.
+// Los identificadores internos se conservan para asociar alertas a su compra.
+export function proveedorMesa({
+  nit,
+  proveedorId,
+  razonSocial,
+}: {
+  nit: string;
+  proveedorId: string;
+  razonSocial: string;
+}) {
+  const base = nit.split("-")[0].replace(/\D/g, "");
+  const natural = !/^[89]\d{8}$/.test(base);
+  return {
+    proveedorId,
+    natural,
+    nombre: natural ? "Personas naturales" : razonSocial,
+  };
+}
 export async function leerDetalle(id: string, territorio = false) {
   const [
     entidades,
@@ -20,10 +39,7 @@ export async function leerDetalle(id: string, territorio = false) {
     territorio ? kernel.coberturaPorMunicipio(id) : undefined,
   ]);
   const actores = entidades.map(({ actorId, nombre }) => ({ actorId, nombre }));
-  const proveedores = empresas.map(({ proveedorId, razonSocial }) => ({
-    proveedorId,
-    nombre: razonSocial,
-  }));
+  const proveedores = empresas.map(proveedorMesa);
   const compromisos = aportes
     .filter((c) => c.estado === "vigente")
     .map(({ actorId, montoCop }) => ({ actorId, montoCop }));

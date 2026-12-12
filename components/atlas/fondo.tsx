@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { comprometido, redFondo } from "@/lib/atlas/fondo";
+import { comprometido, esLectura, redFondo } from "@/lib/atlas/fondo";
 import type { LecturaFondo } from "@/lib/atlas/sismo";
 import { formatearFecha } from "@/lib/formato";
 import { Pesos } from "./base";
@@ -19,7 +19,7 @@ export function Fondo() {
     let ocupado = false;
     let fin: ReturnType<typeof setTimeout>;
     async function leer() {
-      if (ocupado) return;
+      if (ocupado || document.hidden) return;
       ocupado = true;
       try {
         const r = await fetch("/api/lecturas/flujo", {
@@ -31,8 +31,15 @@ export function Fondo() {
           return;
         }
         if (!r.ok) throw new Error();
-        const actual: LecturaFondo = await r.json();
+        const actual: unknown = await r.json();
         if (abortar.signal.aborted) return;
+        if (!esLectura(actual)) {
+          clearTimeout(fin);
+          anterior = undefined;
+          guardar(undefined);
+          fallo(true);
+          return;
+        }
         fallo(false);
         if (anterior?.ultimoEvento === actual.ultimoEvento) return;
         guardar({ actual, anterior });
@@ -49,9 +56,11 @@ export function Fondo() {
       }
     }
     void leer();
+    document.addEventListener("visibilitychange", leer);
     const reloj = setInterval(leer, intervalo);
     return () => {
       clearTimeout(fin);
+      document.removeEventListener("visibilitychange", leer);
       clearInterval(reloj);
       abortar.abort();
     };

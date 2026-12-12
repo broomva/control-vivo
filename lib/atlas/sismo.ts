@@ -1,3 +1,5 @@
+import type { z } from "zod";
+import type { esquemaNecesidad, esquemaReproduccion } from "./opcionales";
 export interface Fuente {
   id: string;
   nombre: string;
@@ -114,20 +116,12 @@ export interface LecturaFondo extends RedFondos {
   actualizadoEn: string;
   ultimoEvento: number | string | null;
 }
-export interface Evaluacion {
-  id: string;
-  decision: string;
-  alertas: string[];
-  rubro: string | null;
-}
-export interface Reproduccion {
-  corteDatos: string;
-  motorCommit: string;
-  contratos: Evaluacion[];
-  limites: string[];
-}
+export type Reproduccion = z.infer<typeof esquemaReproduccion>;
+export type Evaluacion = Reproduccion["contratos"][number];
+export type Necesidad = z.infer<typeof esquemaNecesidad>;
 export interface Sismo {
   reproduccion?: Reproduccion;
+  necesidad?: Necesidad;
   meta: Meta;
   contratos: ContratoSecop[];
   territorio: Lugar[];
@@ -139,4 +133,24 @@ export function proveedor(c: ContratoSecop) {
   return c.proveedor.tipo === "natural"
     ? "Persona natural"
     : (c.proveedor.nombre ?? "Sin nombre publicado");
+}
+
+const dominios = new Set([
+  "community.secop.gov.co",
+  "www.contratos.gov.co",
+  "www.datos.gov.co",
+]);
+export function enlacePublico(url: string) {
+  try {
+    const destino = new URL(url);
+    if (
+      destino.protocol === "https:" &&
+      !destino.username &&
+      !destino.password &&
+      dominios.has(destino.host)
+    )
+      return destino.href;
+  } catch {
+    return undefined;
+  }
 }

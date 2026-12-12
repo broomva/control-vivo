@@ -5,6 +5,7 @@ import { muestra } from "./__fixtures__/sismo";
 import { comprometido, conexiones, redFondo } from "./fondo";
 import { compactar, fondos } from "./fondos";
 import { conDecisiones, mismoCorte } from "./reproduccion";
+import type { Reproduccion } from "./sismo";
 
 test("el fondo vacío no tiene compromisos y la primera lectura no genera movimiento", () => {
   expect(
@@ -42,7 +43,17 @@ test("al avanzar la espina solo se animan los enlaces cuyo monto cambió", () =>
 });
 
 test("el motor solo se cruza con los mismos contratos y corte y conserva los montos de cada semana", () => {
-  const r = {
+  const grupo = { n: 0, valorCop: "0" };
+  const r: Reproduccion = {
+    totales: {
+      valorCop: muestra.meta.totales.valorCop,
+      contratos: muestra.contratos.length,
+      permitidos: grupo,
+      revision: { ...grupo, soloPorDatoNoPublico: grupo },
+      bloqueados: grupo,
+      noEvaluados: grupo,
+    },
+    porAlerta: [],
     corteDatos: muestra.meta.corteDatos,
     motorCommit: "prueba",
     limites: [],
