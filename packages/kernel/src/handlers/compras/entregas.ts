@@ -2,7 +2,8 @@ import { pagoGirar, recibidoRegistrar } from "@control-vivo/ontology";
 import { registrarHandler } from "../../ejecutor";
 import { bloquear, registrar } from "./resultado";
 
-registrarHandler(recibidoRegistrar, async ({ tx, workspace }, entrada) => {
+registrarHandler(recibidoRegistrar, async (ctx, entrada) => {
+  const { tx, workspace, usuario } = ctx;
   const {
     asignacionId,
     cantidadEsperada,
@@ -13,8 +14,12 @@ registrarHandler(recibidoRegistrar, async ({ tx, workspace }, entrada) => {
   } = entrada;
   const {
     rows: [asignacion],
-  } = await tx.query<{ cantidad: string | null }>(
-    `select cantidad from asignaciones
+  } = await tx.query<{
+    cantidad: string | null;
+    solicitada_por: string;
+    aprobada_por: string | null;
+  }>(
+    `select cantidad, solicitada_por, aprobada_por from asignaciones
       where workspace_id = $1 and id = $2 and estado = 'contratada' for update`,
     [workspace.id, asignacionId],
   );
@@ -22,6 +27,14 @@ registrarHandler(recibidoRegistrar, async ({ tx, workspace }, entrada) => {
     return bloquear(
       "ASIGNACION_NO_CONTRATADA",
       "La asignación no está contratada.",
+    );
+  if (
+    usuario.id === asignacion.solicitada_por ||
+    usuario.id === asignacion.aprobada_por
+  )
+    return bloquear(
+      "SEGREGACION_DE_FUNCIONES",
+      "Quien solicitó o aprobó la asignación no puede registrar el recibido.",
     );
   // La cantidad contratada, o en su defecto el primer recibido, fija el denominador.
   const {
