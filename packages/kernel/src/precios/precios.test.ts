@@ -3,7 +3,12 @@ import { evaluarPrecio } from "@control-vivo/ontology";
 import { conLectura, conTransaccion } from "../db";
 import { type BaseDePrueba, prepararBaseDePrueba } from "../pruebas";
 import { type BandaACargar, cargarBandas } from "./cargar";
-import { normalizarItem, normalizarUnidad } from "./catalogo";
+import {
+  aceptaDescripcion,
+  ITEMS_REFERENCIA,
+  normalizarItem,
+  normalizarUnidad,
+} from "./catalogo";
 import { buscarBanda, listarBandas } from "./lecturas";
 
 let base: BaseDePrueba;
@@ -134,10 +139,10 @@ describe("normalizarItem", () => {
     expect(normalizarItem("KIT HIGIENE personal")).toBe("kit_aseo");
     expect(normalizarItem("Agua potable botella 600ml")).toBe("agua_pet_600ml");
     expect(normalizarItem("Arroz blanco x 500 g")).toBe("arroz_500g");
-    expect(normalizarItem("Colchonetas para albergue")).toBe(
+    expect(normalizarItem("Colchonetas 90x190 para albergue")).toBe(
       "colchoneta_190cm",
     );
-    expect(normalizarItem("Frazadas para albergue")).toBe("cobija_300g");
+    expect(normalizarItem("Frazadas de 300 gr")).toBe("cobija_300g");
     expect(normalizarItem("Botiquín tipo A")).toBe("botiquin_tipo_a");
     expect(normalizarItem("botiquines TIPO B")).toBe("botiquin_tipo_b");
   });
@@ -160,5 +165,160 @@ describe("normalizarItem", () => {
     expect(normalizarUnidad("Unidades")).toBe("unidad");
     expect(normalizarUnidad("Cajas")).toBe("caja");
     expect(normalizarUnidad("galón")).toBeNull();
+  });
+});
+
+describe("revisión de PR #4: hallazgo 1, normalizarItem exige la presentación", () => {
+  test("cantidades grandes no caen en la banda de 500 g ni de 600 ml", () => {
+    expect(normalizarItem("500 bultos de arroz de 50 kg")).toBeNull();
+    expect(normalizarItem("Arroz 500 kg")).toBeNull();
+    expect(normalizarItem("Arroz x 1500 gr")).toBeNull();
+    expect(normalizarItem("Tanque de agua de 600 litros")).toBeNull();
+    expect(normalizarItem("600 cajas de agua en bolsa 5 L")).toBeNull();
+  });
+
+  test("manta no es cobija", () => {
+    expect(normalizarItem("Manta asfáltica impermeabilizante")).toBeNull();
+    expect(normalizarItem("Manta geotextil para vía")).toBeNull();
+  });
+
+  test("sin gas es agua; con gas o gasificada no", () => {
+    expect(
+      normalizarItem("agua potable en botella PET de 600 ml, sin gas"),
+    ).toBe("agua_pet_600ml");
+    expect(normalizarItem("Agua gasificada 600 ml")).toBeNull();
+    expect(normalizarItem("Agua con gas 600 ml")).toBeNull();
+  });
+
+  test("con la presentación junto a la cantidad sí hay referencia", () => {
+    expect(normalizarItem("Arroz blanco bolsa 500 gramos")).toBe("arroz_500g");
+    expect(normalizarItem("Arroz x500gr")).toBe("arroz_500g");
+    expect(normalizarItem("Cobija 300 g para albergue")).toBe("cobija_300g");
+    expect(normalizarItem("Colchoneta 80 x 190 cm")).toBe("colchoneta_190cm");
+    // Sin medidas no se sabe qué colchoneta o cobija es: sin referencia.
+    expect(normalizarItem("Colchonetas para albergue")).toBeNull();
+    expect(normalizarItem("Frazadas para albergue")).toBeNull();
+  });
+});
+
+describe("revisión de PR #4: hallazgo 2, solo unidades comparables y descripciones exactas", () => {
+  const item = (clave: string) => {
+    const encontrado = ITEMS_REFERENCIA.find((i) => i.clave === clave);
+    if (!encontrado) {
+      throw new Error(clave);
+    }
+    return encontrado;
+  };
+
+  test("agua solo por caja y arroz solo por unidad", () => {
+    expect(item("agua_pet_600ml").unidades).toEqual({ Caja: "caja" });
+    expect(item("arroz_500g").unidades).toEqual({ Unidad: "unidad" });
+  });
+
+  test("descripciones de la fuente que el LIKE dejaba pasar", () => {
+    expect(aceptaDescripcion(item("arroz_500g"), "ARROZ X 1500 GR")).toBe(
+      false,
+    );
+    expect(aceptaDescripcion(item("arroz_500g"), "ARROZ X 2500 GR")).toBe(
+      false,
+    );
+    expect(
+      aceptaDescripcion(item("arroz_500g"), "ARROZ 500 BULTOS GRANO ENTERO"),
+    ).toBe(false);
+    expect(aceptaDescripcion(item("cobija_300g"), "COBIJA 1300GR")).toBe(false);
+    expect(
+      aceptaDescripcion(item("cobija_300g"), "COBIJA 150X300 COLOR GRIS"),
+    ).toBe(false);
+    expect(
+      aceptaDescripcion(item("botiquin_tipo_a"), "BOTIQUIN TIPO AMBULANCIA"),
+    ).toBe(false);
+    expect(
+      aceptaDescripcion(item("agua_pet_600ml"), "AGUA BRISA GAS PET 600ML"),
+    ).toBe(false);
+  });
+
+  test("descripciones reales que sí corresponden", () => {
+    expect(aceptaDescripcion(item("arroz_500g"), "Arroz DIANA x500gr")).toBe(
+      true,
+    );
+    expect(
+      aceptaDescripcion(item("arroz_500g"), "2. Arroz - Bolsa : 500 - Gramos"),
+    ).toBe(true);
+    expect(
+      aceptaDescripcion(item("agua_pet_600ml"), "AGUA SIN GAS PET 600ML"),
+    ).toBe(true);
+    expect(
+      aceptaDescripcion(
+        item("cobija_300g"),
+        "COBIJA 300gr MICRO FLECCE 150*220cm - PL",
+      ),
+    ).toBe(true);
+    expect(
+      aceptaDescripcion(
+        item("colchoneta_190cm"),
+        "COLCHONETA CREMALLERA EN L - 80*190*13cm - ZONA 2 - PL",
+      ),
+    ).toBe(true);
+    expect(
+      aceptaDescripcion(
+        item("botiquin_tipo_a"),
+        "GSF01-BOTIQUIN DE PRIMEROS AUXILIOS TIPO A-MALETIN",
+      ),
+    ).toBe(true);
+    expect(
+      aceptaDescripcion(item("botiquin_tipo_b"), "Botiquin tipo B en maletin"),
+    ).toBe(true);
+    expect(
+      aceptaDescripcion(item("kit_aseo"), "KIT DE ASEO HOMBRE BASICO PL"),
+    ).toBe(true);
+  });
+});
+
+describe("revisión de PR #4: hallazgo 3, normalizarUnidad no lee el prototipo", () => {
+  test("constructor y toString no son unidades", () => {
+    expect(normalizarUnidad("constructor")).toBeNull();
+    expect(normalizarUnidad("toString")).toBeNull();
+    expect(normalizarUnidad("__proto__")).toBeNull();
+  });
+});
+
+describe("revisión de PR #4: filas reales que el LIKE dejaba entrar en las bandas", () => {
+  const item = (clave: string) => {
+    const encontrado = ITEMS_REFERENCIA.find((i) => i.clave === clave);
+    if (!encontrado) {
+      throw new Error(clave);
+    }
+    return encontrado;
+  };
+
+  test("arroz: bolsas de 5 000 g y pacas de 25 bolsas no son 500 g", () => {
+    const arroz = item("arroz_500g");
+    expect(aceptaDescripcion(arroz, "ARROZ X 5000 GR")).toBe(false);
+    expect(aceptaDescripcion(arroz, "ARROZ PLATINO 2500G")).toBe(false);
+    expect(aceptaDescripcion(arroz, "PACA ARROZ 500gX25u")).toBe(false);
+    expect(aceptaDescripcion(arroz, "PACA ARROZ 500 g x 25 u")).toBe(false);
+    expect(aceptaDescripcion(arroz, "ARROZ 500 G X 25 UND")).toBe(false);
+  });
+
+  test("botiquín tipo brigadista no es tipo B", () => {
+    expect(
+      aceptaDescripcion(item("botiquin_tipo_b"), "BOTIQUIN TIPO BRIGADISTA"),
+    ).toBe(false);
+  });
+
+  test("colchonetas: solo 80 o 90 de ancho, en cualquier orden", () => {
+    const colchoneta = item("colchoneta_190cm");
+    expect(aceptaDescripcion(colchoneta, "COLCHONETA 70x190x13cm PL")).toBe(
+      false,
+    );
+    expect(aceptaDescripcion(colchoneta, "COLCHONETA 120X190X14 CM")).toBe(
+      false,
+    );
+    expect(
+      aceptaDescripcion(colchoneta, "COLCHONETA IMPERMEABLE 190 X 90 CM"),
+    ).toBe(true);
+    expect(
+      aceptaDescripcion(colchoneta, "COLCHONETA 190 CM X 90 CM X 10 CM"),
+    ).toBe(true);
   });
 });

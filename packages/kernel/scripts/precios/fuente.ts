@@ -4,6 +4,7 @@
  * pedidos. Los nombres de proveedores no se piden: no salen de la fuente.
  */
 import {
+  aceptaDescripcion,
   DESDE_FECHA,
   FUENTE_TVEC_ITEMS,
   FUENTE_TVEC_ORDENES,
@@ -61,8 +62,10 @@ interface FilaItemFuente {
 
 export interface Descarga {
   filas: FilaCompra[];
-  /** Filas descargadas por ítem, antes de filtrar unidades. */
+  /** Filas que trajo el prefiltro SoQL, por ítem. */
   descargadas: Record<string, number>;
+  /** Filas del prefiltro cuya descripción no es el ítem (aceptaDescripcion). */
+  rechazadas: Record<string, number>;
   /** Filas sin precio entero legible o sin fecha: no se cargan. */
   ilegibles: number;
 }
@@ -72,9 +75,11 @@ export async function descargarItems(
 ): Promise<Descarga> {
   const filas: FilaCompra[] = [];
   const descargadas: Record<string, number> = {};
+  const rechazadas: Record<string, number> = {};
   let ilegibles = 0;
   for (const item of items) {
     descargadas[item.clave] = 0;
+    rechazadas[item.clave] = 0;
     for (let desde = 0; ; desde += PAGINA) {
       const pagina = await pedir<FilaItemFuente>(FUENTE_TVEC_ITEMS.url, {
         $select:
@@ -86,6 +91,10 @@ export async function descargarItems(
       });
       descargadas[item.clave] += pagina.length;
       for (const fila of pagina) {
+        if (!aceptaDescripcion(item, fila.item ?? "")) {
+          rechazadas[item.clave] += 1;
+          continue;
+        }
         const precio = pesosDesdeDecimal(fila.price ?? "");
         if (precio === null || precio <= 0n || !fila.fecha) {
           ilegibles += 1;
@@ -113,7 +122,7 @@ export async function descargarItems(
       }
     }
   }
-  return { filas, descargadas, ilegibles };
+  return { filas, descargadas, rechazadas, ilegibles };
 }
 
 interface FilaOrdenFuente {
@@ -154,4 +163,31 @@ export async function completarOrdenes(filas: FilaCompra[]): Promise<number> {
     }
   }
   return completadas;
+}
+
+export interface ResumenConjunto {
+  dataset: string;
+  filas: string;
+  desde: string;
+  hasta: string;
+}
+
+/** Tamaño y fechas de un conjunto completo, tal como lo reporta Socrata hoy. */
+export async function resumirConjunto(
+  dataset: string,
+  url: string,
+  columnaFecha: string,
+): Promise<ResumenConjunto> {
+  const [fila] = await pedir<{ filas: string; desde?: string; hasta?: string }>(
+    url,
+    {
+      $select: `count(*) as filas, min(${columnaFecha}) as desde, max(${columnaFecha}) as hasta`,
+    },
+  );
+  return {
+    dataset,
+    filas: fila.filas,
+    desde: fila.desde?.slice(0, 10) ?? "",
+    hasta: fila.hasta?.slice(0, 10) ?? "",
+  };
 }

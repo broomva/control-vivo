@@ -153,3 +153,12 @@ describe("explicación en una frase", () => {
     expect(formatearCop(1_234_567n)).toBe("$1.234.567");
   });
 });
+
+describe("revisión de PR #4: hallazgo 4, la fuente sale de la banda", () => {
+  test("el mensaje nombra banda.fuenteNombre, no un nombre fijo", () => {
+    const otra = { ...banda, fuenteNombre: "SECOP II - Otra fuente" };
+    const r = evaluarPrecio({ precioUnitarioCop: 30_000n, banda: otra });
+    expect(r.mensaje).toContain("SECOP II - Otra fuente");
+    expect(r.mensaje).not.toContain("Tienda Virtual");
+  });
+});

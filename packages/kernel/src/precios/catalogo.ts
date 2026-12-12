@@ -28,55 +28,80 @@ export interface ItemReferencia {
   nombre: string;
   /** Rubro de la semilla al que suele pertenecer. */
   rubro: string;
-  /** Condición SoQL sobre la columna `item` de la fuente. */
+  /**
+   * Prefiltro SoQL amplio sobre la columna `item` de la fuente. Lo exacto lo
+   * decide después `aceptaDescripcion`, con las mismas reglas que el concepto.
+   */
   filtroSoql: string;
-  /** `unidad_de_medida` de la fuente → unidad de la banda. Las demás no forman banda. */
-  unidades: Record<string, string>;
-  /** Todos los grupos deben aparecer en el concepto; basta una palabra por grupo. */
-  palabras: string[][];
-  /** Si aparece alguna, el concepto no es este ítem. */
-  excluir?: string[];
+  /**
+   * `unidad_de_medida` de la fuente → unidad de la banda. Solo unidades que
+   * son la misma presentación; las demás filas se guardan pero no forman banda.
+   */
+  unidades: Readonly<Record<string, string>>;
+  /** Sobre el texto normalizado: todas deben coincidir. */
+  reconoce: readonly RegExp[];
+  /** Sobre el texto normalizado: si alguna coincide, no es este ítem. */
+  excluye: readonly RegExp[];
 }
+
+/** "500 g", "500 gr", "500 grs", "500 gramos", con la cantidad pegada a la unidad. */
+const gramos = (cantidad: number) =>
+  new RegExp(`\\b${cantidad} (g|gr|grs|gramos)\\b`);
 
 export const ITEMS_REFERENCIA: readonly ItemReferencia[] = [
   {
     clave: "agua_pet_600ml",
     nombre: "agua potable en botella PET de 600 ml, sin gas",
     rubro: "AGUA",
-    filtroSoql:
-      "upper(item) like '%AGUA%PET%600%' and upper(item) not like '%GAS%'",
-    unidades: { Caja: "caja", Unidad: "unidad" },
-    palabras: [["agua"], ["600"]],
-    excluir: ["gas", "extintor", "destilada"],
+    filtroSoql: "upper(item) like '%AGUA%600%'",
+    unidades: { Caja: "caja" },
+    reconoce: [/\bagua\b/, /\b600 (ml|mililitros|cc)\b/],
+    excluye: [
+      /\bcon gas\b/,
+      /\bgasificada\b/,
+      /(?<!\bsin )\bgas\b/,
+      /\bextintor\b/,
+      /\bdestilada\b/,
+      /\bbolsas?\b/,
+    ],
   },
   {
     clave: "arroz_500g",
     nombre: "arroz blanco en bolsa de 500 g",
     rubro: "ALIMENTACION",
-    filtroSoql:
-      "upper(item) like '%ARROZ%' and (upper(item) like '%500%GR%' or upper(item) like '%500 G%' or upper(item) like '%500G%') and upper(item) not like '%CHOCOLATE%'",
-    unidades: { Unidad: "unidad", Bolsa: "bolsa" },
-    palabras: [["arroz"], ["500"]],
-    excluir: ["chocolate"],
+    filtroSoql: "upper(item) like '%ARROZ%500%'",
+    unidades: { Unidad: "unidad" },
+    reconoce: [/\barroz\b/, gramos(500)],
+    // Pacas de 25 bolsas: el precio es por paca, no por bolsa.
+    excluye: [
+      /\bchocolate\b/,
+      /\bkg\b/,
+      /\bpacas?\b/,
+      /\bx \d+ (u|und|unds|unidades)\b/,
+    ],
   },
   {
     clave: "colchoneta_190cm",
     nombre: "colchoneta de 80 a 90 × 190 cm",
     rubro: "AYUDA_NO_ALIMENTARIA",
-    filtroSoql:
-      "upper(item) like '%COLCHONETA%' and upper(item) like '%190%' and upper(item) not like '%YOGA%'",
+    filtroSoql: "upper(item) like '%COLCHONETA%190%'",
     unidades: { Unidad: "unidad" },
-    palabras: [["colchoneta", "colchonetas"]],
-    excluir: ["yoga"],
+    // 80 o 90 de ancho por 190, en cualquier orden: "80x190", "190 cm x 90 cm".
+    reconoce: [
+      /\bcolchonetas?\b/,
+      /\b((80|90) (cm )?(x )?190|190 (cm )?(x )?(80|90))\b/,
+    ],
+    excluye: [/\byoga\b/],
   },
   {
     clave: "cobija_300g",
     nombre: "cobija de 300 g",
     rubro: "AYUDA_NO_ALIMENTARIA",
-    filtroSoql: "upper(item) like '%COBIJA%' and upper(item) like '%300%GR%'",
+    filtroSoql:
+      "upper(item) like '%COBIJA%300%' or upper(item) like '%FRAZADA%300%'",
     unidades: { Unidad: "unidad" },
-    palabras: [["cobija", "cobijas", "frazada", "frazadas", "manta", "mantas"]],
-    excluir: ["termica", "termicas"],
+    reconoce: [/\b(cobijas?|frazadas?)\b/, gramos(300)],
+    excluye: [/\btermicas?\b/],
   },
   {
     clave: "kit_aseo",
@@ -84,10 +109,8 @@ export const ITEMS_REFERENCIA: readonly ItemReferencia[] = [
     rubro: "AYUDA_NO_ALIMENTARIA",
     filtroSoql: "upper(item) like '%KIT DE ASEO%'",
     unidades: { Unidad: "unidad" },
-    palabras: [
-      ["kit", "kits"],
-      ["aseo", "higiene", "higienico"],
-    ],
+    reconoce: [/\bkits?\b/, /\b(aseo|higiene|higienico)\b/],
+    excluye: [],
   },
   {
     clave: "botiquin_tipo_a",
@@ -95,7 +118,8 @@ export const ITEMS_REFERENCIA: readonly ItemReferencia[] = [
     rubro: "SALUD",
     filtroSoql: "upper(item) like '%BOTIQUIN%TIPO A%'",
     unidades: { Unidad: "unidad" },
-    palabras: [["botiquin", "botiquines"], ["tipo a"]],
+    reconoce: [/\bbotiquin(es)?\b/, /\btipo a\b/],
+    excluye: [/\btipo b\b/],
   },
   {
     clave: "botiquin_tipo_b",
@@ -103,7 +127,8 @@ export const ITEMS_REFERENCIA: readonly ItemReferencia[] = [
     rubro: "SALUD",
     filtroSoql: "upper(item) like '%BOTIQUIN%TIPO B%'",
     unidades: { Unidad: "unidad" },
-    palabras: [["botiquin", "botiquines"], ["tipo b"]],
+    reconoce: [/\bbotiquin(es)?\b/, /\btipo b\b/],
+    excluye: [/\btipo a\b/],
   },
 ];
 
@@ -119,42 +144,54 @@ export function normalizarTexto(texto: string): string {
     .trim();
 }
 
-function contiene(textoNormal: string, palabra: string): boolean {
-  return ` ${textoNormal} `.includes(` ${normalizarTexto(palabra)} `);
+function coincideNormal(item: ItemReferencia, normal: string): boolean {
+  return (
+    item.reconoce.every((regla) => regla.test(normal)) &&
+    !item.excluye.some((regla) => regla.test(normal))
+  );
+}
+
+/**
+ * Decide si una descripción de la fuente es de verdad este ítem. Corre después
+ * del prefiltro SoQL, que solo usa LIKE y deja pasar "1500 GR" o "TIPO AMBULANCIA".
+ */
+export function aceptaDescripcion(
+  item: ItemReferencia,
+  descripcion: string,
+): boolean {
+  return coincideNormal(item, normalizarTexto(descripcion));
 }
 
 /**
  * Lleva el concepto libre de una asignación a la clave de un ítem con
- * referencia. Un texto que no se reconoce devuelve null: sin referencia, el
- * precio no se juzga.
+ * referencia, con las mismas reglas que filtran la fuente. Un texto que no se
+ * reconoce devuelve null: sin referencia, el precio no se juzga.
  */
 export function normalizarItem(texto: string): string | null {
   const normal = normalizarTexto(texto);
   if (normal === "") {
     return null;
   }
-  const candidatos = ITEMS_REFERENCIA.filter(
-    (item) =>
-      item.palabras.every((grupo) => grupo.some((p) => contiene(normal, p))) &&
-      !(item.excluir ?? []).some((p) => contiene(normal, p)),
+  const candidatos = ITEMS_REFERENCIA.filter((item) =>
+    coincideNormal(item, normal),
   );
   // Dos ítems a la vez es ambiguo: mejor sin referencia que una comparación falsa.
   return candidatos.length === 1 ? candidatos[0].clave : null;
 }
 
-const SINONIMOS_UNIDAD: Record<string, string> = {
-  und: "unidad",
-  un: "unidad",
-  u: "unidad",
-  unidad: "unidad",
-  unidades: "unidad",
-  caja: "caja",
-  cajas: "caja",
-  bolsa: "bolsa",
-  bolsas: "bolsa",
-};
+const SINONIMOS_UNIDAD: ReadonlyMap<string, string> = new Map([
+  ["und", "unidad"],
+  ["un", "unidad"],
+  ["u", "unidad"],
+  ["unidad", "unidad"],
+  ["unidades", "unidad"],
+  ["caja", "caja"],
+  ["cajas", "caja"],
+  ["bolsa", "bolsa"],
+  ["bolsas", "bolsa"],
+]);
 
 /** "Unidades", "UND" → "unidad". Una unidad desconocida devuelve null. */
 export function normalizarUnidad(texto: string): string | null {
-  return SINONIMOS_UNIDAD[normalizarTexto(texto)] ?? null;
+  return SINONIMOS_UNIDAD.get(normalizarTexto(texto)) ?? null;
 }

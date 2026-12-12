@@ -156,7 +156,7 @@ export function evaluarPrecio({
     desde: banda.desde,
     hasta: banda.hasta,
   };
-  const fuente = `${banda.n} compras de la Tienda Virtual del Estado entre ${banda.desde} y ${banda.hasta}, datos.gov.co ${banda.fuenteDataset}`;
+  const fuente = `${banda.n} compras de «${banda.fuenteNombre}» entre ${banda.desde} y ${banda.hasta}, datos.gov.co ${banda.fuenteDataset}`;
   const comparacion = `${formatearCop(precio)} por ${banda.unidad} de ${banda.nombre} es ${formatearVeces(centesimas)} veces la mediana de ${formatearCop(banda.medianaCop)} (p75 ${formatearCop(banda.p75Cop)}; ${fuente})`;
 
   if (precio > umbralSobrecostoCop(banda)) {

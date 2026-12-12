@@ -13,6 +13,9 @@ export interface BandaACargar {
   unidad: string;
   n: number;
   descartadas: number;
+  /** Mínimo y máximo antes de descartar atípicos; solo se informan, no se guardan. */
+  minimoCrudoCop?: bigint;
+  maximoCrudoCop?: bigint;
   p25Cop: bigint;
   medianaCop: bigint;
   p75Cop: bigint;
@@ -37,6 +40,8 @@ export function bandaDesdeClickHouse(
     unidad: fila.unidad,
     n: Number(fila.n),
     descartadas: Number(fila.descartadas),
+    minimoCrudoCop: BigInt(fila.minimo_crudo),
+    maximoCrudoCop: BigInt(fila.maximo_crudo),
     p25Cop: BigInt(fila.p25_cop),
     medianaCop: BigInt(fila.mediana_cop),
     p75Cop: BigInt(fila.p75_cop),

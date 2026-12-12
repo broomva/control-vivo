@@ -13,26 +13,51 @@ import { MIN_FILAS_REFERENCIA } from "@control-vivo/ontology";
 import { cerrarPool, esquema } from "../../src/db";
 import { bandaDesdeClickHouse, cargarBandas } from "../../src/precios/cargar";
 import {
+  DESDE_FECHA,
   FUENTE_TVEC_ITEMS,
+  FUENTE_TVEC_ORDENES,
   ITEMS_REFERENCIA,
 } from "../../src/precios/catalogo";
 import {
+  cargarCompras,
   contarComprasClickHouse,
-  insertarCompras,
   leerBandasClickHouse,
   prepararClickHouse,
 } from "../../src/precios/clickhouse";
-import { completarOrdenes, descargarItems } from "./fuente";
+import { completarOrdenes, descargarItems, resumirConjunto } from "./fuente";
 
 const inicio = Date.now();
 const segundos = () => `${((Date.now() - inicio) / 1000).toFixed(1)} s`;
 
 console.log(
-  `1. Descargando ${ITEMS_REFERENCIA.length} ítems de datos.gov.co ${FUENTE_TVEC_ITEMS.dataset} …`,
+  `0. Fuentes en datos.gov.co, consultadas el ${new Date().toISOString().slice(0, 10)}:`,
+);
+for (const resumen of [
+  await resumirConjunto(
+    FUENTE_TVEC_ITEMS.dataset,
+    FUENTE_TVEC_ITEMS.url,
+    "fecha",
+  ),
+  await resumirConjunto(
+    FUENTE_TVEC_ORDENES.dataset,
+    FUENTE_TVEC_ORDENES.url,
+    "fecha",
+  ),
+]) {
+  console.log(
+    `   ${resumen.dataset}: ${resumen.filas} filas, fechas ${resumen.desde} a ${resumen.hasta}`,
+  );
+}
+
+console.log(
+  `1. Descargando ${ITEMS_REFERENCIA.length} ítems de ${FUENTE_TVEC_ITEMS.dataset} desde ${DESDE_FECHA} …`,
 );
 const descarga = await descargarItems(ITEMS_REFERENCIA);
 for (const [clave, filas] of Object.entries(descarga.descargadas)) {
-  console.log(`   ${clave.padEnd(18)} ${String(filas).padStart(5)} filas`);
+  const rechazadas = descarga.rechazadas[clave] ?? 0;
+  console.log(
+    `   ${clave.padEnd(18)} ${String(filas).padStart(5)} filas del prefiltro SoQL, ${String(rechazadas).padStart(4)} rechazadas por descripción, ${String(filas - rechazadas).padStart(5)} aceptadas`,
+  );
 }
 console.log(
   `   ${descarga.filas.length} filas legibles, ${descarga.ilegibles} descartadas por precio o fecha ilegible (${segundos()})`,
@@ -44,7 +69,7 @@ console.log(
 
 console.log("2. Cargando en ClickHouse control_vivo.compras_items …");
 await prepararClickHouse();
-await insertarCompras(descarga.filas);
+await cargarCompras(FUENTE_TVEC_ITEMS.dataset, descarga.filas);
 for (const conteo of await contarComprasClickHouse()) {
   console.log(
     `   ${conteo.item_clave.padEnd(18)} ${(conteo.unidad || "(sin banda)").padEnd(11)} ${conteo.filas.padStart(5)} filas en ClickHouse`,
@@ -61,7 +86,7 @@ for (const b of bandas) {
       ? `  (n < ${MIN_FILAS_REFERENCIA}: sin referencia)`
       : "";
   console.log(
-    `   ${b.itemClave.padEnd(18)} ${b.unidad.padEnd(7)} n=${String(b.n).padStart(4)} descartadas=${String(b.descartadas).padStart(3)}  p25=${b.p25Cop} mediana=${b.medianaCop} p75=${b.p75Cop}  ${b.desde} a ${b.hasta}${aviso}`,
+    `   ${b.itemClave.padEnd(18)} ${b.unidad.padEnd(7)} n=${String(b.n).padStart(4)} descartadas=${String(b.descartadas).padStart(3)} (crudo ${b.minimoCrudoCop} a ${b.maximoCrudoCop})  p25=${b.p25Cop} mediana=${b.medianaCop} p75=${b.p75Cop}  ${b.desde} a ${b.hasta}${aviso}`,
   );
 }
 
