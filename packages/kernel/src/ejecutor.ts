@@ -22,6 +22,12 @@ import type { z } from "zod";
 import { conTransaccion, type Tx } from "./db";
 import { agregarEvento } from "./espina";
 
+import { prepararConsulta } from "./verificaciones/consulta";
+import {
+  seleccionarVerificador,
+  type VerificadorExterno,
+} from "./verificaciones/puerto";
+
 export interface Usuario {
   id: string;
   rol: Rol;
@@ -40,6 +46,7 @@ export interface ContextoAccion {
   workspace: WorkspaceBloqueado;
   usuario: Usuario;
   modo: Modo;
+  verificar: ReturnType<typeof prepararConsulta>["consultar"];
 }
 
 export interface SalidaHandler {
@@ -167,6 +174,7 @@ async function registrar(
 
 export async function ejecutar(
   solicitud: SolicitudEjecucion,
+  puerto: VerificadorExterno = seleccionarVerificador(),
 ): Promise<ResultadoAccion> {
   const definicion = buscarAccion(solicitud.actionId);
   if (!definicion) {
@@ -198,22 +206,16 @@ export async function ejecutar(
     );
   }
 
-  const intento = await conTransaccion<{
-    resultado: ResultadoAccion;
-    registrarBloqueo: boolean;
-  }>(async (tx) => {
+  return conTransaccion<ResultadoAccion>(async (tx) => {
     const workspace = await bloquearWorkspace(tx, solicitud.workspaceId);
     if (!workspace) {
       return {
         confirmar: false,
-        valor: {
-          resultado: rechazo(
-            solicitud,
-            "WORKSPACE_DESCONOCIDO",
-            "El espacio de trabajo no existe.",
-          ),
-          registrarBloqueo: false,
-        },
+        valor: rechazo(
+          solicitud,
+          "WORKSPACE_DESCONOCIDO",
+          "El espacio de trabajo no existe.",
+        ),
       };
     }
     if (solicitud.mode === "commit") {
@@ -236,13 +238,26 @@ export async function ejecutar(
               );
         return {
           confirmar: false,
-          valor: { resultado, registrarBloqueo: false },
+          valor: resultado,
         };
       }
     }
 
+    const consulta = prepararConsulta(
+      tx,
+      workspace.id,
+      puerto,
+      solicitud.mode === "commit" && solicitud.usuario.rol !== "service_agent",
+    );
+    await tx.query("savepoint efectos_handler");
     const salida = await handler(
-      { tx, workspace, usuario: solicitud.usuario, modo: solicitud.mode },
+      {
+        tx,
+        workspace,
+        usuario: solicitud.usuario,
+        modo: solicitud.mode,
+        verificar: consulta.consultar,
+      },
       entrada.data,
     );
     const resultado: ResultadoAccion = {
@@ -251,40 +266,47 @@ export async function ejecutar(
       mode: solicitud.mode,
       decision: salida.decision,
       alertas: salida.alertas,
-      datos: salida.datos,
+      datos: consulta.evidencia
+        ? { ...salida.datos, comprobante: consulta.evidencia }
+        : salida.datos,
       eventoId: null,
       repetido: false,
     };
-    if (solicitud.mode === "simulate") {
-      return {
-        confirmar: false,
-        valor: { resultado, registrarBloqueo: false },
-      };
-    }
-    if (salida.decision === "bloqueado") {
-      return { confirmar: false, valor: { resultado, registrarBloqueo: true } };
+    if (solicitud.mode === "simulate")
+      return { confirmar: false, valor: resultado };
+    // El intento bloqueado conserva la evidencia sin confirmar escrituras del handler
+    // ni soltar el bloqueo del workspace entre la consulta y el asiento en la espina.
+    if (salida.decision === "bloqueado")
+      await tx.query("rollback to savepoint efectos_handler");
+    await consulta.guardar();
+    let payload = solicitud.payload;
+    if (
+      solicitud.actionId === "proveedor.inscribir" &&
+      entrada.data &&
+      typeof entrada.data === "object"
+    ) {
+      // El esquema descarta direcciones y otros campos ajenos al contrato. En modo
+      // real la espina solo necesita saber cuántos beneficiarios se declararon.
+      const { representanteLegal, beneficiariosFinales, ...empresa } =
+        entrada.data as Record<string, unknown>;
+      payload =
+        puerto.origen === "croma"
+          ? {
+              ...empresa,
+              cantidadBeneficiarios: Array.isArray(beneficiariosFinales)
+                ? beneficiariosFinales.length
+                : 0,
+            }
+          : { ...empresa, representanteLegal, beneficiariosFinales };
+    } else if (
+      solicitud.actionId === "factura.registrar" ||
+      solicitud.actionId === "proveedor.verificar"
+    ) {
+      payload = entrada.data;
     }
     return {
       confirmar: true,
-      valor: {
-        resultado: await registrar(tx, solicitud, resultado),
-        registrarBloqueo: false,
-      },
-    };
-  });
-
-  if (!intento.registrarBloqueo) {
-    return intento.resultado;
-  }
-  // El bloqueo revirtió los efectos. El intento y su alerta sí quedan en la espina.
-  return conTransaccion(async (tx) => {
-    const workspace = await bloquearWorkspace(tx, solicitud.workspaceId);
-    if (!workspace) {
-      return { confirmar: false, valor: intento.resultado };
-    }
-    return {
-      confirmar: true,
-      valor: await registrar(tx, solicitud, intento.resultado),
+      valor: await registrar(tx, { ...solicitud, payload }, resultado),
     };
   });
 }

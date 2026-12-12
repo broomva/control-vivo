@@ -17,3 +17,7 @@ export * from "./lecturas/necesidades";
 export * from "./lecturas/presupuesto";
 export * from "./precios";
 export { leerTablero } from "./tablero";
+export {
+  seleccionarVerificador,
+  type VerificadorExterno,
+} from "./verificaciones/puerto";
