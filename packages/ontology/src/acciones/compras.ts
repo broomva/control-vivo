@@ -24,7 +24,10 @@ export const proveedorInscribir = definirAccion({
     nit: z.string().trim(),
     razonSocial: texto,
     fechaConstitucion: fecha,
-    actividadCiiu: z.string().regex(/^\d{4}$/),
+    actividadCiiu: z
+      .string()
+      .trim()
+      .regex(/^\d{4}$/),
     representanteLegal: texto,
     beneficiariosFinales: z.array(texto),
     contratosPrevios: z.int().nonnegative(),

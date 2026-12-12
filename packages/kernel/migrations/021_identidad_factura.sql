@@ -8,7 +8,7 @@ return btrim(regexp_replace(valor, U&'[[:space:]\00A0\1680\2000-\200A\2028\2029\
 -- que PostgreSQL construye con una ruta de búsqueda restringida.
 create function numero_factura_normalizado(valor text) returns text
 language sql immutable strict parallel safe
-return regexp_replace(upper(translate(espacios_factura(valor), ' -', '')),
+return regexp_replace(upper(translate(espacios_factura(valor), U&' -\2010\2011\2012\2013\2014\2015\2212', '')),
                       '(^|[^0-9])0+(?=[0-9])', '\1', 'g');
 
 create function tipo_factura_normalizado(valor text) returns text

@@ -159,6 +159,7 @@ test(
     expect(await listarProveedores(ws)).toEqual([]);
     const reciente = {
       ...proveedor,
+      actividadCiiu: " 3600 ",
       fechaConstitucion: new Date().toISOString().slice(0, 10),
       beneficiariosFinales: [],
     };
@@ -176,6 +177,7 @@ test(
     expect(await listarProveedores(ws)).toMatchObject([
       {
         estado: "nuevo_en_revision",
+        actividadCiiu: "3600",
         montoMaximoCop: MAXIMO_TARDIO_COP.toString(),
         verificacion: {
           simulada: true,
@@ -742,6 +744,30 @@ for (const registro of ["factura", "recibido"]) {
     espera,
   );
 }
+
+test(
+  "el índice de PostgreSQL bloquea guiones Unicode en inserciones directas",
+  async () => {
+    const { workspaceId, facturar } = await compra();
+    expect((await facturar({ numero: "FE-0123" })).decision).toBe("permitido");
+    const variantes = Array.from(
+      "\u2010\u2011\u2012\u2013\u2014\u2015\u2212",
+      (guion) => `FE${guion}0123`,
+    );
+    const intento = await conLectura((tx) =>
+      tx.query(
+        `insert into facturas (workspace_id, asignacion_id, nit_emisor, numero, tipo, cufe, monto_cop, fecha, estado)
+         select f.workspace_id, f.asignacion_id, f.nit_emisor, v.numero, f.tipo,
+                repeat(md5(v.numero), 3), f.monto_cop, f.fecha, f.estado
+           from facturas f cross join unnest($2::text[]) as v(numero)
+          where f.workspace_id = $1 on conflict do nothing returning numero`,
+        [workspaceId, variantes],
+      ),
+    );
+    expect(intento.rows).toEqual([]);
+  },
+  espera,
+);
 
 test(
   "FE-0123, fe 123 y FE0123 comparten la clave de PostgreSQL",

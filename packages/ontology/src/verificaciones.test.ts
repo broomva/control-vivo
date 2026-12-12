@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   actividadAfinARubro,
+  alertaActividadProveedor,
   cufeValido,
   digitoVerificacionNit,
   facturaParecida,
@@ -97,6 +98,20 @@ test("la DIAN simulada solo acepta 96 caracteres hexadecimales", () => {
       simulada: true,
       valida: false,
     });
+  }
+});
+
+test("la actividad normaliza espacios y mayúsculas del rubro antes de comparar el CIIU", () => {
+  expect(actividadAfinARubro(" 4111 ", " Alojamiento ")).toBe(true);
+  expect(alertaActividadProveedor(" 3110 ", " alojamiento ")).toMatchObject({
+    codigo: "PROVEEDOR_ACTIVIDAD_AJENA",
+    datos: { actividadCiiu: "3110", rubroCodigo: "ALOJAMIENTO" },
+  });
+});
+
+test("los guiones Unicode no cambian la identidad de la factura", () => {
+  for (const guion of "\u2010\u2011\u2012\u2013\u2014\u2015\u2212") {
+    expect(normalizarNumeroFactura(`FE${guion}0123`)).toBe("FE123");
   }
 });
 

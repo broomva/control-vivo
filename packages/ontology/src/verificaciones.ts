@@ -108,26 +108,32 @@ const AFINIDADES = new Map<string, string[]>([
   ["LOGISTICA", ["49", "50", "51", "52", "53"]],
 ]);
 
+function evaluarActividad(ciiu: string, codigo: string) {
+  const actividadCiiu = ciiu.trim();
+  const rubroCodigo = codigo.trim().toUpperCase();
+  const prefijos = AFINIDADES.get(rubroCodigo);
+  const afin = prefijos?.some((prefijo) => actividadCiiu.startsWith(prefijo));
+  return { actividadCiiu, rubroCodigo, afin };
+}
+
 export function actividadAfinARubro(
   ciiu: string,
   rubroCodigo: string,
 ): boolean | "no determinable" {
-  const prefijos = AFINIDADES.get(rubroCodigo);
-  return prefijos
-    ? prefijos.some((prefijo) => ciiu.startsWith(prefijo))
-    : "no determinable";
+  return evaluarActividad(ciiu, rubroCodigo).afin ?? "no determinable";
 }
 
 export function alertaActividadProveedor(
   actividadCiiu: string,
   rubroCodigo: string,
 ): Alerta | null {
-  if (actividadAfinARubro(actividadCiiu, rubroCodigo) !== false) return null;
+  const { afin, ...datos } = evaluarActividad(actividadCiiu, rubroCodigo);
+  if (afin !== false) return null;
   return {
     nivel: "revision",
     codigo: "PROVEEDOR_ACTIVIDAD_AJENA",
     mensaje: "La actividad del proveedor no corresponde al rubro.",
-    datos: { actividadCiiu, rubroCodigo },
+    datos,
   };
 }
 
@@ -135,7 +141,7 @@ export function alertaActividadProveedor(
 export function normalizarNumeroFactura(numero: string): string {
   return numero
     .toUpperCase()
-    .replace(/[\s-]+/g, "")
+    .replace(/[\s\u2010-\u2015\u2212-]+/g, "")
     .replace(/(^|\D)0+(?=\d)/g, "$1");
 }
 
