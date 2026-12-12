@@ -6,7 +6,9 @@
  *
  * Todo es inventado y lleva la marca "(demo)": actores, proveedores, NIT,
  * municipios y montos. Las verificaciones de DIAN, RUES y lista restrictiva
- * son las simuladas del kernel.
+ * son SIEMPRE las simuladas del kernel: cada paso pasa el verificador
+ * `simulado` al ejecutor, aunque la aplicación tenga una llave de Croma, y la
+ * línea de comandos fija además CONTROL_VIVO_VERIFICADOR=simulado.
  *
  * Una sola invariante: corre solo sobre un espacio que es EXACTAMENTE la
  * semilla, y nunca continúa una corrida anterior.
@@ -43,6 +45,7 @@ import {
   conLectura,
   ejecutar,
   leerTablero,
+  simulado,
   type Tx,
   type VerificacionEspina,
   verificarEspina,
@@ -1011,14 +1014,17 @@ export async function correrEscenario(
       });
       break;
     }
-    const resultado = await ejecutar({
-      workspaceId,
-      actionId: paso.accion,
-      payload,
-      mode: "commit",
-      idempotencyKey: llave(paso.id),
-      usuario: { id: `demo-${paso.rol}`, rol: paso.rol },
-    });
+    const resultado = await ejecutar(
+      {
+        workspaceId,
+        actionId: paso.accion,
+        payload,
+        mode: "commit",
+        idempotencyKey: llave(paso.id),
+        usuario: { id: `demo-${paso.rol}`, rol: paso.rol },
+      },
+      simulado,
+    );
     if (paso.guardar) {
       const valor = resultado.datos[paso.guardar[1]];
       if (typeof valor === "string") {
@@ -1123,6 +1129,8 @@ export async function principal(
 }
 
 if (import.meta.main) {
+  // Datos ficticios: nunca se consultan servicios reales de verificación.
+  process.env.CONTROL_VIVO_VERIFICADOR = "simulado";
   const { cerrarPool } = await import("../../packages/kernel/src/db");
   try {
     process.exitCode = await principal({

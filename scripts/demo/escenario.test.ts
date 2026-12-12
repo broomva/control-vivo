@@ -4,6 +4,7 @@ import {
   conLectura,
   conTransaccion,
   ejecutar,
+  flujoDelFondo,
   leerTablero,
   verificarEspina,
 } from "@control-vivo/kernel";
@@ -306,6 +307,25 @@ describe("escenario de demostración, corrida limpia", () => {
     expect(
       await conLectura((tx) => verificarEspina(tx, WORKSPACE_DEMO)),
     ).toMatchObject({ eventos: 46, integra: true });
+  });
+
+  test("los eventos del escenario se proyectan en el flujo de fondos", async () => {
+    const flujo = await flujoDelFondo(WORKSPACE_DEMO);
+    const ultimo = await conLectura(async (tx) => {
+      const fila = await tx.query<{ seq: string }>(
+        "select max(seq)::text as seq from spine_events where workspace_id = $1",
+        [WORKSPACE_DEMO],
+      );
+      return fila.rows[0].seq;
+    });
+    expect(flujo?.ultimoEvento).toBe(ultimo);
+    const etiquetas = (flujo?.nodos ?? [])
+      .filter((n) => n.capa === "aportante")
+      .map((n) => n.etiqueta);
+    expect(etiquetas).toContain("Fondo Público de Emergencias (demo)");
+    expect(etiquetas).toContain("Fundación Manos Solidarias (demo)");
+    const pagado = flujo?.nodos.find((n) => n.id === "etapa:pagado");
+    expect(pagado?.valorCop).toBe(FINAL_ESPERADO.pagadaCop);
   });
 
   test("una segunda corrida dice ya cargado, sale con 3 y no escribe nada", async () => {
