@@ -1,0 +1,160 @@
+import {
+  type Alerta,
+  actividadAfinARubro,
+  facturaParecida,
+  facturaRegistrar,
+  facturaResolver,
+  verificarFacturaDianSimulada,
+} from "@control-vivo/ontology";
+import { registrarHandler } from "../../ejecutor";
+import { bloquear, registrar } from "./resultado";
+
+function duplicada() {
+  return bloquear(
+    "FACTURA_DUPLICADA",
+    "Ya existe una factura con este emisor, número y tipo o con el mismo CUFE.",
+  );
+}
+
+registrarHandler(facturaRegistrar, async ({ tx, workspace }, entrada) => {
+  const { asignacionId, nitEmisor, numero, tipo, cufe, montoCop, fecha } =
+    entrada;
+  const {
+    rows: [asignacion],
+  } = await tx.query<{
+    nit: string;
+    actividad_ciiu: string;
+    codigo: string;
+    monto_cop: string;
+    facturado: string;
+  }>(
+    `select p.nit, p.actividad_ciiu, r.codigo, a.monto_cop,
+            (select coalesce(sum(monto_cop),0) from facturas
+              where workspace_id = a.workspace_id and asignacion_id = a.id and estado <> 'rechazada') as facturado
+       from asignaciones a
+       join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
+       join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
+      where a.workspace_id = $1 and a.id = $2 and a.estado = 'contratada'`,
+    [workspace.id, asignacionId],
+  );
+  if (!asignacion)
+    return bloquear(
+      "ASIGNACION_NO_CONTRATADA",
+      "La asignación no está contratada.",
+    );
+  if (asignacion.nit !== nitEmisor)
+    return bloquear(
+      "EMISOR_NO_COINCIDE",
+      "El NIT del emisor no corresponde al proveedor contratado.",
+    );
+  const verificacionDian = verificarFacturaDianSimulada(cufe);
+  if (!verificacionDian.valida)
+    return bloquear("CUFE_INVALIDO", verificacionDian.motivo, {
+      verificacionDian,
+    });
+
+  const previa = await tx.query(
+    `select 1 from facturas where workspace_id = $1
+       and ((nit_emisor = $2 and numero = $3 and tipo = $4) or lower(cufe) = $5) limit 1`,
+    [workspace.id, nitEmisor, numero, tipo, cufe],
+  );
+  if (previa.rowCount) return duplicada();
+
+  const facturado = BigInt(asignacion.facturado) + BigInt(montoCop);
+  const diferencia = facturado - BigInt(asignacion.monto_cop);
+  if (diferencia > 0n)
+    return bloquear(
+      "FACTURADO_SUPERA_ASIGNADO",
+      "El total facturado supera el monto de la asignación.",
+      {
+        asignacionId,
+        facturadoCop: facturado.toString(),
+        asignadoCop: asignacion.monto_cop,
+        diferenciaCop: diferencia.toString(),
+      },
+    );
+
+  // Basta comparar la factura más cercana en fecha del mismo emisor e importe.
+  const {
+    rows: [cercana],
+  } = await tx.query<{
+    id: string;
+    nitEmisor: string;
+    numero: string;
+    montoCop: string;
+    fecha: string;
+  }>(
+    `select id, nit_emisor as "nitEmisor", numero, monto_cop as "montoCop", fecha::text
+       from facturas where workspace_id = $1 and nit_emisor = $2 and monto_cop = $3 and numero <> $4
+      order by abs(fecha - $5::date), id limit 1`,
+    [workspace.id, nitEmisor, montoCop, numero, fecha],
+  );
+  const alertas: Alerta[] = [];
+  if (cercana && facturaParecida(entrada, cercana)) {
+    alertas.push({
+      nivel: "revision",
+      codigo: "FACTURA_PARECIDA",
+      mensaje:
+        "Hay otra factura del mismo emisor por igual valor con hasta siete días de diferencia.",
+      datos: { facturaPreviaId: cercana.id },
+    });
+  }
+  if (
+    actividadAfinARubro(asignacion.actividad_ciiu, asignacion.codigo) === false
+  ) {
+    alertas.push({
+      nivel: "revision",
+      codigo: "PROVEEDOR_ACTIVIDAD_AJENA",
+      mensaje: "La actividad del proveedor no corresponde al rubro.",
+      datos: {
+        actividadCiiu: asignacion.actividad_ciiu,
+        rubroCodigo: asignacion.codigo,
+      },
+    });
+  }
+  const estado = alertas.length ? "en_revision" : "registrada";
+  // ON CONFLICT cubre ambas claves únicas sin abortar la transacción.
+  const {
+    rows: [factura],
+  } = await tx.query<{ id: string }>(
+    `insert into facturas (workspace_id, asignacion_id, nit_emisor, numero, tipo, cufe, monto_cop, fecha, verificacion_dian, estado)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict do nothing returning id`,
+    [
+      workspace.id,
+      asignacionId,
+      nitEmisor,
+      numero,
+      tipo,
+      cufe,
+      montoCop,
+      fecha,
+      verificacionDian,
+      estado,
+    ],
+  );
+  if (!factura) return duplicada();
+  for (const alerta of alertas)
+    alerta.datos = { ...alerta.datos, facturaId: factura.id };
+  return registrar(
+    { facturaId: factura.id, estado, verificacionDian },
+    alertas,
+  );
+});
+
+registrarHandler(
+  facturaResolver,
+  async ({ tx, workspace }, { facturaId, decision, motivo }) => {
+    const estado = decision === "liberar" ? "registrada" : "rechazada";
+    const cambio = await tx.query(
+      `update facturas set estado = $3
+      where workspace_id = $1 and id = $2 and estado = 'en_revision'`,
+      [workspace.id, facturaId, estado],
+    );
+    if (!cambio.rowCount)
+      return bloquear(
+        "FACTURA_NO_EN_REVISION",
+        "La factura no está pendiente de revisión.",
+      );
+    return registrar({ facturaId, estado, motivo });
+  },
+);

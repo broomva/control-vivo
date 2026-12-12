@@ -3,3 +3,4 @@
  * una sola línea para su carpeta.
  */
 import "./sistema";
+import "./compras";
