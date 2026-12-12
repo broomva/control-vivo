@@ -1,5 +1,6 @@
 import {
   type Alerta,
+  alertaActividadProveedor,
   asignacionAnular,
   asignacionAprobar,
   asignacionCrear,
@@ -8,7 +9,6 @@ import {
   proponerRescate,
 } from "@control-vivo/ontology";
 import { type ContextoAccion, registrarHandler } from "../../ejecutor";
-import { alertaActividadProveedor } from "./actividad";
 import { bloqueo, existeActor, leerRubros, resultado } from "./comun";
 
 function milesimas(cantidad: string) {

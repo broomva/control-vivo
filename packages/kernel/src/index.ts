@@ -12,5 +12,6 @@ export {
   type WorkspaceBloqueado,
 } from "./ejecutor";
 export { type VerificacionEspina, verificarEspina } from "./espina";
+export * from "./lecturas/compras";
 export * from "./lecturas/presupuesto";
 export { leerTablero } from "./tablero";
