@@ -6,6 +6,7 @@ import {
   leerTablero,
   verificarEspina,
 } from "@control-vivo/kernel";
+import { RUBROS } from "../../packages/kernel/scripts/seed";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -39,32 +40,25 @@ test("rechaza antes de conectar una base remota, ambigua o sin host", () => {
   validarDestino("postgres://remota.invalid/db", true);
 });
 
-test("el perfil de reproducción coincide con la semilla en el esquema desechable", async () => {
-  expect(process.env.CONTROL_VIVO_SCHEMA).toBe(base.esquema);
-  const { WORKSPACE_DEMO } = await import("../../packages/kernel/scripts/seed");
-  const semilla = await conLectura(
-    async (tx) =>
-      (
-        await tx.query(
-          "select codigo, nombre, frente, urgencia, piso_bps, tope_bps, es_reserva from rubros where workspace_id=$1 order by codigo",
-          [WORKSPACE_DEMO],
-        )
-      ).rows,
-  );
-  expect(semilla).toEqual(
-    PERFIL.map(([codigo, nombre, frente, urgencia, piso_bps, tope_bps]) => ({
+test("el perfil de reproducción coincide con los rubros de la semilla", () => {
+  const porCodigo = (a: { codigo: string }, b: { codigo: string }) =>
+    a.codigo.localeCompare(b.codigo);
+  const semilla = RUBROS.map((r) => ({
+    ...r,
+    esReserva: r.esReserva ?? false,
+  }));
+  const perfil = PERFIL.map(
+    ([codigo, nombre, frente, urgencia, pisoBps, topeBps]) => ({
       codigo,
       nombre,
       frente,
       urgencia,
-      piso_bps,
-      tope_bps,
-      es_reserva: codigo === "RESERVA",
-    })).sort((a, b) =>
-      a.codigo < b.codigo ? -1 : a.codigo > b.codigo ? 1 : 0,
-    ),
+      pisoBps,
+      topeBps,
+      esReserva: codigo === "RESERVA",
+    }),
   );
-  expect((await leerTablero(WORKSPACE_DEMO))?.perfil).toBe("fondo_milagro");
+  expect(semilla.sort(porCodigo)).toEqual(perfil.sort(porCodigo));
 });
 
 test("clasifica por prefijo más específico, luego tipo, sin enviar sobrantes a reserva", () => {
@@ -312,7 +306,9 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
   });
   expect(r.porEntidad).toHaveLength(2);
   expect(r.porSemana.map((s) => s.bloqueados)).toEqual([0, 1]);
+  expect(process.env.CONTROL_VIVO_SCHEMA).toBe(base.esquema);
   const tablero = await leerTablero(ws);
+  expect(tablero?.perfil).toBe("fondo_milagro");
   expect(tablero?.totalComprometidoCop).toBe(
     entrada.contratos.reduce((v, c) => v + BigInt(c.valorCop), 0n).toString(),
   );
