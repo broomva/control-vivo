@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizarra · Control Vivo</title>
+<style>
+  :root {
+    --pz-fondo: var(--background, #f7f6f2);
+    --pz-tarjeta: var(--card, #ffffff);
+    --pz-tinta: var(--foreground, #1d1c19);
+    --pz-suave: var(--muted-foreground, #6d6b64);
+    --pz-borde: var(--border, #d8d5cb);
+    --pz-acento: var(--primary, #1f5fbf);
+    --pz-radio: var(--radius, 10px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --pz-fondo: var(--background, #141416);
+      --pz-tarjeta: var(--card, #1c1c20);
+      --pz-tinta: var(--foreground, #ecebe6);
+      --pz-suave: var(--muted-foreground, #a09e96);
+      --pz-borde: var(--border, #34343a);
+      --pz-acento: var(--primary, #7aa7ff);
+    }
+  }
+  .solo body { margin: 0; background: var(--pz-fondo); }
+  .solo #pz { border: 0; border-radius: 0; }
+
+  #pz {
+    position: relative; height: 760px; overflow: hidden;
+    border: 1px solid var(--pz-borde); border-radius: var(--pz-radio);
+    background-color: var(--pz-tarjeta);
+    background-image: radial-gradient(var(--pz-borde) 1px, transparent 1px);
+    color: var(--pz-tinta);
+    font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+    touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  }
+  #pz.moviendo { cursor: grabbing; }
+  #mundo { position: absolute; left: 0; top: 0; transform-origin: 0 0; --inv: 1; }
+  #flechas { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; color: var(--pz-suave); }
+  #flechas line { stroke: currentColor; stroke-width: 2; }
+  #flechas text { fill: var(--pz-suave); font-size: 12px; paint-order: stroke; stroke: var(--pz-tarjeta); stroke-width: 5px; text-anchor: middle; }
+
+  .marco {
+    position: absolute; border: 2px dashed color-mix(in oklab, var(--pz-suave) 55%, transparent);
+    border-radius: 22px; background: color-mix(in oklab, var(--pz-tinta) 3%, transparent);
+  }
+  .marco h2 {
+    position: absolute; left: 6px; bottom: 100%; margin: 0 0 12px; white-space: nowrap;
+    max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis;
+    font-size: clamp(34px, calc(17px * var(--inv)), 120px); line-height: 1.1; font-weight: 700;
+    letter-spacing: -0.01em; cursor: grab;
+  }
+
+  .n {
+    position: absolute; box-sizing: border-box; padding: 10px 12px; border-radius: 10px;
+    --c: #7a7a7a;
+    background: color-mix(in oklab, var(--c) 16%, var(--pz-tarjeta));
+    border: 1.5px solid color-mix(in oklab, var(--c) 55%, var(--pz-tarjeta));
+    font-size: 13px; line-height: 1.38; cursor: grab;
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--pz-tinta) 10%, transparent);
+  }
+  .n b { display: block; font-size: 13.5px; margin-bottom: 3px; }
+  .n .c { white-space: pre-wrap; }
+  .n code { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: 11.5px; }
+  .n.sel { outline: 2px solid var(--pz-acento); outline-offset: 2px; }
+  .n.origen { outline: 2px dashed var(--pz-acento); outline-offset: 2px; }
+  .n.editando { cursor: text; user-select: text; -webkit-user-select: text; }
+  .n [contenteditable] { outline: none; min-height: 1em; }
+  .t-reto { --c: #c98a00; } .t-dolor { --c: #d1453b; } .t-actor { --c: #2f6fd6; }
+  .t-paso { --c: #7f7f86; } .t-regla { --c: #1f9d63; } .t-sistema { --c: #7b55d6; }
+  .t-idea { --c: #b9a100; } .t-decision { --c: #e0741b; } .t-estado { --c: #0e9aa7; }
+  .t-carril { background: transparent; border-color: transparent; box-shadow: none; font-size: 19px; font-weight: 700; padding: 6px 4px; }
+  .t-carril .c { font-size: 13px; font-weight: 400; color: var(--pz-suave); }
+
+  #barra { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; z-index: 5; }
+  #barra > * { pointer-events: auto; }
+  #barra .marca { font-weight: 700; font-size: 13px; padding: 6px 4px; }
+  #barra .hueco { flex: 1; pointer-events: none; }
+  .bt, #tipo {
+    font: inherit; font-size: 12.5px; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--pz-borde); background: var(--pz-tarjeta); color: var(--pz-tinta);
+  }
+  .bt:hover { border-color: var(--pz-suave); }
+  .bt.activo { background: var(--pz-acento); border-color: var(--pz-acento); color: var(--primary-foreground, #fff); }
+  #barra .bt { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #pie { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 11.5px; color: var(--pz-suave); pointer-events: none; z-index: 5; }
+  #pie .ley { display: inline-flex; align-items: center; gap: 5px; }
+  #pie .ley i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); display: inline-block; }
+  #pie .ayuda { margin-left: auto; text-align: right; }
+  #pie > * { background: color-mix(in oklab, var(--pz-tarjeta) 85%, transparent); border-radius: 6px; padding: 2px 5px; }
+</style>
+</head>
+<body>
+<div id="pz" tabindex="0" aria-label="Pizarra de Control Vivo: lienzo infinito">
+  <div id="mundo"><svg id="flechas" aria-hidden="true"><defs><marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g id="lineas"></g></svg></div>
+  <div id="barra">
+    <span class="marca">Pizarra · Control Vivo</span>
+    <span id="zonas" style="display:contents"></span>
+    <span class="hueco"></span>
+    <select id="tipo" title="Tipo de la nota nueva o de la seleccionada"></select>
+    <button type="button" class="bt" id="nueva" title="Agrega una nota en el centro">+ Nota</button>
+    <button type="button" class="bt" id="conectar" title="Clic en una nota y luego en otra. Repetir quita la flecha">Conectar</button>
+    <button type="button" class="bt" id="menos" title="Alejar">−</button>
+    <button type="button" class="bt" id="mas" title="Acercar">+</button>
+    <button type="button" class="bt" id="todo" title="Ver todo">Ver todo</button>
+    <button type="button" class="bt" id="exportar" title="Descarga una copia de la pizarra">Exportar</button>
+    <button type="button" class="bt" id="reiniciar" title="Vuelve al borrador inicial">Restablecer</button>
+  </div>
+  <div id="pie"><span id="leyenda" style="display:contents"></span><span class="ayuda">Arrastra para moverte · Ctrl o ⌘ + rueda, o pellizco, para acercar · doble clic para editar o crear · Supr borra la nota seleccionada</span></div>
+</div>
+<script>
+(() => {
+  "use strict";
+  const CLAVE = "control-vivo-pizarra-v1";
+  const REVISION = 2; // sube cuando cambia el borrador inicial
+  const TIPOS = { reto: "El reto", dolor: "Dolor", actor: "Actor", paso: "Paso", regla: "Regla", sistema: "Sistema", idea: "Idea", decision: "Por decidir", estado: "Estado" };
+  const COLOR = { reto: "#c98a00", dolor: "#d1453b", actor: "#2f6fd6", paso: "#7f7f86", regla: "#1f9d63", sistema: "#7b55d6", idea: "#b9a100", decision: "#e0741b", estado: "#0e9aa7" };
+  const $ = (id) => document.getElementById(id);
+  const pz = $("pz"), mundo = $("mundo"), lineas = $("lineas");
+  const solo = window.self === window.top;
+  if (solo) document.documentElement.classList.add("solo");
+
+  /* ---------- Borrador inicial: zona > bandas > columnas > notas ---------- */
+  const n = (t, titulo, txt, id) => ({ t, titulo, txt, id });
+  const col = (w, ...nodos) => ({ w, nodos });
+  const ZONAS = [
+    { titulo: "1 · El reto", bandas: [{ cols: [
+      col(430,
+        n("reto", "La pregunta", "¿Cómo poner el gasto de la emergencia de todos los actores en una sola plataforma, con reglas verificadas antes de asignar los recursos y no solo después?"),
+        n("reto", "Lo que más pesa", "Resolver bien el cupo dinámico y las alertas sobre facturas. Los formularios son lo de menos."),
+        n("reto", "El punto difícil", "El cupo es un porcentaje de un total que cambia con cada compromiso. Hay que definir cómo se recalcula y qué pasa con un rubro que queda por encima de su tope."),
+        n("reto", "El contexto, según el reto", "$58,29 billones en necesidades de financiación. 16 departamentos bajo emergencia económica. 84 % de los contratos del sismo identificados fueron directos. Más de $1 billón en compromisos privados por fuera de los registros del Estado."),
+        n("reto", "Cómo califica el jurado", "Impacto público 30 % · Solución técnica 25 % · Innovación 20 % · Viabilidad 15 % · Pitch 10 %.\nDos jurados evalúan el video y el prototipo; nadie presenta en persona.")),
+      col(340,
+        n("dolor", "Sobreprecio", "Compras por encima de lo que cuestan bienes comparables."),
+        n("dolor", "Proveedor atípico", "Recién creado, o con una actividad que no tiene que ver con lo que vende."),
+        n("dolor", "Factura repetida o pago sin soporte", "Se paga dos veces, o se paga sin constancia de recibido."),
+        n("dolor", "Gasto fuera de prioridad", "El rubro ya llegó a su tope y se sigue asignando."),
+        n("dolor", "El control llega tarde", "Hoy se revisa cuando el dinero ya se giró.")),
+      col(360,
+        n("paso", "Pieza 1 · Actores registrados", "Perfil, roles y presupuesto comprometido. Obligatorio para dinero público, voluntario para privados."),
+        n("paso", "Pieza 2 · Rubros y topes", "El coordinador define los rubros y el porcentaje máximo de cada uno. Se reasignan con registro de cada cambio."),
+        n("paso", "Pieza 3 · Proveedores validados", "Existencia legal, RUT, beneficiarios finales, experiencia, antecedentes. Quien se registra tarde tiene un máximo menor."),
+        n("paso", "Pieza 4 · Asignación con cupo", "Cada asignación descuenta de su rubro. Cuando se llena, el sistema bloquea."),
+        n("paso", "Pieza 5 · Factura y recibido", "Factura electrónica verificable en DIAN y constancia de quien recibe."),
+        n("paso", "Pieza 6 · Cuadre permanente", "Lo facturado nunca supera lo asignado y lo asignado nunca supera el tope. Toda diferencia levanta una alerta.")),
+      col(340,
+        n("regla", "Restricción: no frenar lo urgente", "El control no puede detener compras urgentes. Reasignar porcentajes debe ser rápido."),
+        n("regla", "Restricción: todo auditable", "Cada cambio de topes o de asignaciones queda registrado."),
+        n("regla", "Restricción: complementa, no reemplaza", "No sustituye a SECOP ni al régimen legal."),
+        n("regla", "Restricción: verificaciones simuladas", "DIAN (CUFE) y RUES no tienen integración gratuita: se simulan y se marcan como simuladas."),
+        n("regla", "Restricción: datos personales", "Ley 1581. El registro de proveedores sigue abierto durante la emergencia.")),
+    ] }] },
+
+    { titulo: "2 · Actores", bandas: [
+      { etiqueta: "Ponen el dinero", cols: [
+        col(290, n("actor", "Nación", "Hacienda transfiere a la unidad de gestión del riesgo o a un fondo dedicado.", "a-nacion")),
+        col(290, n("actor", "Cooperación internacional", "PNUD y otros. Entra por convenio: cada parte compromete un monto.", "a-coop")),
+        col(290, n("actor", "Privados y donantes", "Fundaciones, empresas, colectas. Hoy no tienen deber de reportar. Su adhesión es voluntaria.", "a-priv")),
+      ] },
+      { etiqueta: "Deciden en la Mesa", cols: [
+        col(290, n("actor", "Coordinador", "Registra actores, crea rubros, define topes y los reasigna cuando la emergencia cambia.", "a-coord")),
+        col(290, n("actor", "Ordenador", "Compromete presupuesto, inscribe proveedores, crea la asignación y registra la factura.", "a-orden")),
+        col(290, n("actor", "Aprobador", "Aprueba la asignación, resuelve revisiones y gira el pago. No es la misma persona que ordena.", "a-aprob")),
+      ] },
+      { etiqueta: "Entregan y reciben", cols: [
+        col(290, n("actor", "Proveedor", "Se inscribe, se valida, entrega y factura.", "a-prov")),
+        col(290, n("actor", "Receptor en territorio", "Confirma qué llegó y cuánto. Sin recibido no hay pago.", "a-recep")),
+      ] },
+      { etiqueta: "Vigilan", cols: [
+        col(290, n("actor", "Ciudadanía", "Vista pública: cuánto hay, en qué rubro y cuánto se ha entregado.")),
+        col(290, n("actor", "Control y auditoría", "Contraloría, veedurías, cooperantes. Leen el historial completo.")),
+        col(290, n("sistema", "Agente siempre activo", "Cuenta de servicio. Tramita documentos y vigila el cuadre. Simula y propone; no aprueba ni gira.", "a-agente")),
+      ] },
+    ] },
+
+    { titulo: "3 · El proceso hoy y dónde entra la plataforma", bandas: [
+      { etiqueta: "De dónde viene", sub: "Tres fuentes", cols: [
+        col(300, n("actor", "Presupuesto público", "Hacienda transfiere a la unidad de gestión del riesgo o al Fondo Milagro, un patrimonio autónomo que se rige por el derecho privado.")),
+        col(300, n("actor", "Cooperación internacional", "No entra al presupuesto nacional. Va por convenio: cada parte compromete un monto.")),
+        col(300, n("actor", "Aportes privados", "Donaciones y colectas. Hoy quedan por fuera de los registros del Estado.")),
+      ] },
+      { etiqueta: "El proceso", sub: "Como lo dibujó el equipo", cadena: true, cols: [
+        col(240, n("paso", "1 · Necesidad", "La población afectada identifica daños y necesidades. Reportan alcaldías y gobernaciones."),
+          n("idea", "", "Idea: la voz del territorio, y quién cubre qué y dónde.")),
+        col(240, n("paso", "2 · Reporte", "La necesidad llega a quien coordina la respuesta."),
+          n("sistema", "Aquí entra", "Actores registrados: quién compromete cuánto, a la vista de todos.")),
+        col(240, n("paso", "3 · Coordinación de la asignación", "Se decide cuánto va a cada rubro."),
+          n("dolor", "", "Gasto fuera de prioridad."),
+          n("sistema", "Aquí entra", "Cupos y topes en tiempo real. Reasignar es rápido y queda registrado.")),
+        col(240, n("paso", "4 · Selección y validación del proveedor", "Se contrata rápido para atender."),
+          n("dolor", "", "Sobreprecio y proveedores sin trayectoria."),
+          n("sistema", "Aquí entra", "Validar antes de asignar: existencia legal, actividad afín al rubro, antigüedad, precio frente a la referencia.")),
+        col(240, n("paso", "5 · Recepción y verificación de la factura", "Con la constancia de quien recibió."),
+          n("dolor", "", "Facturas repetidas y pagos sin soporte."),
+          n("sistema", "Aquí entra", "Alertas de factura: repetida, por encima de lo asignado, sin recibido.")),
+        col(240, n("paso", "6 · Autorización del giro", "Se paga."),
+          n("sistema", "Aquí entra", "La regla responde antes del giro: permitido, revisión o bloqueado.")),
+        col(240, n("paso", "7 · Control posterior", "Auditoría y entes de control."),
+          n("dolor", "", "Hoy llega cuando el dinero ya se giró."),
+          n("sistema", "Aquí entra", "Historial encadenado: la auditoría lee, ya no reconstruye.")),
+      ] },
+      { etiqueta: "Ideas de la mesa", cols: [
+        col(380, n("idea", "El giro que pide el reto", "Validar antes de asignar. Un tablero muestra lo que ya se ejecutó; aquí la regla impide el gasto que no cumple.")),
+        col(380, n("idea", "La plataforma no toca el dinero", "Es la caja registradora que clasifica, no la bodega. Para que el control pese, se cuelga de un paso que ya existe: sin el visto bueno del sistema, no se firma.")),
+        col(380, n("idea", "Por qué se sumaría un privado", "Reputación: una iniciativa con validación frente a una que no la tiene.")),
+      ] },
+    ] },
+
+    { titulo: "4 · La solución: Control Vivo", bandas: [
+      { cols: [ col(620, n("sistema", "Principio", "Las reglas deciden, la IA explica y las personas firman lo que requiere firma.")) ] },
+      { etiqueta: "Canales", cols: [
+        col(270, n("sistema", "Mesa de Control (web)", "Simular y confirmar acciones, ver alertas y el historial.", "s-mesa")),
+        col(270, n("sistema", "Vista ciudadana", "Saldo por rubro a la vista de cualquiera.", "s-vista")),
+        col(270, n("sistema", "Agente siempre activo", "Conversación. Lee tablero, alertas y pendientes; simula y propone. WhatsApp como canal está por decidir.", "s-agente")),
+      ] },
+      { etiqueta: "Una sola puerta", cols: [
+        col(400, n("regla", "Acciones con nombre", "Todo cambio es una acción: topes.reasignar, asignacion.crear, factura.registrar, recibido.registrar, pago.girar. Cada una dice qué rol puede usarla.", "s-acc")),
+        col(400, n("regla", "Simular y luego confirmar", "La misma regla corre en seco y en firme. La respuesta es permitido, revisión o bloqueado, con el código de la regla.", "s-sim")),
+      ] },
+      { etiqueta: "Núcleo", cols: [
+        col(270, n("sistema", "Ejecutor único", "Toma el turno del espacio de trabajo, corre las reglas y es el único que escribe.", "s-eje")),
+        col(270, n("regla", "Reglas", "Cupo dinámico, cascada de rescate, verificación de proveedor y de factura, bandas de precio. Funciones puras, con pruebas.", "s-reg")),
+        col(270, n("sistema", "Historial encadenado", "Cada evento guarda la huella del anterior. Si alguien altera uno, la cadena deja de cuadrar.", "s-his")),
+      ] },
+      { etiqueta: "Datos", cols: [
+        col(200, n("sistema", "PostgreSQL decide", "Pesos enteros. El tope en pesos no se guarda: se calcula.", "s-pg")),
+        col(200, n("sistema", "ClickHouse compara", "Precios de referencia con datos abiertos de compra pública.", "s-ch")),
+        col(200, n("sistema", "El modelo aconseja", "Extrae campos de documentos y explica alertas. Nunca decide.", "s-ia")),
+        col(200, n("sistema", "DIAN y RUES", "Simulados y marcados como simulados.", "s-dian")),
+      ] },
+      { etiqueta: "Construcción", cols: [
+        col(200, n("estado", "En main", "Base, contrato de datos, CI y rama protegida.")),
+        col(200, n("estado", "En revisión", "Presupuesto y cupo (PR 1). Mesa y acceso (PR 2). Proveedores, factura, recibido y pago (PR 3).")),
+        col(200, n("estado", "En revisión", "Precios de referencia (PR 4). Agente (PR 9).")),
+        col(200, n("estado", "Nota", "Estado del sábado 14:40. Edita esta nota cuando cambie.")),
+      ] },
+    ] },
+
+    { titulo: "5 · Flujos clave", bandas: [
+      { etiqueta: "Cupo dinámico", sub: "Lo que más pesa", cadena: true, cols: [
+        col(215, n("paso", "Entra o sale presupuesto", "presupuesto.comprometer o presupuesto.retirar")),
+        col(215, n("paso", "Cambia el total vigente", "Con cada compromiso.")),
+        col(215, n("regla", "Se recalcula cada tope", "Tope del rubro = su porcentaje × el total vigente.")),
+        col(215, n("regla", "¿Un rubro quedó sobre su tope?", "Pasa cuando el total baja.")),
+        col(215, n("dolor", "Rubro congelado", "No recibe asignaciones nuevas y muestra el faltante exacto.")),
+        col(215, n("regla", "Rescate", "Primero la Reserva, luego los rubros menos urgentes. No se tocan los pisos de Agua, Alimentación y Salud.")),
+        col(215, n("paso", "Queda registrado", "topes.reasignar deja el cambio en el historial y el rubro se descongela.")),
+      ] },
+      { etiqueta: "Asignación", sub: "Validar antes de asignar", cadena: true, cols: [
+        col(215, n("paso", "Proveedor inscrito y validado", "proveedor.inscribir")),
+        col(215, n("paso", "El ordenador simula", "asignacion.crear en seco")),
+        col(300, n("regla", "Reglas que corren", "Cupo del rubro · máximo del proveedor · actividad afín al rubro · precio frente a la referencia · quien ordena no aprueba")),
+        col(250, n("estado", "Permitido", "Se aparta el cupo."),
+          n("decision", "Revisión", "Una persona decide."),
+          n("dolor", "Bloqueado", "Motivo exacto y alerta. El dinero no se mueve.")),
+        col(215, n("paso", "El aprobador confirma", "asignacion.aprobar")),
+      ] },
+      { etiqueta: "Factura, recibido y pago", sub: "Las alertas sobre facturas", cadena: true, cols: [
+        col(215, n("paso", "Llega la factura", "factura.registrar, con CUFE. Verificación DIAN simulada.")),
+        col(215, n("regla", "¿Repetida?", "El número se normaliza antes de comparar: mayúsculas y espacios no la disfrazan.")),
+        col(215, n("regla", "¿Supera lo asignado?", "Lo facturado nunca pasa de lo asignado.")),
+        col(215, n("paso", "Recibido", "recibido.registrar. Puede ser parcial: llegaron 24 de 30.")),
+        col(215, n("regla", "Pago solo por lo recibido", "pago.girar lo hace el aprobador.")),
+        col(215, n("estado", "Cuadre por rubro", "Facturado ≤ asignado ≤ tope, siempre a la vista.")),
+      ] },
+      { etiqueta: "Ronda del agente", sub: "Siempre activo", cadena: true, cols: [
+        col(215, n("sistema", "Se despierta", "Por horario, o cuando alguien le escribe.")),
+        col(215, n("sistema", "Lee", "Tablero, alertas, pendientes y proveedores. Sin acceso directo a la base.")),
+        col(215, n("sistema", "Extrae", "Campos de la factura, la remisión o el soporte de recibido.")),
+        col(215, n("sistema", "Simula", "La misma puerta que usan las personas.")),
+        col(215, n("sistema", "Explica", "Qué regla respondió y qué falta.")),
+        col(215, n("actor", "Una persona confirma", "El agente no aprueba ni gira.")),
+      ] },
+    ] },
+
+    { titulo: "6 · Ideas, decisiones y pitch", bandas: [{ cols: [
+      col(330,
+        n("carril", "Ideas de la mesa", ""),
+        n("idea", "Sello de confianza", "Vista pública por actor: identidad verificada, cuánto comprometió y cuánto se asignó, facturó, recibió y pagó. El valor es la confianza, no la obligación."),
+        n("idea", "Autorreporte", "Un actor privado sube su extracto o una foto. El agente extrae los campos y simula la acción."),
+        n("idea", "Quién cubre qué y dónde", "Deseable del reto: que dos actores no compren lo mismo para el mismo municipio."),
+        n("idea", "La voz del territorio", "Que la gente diga qué es más urgente, por WhatsApp o SMS. No está en los criterios del reto."),
+        n("idea", "Fotos como soporte", "Foto e inventario al recibir."),
+        n("idea", "Rumores y redes como alerta", "Dudas de viabilidad en 24 horas. Fuera de la ruta crítica.")),
+      col(330,
+        n("carril", "Por decidir", ""),
+        n("decision", "¿Segunda firma para un rescate de topes?", "Hoy es una acción rápida con motivo y registro. Una segunda firma da más control y frena la urgencia."),
+        n("decision", "¿Los cuatro dolores o dos bien hechos?", "El reto pesa más el cupo dinámico y las alertas de factura."),
+        n("decision", "¿WhatsApp como canal del agente?", "El agente ya conversa. Falta decidir si se conecta a WhatsApp."),
+        n("decision", "¿Cuántos rubros en la demo?", "Construir para todos, mostrar dos o tres."),
+        n("decision", "Nombre del equipo y quién graba", "El video dura máximo 2 minutos.")),
+      col(330,
+        n("carril", "El pitch", "El ciclo completo, con datos"),
+        n("paso", "1 · Proveedor validado", "", "p1"),
+        n("paso", "2 · Rubro con tope", "", "p2"),
+        n("paso", "3 · Asignación", "", "p3"),
+        n("paso", "4 · Factura", "", "p4"),
+        n("paso", "5 · Recibido", "", "p5"),
+        n("dolor", "6 · La alerta cuando algo no cuadra", "Una compra con sobreprecio, un proveedor atípico o una factura repetida se detiene antes de que el dinero se mueva.", "p6")),
+    ] }] },
+  ];
+  const FILAS = [[0, 1, 2], [3, 4, 5]];
+  const FLECHAS = [
+    ["a-nacion", "a-coord", "compromete"], ["a-coop", "a-coord", "compromete"], ["a-priv", "a-coord", "se adhiere"],
+    ["a-coord", "a-orden"], ["a-orden", "a-aprob", "propone"], ["a-aprob", "a-prov", "paga"], ["a-prov", "a-recep", "entrega"],
+    ["s-mesa", "s-acc"], ["s-agente", "s-sim"], ["s-acc", "s-eje"], ["s-sim", "s-eje"], ["s-eje", "s-reg", "consulta"],
+    ["s-eje", "s-his", "escribe"], ["s-eje", "s-pg"], ["s-ch", "s-reg", "precios"], ["s-his", "s-vista", "se lee"],
+    ["p1", "p2"], ["p2", "p3"], ["p3", "p4"], ["p4", "p5"], ["p5", "p6"],
+  ];
+
+  /* ---------- Estado ---------- */
+  let estado = { nodos: [], marcos: [], flechas: [] };
+  let vista = { x: 0, y: 0, k: 1 };
+  let sel = null, origen = null, conectar = false, editando = null, sec = 0;
+  const el = new Map();
+  const nuevoId = () => `n${Date.now().toString(36)}${(sec++).toString(36)}`;
+
+  function crearNodo(nd) {
+    const d = document.createElement("div");
+    d.className = `n t-${nd.t}`;
+    d.dataset.id = nd.id;
+    d.style.left = `${nd.x}px`; d.style.top = `${nd.y}px`; d.style.width = `${nd.w}px`;
+    const b = document.createElement("b"); b.textContent = nd.titulo || ""; if (!nd.titulo) b.hidden = true;
+    const c = document.createElement("div"); c.className = "c"; c.textContent = nd.txt || ""; if (!nd.txt) c.hidden = true;
+    d.append(b, c);
+    return d;
+  }
+
+  function borrador() {
+    const nodos = [], marcos = [], flechas = [];
+    const medir = (nd) => { const d = crearNodo({ ...nd, x: 0, y: 0 }); mundo.appendChild(d); const h = d.offsetHeight; d.remove(); return h; };
+    const zonas = ZONAS.map((z) => {
+      const P = 44; let y = P, ancho = 0; const propios = [];
+      for (const banda of z.bandas) {
+        let x = P, alto = 0, previo = null;
+        if (banda.etiqueta) {
+          const et = { id: nuevoId(), t: "carril", titulo: banda.etiqueta, txt: banda.sub || "", x, y, w: 180 };
+          propios.push(et); alto = medir(et); x += 180 + 24;
+        }
+        for (const c of banda.cols) {
+          let cy = y;
+          c.nodos.forEach((def, i) => {
+            const nd = { id: def.id || nuevoId(), t: def.t, titulo: def.titulo, txt: def.txt, x, y: cy, w: c.w };
+            propios.push(nd); cy += medir(nd) + 14;
+            if (i === 0 && banda.cadena) { if (previo) flechas.push({ de: previo, a: nd.id }); previo = nd.id; }
+          });
+          alto = Math.max(alto, cy - y - 14);
+          x += c.w + (banda.cadena ? 58 : 30);
+        }
+        ancho = Math.max(ancho, x - (banda.cadena ? 58 : 30) + P);
+        y += alto + 46;
+      }
+      return { titulo: z.titulo, w: ancho, h: y - 46 + P, propios };
+    });
+    let oy = 0;
+    for (const fila of FILAS) {
+      let ox = 0, alto = 0;
+      for (const i of fila) {
+        const z = zonas[i];
+        marcos.push({ id: `z${i}`, titulo: z.titulo, x: ox, y: oy, w: z.w, h: z.h });
+        for (const nd of z.propios) { nd.x += ox; nd.y += oy; nodos.push(nd); }
+        ox += z.w + 240; alto = Math.max(alto, z.h);
+      }
+      oy += alto + 300;
+    }
+    marcos.sort((a, b) => a.id.localeCompare(b.id));
+    for (const [de, a, etiqueta] of FLECHAS) flechas.push({ de, a, etiqueta });
+    return { nodos, marcos, flechas };
+  }
+
+  /* ---------- Pintar ---------- */
+  function pintar() {
+    for (const hijo of [...mundo.children]) if (hijo.id !== "flechas") hijo.remove();
+    el.clear();
+    for (const m of estado.marcos) {
+      const d = document.createElement("div");
+      d.className = "marco"; d.dataset.marco = m.id;
+      d.style.left = `${m.x}px`; d.style.top = `${m.y}px`; d.style.width = `${m.w}px`; d.style.height = `${m.h}px`;
+      const h = document.createElement("h2"); h.textContent = m.titulo; d.appendChild(h);
+      mundo.appendChild(d); el.set(m.id, d);
+    }
+    for (const nd of estado.nodos) { const d = crearNodo(nd); mundo.appendChild(d); el.set(nd.id, d); }
+    marcar(); pintarFlechas(); pintarZonas();
+  }
+  const nodo = (id) => estado.nodos.find((x) => x.id === id);
+  const caja = (id) => { const nd = nodo(id), d = el.get(id); return nd && d ? { x: nd.x, y: nd.y, w: d.offsetWidth, h: d.offsetHeight } : null; };
+  function borde(r, hx, hy) {
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = hx - cx, dy = hy - cy;
+    if (!dx && !dy) return [cx, cy];
+    const s = Math.min(dx ? (r.w / 2 + 5) / Math.abs(dx) : Infinity, dy ? (r.h / 2 + 5) / Math.abs(dy) : Infinity);
+    return [cx + dx * s, cy + dy * s];
+  }
+  function pintarFlechas() {
+    const NS = "http://www.w3.org/2000/svg";
+    lineas.replaceChildren();
+    for (const f of estado.flechas) {
+      const a = caja(f.de), b = caja(f.a); if (!a || !b) continue;
+      const [x1, y1] = borde(a, b.x + b.w / 2, b.y + b.h / 2), [x2, y2] = borde(b, a.x + a.w / 2, a.y + a.h / 2);
+      const l = document.createElementNS(NS, "line");
+      l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+      l.setAttribute("marker-end", "url(#punta)"); lineas.appendChild(l);
+      if (f.etiqueta) {
+        const t = document.createElementNS(NS, "text");
+        t.setAttribute("x", (x1 + x2) / 2); t.setAttribute("y", (y1 + y2) / 2 + 4); t.textContent = f.etiqueta; lineas.appendChild(t);
+      }
+    }
+  }
+  function marcar() {
+    for (const [id, d] of el) { d.classList.toggle("sel", id === sel); d.classList.toggle("origen", id === origen); }
+    const nd = sel && nodo(sel); if (nd && TIPOS[nd.t]) $("tipo").value = nd.t;
+  }
+  function pintarZonas() {
+    $("zonas").replaceChildren(...estado.marcos.map((m) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "bt"; b.textContent = etiquetaZona(m.titulo);
+      b.title = m.titulo.slice(0, 200); b.onclick = () => ajustar(m); return b;
+    }));
+  }
+
+  /* ---------- Vista ---------- */
+  function aplicar() {
+    mundo.style.transform = `translate(${vista.x}px,${vista.y}px) scale(${vista.k})`;
+    mundo.style.setProperty("--inv", String(1 / vista.k));
+    const paso = 24 * vista.k;
+    pz.style.backgroundSize = paso < 9 ? "0 0" : `${paso}px ${paso}px`;
+    pz.style.backgroundPosition = `${vista.x}px ${vista.y}px`;
+  }
+  function zoom(f, px, py) {
+    const k = Math.min(2.5, Math.max(0.06, vista.k * f)), r = k / vista.k;
+    vista.x = px - (px - vista.x) * r; vista.y = py - (py - vista.y) * r; vista.k = k; aplicar();
+  }
+  function limites() {
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (const m of estado.marcos) { x1 = Math.min(x1, m.x); y1 = Math.min(y1, m.y - 70); x2 = Math.max(x2, m.x + m.w); y2 = Math.max(y2, m.y + m.h); }
+    for (const nd of estado.nodos) { const c = caja(nd.id); if (!c) continue; x1 = Math.min(x1, c.x); y1 = Math.min(y1, c.y); x2 = Math.max(x2, c.x + c.w); y2 = Math.max(y2, c.y + c.h); }
+    return Number.isFinite(x1) ? { x: x1, y: y1, w: x2 - x1, h: y2 - y1 } : { x: 0, y: 0, w: 800, h: 600 };
+  }
+  function ajustar(r) {
+    const b = r ? { x: r.x, y: r.y - 70, w: r.w, h: r.h + 70 } : limites();
+    const W = pz.clientWidth, H = pz.clientHeight, mx = 28, arriba = $("barra").offsetHeight + 26, abajo = $("pie").offsetHeight + 18;
+    const k = Math.min(1.4, Math.max(0.06, Math.min((W - 2 * mx) / b.w, (H - arriba - abajo) / b.h)));
+    vista = { k, x: (W - b.w * k) / 2 - b.x * k, y: arriba + (H - arriba - abajo - b.h * k) / 2 - b.y * k };
+    aplicar();
+  }
+  const aMundo = (e) => { const r = pz.getBoundingClientRect(); return { px: e.clientX - r.left, py: e.clientY - r.top, x: (e.clientX - r.left - vista.x) / vista.k, y: (e.clientY - r.top - vista.y) / vista.k }; };
+
+  /* ---------- Guardar ---------- */
+  let pendiente = 0, revision = REVISION;
+  function guardar() {
+    clearTimeout(pendiente);
+    pendiente = setTimeout(() => { try { localStorage.setItem(CLAVE, JSON.stringify({ v: 1, rev: revision, ...estado })); } catch { avisar("exportar", "No se guardó: exporta", "Exportar"); } }, 300);
+  }
+  function avisar(id, texto, normal) { const b = $(id); b.textContent = texto; setTimeout(() => { b.textContent = normal; }, 4000); }
+  const TIPOS_VALIDOS = [...Object.keys(TIPOS), "carril"];
+  /* leerGuardado:inicio · tests/pizarra.test.ts extrae y prueba este bloque; no depende de nada de fuera */
+  // La pizarra solo lee lo que ella misma guardó en este navegador. Aun así no confía en ello:
+  // de un texto guardado sale una copia limpia del tablero, o nada (y se usa el borrador).
+  // No hay topes de largo ni de cantidad: un tablero que la pizarra pudo guardar siempre se puede volver a leer.
+  function leerGuardado(texto, tipos) {
+    let d;
+    try { d = JSON.parse(texto ?? "null"); } catch { return null; }
+    const esObjeto = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+    if (!esObjeto(d) || !Array.isArray(d.nodos) || !Array.isArray(d.marcos) || !Array.isArray(d.flechas)) return null;
+    const num = (v) => typeof v === "number" && Number.isFinite(v);
+    const lado = (v) => num(v) && v > 0;
+    const texto_ = (v) => typeof v === "string";
+    const clave = (v) => typeof v === "string" && v.length > 0;
+    const ids = new Set(), deNodo = new Set(), nodos = [], marcos = [], flechas = [];
+    for (const n of d.nodos) {
+      if (!esObjeto(n) || !clave(n.id) || ids.has(n.id) || typeof n.t !== "string" || !tipos.includes(n.t)) return null;
+      const titulo = n.titulo ?? "", txt = n.txt ?? "";
+      if (!texto_(titulo) || !texto_(txt) || !num(n.x) || !num(n.y) || !lado(n.w)) return null;
+      ids.add(n.id); deNodo.add(n.id); nodos.push({ id: n.id, t: n.t, titulo, txt, x: n.x, y: n.y, w: n.w });
+    }
+    for (const m of d.marcos) {
+      if (!esObjeto(m) || !clave(m.id) || ids.has(m.id) || !texto_(m.titulo)) return null;
+      if (!num(m.x) || !num(m.y) || !lado(m.w) || !lado(m.h)) return null;
+      ids.add(m.id); marcos.push({ id: m.id, titulo: m.titulo, x: m.x, y: m.y, w: m.w, h: m.h });
+    }
+    for (const f of d.flechas) {
+      if (!esObjeto(f) || !clave(f.de) || !clave(f.a)) return null;
+      const etiqueta = f.etiqueta ?? "";
+      if (!texto_(etiqueta)) return null;
+      if (!deNodo.has(f.de) || !deNodo.has(f.a) || f.de === f.a) continue; // una flecha sin sus dos notas no se pinta
+      flechas.push(etiqueta ? { de: f.de, a: f.a, etiqueta } : { de: f.de, a: f.a });
+    }
+    return { rev: Number.isInteger(d.rev) && d.rev > 0 ? d.rev : 1, estado: { nodos, marcos, flechas } };
+  }
+  // Etiqueta del botón de una zona en la barra: siempre corta, sea cual sea el título que alguien escribió.
+  function etiquetaZona(titulo) {
+    const t = titulo.slice(0, 200).replace(/\s+/g, " ").trim();
+    const partes = t.split("·");
+    const corta = partes.length > 1 ? `${partes[0].trim()} · ${partes.slice(1).join("·").split(/[:,]/)[0].trim()}` : t;
+    return corta.length > 48 ? `${corta.slice(0, 47)}…` : corta;
+  }
+  /* leerGuardado:fin */
+  function cargar() {
+    let texto = null;
+    try { texto = localStorage.getItem(CLAVE); } catch { /* sin almacenamiento: se usa el borrador */ }
+    const g = leerGuardado(texto, TIPOS_VALIDOS);
+    if (!g) return null;
+    revision = g.rev; return g.estado;
+  }
+
+  /* ---------- Edición ---------- */
+  function editar(id) {
+    const d = el.get(id); if (!d) return;
+    terminar(); editando = id; sel = id; marcar();
+    d.classList.add("editando");
+    for (const parte of d.children) { parte.hidden = false; parte.contentEditable = "plaintext-only"; if (parte.contentEditable !== "plaintext-only") parte.contentEditable = "true"; }
+    const cuerpo = d.querySelector(".c"); cuerpo.focus();
+    const rango = document.createRange(); rango.selectNodeContents(cuerpo); rango.collapse(false);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(rango);
+  }
+  function terminar() {
+    if (!editando) return;
+    const d = el.get(editando), nd = nodo(editando); editando = null;
+    if (!d || !nd) return;
+    const [b, c] = d.children;
+    nd.titulo = b.innerText.trim(); nd.txt = c.innerText.trim();
+    b.contentEditable = "false"; c.contentEditable = "false"; b.textContent = nd.titulo; c.textContent = nd.txt;
+    b.hidden = !nd.titulo; c.hidden = !nd.txt; d.classList.remove("editando");
+    if (!nd.titulo && !nd.txt) quitar(nd.id); else { pintarFlechas(); guardar(); }
+  }
+  function quitar(id) {
+    estado.nodos = estado.nodos.filter((x) => x.id !== id);
+    estado.flechas = estado.flechas.filter((f) => f.de !== id && f.a !== id);
+    el.get(id)?.remove(); el.delete(id); if (sel === id) sel = null; if (origen === id) origen = null;
+    pintarFlechas(); guardar();
+  }
+  function agregar(x, y) {
+    const nd = { id: nuevoId(), t: $("tipo").value || "idea", titulo: "", txt: "", x: Math.round(x - 110), y: Math.round(y - 20), w: 220 };
+    estado.nodos.push(nd); const d = crearNodo(nd); mundo.appendChild(d); el.set(nd.id, d); editar(nd.id);
+  }
+  function unir(de, a) {
+    if (de === a) return;
+    const i = estado.flechas.findIndex((f) => (f.de === de && f.a === a) || (f.de === a && f.a === de));
+    if (i >= 0) estado.flechas.splice(i, 1); else estado.flechas.push({ de, a });
+    pintarFlechas(); guardar();
+  }
+
+  /* ---------- Punteros ---------- */
+  const dedos = new Map(); let gesto = null;
+  pz.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#barra")) return;
+    const enNodo = e.target.closest(".n"), enTitulo = e.target.closest(".marco h2");
+    if (enNodo && enNodo.dataset.id === editando) return;
+    terminar();
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { pz.setPointerCapture(e.pointerId); } catch { /* puntero ya liberado: el arrastre sigue dentro del lienzo */ }
+    const p = aMundo(e);
+    if (dedos.size === 2) {
+      const [a, b] = [...dedos.values()];
+      gesto = { tipo: "pellizco", d: Math.hypot(a.x - b.x, a.y - b.y) };
+    } else if (enNodo) {
+      const id = enNodo.dataset.id, nd = nodo(id);
+      if (conectar) { if (origen && origen !== id) { unir(origen, id); origen = null; } else origen = id; sel = id; marcar(); gesto = null; return; }
+      sel = id; marcar();
+      gesto = { tipo: "nodo", ids: [id], x: p.x, y: p.y, base: [[nd.x, nd.y]] };
+    } else if (enTitulo) {
+      const m = estado.marcos.find((z) => z.id === enTitulo.parentElement.dataset.marco);
+      const dentro = estado.nodos.filter((nd) => { const c = caja(nd.id); return c && c.x + c.w / 2 >= m.x && c.x + c.w / 2 <= m.x + m.w && c.y + c.h / 2 >= m.y && c.y + c.h / 2 <= m.y + m.h; });
+      gesto = { tipo: "marco", m, mx: m.x, my: m.y, ids: dentro.map((nd) => nd.id), base: dentro.map((nd) => [nd.x, nd.y]), x: p.x, y: p.y };
+    } else {
+      sel = null; origen = null; marcar();
+      gesto = { tipo: "pan", px: e.clientX, py: e.clientY, vx: vista.x, vy: vista.y };
+    }
+    pz.classList.add("moviendo");
+  });
+  pz.addEventListener("pointermove", (e) => {
+    if (!dedos.has(e.pointerId) || !gesto) return;
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (gesto.tipo === "pellizco" && dedos.size === 2) {
+      const [a, b] = [...dedos.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = pz.getBoundingClientRect();
+      if (d > 0 && gesto.d > 0) zoom(d / gesto.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      if (d > 0) gesto.d = d;
+      return;
+    }
+    if (gesto.tipo === "pan") { vista.x = gesto.vx + e.clientX - gesto.px; vista.y = gesto.vy + e.clientY - gesto.py; aplicar(); return; }
+    const p = aMundo(e), dx = p.x - gesto.x, dy = p.y - gesto.y;
+    gesto.ids.forEach((id, i) => { const nd = nodo(id), d = el.get(id); nd.x = Math.round(gesto.base[i][0] + dx); nd.y = Math.round(gesto.base[i][1] + dy); d.style.left = `${nd.x}px`; d.style.top = `${nd.y}px`; });
+    if (gesto.tipo === "marco") { const m = gesto.m, d = el.get(m.id); m.x = Math.round(gesto.mx + dx); m.y = Math.round(gesto.my + dy); d.style.left = `${m.x}px`; d.style.top = `${m.y}px`; }
+    pintarFlechas();
+  });
+  const soltar = (e) => {
+    dedos.delete(e.pointerId);
+    if (gesto && gesto.tipo !== "pan" && gesto.tipo !== "pellizco") guardar();
+    if (dedos.size === 0) { gesto = null; pz.classList.remove("moviendo"); }
+    else if (gesto?.tipo === "pellizco") { const [a] = [...dedos.values()]; gesto = { tipo: "pan", px: a.x, py: a.y, vx: vista.x, vy: vista.y }; }
+  };
+  pz.addEventListener("pointerup", soltar); pz.addEventListener("pointercancel", soltar);
+  pz.addEventListener("dblclick", (e) => {
+    if (e.target.closest("#barra, #pie")) return;
+    const enNodo = e.target.closest(".n");
+    if (enNodo) { if (enNodo.dataset.id !== editando) editar(enNodo.dataset.id); return; }
+    const enTitulo = e.target.closest(".marco h2");
+    if (enTitulo) {
+      const m = estado.marcos.find((z) => z.id === enTitulo.parentElement.dataset.marco);
+      enTitulo.contentEditable = "true"; enTitulo.focus();
+      enTitulo.onblur = () => { enTitulo.contentEditable = "false"; m.titulo = enTitulo.innerText.trim() || m.titulo; enTitulo.textContent = m.titulo; pintarZonas(); guardar(); };
+      return;
+    }
+    const p = aMundo(e); agregar(p.x, p.y);
+  });
+  pz.addEventListener("wheel", (e) => {
+    const acerca = e.ctrlKey || e.metaKey;
+    if (!solo && !acerca) return;
+    e.preventDefault();
+    const p = aMundo(e);
+    if (acerca) zoom(Math.exp(-e.deltaY * 0.01), p.px, p.py);
+    else { vista.x -= e.deltaX; vista.y -= e.deltaY; aplicar(); }
+  }, { passive: false });
+  pz.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { terminar(); origen = null; marcar(); return; }
+    if (editando || document.activeElement?.isContentEditable) return;
+    if ((e.key === "Delete" || e.key === "Backspace") && sel) { e.preventDefault(); quitar(sel); }
+  });
+  pz.addEventListener("focusout", (e) => { if (editando && !el.get(editando)?.contains(e.relatedTarget)) terminar(); });
+
+  /* ---------- Barra ---------- */
+  const tipo = $("tipo");
+  for (const [k, v] of Object.entries(TIPOS)) tipo.add(new Option(v, k));
+  tipo.value = "idea";
+  tipo.onchange = () => { const nd = sel && nodo(sel); if (!nd || nd.t === "carril") return; nd.t = tipo.value; el.get(nd.id).className = `n t-${nd.t} sel`; guardar(); };
+  $("leyenda").replaceChildren(...Object.entries(TIPOS).map(([k, v]) => { const s = document.createElement("span"); s.className = "ley"; s.style.setProperty("--c", COLOR[k]); s.innerHTML = "<i></i>"; s.append(v); return s; }));
+  const centro = () => [pz.clientWidth / 2, pz.clientHeight / 2];
+  $("mas").onclick = () => zoom(1.25, ...centro());
+  $("menos").onclick = () => zoom(0.8, ...centro());
+  $("todo").onclick = () => ajustar();
+  $("nueva").onclick = () => { const [cx, cy] = centro(); agregar((cx - vista.x) / vista.k, (cy - vista.y) / vista.k); };
+  $("conectar").onclick = (e) => { conectar = !conectar; origen = null; e.currentTarget.classList.toggle("activo", conectar); marcar(); };
+  $("exportar").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, ...estado }, null, 1)], { type: "application/json" }));
+    a.download = "pizarra-control-vivo.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  let armado = 0;
+  $("reiniciar").onclick = (e) => {
+    const b = e.currentTarget;
+    if (!armado) { b.textContent = "¿Seguro? Otro clic"; b.classList.add("activo"); armado = setTimeout(() => { armado = 0; b.textContent = revision < REVISION ? "Hay borrador nuevo · Restablecer" : "Restablecer"; b.classList.remove("activo"); }, 3000); return; }
+    clearTimeout(armado); armado = 0; b.textContent = "Restablecer"; b.classList.remove("activo");
+    estado = borrador(); revision = REVISION; sel = null; pintar(); ajustar(); guardar();
+  };
+
+  /* ---------- Arranque ---------- */
+  function medida() { if (solo) pz.style.height = `${window.innerHeight}px`; }
+  medida();
+  estado = cargar() || borrador();
+  pintar(); ajustar();
+  if (revision < REVISION) { $("reiniciar").textContent = "Hay borrador nuevo · Restablecer"; $("reiniciar").title = "El borrador inicial cambió. Restablecer lo carga y reemplaza tu copia; exporta antes si quieres conservarla."; }
+  let visto = pz.clientWidth;
+  window.addEventListener("resize", () => { medida(); if (Math.abs(pz.clientWidth - visto) > 40) { visto = pz.clientWidth; ajustar(); } });
+})();
+</script>
+</body>
+</html>
