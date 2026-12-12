@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
 import type { Modo, Rol } from "@control-vivo/ontology";
 import { etiquetaRues } from "../../../../lib/verificacion-proveedor";
@@ -258,20 +258,39 @@ test("sin consultas pagadas para personas naturales, tipo desconocido, agentes o
 });
 
 test("429, timeout, cuerpo incompleto y respuesta asíncrona requieren revisión sin filtrar el cuerpo", async () => {
-  for (const fallo of [
-    () => new Response(privado, { status: 429 }),
-    () => {
-      throw new DOMException(privado, "TimeoutError");
-    },
-    () => respuesta({ found: true }),
-    () => new Response(privado, { status: 202 }),
-  ]) {
+  for (const [motivo, fallo] of [
+    ["HTTP_429", () => new Response(privado, { status: 429 })],
+    ["HTTP_5XX", () => new Response(privado, { status: 503 })],
+    [
+      "TIEMPO_AGOTADO",
+      () => {
+        throw new DOMException(privado, "TimeoutError");
+      },
+    ],
+    ["RESPUESTA_INVALIDA", () => respuesta({ found: true })],
+    ["HTTP_INESPERADO", () => new Response(privado, { status: 202 })],
+    [
+      "ERROR_DE_RED",
+      () => {
+        throw new TypeError(privado);
+      },
+    ],
+  ] as const) {
     const { puerto, llamadas } = conTransporte(fallo);
     const ws = await base.crearWorkspace();
     const alta = await accion(ws, "proveedor.inscribir", empresa, puerto);
     expect(alta.decision).toBe("revision");
     expect(alta.datos.estado).toBe("nuevo_en_revision");
     expect(alta.alertas[0].codigo).toBe("VERIFICACION_NO_DISPONIBLE");
+    const {
+      rows: [evento],
+    } = await conLectura((tx) =>
+      tx.query("select resultado from spine_events where id=$1", [
+        alta.eventoId,
+      ]),
+    );
+    expect(evento.resultado.datos.comprobante.datos).toEqual({ motivo });
+    expect(JSON.stringify(evento)).not.toContain(privado);
     expect(JSON.stringify(alta)).not.toContain(privado);
     expect(llamadas).toHaveLength(1);
   }
@@ -462,6 +481,171 @@ test("montos mayores que un Number seguro conservan cada peso", async () => {
     "base cero",
   );
   expect(alertaCapacidadFinanciera(10n, "10", "20")).toBeNull();
+});
+
+test("la lista restrictiva simulada bloquea también con Croma antes de gastar crédito", async () => {
+  const ws = await base.crearWorkspace();
+  const { puerto, llamadas } = conTransporte(() => respuesta(rues));
+  const alta = await accion(
+    ws,
+    "proveedor.inscribir",
+    { ...empresa, nit: "999999999999999-2" },
+    puerto,
+  );
+  expect(alta.decision).toBe("bloqueado");
+  expect(alta.alertas[0].codigo).toBe("PROVEEDOR_LISTA_RESTRICTIVA");
+  expect(alta.alertas[0].mensaje).toContain("SIMULADO");
+  expect(alta.datos).toMatchObject({
+    enListaRestrictiva: true,
+    listaRestrictivaSimulada: true,
+  });
+  expect(llamadas).toHaveLength(0);
+  expect(await listarProveedores(ws)).toEqual([]);
+  await accion(ws, "proveedor.inscribir", empresa, puerto);
+  expect((await listarProveedores(ws))[0]).toMatchObject({
+    enListaRestrictiva: false,
+    verificacion: { listaRestrictivaSimulada: true, simulada: false },
+  });
+});
+
+test("la selección con clave respeta simulación explícita, CI y pruebas", () => {
+  // Proceso aislado: solo lee el modo seleccionado, sin invocar el transporte.
+  const modo = (variables: Record<string, string>) => {
+    const proceso = Bun.spawnSync(
+      [
+        process.execPath,
+        "-e",
+        'import {seleccionarVerificador,simulado} from "../index.ts"; const p=seleccionarVerificador();console.log(p===simulado?"simulado":p.origen);',
+      ],
+      {
+        cwd: import.meta.dir,
+        env: {
+          PATH: process.env.PATH,
+          NODE_ENV: "production",
+          CI: "",
+          CONTROL_VIVO_SCHEMA: "public",
+          CROMA_API_KEY: "fixture",
+          CONTROL_VIVO_VERIFICADOR: "",
+          ...variables,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    expect(proceso.exitCode).toBe(0);
+    return proceso.stdout.toString().trim();
+  };
+  expect(modo({})).toBe("croma");
+  expect(modo({ CONTROL_VIVO_VERIFICADOR: "simulado" })).toBe("simulado");
+  expect(modo({ CI: "true" })).toBe("simulado");
+  expect(modo({ NODE_ENV: "test" })).toBe("simulado");
+  expect(modo({ CROMA_API_KEY: "" })).toBe("simulado");
+});
+
+test("el POST recibe la señal de ocho segundos y su aborto queda en revisión", async () => {
+  const control = new AbortController();
+  const timeout = spyOn(AbortSignal, "timeout").mockReturnValue(control.signal);
+  let recibida: AbortSignal | null | undefined;
+  try {
+    const puerto = crearCroma("fixture", async (_url, init) => {
+      recibida = init.signal;
+      control.abort();
+      init.signal?.throwIfAborted();
+      return respuesta(rues);
+    });
+    const recibo = await puerto.consultar({
+      fuente: "rues",
+      nit: empresa.nit,
+      personaJuridica: true,
+    });
+    expect(timeout).toHaveBeenCalledWith(8000);
+    expect(recibida).toBe(control.signal);
+    expect(recibo).toMatchObject({
+      estado: "no_disponible",
+      datos: { motivo: "TIEMPO_AGOTADO" },
+      hash: null,
+    });
+  } finally {
+    timeout.mockRestore();
+  }
+});
+
+test("un fallo queda en la espina y el siguiente intento consulta; el éxito posterior usa caché", async () => {
+  const ws = await base.crearWorkspace();
+  let primera = true;
+  const { puerto, llamadas } = conTransporte(() => {
+    if (primera) {
+      primera = false;
+      return new Response(null, { status: 503 });
+    }
+    return respuesta(rues);
+  });
+  const alta = await accion(ws, "proveedor.inscribir", empresa, puerto);
+  expect(alta.datos.comprobante).toMatchObject({
+    estado: "no_disponible",
+    datos: { motivo: "HTTP_5XX" },
+  });
+  const revisar = () =>
+    accion(
+      ws,
+      "proveedor.verificar",
+      { proveedorId: alta.datos.proveedorId, fuente: "rues" },
+      puerto,
+    );
+  expect((await revisar()).datos.comprobante).toMatchObject({
+    estado: "encontrado",
+    cache: false,
+  });
+  expect((await revisar()).datos.comprobante).toMatchObject({
+    estado: "encontrado",
+    cache: true,
+  });
+  expect((await listarProveedores(ws))[0].verificacion).not.toHaveProperty(
+    "motivo",
+  );
+  expect(llamadas).toHaveLength(2);
+  const { rows } = await conLectura((tx) =>
+    tx.query(
+      "select estado from verificaciones_externas where workspace_id=$1 order by id",
+      [ws],
+    ),
+  );
+  expect(rows.map((r) => r.estado)).toEqual(["no_disponible", "encontrado"]);
+});
+
+test("una reserva fallida deja CUOTA_NO_DISPONIBLE en la espina antes de usar la red", async () => {
+  const ws = await base.crearWorkspace();
+  const { puerto, llamadas } = conTransporte(() => respuesta(rues));
+  await conTransaccion(async (tx) => {
+    await tx.query("alter table cupos_croma rename to cupos_en_mantenimiento");
+    return { confirmar: true, valor: null };
+  });
+  try {
+    const alta = await accion(ws, "proveedor.inscribir", empresa, puerto);
+    expect(alta.decision).toBe("revision");
+    expect(alta.datos.comprobante).toMatchObject({
+      datos: { motivo: "CUOTA_NO_DISPONIBLE" },
+      hash: null,
+    });
+    const {
+      rows: [evento],
+    } = await conLectura((tx) =>
+      tx.query("select resultado from spine_events where id=$1", [
+        alta.eventoId,
+      ]),
+    );
+    expect(evento.resultado.datos.comprobante.datos).toEqual({
+      motivo: "CUOTA_NO_DISPONIBLE",
+    });
+    expect(llamadas).toHaveLength(0);
+  } finally {
+    await conTransaccion(async (tx) => {
+      await tx.query(
+        "alter table cupos_en_mantenimiento rename to cupos_croma",
+      );
+      return { confirmar: true, valor: null };
+    });
+  }
 });
 
 test("el crédito número 100 es único entre espacios y el cupo vuelve a las 24 h", async () => {

@@ -1,6 +1,7 @@
 import {
   type Alerta,
   empresaReciente,
+  enListaRestrictivaSimulada,
   evaluarInscripcion,
   HALLAZGOS_PROVEEDOR,
   nitValido,
@@ -71,6 +72,18 @@ registrarHandler(
         simulada: true,
         enListaRestrictiva: false,
       });
+    const enListaRestrictiva = enListaRestrictivaSimulada(entrada.nit);
+    if (enListaRestrictiva)
+      return bloquear(
+        "PROVEEDOR_LISTA_RESTRICTIVA",
+        HALLAZGOS_PROVEEDOR.PROVEEDOR_LISTA_RESTRICTIVA,
+        {
+          simulada: true,
+          enListaRestrictiva,
+          listaRestrictivaSimulada: true,
+        },
+      );
+
     const existe = await tx.query(
       "select 1 from proveedores where workspace_id=$1 and nit=$2",
       [workspace.id, entrada.nit],
@@ -96,18 +109,8 @@ registrarHandler(
         fechaCreacionWorkspace: fechas.creacion,
       },
       fechas.hoy,
-      rues.datos.enListaRestrictiva === true,
+      enListaRestrictiva,
     );
-    if (resultado.enListaRestrictiva)
-      return bloquear(
-        "PROVEEDOR_LISTA_RESTRICTIVA",
-        HALLAZGOS_PROVEEDOR.PROVEEDOR_LISTA_RESTRICTIVA,
-        {
-          simulada: true,
-          enListaRestrictiva: true,
-        },
-      );
-
     const alertas: Alerta[] = resultado.hallazgos.map((codigo) => ({
       nivel: "revision",
       codigo,
@@ -122,7 +125,7 @@ registrarHandler(
       estado,
       hallazgos: alertas.map((a) => a.codigo),
       tipoPersona: entrada.tipoPersona ?? null,
-      enListaRestrictiva: simulada && resultado.enListaRestrictiva,
+      listaRestrictivaSimulada: true,
       montoMaximoCop: resultado.montoMaximoCop.toString(),
       ...(simulada
         ? {
@@ -224,7 +227,7 @@ registrarHandler(
         });
       await tx.query(
         `update proveedores set razon_social=coalesce($3,razon_social),fecha_constitucion=coalesce($4,fecha_constitucion),
-        actividad_ciiu=coalesce($5,actividad_ciiu),verificacion=verificacion || $6::jsonb where workspace_id=$1 and id=$2`,
+        actividad_ciiu=coalesce($5,actividad_ciiu),verificacion=(verificacion - 'motivo') || $6::jsonb where workspace_id=$1 and id=$2`,
         [
           workspace.id,
           proveedorId,

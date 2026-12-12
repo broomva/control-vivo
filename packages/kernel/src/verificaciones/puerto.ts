@@ -1,8 +1,5 @@
 import { createHash } from "node:crypto";
-import {
-  enListaRestrictivaSimulada,
-  verificarFacturaDianSimulada,
-} from "@control-vivo/ontology";
+import { verificarFacturaDianSimulada } from "@control-vivo/ontology";
 import { z } from "zod";
 
 import { reservarCredito } from "./cuota";
@@ -21,8 +18,20 @@ export interface Consulta {
 }
 
 export interface DatosExternos {
-  motivo?: "NIT_NO_ADMITIDO" | "CUOTA_AGOTADA";
-  enListaRestrictiva?: boolean;
+  motivo?:
+    | "TIPO_PERSONA_NO_ADMITIDO"
+    | "NIT_NO_ADMITIDO"
+    | "CONSULTA_NO_AUTORIZADA"
+    | "SOLICITUD_INVALIDA"
+    | "CUOTA_AGOTADA"
+    | "CUOTA_NO_DISPONIBLE"
+    | "HTTP_429"
+    | "HTTP_5XX"
+    | "HTTP_4XX"
+    | "HTTP_INESPERADO"
+    | "TIEMPO_AGOTADO"
+    | "ERROR_DE_RED"
+    | "RESPUESTA_INVALIDA";
   formatoDian?: ReturnType<typeof verificarFacturaDianSimulada>;
   razonSocial?: string;
   fechaConstitucion?: string;
@@ -53,17 +62,15 @@ export interface VerificadorExterno {
 const hashDe = (texto: string | Uint8Array) =>
   createHash("sha256").update(texto).digest("hex");
 export function noDisponible(
-  hash: string | null = null,
-  motivo?: DatosExternos["motivo"],
+  hash: string | null,
+  motivo: NonNullable<DatosExternos["motivo"]>,
 ): ResultadoExterno {
-  return { estado: "no_disponible", datos: motivo ? { motivo } : {}, hash };
+  return { estado: "no_disponible", datos: { motivo }, hash };
 }
 export const simulado: VerificadorExterno = {
   origen: "simulado",
-  async consultar({ fuente, nit, cufe }) {
+  async consultar({ fuente, cufe }) {
     const datos: DatosExternos = {};
-    if (fuente === "rues")
-      datos.enListaRestrictiva = enListaRestrictivaSimulada(nit);
     if (fuente === "dian")
       datos.formatoDian = verificarFacturaDianSimulada(cufe ?? "");
 
@@ -144,12 +151,14 @@ function proyectar(
         as_of: z.string().nullable(),
       })
       .parse(valor);
-    if (provider_document !== nit || !as_of) return noDisponible(hash);
+    if (provider_document !== nit || !as_of)
+      return noDisponible(hash, "RESPUESTA_INVALIDA");
     return resultado({ sanciones: total });
   }
   if (consulta.fuente === "dian") {
     const doc = z.object({ found: z.boolean(), cufe: z.string() }).parse(valor);
-    if (doc.cufe.toLowerCase() !== consulta.cufe) return noDisponible(hash);
+    if (doc.cufe.toLowerCase() !== consulta.cufe)
+      return noDisponible(hash, "RESPUESTA_INVALIDA");
     if (!doc.found) return { estado: "no_encontrado", datos: {}, hash };
     const { issuer, total } = z
       .object({
@@ -172,7 +181,8 @@ function proyectar(
   const doc = z
     .object({ found: z.boolean(), document_number: z.string() })
     .parse(valor);
-  if (doc.document_number !== nit) return noDisponible(hash);
+  if (doc.document_number !== nit)
+    return noDisponible(hash, "RESPUESTA_INVALIDA");
   if (!doc.found) return { estado: "no_encontrado", datos: {}, hash };
   if (consulta.fuente === "procuraduria") {
     const p = z
@@ -185,7 +195,7 @@ function proyectar(
     entity.nit !== nit ||
     /PERSONAS?\s+NATURAL(?:ES)?/i.test(entity.legal_organization)
   )
-    return noDisponible(hash);
+    return noDisponible(hash, "RESPUESTA_INVALIDA");
   const ingresos = financials.findLast((f) => f.ordinary_revenue !== null);
   const activos = financials.findLast((f) => f.total_assets !== null);
   return resultado({
@@ -220,7 +230,7 @@ export function crearCroma(
         (fuente === "dian" && !/^[0-9a-f]{96}$/.test(cufe ?? "")) ||
         !/^\d{4,15}$/.test(nit)
       )
-        return noDisponible();
+        return noDisponible(null, "SOLICITUD_INVALIDA");
       if (fuente === "contraloria")
         return noDisponible(null, "NIT_NO_ADMITIDO");
       const body =
@@ -231,34 +241,48 @@ export function crearCroma(
             : fuente === "dian"
               ? { document_number: nit, cufe }
               : { document_number: nit };
-      let hash: string | null = null;
       try {
         if (!(await reservarCredito(fuente)))
           return noDisponible(null, "CUOTA_AGOTADA");
-        const respuesta = await enviar(
-          `https://api.croma.run/${rutas[fuente]}`,
-          {
-            method: "POST",
-            redirect: "error",
-            cache: "no-store",
-            signal: AbortSignal.timeout(20_000),
-            headers: {
-              Authorization: `Bearer ${clave}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(body),
+      } catch {
+        return noDisponible(null, "CUOTA_NO_DISPONIBLE");
+      }
+      const signal = AbortSignal.timeout(8_000);
+      let respuesta: Response;
+      let contenido: Uint8Array;
+      try {
+        respuesta = await enviar(`https://api.croma.run/${rutas[fuente]}`, {
+          method: "POST",
+          redirect: "error",
+          cache: "no-store",
+          signal,
+          headers: {
+            Authorization: `Bearer ${clave}`,
+            "Content-Type": "application/json",
           },
-        );
-        const contenido = new Uint8Array(await respuesta.arrayBuffer());
-        hash = hashDe(contenido);
-        if (respuesta.status !== 200) return noDisponible(hash);
+          body: JSON.stringify(body),
+        });
+        contenido = new Uint8Array(await respuesta.arrayBuffer());
+      } catch (error) {
+        const vencido =
+          signal.aborted ||
+          (error instanceof Error && error.name === "TimeoutError");
+        return noDisponible(null, vencido ? "TIEMPO_AGOTADO" : "ERROR_DE_RED");
+      }
+      const hash = hashDe(contenido);
+      if (respuesta.status === 429) return noDisponible(hash, "HTTP_429");
+      if (respuesta.status >= 500) return noDisponible(hash, "HTTP_5XX");
+      if (respuesta.status >= 400) return noDisponible(hash, "HTTP_4XX");
+      if (respuesta.status !== 200)
+        return noDisponible(hash, "HTTP_INESPERADO");
+      try {
         return proyectar(
           consulta,
           leerRespuesta(new TextDecoder().decode(contenido), fuente),
           hash,
         );
       } catch {
-        return noDisponible(hash);
+        return noDisponible(hash, "RESPUESTA_INVALIDA");
       }
     },
   };
@@ -268,6 +292,7 @@ export function seleccionarVerificador(): VerificadorExterno {
   const clave = process.env.CROMA_API_KEY;
   if (
     !clave ||
+    process.env.CONTROL_VIVO_VERIFICADOR === "simulado" ||
     process.env.NODE_ENV === "test" ||
     process.env.CI ||
     process.env.CONTROL_VIVO_SCHEMA?.startsWith("test_")

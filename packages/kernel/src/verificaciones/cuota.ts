@@ -9,10 +9,11 @@ export async function reservarCredito(fuente: Fuente): Promise<boolean> {
   const cliente = new Client({
     connectionString: process.env.DATABASE_URL,
     connectionTimeoutMillis: 2000,
-    statement_timeout: 2000,
   });
   try {
     await cliente.connect();
+    await cliente.query("begin");
+    await cliente.query("set local statement_timeout = '2s'");
     const tabla = `"${esquema()}".cupos_croma`;
     const reserva = await cliente.query(
       `update ${tabla} set usado_en=clock_timestamp()
@@ -23,6 +24,7 @@ export async function reservarCredito(fuente: Fuente): Promise<boolean> {
        ) returning numero`,
       [fuente],
     );
+    await cliente.query("commit");
     return reserva.rowCount === 1;
   } finally {
     await cliente.end();

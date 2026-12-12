@@ -33,7 +33,7 @@ export function prepararConsulta(
         } = await tx.query<Comprobante>(
           `select fuente, origen, estado, datos, hash_respuesta as hash, solicitado_en as "solicitadoEn", true as cache
            from verificaciones_externas where workspace_id=$1 and nit=$2 and fuente=$3 and cufe=$4 and origen=$5
-             and solicitado_en > clock_timestamp() - interval '24 hours' order by solicitado_en desc limit 1`,
+             and estado <> 'no_disponible' and solicitado_en > clock_timestamp() - interval '24 hours' order by solicitado_en desc limit 1`,
           [workspaceId, nit, fuente, cufe, origen],
         );
         if (previa) {
@@ -48,7 +48,12 @@ export function prepararConsulta(
         origen === "simulado" || (permiteRed && consulta.personaJuridica);
       const resultado = permitido
         ? await puerto.consultar(consulta)
-        : noDisponible();
+        : noDisponible(
+            null,
+            consulta.personaJuridica
+              ? "CONSULTA_NO_AUTORIZADA"
+              : "TIPO_PERSONA_NO_ADMITIDO",
+          );
       evidencia = { ...resultado, fuente, origen, solicitadoEn, cache: false };
       if (permitido) nueva = { consulta, recibo: evidencia };
       return evidencia;

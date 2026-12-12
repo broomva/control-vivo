@@ -19,5 +19,6 @@ export * from "./precios";
 export { leerTablero } from "./tablero";
 export {
   seleccionarVerificador,
+  simulado,
   type VerificadorExterno,
 } from "./verificaciones/puerto";
