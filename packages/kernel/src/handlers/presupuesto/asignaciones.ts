@@ -1,19 +1,92 @@
 import {
   type Alerta,
   alertaActividadProveedor,
+  alertaDePrecio,
   asignacionAnular,
   asignacionAprobar,
   asignacionCrear,
   estadoCupo,
   evaluarAsignacion,
+  evaluarPrecio,
   proponerRescate,
 } from "@control-vivo/ontology";
 import { type ContextoAccion, registrarHandler } from "../../ejecutor";
+import { normalizarItem, normalizarUnidad } from "../../precios/catalogo";
+import { buscarBanda } from "../../precios/lecturas";
 import { bloqueo, existeActor, leerRubros, resultado } from "./comun";
 
 function milesimas(cantidad: string) {
   const [entera, decimal = ""] = cantidad.split(".");
   return BigInt(entera + decimal.padEnd(3, "0"));
+}
+
+/**
+ * Precio de referencia, leído en la transacción de la acción y sin red.
+ *
+ * Invariante: el precio que se compara con la banda sale siempre del dinero
+ * que se aparta, monto / cantidad. El `precioUnitarioCop` declarado nunca se
+ * compara; solo debe cuadrar con monto y cantidad (MONTO_NO_CUADRA).
+ *
+ * Regla: si el concepto está en la tabla curada, la asignación se compara con
+ * su banda o lleva PRECIO_SIN_COMPARAR diciendo por qué no se pudo. Dejar un
+ * campo en blanco nunca apaga el control para un ítem listado. Un concepto
+ * fuera de la tabla no se juzga por precio.
+ */
+async function controlarPrecio(
+  tx: ContextoAccion["tx"],
+  entrada: {
+    concepto: string;
+    unidad?: string;
+    cantidad?: string;
+    monto: bigint;
+  },
+): Promise<Alerta | null> {
+  const itemClave = normalizarItem(entrada.concepto);
+  if (!itemClave) return null;
+  const unidadBanda =
+    entrada.unidad === undefined ? null : normalizarUnidad(entrada.unidad);
+  const cantidadMilesimas =
+    entrada.cantidad === undefined ? 0n : milesimas(entrada.cantidad);
+  // Monto / cantidad en milésimas, entero y hacia abajo: sin flotantes.
+  const precio =
+    cantidadMilesimas > 0n ? (entrada.monto * 1000n) / cantidadMilesimas : null;
+  const faltan: string[] = [];
+  if (entrada.unidad === undefined) faltan.push("la unidad");
+  else if (!unidadBanda)
+    faltan.push(`una unidad conocida («${entrada.unidad}»)`);
+  if (entrada.cantidad === undefined) faltan.push("la cantidad");
+  else if (precio === null) faltan.push("una cantidad mayor que cero");
+  const resultado =
+    unidadBanda && precio !== null
+      ? evaluarPrecio({
+          precioUnitarioCop: precio,
+          banda: await buscarBanda(tx, itemClave, unidadBanda),
+        })
+      : null;
+  const origen = {
+    precioDerivado: true,
+    montoCop: entrada.monto.toString(),
+    cantidad: entrada.cantidad ?? null,
+  };
+  if (!resultado || resultado.nivel === "sin_referencia") {
+    const motivo = resultado
+      ? `no hay una referencia con suficientes compras para ese ítem en ${unidadBanda}`
+      : `falta ${faltan.join(" y ")}`;
+    return {
+      nivel: "revision",
+      codigo: "PRECIO_SIN_COMPARAR",
+      mensaje: `El precio no se comparó con la referencia: ${motivo}.`,
+      datos: {
+        itemClave,
+        unidad: unidadBanda,
+        precioUnitarioCop: precio?.toString() ?? null,
+        motivo: resultado ? resultado.motivo : "FALTAN_DATOS",
+        ...origen,
+      },
+    };
+  }
+  const alerta = alertaDePrecio(resultado);
+  return alerta && { ...alerta, datos: { ...alerta.datos, ...origen } };
 }
 
 registrarHandler(asignacionCrear, async (ctx, entrada) => {
@@ -109,6 +182,19 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     proveedor.actividad_ciiu,
     rubro.codigo,
   );
+  const alertaPrecio = await controlarPrecio(tx, {
+    concepto,
+    unidad,
+    cantidad,
+    monto,
+  });
+  if (alertaPrecio?.nivel === "bloqueo") {
+    return bloqueo(alertaPrecio.codigo, alertaPrecio.mensaje, {
+      ...alertaPrecio.datos,
+      rubroId,
+      proveedorId,
+    });
+  }
   const asignacion = await tx.query<{ id: string }>(
     `insert into asignaciones (workspace_id,rubro_id,actor_id,proveedor_id,concepto,municipio,
           monto_cop,cantidad,unidad,precio_unitario_cop,solicitada_por,estado)
@@ -145,6 +231,12 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     alertas.push({
       ...actividad,
       datos: { ...actividad.datos, proveedorId, asignacionId, rubroId },
+    });
+  }
+  if (alertaPrecio) {
+    alertas.push({
+      ...alertaPrecio,
+      datos: { ...alertaPrecio.datos, proveedorId, asignacionId, rubroId },
     });
   }
   return resultado(

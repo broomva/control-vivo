@@ -100,4 +100,22 @@ describe("descargarItems con la fuente simulada (sin red)", () => {
     expect(pedidos).toBe(3);
     expect(MAX_PAGINAS).toBeGreaterThan(0);
   });
+
+  test("una unidad de la fuente con nombre del prototipo no forma banda", async () => {
+    const pagina = ["constructor", "toString", "__proto__"].map((u, i) => ({
+      ":id": `row-${i}`,
+      fecha: "2024-03-01T00:00:00.000",
+      item: "GSF01 KIT DE ASEO HOMBRE",
+      price: "30000",
+      qty: "1",
+      unidad_de_medida: u,
+    }));
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify(pagina), {
+        status: 200,
+      })) as unknown as typeof fetch;
+    const kit = ITEMS_REFERENCIA.filter((i) => i.clave === "kit_aseo");
+    const descarga = await descargarItems(kit, { pausaMs: 0 });
+    expect(descarga.filas.map((f) => f.unidad)).toEqual(["", "", ""]);
+  });
 });
