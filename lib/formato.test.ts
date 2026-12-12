@@ -74,7 +74,7 @@ describe("porcentajes y proporciones", () => {
   test("proporcionBps usa BigInt y se queda entre 0 y 10 000", () => {
     expect(proporcionBps("50", "200")).toBe(2_500);
     expect(proporcionBps("1", "20000")).toBe(1);
-    expect(proporcionBps("1", "20001")).toBe(0);
+    expect(proporcionBps("1", "20001")).toBe(1);
     expect(proporcionBps("2", "3")).toBe(6_667);
     expect(
       formatearPorcentaje(proporcionBps("20177191226", "237978857557")),
@@ -85,6 +85,15 @@ describe("porcentajes y proporciones", () => {
     expect(proporcionBps("900719925474099312", "1801439850948198624")).toBe(
       5_000,
     );
+  });
+
+  test("el redondeo no confunde una fracción positiva con cero ni con el total", () => {
+    const avance = (parte: string) =>
+      formatearPorcentaje(proporcionBps(parte, "100000"));
+    expect(avance("99995")).toBe("99,99 %");
+    expect(avance("1")).toBe("0,01 %");
+    expect(avance("0")).toBe("0 %");
+    expect(avance("100000")).toBe("100 %");
   });
 
   test("sumarCop y mayorCop operan sobre texto sin flotantes", () => {

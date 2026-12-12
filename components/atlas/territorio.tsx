@@ -1,7 +1,14 @@
 "use client";
 import { useMemo, useState } from "react";
 import { cobertura, pagosInformados, textoCobertura } from "@/lib/atlas/fondos";
-import { enlacePublico, type Necesidad, type Sismo } from "@/lib/atlas/sismo";
+import { textoPublico } from "@/lib/atlas/reproduccion";
+import {
+  type Empresa,
+  enlacePublico,
+  type Fuente,
+  type Necesidad,
+  type Sismo,
+} from "@/lib/atlas/sismo";
 import { fuenteSenal, puntoMunicipio } from "@/lib/atlas/territorio";
 import {
   formatearCop as cop,
@@ -37,8 +44,10 @@ export function Territorio({
     }));
   }, [contratos, territorio]);
   const empresas = proveedores
-    .filter((p) => p.senales.length)
+    .filter((p) => p.senales.length || p.notaRegistro)
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const conSenal = empresas.filter((p) => p.senales.length);
+  const soloNota = empresas.filter((p) => !p.senales.length);
   const indice = new Set(empresas.map((p) => p.nit));
   const publicos = contratos.filter(
     (c) =>
@@ -55,7 +64,12 @@ export function Territorio({
   const locales = publicos.filter(
     (c) => c.entidad.divipola === lugar?.divipola,
   );
-  const localesNit = new Set(locales.map((c) => c.proveedor.id));
+  const localesNit = new Set(
+    locales
+      .filter((c) => c.proveedor.tipo === "juridica")
+      .map((c) => c.proveedor.id),
+  );
+  const empresasLocales = empresas.filter((p) => localesNit.has(p.nit));
   const decisiones = new Map(simulacion?.contratos.map((e) => [e.id, e]));
   const maximo = lista[0]?.valorCop ?? "0";
   const contexto = datos.necesidad?.municipios.find(
@@ -88,18 +102,31 @@ export function Territorio({
         {senales ? (
           <select
             value={nit}
-            aria-label="Proveedor con señales"
+            aria-label="Proveedor"
             onChange={(e) => {
               seleccionar(e.target.value);
               elegir("");
             }}
           >
-            <option value="">Todos con señales ({empresas.length})</option>
-            {empresas.map((p) => (
+            <option value="">
+              {soloNota.length
+                ? `Todos (${conSenal.length} con señales)`
+                : `Todos con señales (${conSenal.length})`}
+            </option>
+            {conSenal.map((p) => (
               <option key={p.nit} value={p.nit}>
                 {p.nombre}
               </option>
             ))}
+            {soloNota.length > 0 && (
+              <optgroup label="Notas de registro sin señales">
+                {soloNota.map((p) => (
+                  <option key={p.nit} value={p.nit}>
+                    {p.nombre}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         ) : (
           <span>
@@ -147,7 +174,7 @@ export function Territorio({
                   bps === null
                     ? "Pago · Sin información"
                     : `${porcentaje(bps)} pagado`,
-                  t.alcance && textoCobertura(t.alcance.pagos, t.contratos),
+                  t.alcance && textoCobertura(t.alcance.pagos, t.alcance.total),
                 ]
                   .filter(Boolean)
                   .join(" · ");
@@ -292,7 +319,7 @@ export function Territorio({
               )}
               {lugar.alcance && (
                 <p className="nota">
-                  {textoCobertura(lugar.alcance.pagos, lugar.contratos)}.
+                  {textoCobertura(lugar.alcance.pagos, lugar.alcance.total)}.
                 </p>
               )}
               {!senales && datos.necesidad && contexto && (
@@ -303,6 +330,14 @@ export function Territorio({
                 />
               )}
               {!centro && <p>Ubicación sin coordenadas en DIVIPOLA.</p>}
+              {empresasLocales
+                .filter((p) => p.notaRegistro)
+                .map((p) => (
+                  <div key={p.nit} className="mt-3">
+                    <strong>{p.nombre}</strong>
+                    <p className="nota">{textoPublico(p.notaRegistro ?? "")}</p>
+                  </div>
+                ))}
               {senales && (
                 <>
                   <p className="nota">
@@ -310,8 +345,8 @@ export function Territorio({
                     revisión y no establecen responsabilidad.
                   </p>
                   <ul className="lista">
-                    {empresas
-                      .filter((p) => localesNit.has(p.nit))
+                    {empresasLocales
+                      .filter((p) => p.senales.length || simulacion)
                       .map((p) => (
                         <li key={p.nit}>
                           <strong>{p.nombre}</strong>
@@ -334,28 +369,10 @@ export function Territorio({
                               })}
                           {p.senales.map((s) => (
                             <div key={s.codigo}>
-                              <p className="revision">{s.detalle}</p>
-                              {fuenteSenal(s.codigo).map((id) => {
-                                const f = meta.fuentes.find((f) => f.id === id);
-                                const url = enlacePublico(
-                                  f?.url ?? `https://www.datos.gov.co/d/${id}`,
-                                );
-                                if (!url)
-                                  return (
-                                    <span key={id}>{f?.nombre ?? id}</span>
-                                  );
-                                return (
-                                  <a
-                                    className="origen"
-                                    key={id}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    href={url}
-                                  >
-                                    {f?.nombre ?? id} ↗{" "}
-                                  </a>
-                                );
-                              })}
+                              <p className="revision">
+                                {textoPublico(s.detalle)}
+                              </p>
+                              <FuentesSenal senal={s} fuentes={meta.fuentes} />
                             </div>
                           ))}
                         </li>
@@ -409,8 +426,7 @@ function Contexto({
         </div>
       </div>
       <small>
-        {datos.fuente.nombre} · vía {datos.fuente.via}. Contexto previo al
-        sismo.
+        {textoPublico(datos.fuente.nombre)}. Contexto previo al sismo.
       </small>
       <details>
         <summary>Población y límites</summary>
@@ -421,9 +437,42 @@ function Contexto({
           {lugar.viviendasSinAcueducto?.toLocaleString("es-CO") ?? "Sin dato"}
         </p>
         {datos.limites.map((l) => (
-          <p key={l}>{l}</p>
+          <p key={l}>{textoPublico(l)}</p>
         ))}
       </details>
     </section>
   );
+}
+
+function FuentesSenal({
+  senal,
+  fuentes,
+}: {
+  senal: Empresa["senales"][number];
+  fuentes: Fuente[];
+}) {
+  const fuente = senal.fuente?.trim();
+  const esId = fuente && /^[a-z0-9]{4}-[a-z0-9]{4}$/i.test(fuente);
+  const ids = esId ? [fuente] : fuenteSenal(senal.codigo);
+  return ids.map((id, i) => {
+    const f = fuentes.find((f) => f.id === id);
+    const url = enlacePublico(f?.url ?? `https://www.datos.gov.co/d/${id}`);
+    const nombre = i === 0 && fuente && !esId ? fuente : (f?.nombre ?? id);
+    const etiqueta =
+      i === 0 && senal.fechaFuente
+        ? `${nombre}, registro del ${senal.fechaFuente}`
+        : nombre;
+    if (!url) return <span key={id}>{etiqueta}</span>;
+    return (
+      <a
+        className="origen"
+        key={id}
+        target="_blank"
+        rel="noreferrer"
+        href={url}
+      >
+        {etiqueta} ↗{" "}
+      </a>
+    );
+  });
 }

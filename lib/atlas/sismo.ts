@@ -74,7 +74,13 @@ export interface Empresa {
   ciiu: string | null;
   estadoMatricula: string | null;
   ultimoAnoRenovado: string | number | null;
-  senales: { codigo: string; detalle: string }[];
+  notaRegistro?: string | null;
+  senales: {
+    codigo: string;
+    detalle: string;
+    fuente?: string | null;
+    fechaFuente?: string | null;
+  }[];
 }
 export interface Lugar {
   contratosConPagoReportado?: number;

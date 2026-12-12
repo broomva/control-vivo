@@ -170,17 +170,41 @@ export function explicaciones(e: Evaluacion, r: Reproduccion) {
   });
 }
 
+// Las referencias técnicas quedan en el enlace a la fuente, fuera de la
+// explicación. Se conservan fechas, importes y salvedades del registro.
+export function textoPublico(texto: string) {
+  return texto
+    .replace(/\s*\((?!\d{4}-\d{4}\))[a-z0-9]{4}-[a-z0-9]{4}\)/gi, "")
+    .replace(
+      /\b(?!\d{4}-\d{4}\b)[a-z0-9]{4}-[a-z0-9]{4}\b/gi,
+      "la fuente pública",
+    )
+    .replace(/\btipodocproveedor\b/gi, "tipo de documento del proveedor")
+    .replace(/\s*\(null\)/gi, "")
+    .replace(/\bnull\b/gi, "sin información")
+    .replace(
+      /El campo objeto se omite por defecto/gi,
+      "Se omite el objeto del contrato",
+    )
+    .replace(/\s*·?\s*vía Croma\b/gi, "")
+    .replace(/Los valores nulos indican que/gi, "«Sin dato» indica que")
+    .trim();
+}
+
 export function limiteLegible(texto: string) {
   if (/motorCommit|bun run/.test(texto))
     return "Los resultados corresponden a las reglas vigentes al hacer la simulación. Si cambian las reglas, hay que repetir el ejercicio.";
   if (texto.includes("now()"))
     return "La antigüedad y el plazo de inscripción se calcularon a la fecha de la simulación, sin reconstruir la fecha de cada decisión. La fecha de matrícula se usó como aproximación a la de constitución.";
-  const limite = texto.replace(/\b[A-Z]+(?:_[A-Z]+)+\b/g, (codigo) => {
-    if (codigo === "PROVEEDOR_ACTIVIDAD_AJENA")
-      return "La regla de correspondencia de actividad";
-    if (codigo === "SIN_MAPEO") return "Sin rubro identificable";
-    return rubros.get(codigo) ?? "La regla de la simulación";
-  });
+  const limite = textoPublico(texto).replace(
+    /\b[A-Z]+(?:_[A-Z]+)+\b/g,
+    (codigo) => {
+      if (codigo === "PROVEEDOR_ACTIVIDAD_AJENA")
+        return "La regla de correspondencia de actividad";
+      if (codigo === "SIN_MAPEO") return "Sin rubro identificable";
+      return rubros.get(codigo) ?? "La regla de la simulación";
+    },
+  );
   if (/\w_\w|[a-z][A-Z]|\w+\(|\w+:\w+|`/.test(limite))
     return "Este resultado depende de las reglas y los datos disponibles al hacer la simulación.";
   return limite;

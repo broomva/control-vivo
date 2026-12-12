@@ -54,15 +54,22 @@ export function formatearPorcentaje(bps: number): string {
   return `${entero},${decimales} %`;
 }
 
-/** parte / total en puntos básicos (0 a 10 000), redondeo a la mitad hacia arriba. */
+/** Las barras no pueden exceder su ancho. La cifra sí puede superar el total. */
 export function proporcionBps(parte: string, total: string): number {
+  return Math.min(10_000, avanceBps(parte, total));
+}
+
+/** Redondeo de mitad hacia arriba sin perder la distinción entre parcial, exacto y excedido. */
+export function avanceBps(parte: string, total: string): number {
   const p = BigInt(parte);
   const t = BigInt(total);
   if (t <= 0n || p <= 0n) {
     return 0;
   }
+  if (p === t) return 10_000;
   const bps = (p * 10_000n + t / 2n) / t;
-  return Number(bps > 10_000n ? 10_000n : bps);
+  if (bps === 10_000n) return p < t ? 9_999 : 10_001;
+  return Number(bps || 1n);
 }
 
 /** Suma de montos en texto, con BigInt. */

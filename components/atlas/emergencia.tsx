@@ -29,8 +29,7 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
   const municipios = [...lugaresPorClave.values()];
   const destacado =
     capa === "Emergencia"
-      ? necesidades.find((n) => n.posibleDuplicado || n.sobrecobertura)
-          ?.municipio
+      ? necesidades.find((n) => n.variosActores || n.sobrecobertura)?.municipio
       : undefined;
   const municipio =
     lugaresPorClave.get(normalizar(elegido)) ??
@@ -148,10 +147,10 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
                           {n.actores.length > 0 && (
                             <p>{n.actores.map((a) => a.nombre).join(", ")}</p>
                           )}
-                          {n.posibleDuplicado && (
+                          {n.variosActores && (
                             <Aviso
                               titulo="Posible duplicado"
-                              texto="Revisa si dos compras cubren la misma necesidad."
+                              texto="Varios actores prevén compras para esta necesidad. Revisa si se repiten."
                             />
                           )}
                           {n.sobrecobertura && (

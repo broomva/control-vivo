@@ -1,4 +1,4 @@
-import { proporcionBps, sumarCop } from "@/lib/formato";
+import { avanceBps, sumarCop } from "@/lib/formato";
 import type {
   Capa,
   ContratoSecop,
@@ -48,8 +48,7 @@ export function pagosInformados(filas: ContratoSecop[]) {
   return {
     cantidad: reportados.length,
     pagado,
-    avance:
-      pagado !== null && base !== "0" ? proporcionBps(pagado, base) : null,
+    avance: pagado === null ? null : avanceBps(pagado, base),
   };
 }
 
@@ -57,10 +56,10 @@ export function pagosInformados(filas: ContratoSecop[]) {
 // alimenta los importes, incluidos los contratos con valor cero.
 export function cobertura(filas: ContratoSecop[], corte?: Cobertura) {
   const total = filas.length;
-  const pagos =
-    corte?.contratosConPagoReportado ?? filas.filter(conPago).length;
-  const facturas =
-    corte?.contratosConFacturacionReportada ?? filas.filter(conFactura).length;
+  // El archivo indica si se publica cobertura. Los conteos se obtienen
+  // de las mismas filas que los importes, incluso si el resumen está desfasado.
+  const pagos = filas.filter(conPago).length;
+  const facturas = filas.filter(conFactura).length;
   if (
     total === pagos &&
     total === facturas &&
@@ -238,8 +237,31 @@ export function fondos(
   contratos: ContratoSecop[],
   completo: boolean,
 ) {
-  const { enlaces, porNodo } = recorridos(red, contratos);
-  const pasos: Paso[] = completo
+  // En un corte mixto un flujo anterior puede omitir este estado. En ese
+  // caso se reconstruyen también los enlaces y montos del corte completo.
+  const faltaEstado =
+    !red.nodos.some(
+      (n) => n.capa === "estado" && claveEstado(n) === "sin_informacion",
+    ) &&
+    contratos.some(
+      (c) =>
+        (!conPago(c) || !conFactura(c)) &&
+        tramos(c).estados.sin_informacion > 0n,
+    );
+  const base = faltaEstado
+    ? [
+        ...red.nodos,
+        {
+          capa: "estado",
+          id: "estado:sin_informacion",
+          etiqueta: "Sin información",
+          valorCop: "0",
+        } satisfies NodoFondo,
+      ]
+    : red.nodos;
+  const usarCorte = completo && !faltaEstado;
+  const { enlaces, porNodo } = recorridos({ ...red, nodos: base }, contratos);
+  const pasos: Paso[] = usarCorte
     ? red.enlaces.map((e) => {
         const calculado = enlaces.get(JSON.stringify([e.origen, e.destino]));
         return {
@@ -249,7 +271,7 @@ export function fondos(
         };
       })
     : [...enlaces.values()];
-  const nodos = red.nodos.map((n) => ({
+  const nodos = base.map((n) => ({
     ...n,
     etiqueta:
       n.capa === "estado"
@@ -257,7 +279,7 @@ export function fondos(
           ? "Sin información"
           : n.etiqueta.charAt(0).toUpperCase() + n.etiqueta.slice(1)
         : n.etiqueta,
-    valorCop: completo
+    valorCop: usarCorte
       ? n.valorCop
       : sumarCop(
           ...pasos

@@ -7,7 +7,7 @@ import {
   semanaIso,
   textoCobertura,
 } from "@/lib/atlas/fondos";
-import { conDecisiones } from "@/lib/atlas/reproduccion";
+import { conDecisiones, textoPublico } from "@/lib/atlas/reproduccion";
 import type { Capa, Sismo } from "@/lib/atlas/sismo";
 import { formatearPorcentaje, sumarCop } from "@/lib/formato";
 import { Pesos, usePausa } from "./base";
@@ -224,7 +224,7 @@ export function Fondos({ datos }: { datos: Sismo }) {
         <details className="nota">
           <summary>Alcance de los datos</summary>
           {meta.advertencias.map((a) => (
-            <p key={a}>{a}</p>
+            <p key={a}>{textoPublico(a)}</p>
           ))}
         </details>
       )}
