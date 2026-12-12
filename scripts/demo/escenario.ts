@@ -9,8 +9,18 @@
  * municipios y montos. Las verificaciones de DIAN, RUES y lista restrictiva
  * son las simuladas del kernel.
  *
- * Solo corre sobre el espacio de demostración que crea `bun run db:seed`, y
- * nunca borra nada: solo agrega por medio de acciones.
+ * Dos reglas lo hacen seguro de correr una vez sobre el espacio alojado:
+ *
+ *   A. Antes de escribir, el espacio está EXACTAMENTE como lo deja la semilla
+ *      (mismos rubros, porcentajes y pisos, sin movimientos; solo se toleran
+ *      eventos `sistema.ping`) O es un prefijo de este escenario: cada evento
+ *      que no es ping lleva una llave de este escenario, en su orden, con el
+ *      resultado esperado. Cualquier otra cosa: se niega sin escribir.
+ *   B. El primer paso cuyo resultado no es el esperado detiene la corrida con
+ *      código de salida distinto de cero. Como ese resultado queda en la
+ *      espina, una corrida posterior ya no ve un prefijo y se niega.
+ *
+ * Nunca borra nada: solo agrega por medio de acciones.
  *
  *   bun run demo:escenario
  */
@@ -19,18 +29,60 @@ import {
   conLectura,
   ejecutar,
   leerTablero,
+  type Tx,
+  type VerificacionEspina,
   verificarEspina,
 } from "@control-vivo/kernel";
 import {
+  type Alerta,
   type Decision,
   digitoVerificacionNit,
   type Rol,
 } from "@control-vivo/ontology";
+import {
+  NOMBRE_DEMO,
+  RUBROS,
+  WORKSPACE_DEMO,
+} from "../../packages/kernel/scripts/seed";
 
-/** El mismo identificador que fija `packages/kernel/scripts/seed.ts`. */
-export const WORKSPACE_DEMO = "11111111-1111-4111-8111-111111111111";
-const NOMBRE_DEMO = "Emergencia de demostración";
-const VERSION = "v1";
+export { WORKSPACE_DEMO };
+
+const PREFIJO_LLAVE = "demo-escenario:v1:";
+
+/** Llave de idempotencia estable por paso. */
+export function llave(paso: string): string {
+  return `${PREFIJO_LLAVE}${paso}`;
+}
+
+/**
+ * NIT sintético a la vista: "99" + "0000" + un correlativo de tres dígitos,
+ * más el dígito de verificación del módulo 11 de la DIAN, para que pase el
+ * validador. Ese patrón solo lo usa esta demo.
+ */
+function nitDemo(correlativo: number): string {
+  const numero = `990000${String(correlativo).padStart(3, "0")}`;
+  return `${numero}-${digitoVerificacionNit(numero)}`;
+}
+
+/** CUFE ficticio de 96 caracteres hexadecimales: SHA-384 de una etiqueta. */
+function cufe(etiqueta: string): string {
+  return createHash("sha384")
+    .update(`control-vivo-demo:${etiqueta}`)
+    .digest("hex");
+}
+
+const NIT = {
+  fondo: nitDemo(101),
+  donante: nitDemo(102),
+  cooperante: nitDemo(103),
+  aguas: nitDemo(201),
+  viveres: nitDemo(202),
+  aula: nitDemo(203),
+  papeleria: nitDemo(204),
+  ladera: nitDemo(205),
+  // El único NIT de la lista restrictiva simulada del kernel.
+  restringido: "999999999999999-2",
+};
 
 const RUBROS_USADOS = [
   "AGUA",
@@ -42,35 +94,6 @@ const RUBROS_USADOS = [
 ] as const;
 type CodigoRubro = (typeof RUBROS_USADOS)[number];
 
-/** NIT ficticio con su dígito de verificación (módulo 11 de la DIAN). */
-function nit(numero: string): string {
-  return `${numero}-${digitoVerificacionNit(numero)}`;
-}
-
-/** CUFE ficticio de 96 caracteres hexadecimales: SHA-384 de una etiqueta. */
-function cufe(etiqueta: string): string {
-  return createHash("sha384")
-    .update(`control-vivo-demo:${etiqueta}`)
-    .digest("hex");
-}
-
-/** Llave de idempotencia estable por paso. */
-function llave(paso: string): string {
-  return ["demo-escenario", VERSION, paso].join(":");
-}
-
-const NIT = {
-  fondo: nit("800100200"),
-  donante: nit("900300400"),
-  cooperante: nit("830500600"),
-  aguas: nit("901234567"),
-  viveres: nit("901345678"),
-  ladera: nit("901456789"),
-  papeleria: nit("901567890"),
-  aula: nit("901678901"),
-  restringido: "999999999999999-2",
-};
-
 /** Fecha civil de hoy en Colombia, AAAA-MM-DD. */
 function hoyEnColombia(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -78,8 +101,8 @@ function hoyEnColombia(): string {
   }).format(new Date());
 }
 
-function haceDias(hoy: string, dias: number): string {
-  const fecha = new Date(`${hoy}T12:00:00Z`);
+function haceDias(dia: string, dias: number): string {
+  const fecha = new Date(`${dia}T12:00:00Z`);
   fecha.setUTCDate(fecha.getUTCDate() - dias);
   return fecha.toISOString().slice(0, 10);
 }
@@ -95,7 +118,7 @@ export interface Paso {
   /** Guarda `datos[campo]` del resultado con este nombre. */
   guardar?: [nombre: string, campo: string];
   espera: Decision;
-  /** Códigos de alerta que el paso debe mostrar. */
+  /** Códigos de alerta exactos que el paso debe mostrar. */
   codigos?: string[];
 }
 
@@ -107,12 +130,45 @@ function necesita(ids: Ids, nombre: string): string {
   return id;
 }
 
-function pasos(hoy: string): Paso[] {
+/** Los 46 pasos. `dia` es la fecha del escenario: facturas y antigüedad. */
+export function pasosDelEscenario(dia: string): Paso[] {
   const municipio = "San Rafael del Río (demo)";
+  const actor = (
+    id: string,
+    nombre: string,
+    tipo: "publico" | "privado" | "cooperante",
+    nit: string,
+  ): Paso => ({
+    id,
+    titulo: `Registrar ${nombre}`,
+    rol: "coordinador",
+    accion: "actor.registrar",
+    payload: () => ({ nombre, tipo, nit }),
+    guardar: [id, "actorId"],
+    espera: "permitido",
+  });
+  const aporte = (
+    id: string,
+    deActor: string,
+    montoCop: string,
+    soporte: string,
+  ): Paso => ({
+    id,
+    titulo: `Comprometer ${montoCop} COP (${deActor})`,
+    rol: "coordinador",
+    accion: "presupuesto.comprometer",
+    payload: (ids) => ({
+      actorId: necesita(ids, deActor),
+      montoCop,
+      soporte,
+    }),
+    guardar: [id, "compromisoId"],
+    espera: "permitido",
+  });
   const proveedor = (
     id: string,
     razonSocial: string,
-    nitProveedor: string,
+    nit: string,
     actividadCiiu: string,
     fechaConstitucion: string,
     contratosPrevios: number,
@@ -124,7 +180,7 @@ function pasos(hoy: string): Paso[] {
     rol: "ordenador",
     accion: "proveedor.inscribir",
     payload: () => ({
-      nit: nitProveedor,
+      nit,
       razonSocial,
       fechaConstitucion,
       actividadCiiu,
@@ -140,7 +196,7 @@ function pasos(hoy: string): Paso[] {
     id: string,
     titulo: string,
     rubro: CodigoRubro,
-    actor: string,
+    deActor: string,
     prov: string,
     cantidad: string,
     unidad: string,
@@ -154,7 +210,7 @@ function pasos(hoy: string): Paso[] {
     accion: "asignacion.crear",
     payload: (ids, rubros) => ({
       rubroId: rubros[rubro],
-      actorId: necesita(ids, actor),
+      actorId: necesita(ids, deActor),
       proveedorId: necesita(ids, prov),
       concepto: `${titulo} (demo)`,
       municipio,
@@ -196,7 +252,7 @@ function pasos(hoy: string): Paso[] {
       numero,
       cufe: cufe(etiquetaCufe),
       montoCop,
-      fecha: hoy,
+      fecha: dia,
     }),
     guardar: [id, "facturaId"],
     espera,
@@ -244,73 +300,41 @@ function pasos(hoy: string): Paso[] {
 
   return [
     // 1. Actores y presupuesto: el total del que salen todos los topes.
-    ...(
-      [
-        [
-          "actor-fondo",
-          "Fondo Público de Emergencias (demo)",
-          "publico",
-          NIT.fondo,
-        ],
-        [
-          "actor-donante",
-          "Fundación Manos Solidarias (demo)",
-          "privado",
-          NIT.donante,
-        ],
-        [
-          "actor-cooperante",
-          "Agencia de Cooperación Horizonte (demo)",
-          "cooperante",
-          NIT.cooperante,
-        ],
-      ] as const
-    ).map(
-      ([id, nombre, tipo, nitActor]): Paso => ({
-        id,
-        titulo: `Registrar ${nombre}`,
-        rol: "coordinador",
-        accion: "actor.registrar",
-        payload: () => ({ nombre, tipo, nit: nitActor }),
-        guardar: [id, "actorId"],
-        espera: "permitido",
-      }),
+    actor(
+      "actor-fondo",
+      "Fondo Público de Emergencias (demo)",
+      "publico",
+      NIT.fondo,
     ),
-    ...(
-      [
-        [
-          "aporte-fondo",
-          "actor-fondo",
-          "600000000",
-          "Decreto de calamidad ficticio 001 (demo)",
-        ],
-        [
-          "aporte-donante",
-          "actor-donante",
-          "250000000",
-          "Carta de donación ficticia (demo)",
-        ],
-        [
-          "aporte-cooperante",
-          "actor-cooperante",
-          "150000000",
-          "Convenio de cooperación ficticio (demo)",
-        ],
-      ] as const
-    ).map(
-      ([id, actor, montoCop, soporte]): Paso => ({
-        id,
-        titulo: `Comprometer ${montoCop} COP (${actor})`,
-        rol: "coordinador",
-        accion: "presupuesto.comprometer",
-        payload: (ids) => ({
-          actorId: necesita(ids, actor),
-          montoCop,
-          soporte,
-        }),
-        guardar: [id, "compromisoId"],
-        espera: "permitido",
-      }),
+    actor(
+      "actor-donante",
+      "Fundación Manos Solidarias (demo)",
+      "privado",
+      NIT.donante,
+    ),
+    actor(
+      "actor-cooperante",
+      "Agencia de Cooperación Horizonte (demo)",
+      "cooperante",
+      NIT.cooperante,
+    ),
+    aporte(
+      "aporte-fondo",
+      "actor-fondo",
+      "600000000",
+      "Decreto de calamidad ficticio 001 (demo)",
+    ),
+    aporte(
+      "aporte-donante",
+      "actor-donante",
+      "250000000",
+      "Carta de donación ficticia (demo)",
+    ),
+    aporte(
+      "aporte-cooperante",
+      "actor-cooperante",
+      "150000000",
+      "Convenio de cooperación ficticio (demo)",
     ),
 
     // 2. Proveedores validados (RUES y lista restrictiva SIMULADOS).
@@ -355,7 +379,7 @@ function pasos(hoy: string): Paso[] {
       "Constructora Ladera Nueva S.A.S. (demo)",
       NIT.ladera,
       "4111",
-      haceDias(hoy, 60),
+      haceDias(dia, 60),
       0,
       "revision",
       ["EMPRESA_RECIENTE", "SIN_EXPERIENCIA"],
@@ -670,172 +694,332 @@ function pasos(hoy: string): Paso[] {
   ];
 }
 
+/** Lo que un paso debía dar frente a lo que dio. Sin diferencias: null. */
+function diferencia(
+  paso: Paso,
+  decision: string,
+  codigos: string[],
+  error?: string,
+): string | null {
+  const esperados = [...(paso.codigos ?? [])].sort();
+  const llegados = [...codigos].sort();
+  if (
+    !error &&
+    decision === paso.espera &&
+    esperados.join(",") === llegados.join(",")
+  ) {
+    return null;
+  }
+  return `se esperaba ${paso.espera} [${esperados.join(",")}], llegó ${decision} [${llegados.join(",")}]${error ? ` error=${error}` : ""}`;
+}
+
+export class Rechazo extends Error {}
+
+interface PuntoDePartida {
+  /** Pasos del escenario ya registrados, en orden. */
+  hechos: number;
+  pings: number;
+  /** Fecha del escenario: la del primer evento suyo, si lo hay. */
+  dia: string | null;
+}
+
+/** Regla A. No escribe nada; lanza `Rechazo` con lo que encontró. */
+async function verificarPunto(
+  workspaceId: string,
+  dia: string,
+): Promise<PuntoDePartida> {
+  const lista = pasosDelEscenario(dia);
+  return conLectura(async (tx) => {
+    const ws = await tx.query<{ nombre: string; total: string }>(
+      "select nombre, total_comprometido_cop::text as total from workspaces where id = $1",
+      [workspaceId],
+    );
+    if (ws.rows[0]?.nombre !== NOMBRE_DEMO) {
+      throw new Rechazo(
+        `El espacio ${workspaceId} no es el espacio de demostración de la semilla. Ejecuta antes bun run db:seed.`,
+      );
+    }
+    const eventos = await tx.query<{
+      action_id: string;
+      dia: string;
+      llave: string | null;
+      resultado: {
+        decision: string;
+        alertas?: Alerta[];
+        error?: { codigo: string };
+      } | null;
+    }>(
+      `select e.action_id, (e.creado_en at time zone 'America/Bogota')::date::text as dia,
+              k.key as llave, k.resultado
+         from spine_events e
+         left join idempotency_keys k
+           on k.workspace_id = e.workspace_id and k.resultado->>'eventoId' = e.id::text
+        where e.workspace_id = $1 order by e.seq`,
+      [workspaceId],
+    );
+    let pings = 0;
+    const propios: typeof eventos.rows = [];
+    const ajenos = new Map<string, number>();
+    for (const evento of eventos.rows) {
+      if (evento.action_id === "sistema.ping") {
+        pings++;
+      } else if (evento.llave?.startsWith(PREFIJO_LLAVE)) {
+        propios.push(evento);
+      } else {
+        ajenos.set(evento.action_id, (ajenos.get(evento.action_id) ?? 0) + 1);
+      }
+    }
+    if (ajenos.size) {
+      throw new Rechazo(
+        `El espacio tiene eventos que no son de este escenario: ${[...ajenos]
+          .map(([accion, n]) => `${accion} (${n})`)
+          .join(", ")}. No se toca.`,
+      );
+    }
+    for (const [indice, evento] of propios.entries()) {
+      const paso = lista[indice];
+      if (!paso || evento.llave !== llave(paso.id)) {
+        throw new Rechazo(
+          `Los eventos del escenario no son un prefijo en orden: en la posición ${indice + 1} está ${evento.llave?.slice(PREFIJO_LLAVE.length)} y tocaba ${paso?.id ?? "ninguno"}. No se toca.`,
+        );
+      }
+      const resultado = evento.resultado;
+      const motivo = diferencia(
+        paso,
+        resultado?.decision ?? "sin resultado",
+        (resultado?.alertas ?? []).map((a) => a.codigo),
+        resultado?.error?.codigo,
+      );
+      if (evento.action_id !== paso.accion || motivo) {
+        throw new Rechazo(
+          `El paso ${paso.id} quedó registrado con un resultado inesperado (${motivo ?? `acción ${evento.action_id}`}). Ya no es un prefijo del escenario. No se toca.`,
+        );
+      }
+    }
+    if (propios.length === 0) {
+      await verificarSemilla(tx, workspaceId, ws.rows[0].total);
+    }
+    return { hechos: propios.length, pings, dia: propios[0]?.dia ?? null };
+  });
+}
+
+/** El espacio está exactamente como lo deja la semilla. */
+async function verificarSemilla(tx: Tx, workspaceId: string, total: string) {
+  const hallazgos: string[] = [];
+  if (total !== "0") {
+    hallazgos.push(`total comprometido ${total}`);
+  }
+  const conteos = await tx.query<{ tabla: string; n: string }>(
+    `select tabla, n::text from (
+       select 'actores' as tabla, count(*) as n from actores where workspace_id = $1
+       union all select 'compromisos_presupuesto', count(*) from compromisos_presupuesto where workspace_id = $1
+       union all select 'proveedores', count(*) from proveedores where workspace_id = $1
+       union all select 'asignaciones', count(*) from asignaciones where workspace_id = $1
+       union all select 'facturas', count(*) from facturas where workspace_id = $1
+       union all select 'recibidos', count(*) from recibidos where workspace_id = $1
+       union all select 'pagos', count(*) from pagos where workspace_id = $1
+       union all select 'cambios_tope', count(*) from cambios_tope where workspace_id = $1
+     ) c where n > 0`,
+    [workspaceId],
+  );
+  for (const fila of conteos.rows) {
+    hallazgos.push(`${fila.tabla} (${fila.n})`);
+  }
+  const rubros = await tx.query<{
+    codigo: string;
+    urgencia: number;
+    es_reserva: boolean;
+    tope_bps: number;
+    piso_bps: number;
+    usado: string;
+  }>(
+    `select codigo, urgencia, es_reserva, tope_bps, piso_bps,
+            (apartada_cop + contratada_cop + pagada_cop)::text as usado
+       from rubros where workspace_id = $1`,
+    [workspaceId],
+  );
+  const vigentes = new Map(rubros.rows.map((r) => [r.codigo, r]));
+  for (const semilla of RUBROS) {
+    const rubro = vigentes.get(semilla.codigo);
+    vigentes.delete(semilla.codigo);
+    if (!rubro) {
+      hallazgos.push(`falta el rubro ${semilla.codigo}`);
+    } else if (
+      rubro.tope_bps !== semilla.topeBps ||
+      rubro.piso_bps !== semilla.pisoBps ||
+      rubro.urgencia !== semilla.urgencia ||
+      rubro.es_reserva !== (semilla.esReserva ?? false) ||
+      rubro.usado !== "0"
+    ) {
+      hallazgos.push(
+        `el rubro ${semilla.codigo} no está como en la semilla (tope ${rubro.tope_bps} de ${semilla.topeBps} pb, piso ${rubro.piso_bps} de ${semilla.pisoBps} pb, usado ${rubro.usado})`,
+      );
+    }
+  }
+  for (const codigo of vigentes.keys()) {
+    hallazgos.push(`rubro adicional ${codigo}`);
+  }
+  if (hallazgos.length) {
+    throw new Rechazo(
+      `El espacio de demostración no está como lo deja la semilla: ${hallazgos.join("; ")}. No se toca.`,
+    );
+  }
+}
+
 export interface PasoCorrido {
   id: string;
   titulo: string;
   accion: string;
-  rol: Rol;
   decision: Decision | "omitido";
   codigos: string[];
   repetido: boolean;
-  esperado: boolean;
-  error?: string;
 }
 
 export interface Corrida {
+  ok: boolean;
+  dia: string;
+  pings: number;
+  hechosAntes: number;
   pasos: PasoCorrido[];
-  inesperados: PasoCorrido[];
+  /** Regla B: el primer paso inesperado, que detuvo la corrida. */
+  detenido?: { id: string; motivo: string };
+  espina?: VerificacionEspina;
 }
 
-async function rubrosDelEspacio(
-  workspaceId: string,
-): Promise<Record<CodigoRubro, string>> {
-  const tablero = await leerTablero(workspaceId);
-  if (!tablero || tablero.nombre !== NOMBRE_DEMO) {
-    throw new Error(
-      `El escenario solo corre sobre el espacio de demostración (${WORKSPACE_DEMO}). Ejecuta antes bun run db:seed.`,
-    );
-  }
-  const rubros = {} as Record<CodigoRubro, string>;
-  for (const codigo of RUBROS_USADOS) {
-    const rubro = tablero.rubros.find((r) => r.codigo === codigo);
-    if (!rubro) {
-      throw new Error(`Falta el rubro ${codigo} de la semilla.`);
-    }
-    rubros[codigo] = rubro.rubroId;
-  }
-  return rubros;
-}
-
-/**
- * Si el escenario aún no empezó, el espacio debe estar como lo deja la
- * semilla: sin actores, aportes, proveedores ni asignaciones de otro origen.
- * Así los topes y los bloqueos salen como se cuentan.
- */
-async function verificarPunto(workspaceId: string, primerPaso: string) {
-  const fila = await conLectura(async (tx) => {
-    const r = await tx.query<{ empezado: boolean; ajenos: string }>(
-      `select exists (select 1 from idempotency_keys where workspace_id = $1 and key = $2) as empezado,
-              ((select count(*) from actores where workspace_id = $1)
-             + (select count(*) from compromisos_presupuesto where workspace_id = $1)
-             + (select count(*) from proveedores where workspace_id = $1)
-             + (select count(*) from asignaciones where workspace_id = $1))::text as ajenos`,
-      [workspaceId, llave(primerPaso)],
-    );
-    return r.rows[0];
-  });
-  if (!fila.empezado && fila.ajenos !== "0") {
-    throw new Error(
-      "El espacio de demostración ya tiene movimientos que no son de este escenario. No se toca.",
-    );
-  }
+export interface OpcionesEscenario {
+  workspaceId?: string;
+  /** Fecha si el escenario aún no empezó. Por defecto, hoy en Colombia. */
+  hoy?: string;
+  imprimir?: (linea: string) => void;
+  /** Para pruebas: corre antes de cada paso (puede cambiar el mundo o fallar). */
+  antesDelPaso?: (id: string) => Promise<void>;
 }
 
 export async function correrEscenario(
-  opciones: {
-    workspaceId?: string;
-    hoy?: string;
-    imprimir?: (linea: string) => void;
-  } = {},
+  opciones: OpcionesEscenario = {},
 ): Promise<Corrida> {
   const workspaceId = opciones.workspaceId ?? WORKSPACE_DEMO;
   const imprimir = opciones.imprimir ?? (() => undefined);
   if (workspaceId !== WORKSPACE_DEMO) {
-    throw new Error(
+    throw new Rechazo(
       `El escenario solo corre sobre el espacio de demostración ${WORKSPACE_DEMO}.`,
     );
   }
-  const lista = pasos(opciones.hoy ?? hoyEnColombia());
-  const rubros = await rubrosDelEspacio(workspaceId);
-  await verificarPunto(workspaceId, lista[0].id);
+  const hoy = opciones.hoy ?? hoyEnColombia();
+  const punto = await verificarPunto(workspaceId, hoy);
+  const dia = punto.dia ?? hoy;
+  imprimir(
+    punto.hechos
+      ? `Punto de partida: prefijo del escenario, ${punto.hechos} de 46 pasos ya registrados. Pings tolerados: ${punto.pings}. Fecha del escenario: ${dia}.`
+      : `Punto de partida: semilla limpia. Pings tolerados: ${punto.pings}. Fecha del escenario: ${dia}.`,
+  );
+  const tablero = await leerTablero(workspaceId);
+  const rubros = {} as Record<CodigoRubro, string>;
+  for (const codigo of RUBROS_USADOS) {
+    const rubro = tablero?.rubros.find((r) => r.codigo === codigo);
+    if (!rubro) {
+      throw new Rechazo(`Falta el rubro ${codigo} de la semilla.`);
+    }
+    rubros[codigo] = rubro.rubroId;
+  }
 
+  const corrida: Corrida = {
+    ok: false,
+    dia,
+    pings: punto.pings,
+    hechosAntes: punto.hechos,
+    pasos: [],
+  };
   const ids: Ids = {};
-  const corridos: PasoCorrido[] = [];
-  for (const [indice, paso] of lista.entries()) {
-    const base = {
-      id: paso.id,
-      titulo: paso.titulo,
-      accion: paso.accion,
-      rol: paso.rol,
-    };
-    let c: PasoCorrido | undefined;
+  for (const [indice, paso] of pasosDelEscenario(dia).entries()) {
+    await opciones.antesDelPaso?.(paso.id);
     let payload: unknown;
     try {
       payload = paso.payload(ids, rubros);
     } catch (error) {
-      payload = undefined;
-      c = {
-        ...base,
+      corrida.detenido = { id: paso.id, motivo: (error as Error).message };
+      corrida.pasos.push({
+        id: paso.id,
+        titulo: paso.titulo,
+        accion: paso.accion,
         decision: "omitido",
         codigos: [],
         repetido: false,
-        esperado: false,
-        error: (error as Error).message,
-      };
-    }
-    if (!c) {
-      const resultado = await ejecutar({
-        workspaceId,
-        actionId: paso.accion,
-        payload,
-        mode: "commit",
-        idempotencyKey: llave(paso.id),
-        usuario: { id: `demo-${paso.rol}`, rol: paso.rol },
       });
-      if (paso.guardar) {
-        const valor = resultado.datos[paso.guardar[1]];
-        if (typeof valor === "string") {
-          ids[paso.guardar[0]] = valor;
-        }
+      break;
+    }
+    const resultado = await ejecutar({
+      workspaceId,
+      actionId: paso.accion,
+      payload,
+      mode: "commit",
+      idempotencyKey: llave(paso.id),
+      usuario: { id: `demo-${paso.rol}`, rol: paso.rol },
+    });
+    if (paso.guardar) {
+      const valor = resultado.datos[paso.guardar[1]];
+      if (typeof valor === "string") {
+        ids[paso.guardar[0]] = valor;
       }
-      const codigos = resultado.alertas.map((a) => a.codigo);
-      c = {
-        ...base,
-        decision: resultado.decision,
-        codigos,
-        repetido: resultado.repetido,
-        esperado:
-          !resultado.error &&
-          resultado.decision === paso.espera &&
-          (paso.codigos ?? []).every((codigo) => codigos.includes(codigo)),
-        error: resultado.error?.codigo,
-      };
     }
-    if (!c) {
-      throw new Error("paso sin resultado");
-    }
-    corridos.push(c);
+    const codigos = resultado.alertas.map((a) => a.codigo);
+    corrida.pasos.push({
+      id: paso.id,
+      titulo: paso.titulo,
+      accion: paso.accion,
+      decision: resultado.decision,
+      codigos,
+      repetido: resultado.repetido,
+    });
     imprimir(
       [
         String(indice + 1).padStart(2, "0"),
-        c.accion.padEnd(22),
-        c.decision.padEnd(10),
-        c.codigos.join(",") || "-",
-        c.repetido ? "(repetido)" : "",
-        c.error ? `error=${c.error}` : "",
-        c.esperado ? "" : "<< INESPERADO",
-        `· ${c.titulo}`,
+        paso.accion.padEnd(23),
+        resultado.decision.padEnd(9),
+        codigos.join(",") || "-",
+        resultado.repetido ? "(repetido)" : "",
+        `· ${paso.titulo}`,
       ]
         .filter(Boolean)
         .join("  "),
     );
+    const motivo = diferencia(
+      paso,
+      resultado.decision,
+      codigos,
+      resultado.error?.codigo,
+    );
+    if (motivo) {
+      // Regla B: nada más se escribe después de una sorpresa.
+      corrida.detenido = { id: paso.id, motivo };
+      break;
+    }
   }
 
-  const inesperados = corridos.filter((c) => !c.esperado);
-  const tablero = await leerTablero(workspaceId);
-  const espina = await conLectura((tx) => verificarEspina(tx, workspaceId));
-  const cuenta = (d: string) => corridos.filter((c) => c.decision === d).length;
+  if (corrida.detenido) {
+    imprimir("");
+    imprimir(
+      `DETENIDO en el paso ${corrida.detenido.id}: ${corrida.detenido.motivo}. No se ejecutó ningún paso posterior.`,
+    );
+    return corrida;
+  }
+
+  corrida.espina = await conLectura((tx) => verificarEspina(tx, workspaceId));
+  corrida.ok = corrida.espina.integra;
+  const final = await leerTablero(workspaceId);
+  const cuenta = (d: string) =>
+    corrida.pasos.filter((p) => p.decision === d).length;
   imprimir("");
   imprimir(
-    `Pasos: ${corridos.length} · permitidos ${cuenta("permitido")} · en revisión ${cuenta("revision")} · bloqueados ${cuenta("bloqueado")} · repetidos ${corridos.filter((c) => c.repetido).length} · inesperados ${inesperados.length}`,
+    `Pasos: ${corrida.pasos.length} · permitidos ${cuenta("permitido")} · en revisión ${cuenta("revision")} · bloqueados ${cuenta("bloqueado")} · repetidos ${corrida.pasos.filter((p) => p.repetido).length}`,
   );
-  if (tablero) {
+  if (final) {
     const suma = (campo: "apartadaCop" | "contratadaCop" | "pagadaCop") =>
-      tablero.rubros.reduce((t, r) => t + BigInt(r[campo]), 0n).toString();
+      final.rubros.reduce((t, r) => t + BigInt(r[campo]), 0n).toString();
     imprimir(
-      `Total comprometido ${tablero.totalComprometidoCop} COP · apartado ${suma("apartadaCop")} · contratado ${suma("contratadaCop")} · pagado ${suma("pagadaCop")} · facturado ${tablero.facturadoCop} · alertas abiertas ${tablero.alertasAbiertas}`,
+      `Total comprometido ${final.totalComprometidoCop} COP · apartado ${suma("apartadaCop")} · contratado ${suma("contratadaCop")} · pagado ${suma("pagadaCop")} · facturado ${final.facturadoCop} · alertas abiertas ${final.alertasAbiertas}`,
     );
-    for (const r of tablero.rubros) {
+    for (const r of final.rubros) {
       const usado =
         BigInt(r.apartadaCop) + BigInt(r.contratadaCop) + BigInt(r.pagadaCop);
       if (usado > 0n || r.congelado) {
@@ -845,18 +1029,35 @@ export async function correrEscenario(
       }
     }
   }
-  imprimir(`Espina: ${JSON.stringify(espina)}`);
-  return { pasos: corridos, inesperados };
+  imprimir(
+    `Espina: ${corrida.espina.eventos} eventos, ${corrida.espina.integra ? "íntegra" : `ROTA en ${corrida.espina.rotaEnSeq}`}.`,
+  );
+  return corrida;
+}
+
+/** Lo que hace `bun run demo:escenario`. Devuelve el código de salida. */
+export async function principal(
+  opciones: OpcionesEscenario = {},
+): Promise<number> {
+  try {
+    const corrida = await correrEscenario(opciones);
+    return corrida.ok ? 0 : 1;
+  } catch (error) {
+    if (!(error instanceof Rechazo)) {
+      throw error;
+    }
+    (opciones.imprimir ?? console.error)(`SE NIEGA: ${error.message}`);
+    return 1;
+  }
 }
 
 if (import.meta.main) {
   const { cerrarPool } = await import("../../packages/kernel/src/db");
   try {
-    const corrida = await correrEscenario({
+    process.exitCode = await principal({
       workspaceId: process.env.CONTROL_VIVO_WORKSPACE ?? WORKSPACE_DEMO,
       imprimir: (linea) => console.log(linea),
     });
-    process.exitCode = corrida.inesperados.length ? 1 : 0;
   } catch (error) {
     console.error((error as Error).message);
     process.exitCode = 1;
