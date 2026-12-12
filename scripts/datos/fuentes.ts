@@ -35,7 +35,7 @@ export function filas<T>(
   id: string,
   clave: string,
   valores: string[],
-  campos: string[],
+  campos: readonly string[],
 ) {
   return consultarPorLista<T>(id, clave, valores, [clave, ...campos], clave, {
     tamanoLote: 100,

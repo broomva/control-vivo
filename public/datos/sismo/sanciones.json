@@ -1,0 +1,237 @@
+{
+  "fuente": {
+    "corteDatos": "2026-12-12",
+    "plataforma": "SECOP I y II",
+    "conjuntos": [
+      {
+        "id": "4n4q-k399",
+        "nombre": "Multas y sanciones SECOP I",
+        "url": "https://www.datos.gov.co/d/4n4q-k399"
+      },
+      {
+        "id": "it5q-hg94",
+        "nombre": "Multas y sanciones SECOP II",
+        "url": "https://www.datos.gov.co/d/it5q-hg94"
+      },
+      {
+        "id": "jbjy-vk9h",
+        "nombre": "Contratos electrónicos",
+        "url": "https://www.datos.gov.co/d/jbjy-vk9h"
+      },
+      {
+        "id": "qmzu-gj57",
+        "nombre": "Proveedores registrados",
+        "url": "https://www.datos.gov.co/d/qmzu-gj57"
+      }
+    ]
+  },
+  "limites": [
+    "Historial por NIT jurídico del corte. Las filas de SECOP I no se atribuyen a contratos del sismo ni acreditan una sanción vigente.",
+    "La entidad emisora registra la medida. Se distingue de la misma entidad cuando actúa como contratista.",
+    "En SECOP II la referencia es el ID en porContrato y el NIT en los demás cruces. Se conserva el tipo y estado de cada registro. Los comentarios no se cuentan como sanciones.",
+    "El cruce como proveedor en SECOP II depende de los códigos disponibles. Un listado vacío no certifica ausencia de sanciones."
+  ],
+  "cobertura": {
+    "contratos": 979,
+    "proveedores": 176,
+    "entidades": 109,
+    "entidadesConCodigoDeProveedor": 27
+  },
+  "secopI": {
+    "proveedoresContratistas": [],
+    "entidadesContratistas": [
+      { "nit": "890399045", "firmeza": "2015-01-30", "valorCop": "0" },
+      { "nit": "890399045", "firmeza": "2019-06-26", "valorCop": "0" },
+      { "nit": "890399045", "firmeza": "2019-06-26", "valorCop": "0" },
+      { "nit": "890399045", "firmeza": "2019-06-26", "valorCop": "0" },
+      { "nit": "890801136", "firmeza": "2015-01-31", "valorCop": "0" },
+      { "nit": "891900353", "firmeza": "2014-01-30", "valorCop": "0" },
+      { "nit": "891900353", "firmeza": "2014-01-30", "valorCop": "0" },
+      { "nit": "891900443", "firmeza": "2014-01-22", "valorCop": "0" },
+      { "nit": "891900443", "firmeza": "2014-01-22", "valorCop": "0" }
+    ],
+    "entidadesEmisoras": [
+      { "nit": "800100532", "firmeza": "2021-05-06", "valorCop": "1658082" },
+      { "nit": "800150861", "firmeza": "2014-02-10", "valorCop": "4952997" },
+      { "nit": "800150861", "firmeza": "2014-02-10", "valorCop": "4952998" },
+      { "nit": "800150861", "firmeza": "2014-02-19", "valorCop": "138146939" },
+      { "nit": "800150861", "firmeza": "2015-02-12", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2015-02-12", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2015-08-03", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2015-09-17", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2015-10-22", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2015-12-18", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2016-02-12", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2016-02-12", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2016-05-16", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2016-06-17", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2016-06-17", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2016-10-11", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2017-07-07", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2017-07-07", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2018-07-03", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2018-07-03", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2018-07-03", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2018-07-03", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2018-07-03", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2018-07-03", "valorCop": "0" },
+      { "nit": "800150861", "firmeza": "2018-07-03", "valorCop": "0" },
+      { "nit": "830039670", "firmeza": "2014-07-21", "valorCop": "3455722717" },
+      { "nit": "830039670", "firmeza": "2015-07-28", "valorCop": "5060000" },
+      { "nit": "830039670", "firmeza": "2017-05-11", "valorCop": "310254750" },
+      { "nit": "830039670", "firmeza": "2018-06-05", "valorCop": "170310756" },
+      { "nit": "890000464", "firmeza": "2016-11-28", "valorCop": "0" },
+      { "nit": "890000858", "firmeza": "2018-05-18", "valorCop": "50020000" },
+      { "nit": "890000858", "firmeza": "2024-09-20", "valorCop": "75000000" },
+      { "nit": "890399011", "firmeza": "2015-01-30", "valorCop": "8989430" },
+      { "nit": "890399011", "firmeza": "2016-11-24", "valorCop": "18600000" },
+      { "nit": "890801143", "firmeza": "2014-02-13", "valorCop": "0" },
+      { "nit": "890801143", "firmeza": "2023-04-25", "valorCop": "664886644" },
+      { "nit": "890801143", "firmeza": "2023-04-25", "valorCop": "664886644" },
+      { "nit": "890801143", "firmeza": "2024-04-02", "valorCop": "3031392" },
+      { "nit": "890801143", "firmeza": "2024-04-02", "valorCop": "3031392" },
+      { "nit": "890801143", "firmeza": "2024-06-05", "valorCop": "103498357" },
+      { "nit": "890801143", "firmeza": "2024-06-05", "valorCop": "103498357" },
+      { "nit": "890801143", "firmeza": "2024-10-16", "valorCop": "23824898" },
+      { "nit": "890801143", "firmeza": "2025-07-04", "valorCop": "9129216" },
+      { "nit": "890801143", "firmeza": "2025-09-25", "valorCop": "119124489" },
+      { "nit": "890806006", "firmeza": "2014-01-30", "valorCop": "29996457" },
+      { "nit": "890806006", "firmeza": "2018-01-29", "valorCop": "12000000" },
+      { "nit": "891900443", "firmeza": "2014-01-22", "valorCop": "0" },
+      { "nit": "891900443", "firmeza": "2014-01-22", "valorCop": "0" },
+      { "nit": "891900443", "firmeza": "2014-01-22", "valorCop": "0" },
+      { "nit": "899999034", "firmeza": "2010-01-28", "valorCop": "0" },
+      { "nit": "899999034", "firmeza": "2010-02-28", "valorCop": "0" },
+      { "nit": "899999034", "firmeza": "2016-10-19", "valorCop": "2642248" },
+      { "nit": "899999034", "firmeza": "2017-02-16", "valorCop": "3139399" },
+      { "nit": "899999034", "firmeza": "2018-10-04", "valorCop": "8751600" },
+      { "nit": "899999034", "firmeza": "2018-12-21", "valorCop": "516532" },
+      { "nit": "899999034", "firmeza": "2019-03-20", "valorCop": "5643375" },
+      { "nit": "899999034", "firmeza": "2019-10-11", "valorCop": "1137965" },
+      { "nit": "899999034", "firmeza": "2019-12-31", "valorCop": "2400000" },
+      { "nit": "899999034", "firmeza": "2019-12-31", "valorCop": "2400000" },
+      { "nit": "899999061", "firmeza": "2014-03-14", "valorCop": "2975000" },
+      { "nit": "899999061", "firmeza": "2014-11-14", "valorCop": "287500" },
+      { "nit": "899999061", "firmeza": "2015-07-29", "valorCop": "2800000" },
+      { "nit": "899999061", "firmeza": "2016-05-31", "valorCop": "2200000" },
+      { "nit": "899999061", "firmeza": "2016-06-03", "valorCop": "2436000" },
+      { "nit": "899999061", "firmeza": "2016-06-03", "valorCop": "2436000" },
+      { "nit": "899999061", "firmeza": "2016-06-10", "valorCop": "3500000" },
+      { "nit": "899999061", "firmeza": "2016-06-17", "valorCop": "1023100" },
+      { "nit": "899999061", "firmeza": "2016-07-12", "valorCop": "1526861" },
+      { "nit": "899999061", "firmeza": "2016-09-01", "valorCop": "0" },
+      { "nit": "899999061", "firmeza": "2016-09-01", "valorCop": "1150000" },
+      { "nit": "899999061", "firmeza": "2016-09-08", "valorCop": "4500000" },
+      { "nit": "899999061", "firmeza": "2016-09-15", "valorCop": "21100000" },
+      { "nit": "899999061", "firmeza": "2016-09-16", "valorCop": "0" },
+      { "nit": "899999061", "firmeza": "2016-09-16", "valorCop": "2300000" },
+      { "nit": "899999061", "firmeza": "2016-09-22", "valorCop": "3150000" },
+      { "nit": "899999061", "firmeza": "2016-09-28", "valorCop": "0" },
+      { "nit": "899999061", "firmeza": "2016-10-27", "valorCop": "900270" },
+      { "nit": "899999061", "firmeza": "2016-10-28", "valorCop": "4950000" },
+      { "nit": "899999061", "firmeza": "2016-10-28", "valorCop": "4950000" },
+      { "nit": "899999061", "firmeza": "2016-11-04", "valorCop": "2000000" },
+      { "nit": "899999061", "firmeza": "2016-11-04", "valorCop": "690000" },
+      { "nit": "899999061", "firmeza": "2016-12-13", "valorCop": "4725000" },
+      { "nit": "899999061", "firmeza": "2016-12-14", "valorCop": "770000" },
+      { "nit": "899999061", "firmeza": "2016-12-22", "valorCop": "450000" },
+      { "nit": "899999061", "firmeza": "2017-02-08", "valorCop": "247000" },
+      { "nit": "899999061", "firmeza": "2017-02-13", "valorCop": "2079000" },
+      { "nit": "899999061", "firmeza": "2017-03-24", "valorCop": "247000" },
+      { "nit": "899999061", "firmeza": "2017-03-31", "valorCop": "21100000" },
+      { "nit": "899999061", "firmeza": "2017-04-28", "valorCop": "1500000" },
+      { "nit": "899999061", "firmeza": "2017-05-17", "valorCop": "4633333" },
+      { "nit": "899999061", "firmeza": "2017-08-30", "valorCop": "750000" },
+      { "nit": "899999061", "firmeza": "2018-03-14", "valorCop": "27988666" },
+      { "nit": "899999061", "firmeza": "2018-05-09", "valorCop": "1048066" },
+      { "nit": "899999061", "firmeza": "2018-09-13", "valorCop": "53333" },
+      { "nit": "899999061", "firmeza": "2018-10-12", "valorCop": "2800000" },
+      { "nit": "899999061", "firmeza": "2018-10-12", "valorCop": "433674" },
+      { "nit": "899999061", "firmeza": "2019-05-03", "valorCop": "2061800" },
+      { "nit": "899999061", "firmeza": "2019-10-08", "valorCop": "1900000" },
+      { "nit": "899999061", "firmeza": "2019-10-08", "valorCop": "1900000" }
+    ]
+  },
+  "registrosSecopII": {
+    "porContrato": [],
+    "porProveedor": [],
+    "porEntidadComoProveedor": [],
+    "porEntidadCreadora": [
+      {
+        "referencia": "800150861",
+        "tipo": "Comentarios positivos",
+        "estado": "Publicado por el administrador de la plataforma"
+      },
+      {
+        "referencia": "805003838",
+        "tipo": "Comentarios positivos",
+        "estado": "A la espera de aprobación"
+      },
+      {
+        "referencia": "890399011",
+        "tipo": "Comentarios positivos",
+        "estado": "Borrador"
+      },
+      {
+        "referencia": "890399011",
+        "tipo": "Comentarios positivos",
+        "estado": "Borrador"
+      },
+      {
+        "referencia": "890399011",
+        "tipo": "Comentarios positivos",
+        "estado": "Borrador"
+      },
+      {
+        "referencia": "890980802",
+        "tipo": "Comentarios positivos",
+        "estado": "A la espera de aprobación"
+      },
+      {
+        "referencia": "891180077",
+        "tipo": "Comentarios positivos",
+        "estado": "Borrador"
+      },
+      {
+        "referencia": "899999034",
+        "tipo": "Comentarios positivos",
+        "estado": "A la espera de aprobación"
+      },
+      {
+        "referencia": "899999061",
+        "tipo": "Comentarios positivos",
+        "estado": "A la espera de aprobación"
+      },
+      {
+        "referencia": "899999061",
+        "tipo": "Comentarios positivos",
+        "estado": "Publicado por el administrador de la plataforma"
+      },
+      {
+        "referencia": "899999061",
+        "tipo": "Comentarios positivos",
+        "estado": "Publicado por el administrador de la plataforma"
+      },
+      {
+        "referencia": "899999061",
+        "tipo": "Comentarios positivos",
+        "estado": "Publicado por el administrador de la plataforma"
+      },
+      {
+        "referencia": "900413030",
+        "tipo": "Comentarios positivos",
+        "estado": "A la espera de aprobación"
+      },
+      {
+        "referencia": "900413030",
+        "tipo": "Comentarios positivos",
+        "estado": "A la espera de aprobación"
+      },
+      {
+        "referencia": "900413030",
+        "tipo": "Comentarios positivos",
+        "estado": "A la espera de aprobación"
+      }
+    ]
+  }
+}

@@ -1,0 +1,3560 @@
+{
+  "fuente": {
+    "corteDatos": "2026-12-12",
+    "plataforma": "SECOP II",
+    "conjuntos": [
+      {
+        "id": "uymx-8p3j",
+        "nombre": "Plan de pagos",
+        "url": "https://www.datos.gov.co/d/uymx-8p3j"
+      }
+    ]
+  },
+  "limites": [
+    "Solo se incluyen filas enlazadas por contrato. La falta de registros no prueba ausencia de actividad.",
+    "El valor a pagar pertenece al plan. La fecha real se conserva cuando está registrada. Las facturas pueden corresponder a los mismos pagos."
+  ],
+  "contratosConRegistro": 354,
+  "registros": [
+    {
+      "id": "CO1.PCCNTR.10000331",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10000738",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "10000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10001073",
+      "estado": "Pagado",
+      "valorAPagarCop": "10250000",
+      "fechaReal": "2026-11-18"
+    },
+    {
+      "id": "CO1.PCCNTR.10002250",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10003846",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10003846",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10003865",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10004080",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5316667",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10004080",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10004198",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7100000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10004458",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7100000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10004640",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3550000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10004640",
+      "estado": "Pagado",
+      "valorAPagarCop": "3550000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.10004640",
+      "estado": "Pagado",
+      "valorAPagarCop": "3550000",
+      "fechaReal": "2026-11-10"
+    },
+    {
+      "id": "CO1.PCCNTR.10004657",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-18"
+    },
+    {
+      "id": "CO1.PCCNTR.10004685",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10005939",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10015891",
+      "estado": "Aprobado",
+      "valorAPagarCop": "20000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10016331",
+      "estado": "Pagado",
+      "valorAPagarCop": "2000000",
+      "fechaReal": "2026-11-11"
+    },
+    {
+      "id": "CO1.PCCNTR.10020187",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10020187",
+      "estado": "Pagado",
+      "valorAPagarCop": "3500000",
+      "fechaReal": "2026-11-06"
+    },
+    {
+      "id": "CO1.PCCNTR.10020621",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10022602",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "26324000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10022639",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10022639",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10024915",
+      "estado": "Aprobado",
+      "valorAPagarCop": "4374000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10024915",
+      "estado": "Aprobado",
+      "valorAPagarCop": "4860000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10025325",
+      "estado": "Aprobado",
+      "valorAPagarCop": "4948667",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10025325",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5710000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10028752",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-12-07"
+    },
+    {
+      "id": "CO1.PCCNTR.10029603",
+      "estado": "Aprobado",
+      "valorAPagarCop": "50066000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10033868",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5535739",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10033868",
+      "estado": "Pagado",
+      "valorAPagarCop": "4797640",
+      "fechaReal": "2026-10-30"
+    },
+    {
+      "id": "CO1.PCCNTR.10034594",
+      "estado": "Pagado",
+      "valorAPagarCop": "2400000",
+      "fechaReal": "2026-11-11"
+    },
+    {
+      "id": "CO1.PCCNTR.10035956",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10036096",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10038969",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10044253",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10044253",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10049431",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "193633692",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10049431",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "39995076",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10049672",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10050161",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "285733053",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10054799",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10055076",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10055355",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6110907",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10055355",
+      "estado": "Aprobado",
+      "valorAPagarCop": "9648800",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10055884",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3700000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10055884",
+      "estado": "Pagado",
+      "valorAPagarCop": "3700000",
+      "fechaReal": "2026-10-29"
+    },
+    {
+      "id": "CO1.PCCNTR.10056255",
+      "estado": "Aprobado",
+      "valorAPagarCop": "4129413",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10056328",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3078000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10056340",
+      "estado": "Aprobado",
+      "valorAPagarCop": "102425811",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10056770",
+      "estado": "Aprobado",
+      "valorAPagarCop": "35130000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10057366",
+      "estado": "Pagado",
+      "valorAPagarCop": "8000000",
+      "fechaReal": "2026-10-21"
+    },
+    {
+      "id": "CO1.PCCNTR.10058488",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10058488",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10060063",
+      "estado": "Pagado",
+      "valorAPagarCop": "3000000",
+      "fechaReal": "2026-11-20"
+    },
+    {
+      "id": "CO1.PCCNTR.10064247",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10064247",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10064319",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10064682",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3235667",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10064682",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5710000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10065564",
+      "estado": "Pagado",
+      "valorAPagarCop": "5250000",
+      "fechaReal": "2026-11-21"
+    },
+    {
+      "id": "CO1.PCCNTR.10065564",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10068258",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10069298",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "18500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10071487",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10071895",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10071895",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10072206",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10072468",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10072468",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10072534",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5535739",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10072534",
+      "estado": "Pagado",
+      "valorAPagarCop": "2952394",
+      "fechaReal": "2026-11-13"
+    },
+    {
+      "id": "CO1.PCCNTR.10072601",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10072601",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10076101",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10076320",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10077709",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "7000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10078536",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3550000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10079630",
+      "estado": "Aprobado",
+      "valorAPagarCop": "27500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10079655",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3554460",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10079655",
+      "estado": "Aprobado",
+      "valorAPagarCop": "8202600",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10079841",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "7680000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10080006",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10081942",
+      "estado": "Aprobado",
+      "valorAPagarCop": "4000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10083659",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "7000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10083932",
+      "estado": "Pagado",
+      "valorAPagarCop": "1654013333",
+      "fechaReal": "2026-11-13"
+    },
+    {
+      "id": "CO1.PCCNTR.10083932",
+      "estado": "Pagado",
+      "valorAPagarCop": "2577978133",
+      "fechaReal": "2026-11-27"
+    },
+    {
+      "id": "CO1.PCCNTR.10085138",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3780000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10085138",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3780000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10086198",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10086620",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.10086983",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10093480",
+      "estado": "Pagado",
+      "valorAPagarCop": "2000000",
+      "fechaReal": "2026-12-07"
+    },
+    {
+      "id": "CO1.PCCNTR.10098658",
+      "estado": "Bajo Aprobación",
+      "valorAPagarCop": "4000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10108234",
+      "estado": "Bajo Aprobación",
+      "valorAPagarCop": "2949000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10111740",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2484840",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10112550",
+      "estado": "Pagado",
+      "valorAPagarCop": "85193853",
+      "fechaReal": "2026-11-26"
+    },
+    {
+      "id": "CO1.PCCNTR.10115318",
+      "estado": "Aprobado",
+      "valorAPagarCop": "535067",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10118901",
+      "estado": "Pagado",
+      "valorAPagarCop": "30000000",
+      "fechaReal": "2026-12-01"
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1282800",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "187466",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "231953",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "337438",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4059041",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4199701",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "461918",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "505674",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "562397",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5659480",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "702986",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "7595743",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "7781250",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "9762697",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10120891",
+      "estado": "Aprobado",
+      "valorAPagarCop": "530000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10122240",
+      "estado": "Aprobado",
+      "valorAPagarCop": "19981409",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10137219",
+      "estado": "Pagado",
+      "valorAPagarCop": "3000000",
+      "fechaReal": "2026-11-27"
+    },
+    {
+      "id": "CO1.PCCNTR.10141867",
+      "estado": "Aprobado",
+      "valorAPagarCop": "4085445",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10141867",
+      "estado": "Aprobado",
+      "valorAPagarCop": "4085445",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10143510",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10143510",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10146085",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10146327",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10146541",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5959496",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10146541",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10149921",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10149921",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10150966",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10151227",
+      "estado": "Pagado",
+      "valorAPagarCop": "2000000",
+      "fechaReal": "2026-12-07"
+    },
+    {
+      "id": "CO1.PCCNTR.10151386",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "198808106",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10151386",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "400000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10153030",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10158142",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10158142",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10163731",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "115309551",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10168431",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10168431",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10168969",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "47700000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10168969",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "55650000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10169033",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4932000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10175745",
+      "estado": "Pagado",
+      "valorAPagarCop": "4500000",
+      "fechaReal": "2026-12-07"
+    },
+    {
+      "id": "CO1.PCCNTR.10177760",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10177760",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10178029",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10178029",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10178337",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10178534",
+      "estado": "Rechazado",
+      "valorAPagarCop": "21253400",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10178609",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10178609",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10186113",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7100000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10186976",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4080000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10189464",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10189464",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10202810",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10203164",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10205190",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10205190",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10206145",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10211940",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10211947",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10212048",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10212242",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10212419",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10213012",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10214666",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "674666",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10215378",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10216979",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2900000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10219224",
+      "estado": "Rechazado",
+      "valorAPagarCop": "4668521",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10220378",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10221006",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10221204",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10221803",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10222339",
+      "estado": "Aprobado",
+      "valorAPagarCop": "36900000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10224851",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10225935",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10228769",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10228937",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10230243",
+      "estado": "Aprobado",
+      "valorAPagarCop": "48999560",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10240508",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10245454",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10254666",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.10254666",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9781549",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5880000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9781549",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5880000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9781549",
+      "estado": "Pagado",
+      "valorAPagarCop": "2548000",
+      "fechaReal": "2026-09-15"
+    },
+    {
+      "id": "CO1.PCCNTR.9788942",
+      "estado": "Pagado",
+      "valorAPagarCop": "4000000",
+      "fechaReal": "2026-09-29"
+    },
+    {
+      "id": "CO1.PCCNTR.9788942",
+      "estado": "Pagado",
+      "valorAPagarCop": "4000000",
+      "fechaReal": "2026-10-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9791523",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "8700000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9791523",
+      "estado": "Pagado",
+      "valorAPagarCop": "3770000",
+      "fechaReal": "2026-09-11"
+    },
+    {
+      "id": "CO1.PCCNTR.9791523",
+      "estado": "Pagado",
+      "valorAPagarCop": "8700000",
+      "fechaReal": "2026-10-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9791523",
+      "estado": "Pagado",
+      "valorAPagarCop": "8700000",
+      "fechaReal": "2026-11-12"
+    },
+    {
+      "id": "CO1.PCCNTR.9791533",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5880000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9791533",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5880000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9791533",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5880000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9791533",
+      "estado": "Pagado",
+      "valorAPagarCop": "3528000",
+      "fechaReal": "2026-09-14"
+    },
+    {
+      "id": "CO1.PCCNTR.9792776",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9794197",
+      "estado": "Aprobado",
+      "valorAPagarCop": "10121650",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9794197",
+      "estado": "Aprobado",
+      "valorAPagarCop": "10121650",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9794197",
+      "estado": "Aprobado",
+      "valorAPagarCop": "10121650",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9794197",
+      "estado": "Pagado",
+      "valorAPagarCop": "4723437",
+      "fechaReal": "2026-09-15"
+    },
+    {
+      "id": "CO1.PCCNTR.9796661",
+      "estado": "Pagado",
+      "valorAPagarCop": "9734096",
+      "fechaReal": "2026-10-30"
+    },
+    {
+      "id": "CO1.PCCNTR.9798912",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "6500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9798912",
+      "estado": "Pagado",
+      "valorAPagarCop": "2600000",
+      "fechaReal": "2026-09-14"
+    },
+    {
+      "id": "CO1.PCCNTR.9798912",
+      "estado": "Pagado",
+      "valorAPagarCop": "6500000",
+      "fechaReal": "2026-10-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9798912",
+      "estado": "Pagado",
+      "valorAPagarCop": "6500000",
+      "fechaReal": "2026-11-12"
+    },
+    {
+      "id": "CO1.PCCNTR.9811905",
+      "estado": "Pagado",
+      "valorAPagarCop": "29753630",
+      "fechaReal": "2026-09-22"
+    },
+    {
+      "id": "CO1.PCCNTR.9815521",
+      "estado": "Pagado",
+      "valorAPagarCop": "6000000",
+      "fechaReal": "2026-10-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9817794",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-09-29"
+    },
+    {
+      "id": "CO1.PCCNTR.9817794",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-10-29"
+    },
+    {
+      "id": "CO1.PCCNTR.9817796",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-10-22"
+    },
+    {
+      "id": "CO1.PCCNTR.9817796",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-11-12"
+    },
+    {
+      "id": "CO1.PCCNTR.9817797",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-09-30"
+    },
+    {
+      "id": "CO1.PCCNTR.9817797",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-10-29"
+    },
+    {
+      "id": "CO1.PCCNTR.9817885",
+      "estado": "Aprobado",
+      "valorAPagarCop": "50000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9817993",
+      "estado": "Aprobado",
+      "valorAPagarCop": "49999770",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9818193",
+      "estado": "Pagado",
+      "valorAPagarCop": "2500000",
+      "fechaReal": "2026-09-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9818193",
+      "estado": "Pagado",
+      "valorAPagarCop": "2500000",
+      "fechaReal": "2026-11-06"
+    },
+    {
+      "id": "CO1.PCCNTR.9818195",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-10-01"
+    },
+    {
+      "id": "CO1.PCCNTR.9818195",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-10-29"
+    },
+    {
+      "id": "CO1.PCCNTR.9818224",
+      "estado": "Aprobado",
+      "valorAPagarCop": "10000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9818224",
+      "estado": "Aprobado",
+      "valorAPagarCop": "10000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9818239",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-09-29"
+    },
+    {
+      "id": "CO1.PCCNTR.9818239",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-11-17"
+    },
+    {
+      "id": "CO1.PCCNTR.9818323",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-09-29"
+    },
+    {
+      "id": "CO1.PCCNTR.9818323",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-11-25"
+    },
+    {
+      "id": "CO1.PCCNTR.9818408",
+      "estado": "Pagado",
+      "valorAPagarCop": "400000000",
+      "fechaReal": "2026-08-17"
+    },
+    {
+      "id": "CO1.PCCNTR.9820473",
+      "estado": "Aprobado",
+      "valorAPagarCop": "62960000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9820479",
+      "estado": "Aprobado",
+      "valorAPagarCop": "65000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9820480",
+      "estado": "Pagado",
+      "valorAPagarCop": "39990000",
+      "fechaReal": "2026-09-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9820495",
+      "estado": "Aprobado",
+      "valorAPagarCop": "4350000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9820572",
+      "estado": "Aprobado",
+      "valorAPagarCop": "329922600",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9820578",
+      "estado": "Aprobado",
+      "valorAPagarCop": "49630000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9820580",
+      "estado": "Aprobado",
+      "valorAPagarCop": "109404846",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9820580",
+      "estado": "Aprobado",
+      "valorAPagarCop": "42299538",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9821121",
+      "estado": "Pagado",
+      "valorAPagarCop": "3500000",
+      "fechaReal": "2026-09-19"
+    },
+    {
+      "id": "CO1.PCCNTR.9821121",
+      "estado": "Pagado",
+      "valorAPagarCop": "3500000",
+      "fechaReal": "2026-10-16"
+    },
+    {
+      "id": "CO1.PCCNTR.9821121",
+      "estado": "Pagado",
+      "valorAPagarCop": "3500000",
+      "fechaReal": "2026-11-17"
+    },
+    {
+      "id": "CO1.PCCNTR.9825810",
+      "estado": "Aprobado",
+      "valorAPagarCop": "1372767",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9825810",
+      "estado": "Aprobado",
+      "valorAPagarCop": "24565035",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9825810",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5244542",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9825810",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5563174",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9825810",
+      "estado": "Aprobado",
+      "valorAPagarCop": "8253898",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9825825",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6474000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9825825",
+      "estado": "Pagado",
+      "valorAPagarCop": "2925000",
+      "fechaReal": "2026-09-16"
+    },
+    {
+      "id": "CO1.PCCNTR.9826499",
+      "estado": "Aprobado",
+      "valorAPagarCop": "19524150",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9826499",
+      "estado": "Rechazado",
+      "valorAPagarCop": "19524150",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9826534",
+      "estado": "Aprobado",
+      "valorAPagarCop": "16102801",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9826578",
+      "estado": "Aprobado",
+      "valorAPagarCop": "426281498",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9826578",
+      "estado": "Aprobado",
+      "valorAPagarCop": "539575592",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9826742",
+      "estado": "Aprobado",
+      "valorAPagarCop": "143881860",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9826742",
+      "estado": "Aprobado",
+      "valorAPagarCop": "143881860",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9826836",
+      "estado": "Aprobado",
+      "valorAPagarCop": "349439035",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9826836",
+      "estado": "Aprobado",
+      "valorAPagarCop": "622326145",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9826915",
+      "estado": "Aprobado",
+      "valorAPagarCop": "298727819",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9827656",
+      "estado": "Aprobado",
+      "valorAPagarCop": "29999350",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9830158",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5100000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9830158",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5100000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9831120",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3900000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9833279",
+      "estado": "Aprobado",
+      "valorAPagarCop": "410392000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9833279",
+      "estado": "Pagado",
+      "valorAPagarCop": "292898000",
+      "fechaReal": "2026-09-22"
+    },
+    {
+      "id": "CO1.PCCNTR.9833279",
+      "estado": "Pagado",
+      "valorAPagarCop": "449989999",
+      "fechaReal": "2026-09-08"
+    },
+    {
+      "id": "CO1.PCCNTR.9835903",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2066000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9835903",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4132000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9836077",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2066000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9836077",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4132000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9836212",
+      "estado": "Aprobado",
+      "valorAPagarCop": "1568000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9836212",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5880000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9836212",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5880000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9836212",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5880000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9836638",
+      "estado": "Aprobado",
+      "valorAPagarCop": "106544000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9836678",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "1039783",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9836910",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9836910",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9837419",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9837419",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9837831",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4132000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9837831",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9838323",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2443000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9838323",
+      "estado": "Aprobado",
+      "valorAPagarCop": "814333",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9838740",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2910000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9838740",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5820000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9838879",
+      "estado": "Pagado",
+      "valorAPagarCop": "2066000",
+      "fechaReal": "2026-10-06"
+    },
+    {
+      "id": "CO1.PCCNTR.9838879",
+      "estado": "Pagado",
+      "valorAPagarCop": "4132000",
+      "fechaReal": "2026-09-25"
+    },
+    {
+      "id": "CO1.PCCNTR.9839124",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4132000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9839715",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2066000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9839715",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4132000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9839735",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2066000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9839735",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "4132000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9840672",
+      "estado": "Pagado",
+      "valorAPagarCop": "2260000",
+      "fechaReal": "2026-09-25"
+    },
+    {
+      "id": "CO1.PCCNTR.9851831",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5103000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9851831",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5103000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9851831",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5103000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9853261",
+      "estado": "Pagado",
+      "valorAPagarCop": "67500000",
+      "fechaReal": "2026-09-24"
+    },
+    {
+      "id": "CO1.PCCNTR.9853704",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "30342760",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9858704",
+      "estado": "Aprobado",
+      "valorAPagarCop": "39270000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9858704",
+      "estado": "Aprobado",
+      "valorAPagarCop": "39270000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9858704",
+      "estado": "Aprobado",
+      "valorAPagarCop": "39270000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9862986",
+      "estado": "Pagado",
+      "valorAPagarCop": "2910000",
+      "fechaReal": "2026-11-10"
+    },
+    {
+      "id": "CO1.PCCNTR.9862986",
+      "estado": "Pagado",
+      "valorAPagarCop": "5820000",
+      "fechaReal": "2026-10-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9865539",
+      "estado": "Aprobado",
+      "valorAPagarCop": "20001000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9865539",
+      "estado": "Aprobado",
+      "valorAPagarCop": "22633900",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9865539",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7356200",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9865733",
+      "estado": "Pagado",
+      "valorAPagarCop": "4132000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9865733",
+      "estado": "Rechazado",
+      "valorAPagarCop": "2066000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9865773",
+      "estado": "Pagado",
+      "valorAPagarCop": "3518000",
+      "fechaReal": "2026-10-21"
+    },
+    {
+      "id": "CO1.PCCNTR.9865773",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9874066",
+      "estado": "Aprobado",
+      "valorAPagarCop": "301452160",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9883100",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9888281",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2200000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9893154",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2200000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9893154",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2200000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9900826",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "83408290",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9900826",
+      "estado": "Pagado",
+      "valorAPagarCop": "83408290",
+      "fechaReal": "2026-09-30"
+    },
+    {
+      "id": "CO1.PCCNTR.9901294",
+      "estado": "Aprobado",
+      "valorAPagarCop": "181165347",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9901294",
+      "estado": "Aprobado",
+      "valorAPagarCop": "45299561",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9901294",
+      "estado": "Rechazado",
+      "valorAPagarCop": "181165347",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9901756",
+      "estado": "Aprobado",
+      "valorAPagarCop": "9519900",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9901756",
+      "estado": "Aprobado",
+      "valorAPagarCop": "9519900",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9901756",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "9519900",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9901961",
+      "estado": "Aprobado",
+      "valorAPagarCop": "52355736",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9902147",
+      "estado": "Aprobado",
+      "valorAPagarCop": "90031500",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9902147",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "36012600",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9902147",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "54018900",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9902147",
+      "estado": "Rechazado",
+      "valorAPagarCop": "36012600",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9903198",
+      "estado": "Pagado",
+      "valorAPagarCop": "3419668836",
+      "fechaReal": "2026-11-17"
+    },
+    {
+      "id": "CO1.PCCNTR.9904983",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "16916667",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9904983",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "17500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9904983",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "17500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9904983",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "17500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9905152",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9905152",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-16"
+    },
+    {
+      "id": "CO1.PCCNTR.9905322",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9905322",
+      "estado": "Aprobado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9905484",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-16"
+    },
+    {
+      "id": "CO1.PCCNTR.9905484",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-13"
+    },
+    {
+      "id": "CO1.PCCNTR.9905608",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9905608",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9905905",
+      "estado": "Pagado",
+      "valorAPagarCop": "4600000",
+      "fechaReal": "2026-10-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9905905",
+      "estado": "Pagado",
+      "valorAPagarCop": "4600000",
+      "fechaReal": "2026-11-18"
+    },
+    {
+      "id": "CO1.PCCNTR.9907577",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "19982000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9907727",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-10-08"
+    },
+    {
+      "id": "CO1.PCCNTR.9907727",
+      "estado": "Pagado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": "2026-11-11"
+    },
+    {
+      "id": "CO1.PCCNTR.9911749",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-10-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9911749",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-13"
+    },
+    {
+      "id": "CO1.PCCNTR.9912033",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-21"
+    },
+    {
+      "id": "CO1.PCCNTR.9912033",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-19"
+    },
+    {
+      "id": "CO1.PCCNTR.9912116",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9912116",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9912517",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-22"
+    },
+    {
+      "id": "CO1.PCCNTR.9912517",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9912626",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-16"
+    },
+    {
+      "id": "CO1.PCCNTR.9913242",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9913242",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-21"
+    },
+    {
+      "id": "CO1.PCCNTR.9913599",
+      "estado": "Pagado",
+      "valorAPagarCop": "3000000",
+      "fechaReal": "2026-10-08"
+    },
+    {
+      "id": "CO1.PCCNTR.9913599",
+      "estado": "Pagado",
+      "valorAPagarCop": "3000000",
+      "fechaReal": "2026-11-11"
+    },
+    {
+      "id": "CO1.PCCNTR.9914301",
+      "estado": "Aprobado",
+      "valorAPagarCop": "34999800",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9917780",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-14"
+    },
+    {
+      "id": "CO1.PCCNTR.9917780",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-18"
+    },
+    {
+      "id": "CO1.PCCNTR.9919753",
+      "estado": "Pagado",
+      "valorAPagarCop": "2400000",
+      "fechaReal": "2026-10-22"
+    },
+    {
+      "id": "CO1.PCCNTR.9919753",
+      "estado": "Pagado",
+      "valorAPagarCop": "2400000",
+      "fechaReal": "2026-11-18"
+    },
+    {
+      "id": "CO1.PCCNTR.9920118",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "39000470",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9920212",
+      "estado": "Aprobado",
+      "valorAPagarCop": "11033700",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9920212",
+      "estado": "Aprobado",
+      "valorAPagarCop": "11033700",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9920212",
+      "estado": "Pagado",
+      "valorAPagarCop": "6252430",
+      "fechaReal": "2026-10-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9922992",
+      "estado": "Aprobado",
+      "valorAPagarCop": "60267550",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9922992",
+      "estado": "Pagado",
+      "valorAPagarCop": "40162769",
+      "fechaReal": "2026-10-14"
+    },
+    {
+      "id": "CO1.PCCNTR.9923039",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9923039",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-10-27"
+    },
+    {
+      "id": "CO1.PCCNTR.9925075",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-27"
+    },
+    {
+      "id": "CO1.PCCNTR.9925075",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9925307",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2400000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9925307",
+      "estado": "Pagado",
+      "valorAPagarCop": "2400000",
+      "fechaReal": "2026-10-15"
+    },
+    {
+      "id": "CO1.PCCNTR.9925363",
+      "estado": "Pagado",
+      "valorAPagarCop": "4900000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9925879",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9925879",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9925916",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9925916",
+      "estado": "Pagado",
+      "valorAPagarCop": "2800000",
+      "fechaReal": "2026-10-21"
+    },
+    {
+      "id": "CO1.PCCNTR.9926634",
+      "estado": "Pagado",
+      "valorAPagarCop": "2400000",
+      "fechaReal": "2026-10-16"
+    },
+    {
+      "id": "CO1.PCCNTR.9928048",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2707964",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9928048",
+      "estado": "Pagado",
+      "valorAPagarCop": "1895575",
+      "fechaReal": "2026-09-29"
+    },
+    {
+      "id": "CO1.PCCNTR.9928048",
+      "estado": "Pagado",
+      "valorAPagarCop": "2707964",
+      "fechaReal": "2026-10-30"
+    },
+    {
+      "id": "CO1.PCCNTR.9928355",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9928355",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9929485",
+      "estado": "Pagado",
+      "valorAPagarCop": "2800000",
+      "fechaReal": "2026-10-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9929485",
+      "estado": "Pagado",
+      "valorAPagarCop": "2800000",
+      "fechaReal": "2026-11-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9929643",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2300000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9930230",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9931017",
+      "estado": "Aprobado",
+      "valorAPagarCop": "3333333",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9931017",
+      "estado": "Bajo Aprobación",
+      "valorAPagarCop": "2500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9931354",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2200000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9932617",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9932617",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-24"
+    },
+    {
+      "id": "CO1.PCCNTR.9933325",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-22"
+    },
+    {
+      "id": "CO1.PCCNTR.9933325",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-12-04"
+    },
+    {
+      "id": "CO1.PCCNTR.9933627",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2400000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9933627",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2400000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9934279",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9934279",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9934380",
+      "estado": "Aprobado",
+      "valorAPagarCop": "14981916",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9934380",
+      "estado": "Aprobado",
+      "valorAPagarCop": "94080727",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9935995",
+      "estado": "Pagado",
+      "valorAPagarCop": "2200000",
+      "fechaReal": "2026-09-21"
+    },
+    {
+      "id": "CO1.PCCNTR.9935995",
+      "estado": "Pagado",
+      "valorAPagarCop": "2200000",
+      "fechaReal": "2026-11-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9936711",
+      "estado": "Aprobado",
+      "valorAPagarCop": "191536303",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9936711",
+      "estado": "Aprobado",
+      "valorAPagarCop": "211513786",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9936721",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9936721",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9936753",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9936753",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9937922",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9937922",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-17"
+    },
+    {
+      "id": "CO1.PCCNTR.9938401",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9938401",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9940510",
+      "estado": "Pagado",
+      "valorAPagarCop": "5267631125",
+      "fechaReal": "2026-10-14"
+    },
+    {
+      "id": "CO1.PCCNTR.9940710",
+      "estado": "Pagado",
+      "valorAPagarCop": "1463379312",
+      "fechaReal": "2026-10-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9940802",
+      "estado": "Pagado",
+      "valorAPagarCop": "1922190000",
+      "fechaReal": "2026-10-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9941323",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9941323",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9941333",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9941462",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9941462",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9941901",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9941901",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-16"
+    },
+    {
+      "id": "CO1.PCCNTR.9942858",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9942858",
+      "estado": "Rechazado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9942882",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9943524",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-12"
+    },
+    {
+      "id": "CO1.PCCNTR.9943632",
+      "estado": "Pagado",
+      "valorAPagarCop": "2000000",
+      "fechaReal": "2026-11-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9943816",
+      "estado": "Pagado",
+      "valorAPagarCop": "2000000",
+      "fechaReal": "2026-11-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9943925",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9943925",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9944205",
+      "estado": "Pagado",
+      "valorAPagarCop": "2000000",
+      "fechaReal": "2026-11-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9944252",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9944252",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9944395",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9944624",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2200000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9944624",
+      "estado": "Pagado",
+      "valorAPagarCop": "2200000",
+      "fechaReal": "2026-10-22"
+    },
+    {
+      "id": "CO1.PCCNTR.9944671",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9944671",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9944789",
+      "estado": "Pagado",
+      "valorAPagarCop": "2800000",
+      "fechaReal": "2026-10-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9944789",
+      "estado": "Rechazado",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9944830",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9944830",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9944880",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9944880",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9944983",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9945268",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-17"
+    },
+    {
+      "id": "CO1.PCCNTR.9945268",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9945268",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9945307",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9945307",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9946150",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9946150",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9946346",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9946495",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3700000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9946495",
+      "estado": "Pagado",
+      "valorAPagarCop": "3700000",
+      "fechaReal": "2026-10-22"
+    },
+    {
+      "id": "CO1.PCCNTR.9946495",
+      "estado": "Pagado",
+      "valorAPagarCop": "3700000",
+      "fechaReal": "2026-11-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9947009",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-27"
+    },
+    {
+      "id": "CO1.PCCNTR.9947437",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9947437",
+      "estado": "Pagado",
+      "valorAPagarCop": "7000000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9947569",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "106661801",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9947737",
+      "estado": "Pagado",
+      "valorAPagarCop": "449600000",
+      "fechaReal": "2026-10-08"
+    },
+    {
+      "id": "CO1.PCCNTR.9947737",
+      "estado": "Pagado",
+      "valorAPagarCop": "675528410",
+      "fechaReal": "2026-10-02"
+    },
+    {
+      "id": "CO1.PCCNTR.9947833",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9947833",
+      "estado": "Aprobado",
+      "valorAPagarCop": "7000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9947882",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9947882",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9947928",
+      "estado": "Pagado",
+      "valorAPagarCop": "2800000",
+      "fechaReal": "2026-10-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9947928",
+      "estado": "Pagado",
+      "valorAPagarCop": "2800000",
+      "fechaReal": "2026-11-25"
+    },
+    {
+      "id": "CO1.PCCNTR.9947975",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9947975",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9948054",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9948054",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9948417",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9948417",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9948972",
+      "estado": "Pagado",
+      "valorAPagarCop": "2200000",
+      "fechaReal": "2026-10-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9950552",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9950940",
+      "estado": "Pagado",
+      "valorAPagarCop": "2400000",
+      "fechaReal": "2026-10-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9950940",
+      "estado": "Pagado",
+      "valorAPagarCop": "2400000",
+      "fechaReal": "2026-11-24"
+    },
+    {
+      "id": "CO1.PCCNTR.9951021",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2400000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9951248",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-10"
+    },
+    {
+      "id": "CO1.PCCNTR.9951248",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-25"
+    },
+    {
+      "id": "CO1.PCCNTR.9951377",
+      "estado": "Aprobado",
+      "valorAPagarCop": "108910050",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9951377",
+      "estado": "Aprobado",
+      "valorAPagarCop": "171374050",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9951377",
+      "estado": "Aprobado",
+      "valorAPagarCop": "242152611",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9951377",
+      "estado": "Aprobado",
+      "valorAPagarCop": "28435350",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9951377",
+      "estado": "Aprobado",
+      "valorAPagarCop": "32854500",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9952918",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9952918",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9953731",
+      "estado": "Pagado",
+      "valorAPagarCop": "160200000",
+      "fechaReal": "2026-12-02"
+    },
+    {
+      "id": "CO1.PCCNTR.9953731",
+      "estado": "Pagado",
+      "valorAPagarCop": "276000000",
+      "fechaReal": "2026-10-16"
+    },
+    {
+      "id": "CO1.PCCNTR.9953774",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9953883",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2400000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9953883",
+      "estado": "Pagado",
+      "valorAPagarCop": "2400000",
+      "fechaReal": "2026-10-27"
+    },
+    {
+      "id": "CO1.PCCNTR.9954879",
+      "estado": "Rechazado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9954879",
+      "estado": "Rechazado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9954886",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2900000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9954886",
+      "estado": "Pagado",
+      "valorAPagarCop": "2900000",
+      "fechaReal": "2026-10-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9956122",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9959038",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2400000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9959052",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9959052",
+      "estado": "Pagado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": "2026-10-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9960757",
+      "estado": "Pagado",
+      "valorAPagarCop": "2400000",
+      "fechaReal": "2026-11-05"
+    },
+    {
+      "id": "CO1.PCCNTR.9960774",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "97564380",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9960916",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2200000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9960916",
+      "estado": "Pagado",
+      "valorAPagarCop": "2200000",
+      "fechaReal": "2026-10-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9960973",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "7000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9963463",
+      "estado": "Pagado",
+      "valorAPagarCop": "2000000",
+      "fechaReal": "2026-11-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9963662",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-11"
+    },
+    {
+      "id": "CO1.PCCNTR.9964272",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9964272",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-06"
+    },
+    {
+      "id": "CO1.PCCNTR.9965259",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9965259",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-26"
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "109266217",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "172144599",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "33489679",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "42683414",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "45018384",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "56777197",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "57391418",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "58197760",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "61186022",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "71572837",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "73922498",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "76496131",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "82372438",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "87895236",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9967229",
+      "estado": "Pagado",
+      "valorAPagarCop": "2000000",
+      "fechaReal": "2026-11-13"
+    },
+    {
+      "id": "CO1.PCCNTR.9968408",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9968446",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9968446",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9970639",
+      "estado": "Pagado",
+      "valorAPagarCop": "2800000",
+      "fechaReal": "2026-11-07"
+    },
+    {
+      "id": "CO1.PCCNTR.9970757",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2200000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9970865",
+      "estado": "Aprobado",
+      "valorAPagarCop": "2900000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9970865",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2706648",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9970865",
+      "estado": "Pagado",
+      "valorAPagarCop": "2900000",
+      "fechaReal": "2026-10-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9971587",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9971587",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9971587",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9971741",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9971741",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-10-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9972456",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9972456",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9973090",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2200000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9976250",
+      "estado": "Aprobado",
+      "valorAPagarCop": "4500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9976250",
+      "estado": "Aprobado",
+      "valorAPagarCop": "4500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9976579",
+      "estado": "Aprobado",
+      "valorAPagarCop": "20100000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9976579",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "20099999",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9976579",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "26799990",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9977309",
+      "estado": "Aprobado",
+      "valorAPagarCop": "1500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9978276",
+      "estado": "Pagado",
+      "valorAPagarCop": "2800000",
+      "fechaReal": "2026-11-05"
+    },
+    {
+      "id": "CO1.PCCNTR.9978295",
+      "estado": "Aprobado",
+      "valorAPagarCop": "220645398",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9978390",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9978390",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9978550",
+      "estado": "Pagado",
+      "valorAPagarCop": "10200000",
+      "fechaReal": "2026-10-07"
+    },
+    {
+      "id": "CO1.PCCNTR.9978550",
+      "estado": "Pagado",
+      "valorAPagarCop": "2483000",
+      "fechaReal": "2026-10-07"
+    },
+    {
+      "id": "CO1.PCCNTR.9978550",
+      "estado": "Pagado",
+      "valorAPagarCop": "6800000",
+      "fechaReal": "2026-11-13"
+    },
+    {
+      "id": "CO1.PCCNTR.9978604",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9978791",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9978791",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9978874",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-17"
+    },
+    {
+      "id": "CO1.PCCNTR.9979239",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9980725",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-09"
+    },
+    {
+      "id": "CO1.PCCNTR.9980725",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-12-04"
+    },
+    {
+      "id": "CO1.PCCNTR.9981194",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9982074",
+      "estado": "Aprobado",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9982074",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "6600000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9983735",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "136500000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9983735",
+      "estado": "Pagado",
+      "valorAPagarCop": "136500000",
+      "fechaReal": "2026-11-06"
+    },
+    {
+      "id": "CO1.PCCNTR.9983735",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9984939",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-10"
+    },
+    {
+      "id": "CO1.PCCNTR.9986674",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3333333",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9987691",
+      "estado": "Pagado",
+      "valorAPagarCop": "6000000",
+      "fechaReal": "2026-11-17"
+    },
+    {
+      "id": "CO1.PCCNTR.9988262",
+      "estado": "Aprobado",
+      "valorAPagarCop": "185497211",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9988828",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "97564380",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9991585",
+      "estado": "Pagado",
+      "valorAPagarCop": "9350000",
+      "fechaReal": "2026-11-20"
+    },
+    {
+      "id": "CO1.PCCNTR.9991873",
+      "estado": "Pagado",
+      "valorAPagarCop": "5000000",
+      "fechaReal": "2026-11-24"
+    },
+    {
+      "id": "CO1.PCCNTR.9992775",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "5000000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9993729",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9994197",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2990000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9994197",
+      "estado": "Pendiente Registro",
+      "valorAPagarCop": "0",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9994197",
+      "estado": "Rechazado",
+      "valorAPagarCop": "2990000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9994531",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9998939",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9998939",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9998954",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-24"
+    },
+    {
+      "id": "CO1.PCCNTR.9999543",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "3800000",
+      "fechaReal": null
+    },
+    {
+      "id": "CO1.PCCNTR.9999543",
+      "estado": "Pagado",
+      "valorAPagarCop": "3800000",
+      "fechaReal": "2026-11-06"
+    },
+    {
+      "id": "CO1.PCCNTR.9999879",
+      "estado": "Enviado Por Proveedor",
+      "valorAPagarCop": "2200000",
+      "fechaReal": null
+    }
+  ]
+}

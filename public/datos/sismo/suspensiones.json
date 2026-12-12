@@ -1,0 +1,85 @@
+{
+  "fuente": {
+    "corteDatos": "2026-12-12",
+    "plataforma": "SECOP II",
+    "conjuntos": [
+      {
+        "id": "u99c-7mfm",
+        "nombre": "Suspensiones",
+        "url": "https://www.datos.gov.co/d/u99c-7mfm"
+      }
+    ]
+  },
+  "limites": [
+    "Solo se incluyen filas enlazadas por contrato. La falta de registros no prueba ausencia de actividad.",
+    "Puede haber varias filas por fecha. El número de filas no equivale al de suspensiones independientes."
+  ],
+  "contratosConRegistro": 1,
+  "registros": [
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    }
+  ]
+}
