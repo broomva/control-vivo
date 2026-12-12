@@ -5,12 +5,30 @@ import { esquema } from "./db";
 
 const CARPETA = join(import.meta.dir, "..", "migrations");
 
+const BASE_LOCAL = /@(localhost|127\.0\.0\.1|\[::1\])[:/]/;
+
+/**
+ * La URL para DDL. Se prefiere la conexión directa (sin pooler) de la base
+ * alojada, salvo cuando DATABASE_URL apunta a esta máquina: una base local
+ * nombrada a propósito nunca se cambia por la alojada que quedó en un
+ * `.env.local`.
+ */
+export function urlDeMigracion(
+  entorno: Record<string, string | undefined> = process.env,
+): string | undefined {
+  const url = entorno.DATABASE_URL;
+  if (url && BASE_LOCAL.test(url)) {
+    return url;
+  }
+  return entorno.DATABASE_URL_UNPOOLED ?? url;
+}
+
 /**
  * Aplica en orden los .sql que falten, en el esquema vigente. Usa la conexión
  * directa (sin pooler) cuando existe, porque corre DDL.
  */
 export async function migrar(): Promise<string[]> {
-  const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+  const url = urlDeMigracion();
   if (!url) {
     throw new Error("DATABASE_URL no está definida");
   }
@@ -60,7 +78,7 @@ export async function borrarEsquemaDePrueba(nombre: string): Promise<void> {
   if (!/^test_[a-z0-9_]{1,50}$/.test(nombre)) {
     throw new Error(`Solo se borran esquemas de prueba: ${nombre}`);
   }
-  const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+  const url = urlDeMigracion();
   if (!url) {
     throw new Error("DATABASE_URL no está definida");
   }
