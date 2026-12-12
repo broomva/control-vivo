@@ -1,40 +1,79 @@
 /**
- * ¿Se puede publicar el nombre de una parte (aportante o proveedor)?
- * Un solo clasificador para todas las lecturas que muestran nombres fuera de
- * la Mesa: el flujo de los fondos y el Atlas lo importan de aquí.
+ * ¿Se puede mostrar el nombre de una parte (aportante o proveedor)?
  *
- * En la duda, no: el nombre de una persona natural nunca se publica.
+ * Regla única, negar por omisión y sin inferir: el nombre se muestra solo si
+ * un campo persistido y explícito dice que la parte es una persona jurídica.
+ * Nada se deduce de la forma del documento. Cualquier otro valor (ausente,
+ * null, otro tipo, un número, un objeto, un texto desconocido) es anónimo.
+ *
+ * Toda lectura que entrega partes fuera del kernel pasa cada registro por
+ * `partePublica`: devuelve el nombre ya anonimizado, así ningún llamador
+ * tiene el nombre crudo junto a lo que muestra.
  */
 
 /**
- * NIT de persona jurídica por su forma: nueve dígitos que empiezan por 8 o 9
- * (sin el dígito de verificación). Cualquier otro documento, o uno ilegible,
- * se trata como persona natural.
+ * Tipos de `actor.registrar` (`TIPOS_ACTOR`) que solo pueden ser una persona
+ * jurídica: entidades públicas, ONG y cooperantes. `privado` queda fuera:
+ * un donante privado puede ser una persona natural.
  */
-export function esPersonaJuridica(documento: string): boolean {
-  const base = documento.split("-")[0].replace(/\D/g, "");
-  return /^[89]\d{8}$/.test(base);
-}
-
-export interface ParteIdentificada {
-  /** NIT o documento, tal como quedó registrado. */
-  documento: string;
-  /**
-   * Lo que la parte declaró al registrarse (`verificacion.tipoPersona` de un
-   * proveedor). `null` o ausente si no declaró nada.
-   */
-  tipoPersona?: string | null;
-}
-
-/**
- * Sí solo si lo declarado no dice natural (ni es un valor desconocido) y el
- * documento tiene forma de NIT de persona jurídica. Primero lo declarado,
- * después la forma del documento.
- */
-export function nombrePublicable(parte: ParteIdentificada): boolean {
-  const declarado = parte.tipoPersona ?? null;
-  if (declarado !== null && declarado !== "juridica") return false;
-  return esPersonaJuridica(parte.documento);
-}
+export const TIPOS_ACTOR_PERSONA_JURIDICA = [
+  "publico",
+  "ong",
+  "cooperante",
+] as const;
 
 export const ETIQUETA_PERSONAS_NATURALES = "Personas naturales";
+
+/** El registro persistido de una parte, sin normalizar. */
+export type RegistroParte =
+  | {
+      clase: "aportante";
+      id: string;
+      nombre: string;
+      /** Columna `actores.tipo`, tal como está guardada. */
+      tipo: unknown;
+    }
+  | {
+      clase: "proveedor";
+      id: string;
+      nombre: string;
+      /** Columna `proveedores.verificacion` (jsonb), tal como está guardada. */
+      verificacion: unknown;
+    };
+
+/** La única decisión: sí solo con una declaración explícita de persona jurídica. */
+export function nombrePublicable(registro: RegistroParte): boolean {
+  if (registro.clase === "aportante") {
+    const tipo = registro.tipo;
+    return (
+      typeof tipo === "string" &&
+      (TIPOS_ACTOR_PERSONA_JURIDICA as readonly string[]).includes(tipo)
+    );
+  }
+  const verificacion = registro.verificacion;
+  if (
+    typeof verificacion !== "object" ||
+    verificacion === null ||
+    Array.isArray(verificacion)
+  ) {
+    return false;
+  }
+  return (verificacion as Record<string, unknown>).tipoPersona === "juridica";
+}
+
+export interface PartePublica {
+  id: string;
+  /** El nombre registrado, o «Personas naturales» si no es publicable. */
+  nombre: string;
+  publica: boolean;
+}
+
+/** Una parte lista para mostrar: el nombre ya pasó por `nombrePublicable`. */
+export function partePublica(registro: RegistroParte): PartePublica {
+  const publica = nombrePublicable(registro);
+  return {
+    id: registro.id,
+    nombre: publica ? registro.nombre : ETIQUETA_PERSONAS_NATURALES,
+    publica,
+  };
+}

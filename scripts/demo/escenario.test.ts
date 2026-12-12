@@ -8,7 +8,8 @@ import {
   leerTablero,
   verificarEspina,
 } from "@control-vivo/kernel";
-import type { Rol } from "@control-vivo/ontology";
+import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
+import { leerDetalle } from "@/lib/atlas/datos";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -833,5 +834,145 @@ describe("una corrida que no termina deja de ser la semilla", () => {
       // 46 llaves con la espina rota tampoco es "ya cargado".
       expect((await correr()).codigo).toBe(SALIDA.seNiega);
     });
+  });
+});
+
+describe("escenario de demostración: quién aparece con nombre", () => {
+  let base: BaseDePrueba;
+
+  beforeAll(async () => {
+    base = await prepararBaseDePrueba();
+    await sembrar(base.esquema);
+    await correrEscenario();
+  });
+
+  afterAll(async () => {
+    await base.cerrar();
+  });
+
+  test("las partes del escenario se nombran; un aportante privado agregado encima, en ningún lado", async () => {
+    const APORTANTES = [
+      "Fondo Público de Emergencias (demo)",
+      "Fundación Manos Solidarias (demo)",
+      "Agencia de Cooperación Horizonte (demo)",
+    ];
+    const registrados = await conLectura(async (tx) => {
+      const { rows } = await tx.query<{ razon_social: string }>(
+        "select razon_social from proveedores where workspace_id = $1 order by razon_social",
+        [WORKSPACE_DEMO],
+      );
+      return rows.map((r) => r.razon_social);
+    });
+    // Sombra se bloquea al inscribirse: los otros cinco quedan registrados.
+    expect(registrados).toHaveLength(5);
+
+    const flujo = await flujoDelFondo(WORKSPACE_DEMO);
+    const etiquetas = (capa: string) =>
+      (flujo?.nodos ?? [])
+        .filter((n) => n.capa === capa && !n.id.endsWith(":_disponible"))
+        .map((n) => n.etiqueta)
+        .sort();
+    // La cooperante retira su aporte en el escenario: sin compromiso vigente,
+    // no tiene nodo en el flujo. Ninguno queda anónimo.
+    expect(etiquetas("aportante")).toEqual(
+      [APORTANTES[0], APORTANTES[1]].sort(),
+    );
+    expect(flujo?.nodos.some((n) => n.id.endsWith(":personas-naturales"))).toBe(
+      false,
+    );
+    expect(etiquetas("proveedor").length).toBeGreaterThan(0);
+    for (const etiqueta of etiquetas("proveedor")) {
+      expect(registrados).toContain(etiqueta);
+    }
+    const mesa = await leerDetalle(WORKSPACE_DEMO, true);
+    expect(mesa.actores.map((a) => a.nombre).sort()).toEqual(
+      [...APORTANTES].sort(),
+    );
+    expect(mesa.proveedores.map((p) => p.nombre).sort()).toEqual(registrados);
+
+    // Encima: un aportante privado con documento de empresa y una compra que
+    // cubre una necesidad del municipio. Debe quedar anónimo en todo.
+    const llaveNueva = () => llaveDePrueba(crypto.randomUUID());
+    const documento = `900700950-${digitoVerificacionNit("900700950")}`;
+    const bruma = await accion(
+      "actor.registrar",
+      "coordinador",
+      { nombre: "Ficción Persona Bruma", tipo: "privado", nit: documento },
+      llaveNueva(),
+    );
+    await accion(
+      "presupuesto.comprometer",
+      "coordinador",
+      { actorId: bruma.actorId, montoCop: "5000000", soporte: "Aporte" },
+      llaveNueva(),
+    );
+    const compra = {
+      municipio: "Medellín",
+      concepto: "Lonas impermeables de prueba",
+      cantidad: "10",
+      unidad: "Unidad",
+    };
+    const necesidad = await accion(
+      "necesidad.registrar",
+      "coordinador",
+      { municipioCodigo: "05001", ...compra, prioridad: 1 },
+      llaveNueva(),
+    );
+    expect(necesidad.necesidadId).toBeString();
+    const tablero = await leerTablero(WORKSPACE_DEMO);
+    const rubro = [...(tablero?.rubros ?? [])]
+      .filter((r) => !r.congelado)
+      .sort((a, b) =>
+        BigInt(b.disponibleCop) > BigInt(a.disponibleCop) ? 1 : -1,
+      )[0];
+    const aguas = await conLectura(async (tx) => {
+      const { rows } = await tx.query<{ id: string }>(
+        "select id from proveedores where workspace_id = $1 and razon_social like 'Aguas Claras%'",
+        [WORKSPACE_DEMO],
+      );
+      return rows[0].id;
+    });
+    const creada = await accion(
+      "asignacion.crear",
+      "ordenador",
+      {
+        ...compra,
+        rubroId: rubro.rubroId,
+        actorId: bruma.actorId,
+        proveedorId: aguas,
+        montoCop: "1000000",
+      },
+      llaveNueva(),
+    );
+
+    expect(creada.asignacionId).toBeString();
+    const flujoDespues = await flujoDelFondo(WORKSPACE_DEMO);
+    expect(
+      flujoDespues?.nodos.find((n) => n.id === "aportante:personas-naturales")
+        ?.valorCop,
+    ).toBe("5000000");
+    const mesaDespues = await leerDetalle(WORKSPACE_DEMO, true);
+    // El selector y las etiquetas de la Mesa leen `actores`.
+    expect(
+      mesaDespues.actores.find((a) => a.actorId === bruma.actorId)?.nombre,
+    ).toBe("Personas naturales");
+    const cubiertas = (mesaDespues.necesidades ?? []).filter((n) =>
+      n.actores.some((a) => a.actorId === bruma.actorId),
+    );
+    expect(cubiertas).toHaveLength(1);
+    for (const n of cubiertas) {
+      for (const a of n.actores) {
+        if (a.actorId === bruma.actorId) {
+          expect(a.nombre).toBe("Personas naturales");
+        }
+      }
+    }
+    for (const texto of [
+      JSON.stringify(flujoDespues),
+      JSON.stringify(mesaDespues),
+    ]) {
+      expect(texto).not.toContain("Bruma");
+      expect(texto).not.toContain("900700950");
+    }
   });
 });

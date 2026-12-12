@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
-import { ejecutar } from "../index";
+import { conTransaccion, ejecutar } from "../index";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -14,7 +14,6 @@ import {
 } from "../pruebas";
 import {
   CAPAS_FLUJO,
-  esPersonaJuridica,
   etapasDeAsignacion,
   type FlujoFondo,
   flujoDelFondo,
@@ -143,7 +142,8 @@ async function inscribir(
   numero: string,
   actividadCiiu: string,
   fechaConstitucion = "2015-05-02",
-  tipoPersona?: "natural" | "juridica",
+  /** Lo que la parte declara; null: no declara nada. */
+  tipoPersona: "natural" | "juridica" | null = "juridica",
 ) {
   const r = await accion(
     ws,
@@ -357,6 +357,8 @@ describe("flujoDelFondo", () => {
         "Pedro Pérez Gómez",
         "79111222",
         "4111",
+        "2015-05-02",
+        null,
       );
       const compra = await asignar(
         ws,
@@ -654,6 +656,8 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
         "Otra Persona Sintetica",
         "79333444",
         "5510",
+        "2015-05-02",
+        null,
       );
       await asignar(ws, actorId, agua, declarada.proveedorId, "9000000");
       await asignar(ws, actorId, alojamiento, cedula.proveedorId, "5000000");
@@ -844,6 +848,186 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
   );
 });
 
+describe("flujoDelFondo: solo se nombra una persona jurídica declarada", () => {
+  test(
+    "aportante privado con documento de empresa y el mismo como proveedor natural: ambos anónimos",
+    async () => {
+      const ws = await base.crearWorkspace("Fondo Bruma");
+      const documento = nit("900700901");
+      const aportante = await accion(
+        ws,
+        "actor.registrar",
+        { nombre: "Ficción Persona Bruma", tipo: "privado", nit: documento },
+        "coordinador",
+      );
+      const fondo = await accion(
+        ws,
+        "actor.registrar",
+        {
+          nombre: "Fondo Público Bruma",
+          tipo: "publico",
+          nit: nit("800700902"),
+        },
+        "coordinador",
+      );
+      for (const [actorId, montoCop] of [
+        [aportante.datos.actorId, "4000000"],
+        [fondo.datos.actorId, "6000000"],
+      ]) {
+        await accion(
+          ws,
+          "presupuesto.comprometer",
+          { actorId, montoCop, soporte: "Aporte" },
+          "coordinador",
+        );
+      }
+      const rubro = await accion(
+        ws,
+        "rubro.crear",
+        {
+          codigo: "AGUA",
+          nombre: "Agua",
+          frente: "Atención",
+          urgencia: 1,
+          pisoBps: 0,
+        },
+        "coordinador",
+      );
+      await accion(
+        ws,
+        "topes.definir",
+        {
+          reparto: [{ rubroId: rubro.datos.rubroId, bps: 10000 }],
+          motivo: "Todo al agua",
+        },
+        "coordinador",
+      );
+      const vendedor = await inscribir(
+        ws,
+        "Ficción Persona Bruma",
+        "900700901",
+        "3600",
+        "2015-05-02",
+        "natural",
+      );
+      await asignar(
+        ws,
+        fondo.datos.actorId as string,
+        rubro.datos.rubroId as string,
+        vendedor.proveedorId,
+        "2000000",
+      );
+      const flujo = await leer(ws);
+      cuadra(flujo, "10000000");
+      expect(valores(flujo, "aportante")).toEqual({
+        "aportante:fondo-publico-bruma": "6000000",
+        "aportante:personas-naturales": "4000000",
+      });
+      expect(valores(flujo, "proveedor")).toMatchObject({
+        "proveedor:personas-naturales": "2000000",
+      });
+      const texto = JSON.stringify(flujo);
+      for (const privado of [
+        "Ficción Persona Bruma",
+        "persona-bruma",
+        "900700901",
+      ]) {
+        expect([privado, texto.includes(privado)]).toEqual([privado, false]);
+      }
+    },
+    espera,
+  );
+
+  test(
+    'una declaración guardada que no es exactamente "juridica" no publica el nombre',
+    async () => {
+      const { ws, actorId, agua } = await espacioConPresupuesto(
+        "Fondo Declaraciones",
+      );
+      const raros: [string, string | null][] = [
+        ["número", "jsonb_set(verificacion, '{tipoPersona}', '17')"],
+        ["objeto", "jsonb_set(verificacion, '{tipoPersona}', '{}')"],
+        ["lista", "jsonb_set(verificacion, '{tipoPersona}', '[]')"],
+        ["null JSON", "jsonb_set(verificacion, '{tipoPersona}', 'null')"],
+        ["ausente", "verificacion - 'tipoPersona'"],
+        [
+          "mayúsculas",
+          "jsonb_set(verificacion, '{tipoPersona}', '\"JURIDICA\"')",
+        ],
+        ["texto", "'\"juridica\"'::jsonb"],
+        ["vacía", "'{}'::jsonb"],
+      ];
+      let numero = 900700910;
+      for (const [nombre, expresion] of raros) {
+        numero += 1;
+        const p = await inscribir(
+          ws,
+          `Declaración ${nombre} Sintética`,
+          String(numero),
+          "3600",
+        );
+        await conTransaccion(async (tx) => {
+          await tx.query(
+            `update proveedores set verificacion = ${expresion} where id = $1`,
+            [p.proveedorId],
+          );
+          return { confirmar: true, valor: undefined };
+        });
+        await asignar(ws, actorId, agua, p.proveedorId, "1000000");
+      }
+      const flujo = await leer(ws);
+      cuadra(flujo, "100000000");
+      expect(valores(flujo, "proveedor")).toEqual({
+        "proveedor:personas-naturales": "8000000",
+        "proveedor:_disponible": "92000000",
+      });
+      expect(JSON.stringify(flujo)).not.toContain("Sintética");
+    },
+    espera,
+  );
+
+  test(
+    "si el primer homónimo deja de ser publicable, el segundo conserva su -2",
+    async () => {
+      const { ws, actorId, agua, alojamiento } =
+        await espacioConPresupuesto("Fondo Visibilidad");
+      const primero = await inscribir(
+        ws,
+        "Suministros Visibles S.A.S.",
+        "900700921",
+        "3600",
+      );
+      const segundo = await inscribir(
+        ws,
+        "Suministros Visibles S.A.S.",
+        "900700922",
+        "5510",
+      );
+      await asignar(ws, actorId, agua, primero.proveedorId, "5000000");
+      await asignar(ws, actorId, alojamiento, segundo.proveedorId, "3000000");
+      expect(valores(await leer(ws), "proveedor")).toMatchObject({
+        "proveedor:suministros-visibles-s-a-s": "5000000",
+        "proveedor:suministros-visibles-s-a-s-2": "3000000",
+      });
+      await conTransaccion(async (tx) => {
+        await tx.query(
+          "update proveedores set verificacion = verificacion - 'tipoPersona' where id = $1",
+          [primero.proveedorId],
+        );
+        return { confirmar: true, valor: undefined };
+      });
+      const despues = await leer(ws);
+      cuadra(despues, "100000000");
+      expect(valores(despues, "proveedor")).toEqual({
+        "proveedor:suministros-visibles-s-a-s-2": "3000000",
+        "proveedor:personas-naturales": "5000000",
+        "proveedor:_disponible": "92000000",
+      });
+    },
+    espera,
+  );
+});
+
 describe("reglas puras", () => {
   test("etapas en una rejilla de montos: suman el monto, sin negativos, cadena respetada", () => {
     const montos = [1n, 7n, 1000n, 14000000n];
@@ -882,23 +1066,12 @@ describe("reglas puras", () => {
                   v("pagado") + v("recibido") + v("facturado"),
                 ]).toEqual([caso, validado > pagado ? validado : pagado]);
                 // Lo retenido en revisión es exactamente lo de las facturas
-                // en revisión (el tablero), salvo un proveedor bloqueado.
-                expect([caso, v("en-revision")]).toEqual([
-                  caso,
-                  bloqueado ? 0n : enRevision,
-                ]);
+                // en revisión (el tablero), también con el proveedor bloqueado.
+                expect([caso, v("en-revision")]).toEqual([caso, enRevision]);
               }
         }
     }
     expect(casos).toBeGreaterThan(500);
-  });
-
-  test("persona jurídica: nueve dígitos que empiezan por 8 o 9", () => {
-    expect(esPersonaJuridica("900123456-8")).toBe(true);
-    expect(esPersonaJuridica("800.100.200-5")).toBe(true);
-    expect(esPersonaJuridica("1020304050-1")).toBe(false);
-    expect(esPersonaJuridica("79111222-3")).toBe(false);
-    expect(esPersonaJuridica("")).toBe(false);
   });
 
   test("las etapas de una asignación suman su monto", () => {

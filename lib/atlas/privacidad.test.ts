@@ -1,25 +1,35 @@
 import { expect, test } from "bun:test";
 import { actorMesa, proveedorMesa } from "./datos";
 
-test("el Atlas usa el mismo clasificador: lo declarado natural no se nombra", () => {
-  const proveedor = (tipoPersona?: string) =>
+test("el Atlas usa la misma regla: solo una persona jurídica declarada tiene nombre", () => {
+  const proveedor = (verificacion: unknown) =>
     proveedorMesa({
       proveedorId: "p1",
-      nit: "900700817-1",
       razonSocial: "Nombre Persona Sintetica",
-      verificacion: tipoPersona ? { tipoPersona } : {},
+      verificacion,
     });
-  expect(proveedor("natural")).toEqual({
-    proveedorId: "p1",
-    natural: true,
-    nombre: "Personas naturales",
-  });
-  expect(proveedor().nombre).toBe("Nombre Persona Sintetica");
+  expect(proveedor({ tipoPersona: "juridica" }).nombre).toBe(
+    "Nombre Persona Sintetica",
+  );
+  for (const raro of [
+    { tipoPersona: "natural" },
+    { tipoPersona: 17 },
+    { tipoPersona: {} },
+    { tipoPersona: [] },
+    { tipoPersona: null },
+    {},
+    null,
+  ]) {
+    expect([raro, proveedor(raro)]).toEqual([
+      raro,
+      { proveedorId: "p1", natural: true, nombre: "Personas naturales" },
+    ]);
+  }
   expect(
-    actorMesa({ actorId: "a1", nombre: "Ana Sintetica", nit: "1020304050-1" }),
+    actorMesa({ actorId: "a1", nombre: "Ana Sintetica", tipo: "privado" }),
   ).toEqual({ actorId: "a1", nombre: "Personas naturales" });
   expect(
-    actorMesa({ actorId: "a2", nombre: "Fondo Sintetico", nit: "800100200-5" })
+    actorMesa({ actorId: "a2", nombre: "Fondo Sintetico", tipo: "publico" })
       .nombre,
   ).toBe("Fondo Sintetico");
 });

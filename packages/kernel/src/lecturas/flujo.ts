@@ -8,14 +8,11 @@
  * es un espacio cuyo total quedó por debajo de lo ya asignado (un retiro sin
  * respaldo): ahí las capas desde el rubro suman lo asignado.
  *
- * Dinero en pesos enteros (`bigint`), entregado como texto. Las personas
- * naturales nunca aparecen con nombre ni documento: van juntas en un nodo.
+ * Dinero en pesos enteros (`bigint`), entregado como texto. Solo una parte
+ * declarada persona jurídica aparece con nombre (`partePublica`, ontología);
+ * las demás van juntas en el nodo «Personas naturales», sin nombre ni documento.
  */
-import {
-  ETIQUETA_PERSONAS_NATURALES,
-  esPersonaJuridica,
-  nombrePublicable,
-} from "@control-vivo/ontology";
+import { partePublica, type RegistroParte } from "@control-vivo/ontology";
 import type { Tx } from "../db";
 import { conInstantanea } from "../db";
 import { facturaCuentaComoFacturada, facturaEnRevision } from "./facturado";
@@ -77,9 +74,6 @@ const DISPONIBLE = "disponible";
 /** Slug reservado: `slugFlujo` solo produce `[a-z0-9-]`, nunca `_`. */
 const SIN_ASIGNAR = "_disponible";
 
-/** Re-exportado: el criterio vive en `@control-vivo/ontology` (privacidad). */
-export { esPersonaJuridica };
-
 export function slugFlujo(texto: string): string {
   const slug = texto
     .normalize("NFD")
@@ -132,24 +126,38 @@ class Slugs {
 }
 
 /**
- * Identidad pública de un actor o proveedor: su nombre solo si
- * `nombrePublicable` lo permite; si no, el nodo agrupado de personas naturales.
+ * Identidad de un actor o proveedor en el flujo. El slug se reserva para
+ * toda parte, publicable o no, así un homónimo no hereda un id cuando otra
+ * parte cambia de visibilidad; el nodo se emite con nombre solo si
+ * `partePublica` lo permite.
  */
 function identidad(
-  parte: {
-    id: string;
-    nombre: string;
-    nit: string;
-    tipo_persona: string | null;
-  },
+  registro: RegistroParte,
   slugs: Slugs,
 ): { slug: string; etiqueta: string } {
-  if (
-    !nombrePublicable({ documento: parte.nit, tipoPersona: parte.tipo_persona })
-  ) {
-    return { slug: PERSONAS_NATURALES, etiqueta: ETIQUETA_PERSONAS_NATURALES };
-  }
-  return { slug: slugs.para(parte.id, parte.nombre), etiqueta: parte.nombre };
+  const slug = slugs.para(registro.id, registro.nombre);
+  const parte = partePublica(registro);
+  return parte.publica
+    ? { slug, etiqueta: parte.nombre }
+    : { slug: PERSONAS_NATURALES, etiqueta: parte.nombre };
+}
+
+/** El registro crudo de una fila: la decisión la toma solo la ontología. */
+function registro(fila: {
+  capa: "aportante" | "proveedor";
+  id: string;
+  nombre: string;
+  tipo: unknown;
+  verificacion: unknown;
+}): RegistroParte {
+  return fila.capa === "aportante"
+    ? { clase: "aportante", id: fila.id, nombre: fila.nombre, tipo: fila.tipo }
+    : {
+        clase: "proveedor",
+        id: fila.id,
+        nombre: fila.nombre,
+        verificacion: fila.verificacion,
+      };
 }
 
 interface FilaAsignacion {
@@ -160,8 +168,7 @@ interface FilaAsignacion {
   pagado_cop: string;
   proveedor_id: string;
   razon_social: string;
-  nit: string;
-  tipo_persona: string | null;
+  verificacion: unknown;
   proveedor_bloqueado: boolean;
   esperada: string | null;
   recibida: string | null;
@@ -202,12 +209,15 @@ export function etapasDeAsignacion(a: {
     ["recibido", hastaRecibido - pagado],
     ["facturado", hastaFacturado - hastaRecibido],
   ]);
+  // Las facturas retenidas se reservan primero, también con el proveedor
+  // bloqueado: así "en revisión" del flujo es lo mismo que el tablero.
+  const enRevision = minimo(resto, a.facturaEnRevisionCop);
   if (a.proveedorBloqueado) {
-    etapas.set("bloqueado", resto);
+    etapas.set("en-revision", enRevision);
+    etapas.set("bloqueado", resto - enRevision);
   } else if (a.apartadaEnRevision) {
     etapas.set("en-revision", resto);
   } else {
-    const enRevision = minimo(resto, a.facturaEnRevisionCop);
     etapas.set("en-revision", enRevision);
     etapas.set("asignado", resto - enRevision);
   }
@@ -233,15 +243,15 @@ async function leerFlujo(
   const aportes = await tx.query<{
     id: string;
     nombre: string;
-    nit: string;
+    tipo: unknown;
     valor: string;
     compromisos: number;
   }>(
-    `select a.id, a.nombre, a.nit, sum(c.monto_cop)::text as valor, count(*)::int as compromisos
+    `select a.id, a.nombre, a.tipo, sum(c.monto_cop)::text as valor, count(*)::int as compromisos
        from compromisos_presupuesto c
        join actores a on a.id = c.actor_id and a.workspace_id = c.workspace_id
       where c.workspace_id = $1 and c.estado = 'vigente'
-      group by a.id, a.nombre, a.nit
+      group by a.id, a.nombre, a.tipo
       order by sum(c.monto_cop) desc, a.nombre`,
     [workspaceId],
   );
@@ -251,13 +261,13 @@ async function leerFlujo(
     capa: "aportante" | "proveedor";
     id: string;
     nombre: string;
-    nit: string;
-    tipo_persona: string | null;
+    tipo: unknown;
+    verificacion: unknown;
   }>(
-    `select 'aportante' as capa, id, nombre, nit, null::text as tipo_persona, creado_en as registro
+    `select 'aportante' as capa, id, nombre, tipo, null::jsonb as verificacion, creado_en as registro
        from actores where workspace_id = $1
      union all
-     select 'proveedor', id, razon_social, nit, verificacion->>'tipoPersona', inscrito_en
+     select 'proveedor', id, razon_social, null, verificacion, inscrito_en
        from proveedores where workspace_id = $1
      order by registro, id`,
     [workspaceId],
@@ -268,8 +278,7 @@ async function leerFlujo(
   );
   const asignaciones = await tx.query<FilaAsignacion>(
     `select a.id, a.rubro_id, a.estado, a.monto_cop::text, a.pagado_cop::text,
-            p.id as proveedor_id, p.razon_social, p.nit,
-            p.verificacion->>'tipoPersona' as tipo_persona,
+            p.id as proveedor_id, p.razon_social, p.verificacion,
             (p.estado = 'rechazado' or coalesce(p.en_lista_restrictiva, false)) as proveedor_bloqueado,
             rec.esperada, rec.recibida,
             coalesce(fac.facturado, 0)::text as facturado_cop,
@@ -333,13 +342,21 @@ async function leerFlujo(
   const slugsActores = new Slugs([PERSONAS_NATURALES]);
   const slugsProveedores = new Slugs([PERSONAS_NATURALES, SIN_ASIGNAR]);
   for (const r of registrados.rows) {
-    identidad(r, r.capa === "aportante" ? slugsActores : slugsProveedores);
+    identidad(
+      registro(r),
+      r.capa === "aportante" ? slugsActores : slugsProveedores,
+    );
   }
 
   // Aportantes → fondo, por sus compromisos vigentes.
   for (const aporte of aportes.rows) {
     const { slug, etiqueta } = identidad(
-      { ...aporte, tipo_persona: null },
+      {
+        clase: "aportante",
+        id: aporte.id,
+        nombre: aporte.nombre,
+        tipo: aporte.tipo,
+      },
       slugsActores,
     );
     enlazar(
@@ -377,10 +394,10 @@ async function leerFlujo(
     );
     const { slug, etiqueta } = identidad(
       {
+        clase: "proveedor",
         id: fila.proveedor_id,
         nombre: fila.razon_social,
-        nit: fila.nit,
-        tipo_persona: fila.tipo_persona,
+        verificacion: fila.verificacion,
       },
       slugsProveedores,
     );

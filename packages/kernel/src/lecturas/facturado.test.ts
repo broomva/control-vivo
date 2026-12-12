@@ -117,14 +117,16 @@ async function espacio(nombre: string) {
     numeroNit: string,
     actividadCiiu: string,
     montoCop: string,
+    fechaConstitucion = "2015-05-02",
   ) {
     const proveedor = await hacer(
       "proveedor.inscribir",
       {
         nit: nit(numeroNit),
+        tipoPersona: "juridica",
         razonSocial,
         actividadCiiu,
-        fechaConstitucion: "2015-05-02",
+        fechaConstitucion,
         representanteLegal: "Representante de prueba",
         beneficiariosFinales: ["Beneficiario de prueba"],
         contratosPrevios: 3,
@@ -149,6 +151,7 @@ async function espacio(nombre: string) {
     await hacer("asignacion.aprobar", { asignacionId }, "aprobador");
     return {
       asignacionId,
+      proveedorId: proveedor.datos.proveedorId as string,
       facturar: async (monto: string) => {
         facturas += 1;
         const r = await hacer(
@@ -430,6 +433,59 @@ describe("facturado en el tablero", () => {
         despues.rubros.find((r) => r.rubroId === agua)?.contratadaCop,
         despues.facturadoCop,
       ]).toEqual(["0", "0"]);
+    },
+    espera,
+  );
+
+  test(
+    "proveedor rechazado: lo retenido sigue en revisión, igual que en el tablero",
+    async () => {
+      const { ws, hacer, alojamiento, contrato } =
+        await espacio("Valle Bloqueado");
+      // Empresa reciente (queda en revisión) y actividad ajena al rubro: sus
+      // facturas quedan retenidas hasta que alguien las libere.
+      const reciente = await contrato(
+        alojamiento,
+        "Muebles Recientes S.A.S.",
+        "900700807",
+        "3110",
+        "14000000",
+        new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10),
+      );
+      const validada = await reciente.facturar("4000000");
+      await hacer(
+        "factura.resolver",
+        {
+          facturaId: validada.facturaId,
+          decision: "liberar",
+          motivo: "Soporte revisado",
+        },
+        "aprobador",
+      );
+      const retenida = await reciente.facturar("7000000");
+      expect(retenida.estado).toBe("en_revision");
+      await hacer(
+        "proveedor.resolver",
+        {
+          proveedorId: reciente.proveedorId,
+          decision: "rechazar",
+          motivo: "Sin trayectoria verificable",
+        },
+        "aprobador",
+      );
+      const t = await tablero(ws);
+      expect([t.facturadoCop, t.facturadoEnRevisionCop]).toEqual([
+        "4000000",
+        "7000000",
+      ]);
+      const e = await etapas(ws);
+      expect(e).toEqual({
+        "etapa:disponible": 86000000n,
+        "etapa:facturado": 4000000n,
+        "etapa:en-revision": 7000000n,
+        "etapa:bloqueado": 3000000n,
+      });
+      expect(e["etapa:en-revision"]).toBe(BigInt(t.facturadoEnRevisionCop));
     },
     espera,
   );
