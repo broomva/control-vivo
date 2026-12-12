@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { asegurarCredencial } from "./demo";
+import {
+  asegurarCredencial,
+  entrarComoDemo,
+  ingresoDemoActivo,
+  puedeEntrarComoDemo,
+  ROLES_INGRESO_DEMO,
+} from "./demo";
 
 type Contexto = Parameters<typeof asegurarCredencial>[0];
 
@@ -59,5 +65,46 @@ describe("credencial de demostración", () => {
     await asegurarCredencial(ctx, "demo-auditor", "nueva");
     expect(llamadas.update).toBe(1);
     expect(cuentas.get("demo-auditor")?.password).toBe("h:nueva");
+  });
+});
+
+describe("ingreso de demostración con un clic", () => {
+  const encendido = { CONTROL_VIVO_INGRESO_DEMO: "1" };
+
+  test("apagado salvo CONTROL_VIVO_INGRESO_DEMO=1 exacto", () => {
+    expect(ingresoDemoActivo({})).toBe(false);
+    for (const valor of ["", "0", "true", "si", " 1"]) {
+      expect(ingresoDemoActivo({ CONTROL_VIVO_INGRESO_DEMO: valor })).toBe(
+        false,
+      );
+    }
+    expect(ingresoDemoActivo(encendido)).toBe(true);
+  });
+
+  test("apagado, ningún rol entra; la acción se niega antes de tocar la base", async () => {
+    for (const rol of ROLES_INGRESO_DEMO) {
+      expect(puedeEntrarComoDemo(rol, {})).toBe(false);
+    }
+    await expect(
+      entrarComoDemo("coordinador", new Headers(), {}),
+    ).rejects.toThrow("apagado");
+  });
+
+  test("encendido, entran los cinco roles de personas y nunca service_agent", async () => {
+    expect([...ROLES_INGRESO_DEMO]).toEqual([
+      "coordinador",
+      "ordenador",
+      "aprobador",
+      "receptor",
+      "auditor",
+    ]);
+    for (const rol of ROLES_INGRESO_DEMO) {
+      expect(puedeEntrarComoDemo(rol, encendido)).toBe(true);
+    }
+    expect(puedeEntrarComoDemo("service_agent", encendido)).toBe(false);
+    expect(puedeEntrarComoDemo("jefe", encendido)).toBe(false);
+    await expect(
+      entrarComoDemo("service_agent", new Headers(), encendido),
+    ).rejects.toThrow("service_agent");
   });
 });

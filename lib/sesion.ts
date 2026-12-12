@@ -8,8 +8,12 @@
  *      `service_agent`; el workspace sale del servidor
  *      (CONTROL_VIVO_AGENTE_WORKSPACE), nunca de la petición. Si la petición
  *      trae Authorization y no coincide, no hay sesión: no se sigue al paso 3.
- *   3. Solo fuera de producción, la cabecera `x-demo-rol`, para scripts y
+ *   3. Solo en desarrollo o pruebas fuera de un despliegue
+ *      (cabecerasDemoPermitidas), la cabecera `x-demo-rol`, para scripts y
  *      pruebas sin navegador.
+ *
+ * El workspace que sale de cualquiera de los tres se valida y se pasa a
+ * minúsculas en sesionDesdeCabeceras.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Usuario } from "@control-vivo/kernel";
@@ -37,6 +41,35 @@ export interface Entorno {
   NODE_ENV?: string;
   CONTROL_VIVO_AGENTE_TOKEN?: string;
   CONTROL_VIVO_AGENTE_WORKSPACE?: string;
+  VERCEL?: string;
+  VERCEL_ENV?: string;
+}
+
+/**
+ * Las cabeceras de demostración solo valen en una máquina de desarrollo o en
+ * pruebas: NODE_ENV exactamente "development" o "test" y ningún rastro de un
+ * despliegue (VERCEL, VERCEL_ENV). Un NODE_ENV ausente no las enciende.
+ */
+export function cabecerasDemoPermitidas(entorno: Entorno): boolean {
+  return (
+    (entorno.NODE_ENV === "development" || entorno.NODE_ENV === "test") &&
+    !entorno.VERCEL &&
+    !entorno.VERCEL_ENV
+  );
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Forma canónica del id de un workspace: un UUID en minúsculas. La espina
+ * mete el id en el hash de cada evento, así que "ABC…" y "abc…" no pueden
+ * convivir. Lo que no es un UUID se rechaza.
+ */
+export function normalizarWorkspace(valor: unknown): string | undefined {
+  if (typeof valor !== "string" || !UUID.test(valor.trim())) {
+    return undefined;
+  }
+  return valor.trim().toLowerCase();
 }
 
 /** Usuario de una sesión real, con los campos propios de Control Vivo. */
@@ -90,10 +123,10 @@ function sesionDeAgente(
   };
 }
 
-export async function sesionDesdeCabeceras(
+async function sesionSinNormalizar(
   cabeceras: Headers,
-  leerSesionReal: LeerSesionReal = leerSesionBetterAuth,
-  entorno: Entorno = process.env,
+  leerSesionReal: LeerSesionReal,
+  entorno: Entorno,
 ): Promise<Sesion | undefined> {
   const real = await leerSesionReal(cabeceras);
   if (real) {
@@ -111,7 +144,7 @@ export async function sesionDesdeCabeceras(
   if (agente !== undefined) {
     return agente ?? undefined;
   }
-  if (entorno.NODE_ENV === "production") {
+  if (!cabecerasDemoPermitidas(entorno)) {
     return undefined;
   }
   const rol = cabeceras.get("x-demo-rol");
@@ -123,6 +156,25 @@ export async function sesionDesdeCabeceras(
     workspaceId: cabeceras.get("x-workspace-id") ?? WORKSPACE_DEMO,
     nombre: `Demo ${rol}`,
   };
+}
+
+/**
+ * Única salida de los tres caminos: aquí se valida y se pasa a minúsculas el
+ * workspace. Toda escritura de la aplicación entra por la ruta de acciones,
+ * que solo obtiene el workspace de aquí. Un workspace que no es UUID deja la
+ * petición sin sesión.
+ */
+export async function sesionDesdeCabeceras(
+  cabeceras: Headers,
+  leerSesionReal: LeerSesionReal = leerSesionBetterAuth,
+  entorno: Entorno = process.env,
+): Promise<Sesion | undefined> {
+  const sesion = await sesionSinNormalizar(cabeceras, leerSesionReal, entorno);
+  if (!sesion) {
+    return undefined;
+  }
+  const workspaceId = normalizarWorkspace(sesion.workspaceId);
+  return workspaceId ? { ...sesion, workspaceId } : undefined;
 }
 
 export async function resolverSesion(

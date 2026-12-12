@@ -1,9 +1,10 @@
-import type { Rol } from "@control-vivo/ontology";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Etiqueta } from "@/components/nivel";
+import { ingresoDemoActivo, type RolIngresoDemo } from "@/lib/demo";
 import { entrar } from "./acciones";
 
-const ROLES_DEMO: { rol: Rol; quien: string; hace: string }[] = [
+const ROLES_DEMO: { rol: RolIngresoDemo; quien: string; hace: string }[] = [
   {
     rol: "coordinador",
     quien: "Lucía Arango",
@@ -29,14 +30,13 @@ const ROLES_DEMO: { rol: Rol; quien: string; hace: string }[] = [
     quien: "Sara Benítez",
     hace: "Revisa alertas y verifica la espina de eventos.",
   },
-  {
-    rol: "service_agent",
-    quien: "Agente de servicio",
-    hace: "Cuenta técnica para integraciones.",
-  },
 ];
 
-export default function Entrar() {
+export default async function Entrar() {
+  await connection();
+  const activo = ingresoDemoActivo();
+  // Apagado, la página no ofrece ningún botón: ni siquiera ocultos.
+  const roles = activo ? ROLES_DEMO : [];
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-14">
       <div className="flex flex-col gap-3">
@@ -52,8 +52,13 @@ export default function Entrar() {
           <Etiqueta>Usuarios y datos de demostración, ficticios</Etiqueta>
         </div>
       </div>
+      {!activo ? (
+        <p className="rounded-ficha bg-tenue px-4 py-4 text-[15px]">
+          El ingreso de demostración está apagado en este entorno.
+        </p>
+      ) : null}
       <ul className="grid gap-3 sm:grid-cols-2">
-        {ROLES_DEMO.map(({ rol, quien, hace }) => (
+        {roles.map(({ rol, quien, hace }) => (
           <li key={rol}>
             <form
               action={entrar}

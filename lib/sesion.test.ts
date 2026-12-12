@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import {
+  cabecerasDemoPermitidas,
   type Entorno,
   type LeerSesionReal,
+  normalizarWorkspace,
   sesionDesdeCabeceras,
   WORKSPACE_DEMO,
 } from "./sesion";
@@ -155,6 +157,97 @@ describe("sesión de Better Auth", () => {
       await sesionDesdeCabeceras(
         cabeceras({}),
         conSesion("jefe", WORKSPACE_DEMO),
+        desarrollo,
+      ),
+    ).toBeUndefined();
+  });
+});
+
+describe("cabeceras de demostración solo en desarrollo local", () => {
+  const soloCabeceras = cabeceras({ "x-demo-rol": "coordinador" });
+
+  test("VERCEL=1 o VERCEL_ENV con NODE_ENV=development: sin sesión", async () => {
+    for (const entorno of [
+      { NODE_ENV: "development", VERCEL: "1" },
+      { NODE_ENV: "development", VERCEL_ENV: "preview" },
+      { NODE_ENV: "test", VERCEL_ENV: "production" },
+    ] satisfies Entorno[]) {
+      expect(cabecerasDemoPermitidas(entorno)).toBe(false);
+      expect(
+        await sesionDesdeCabeceras(soloCabeceras, sinSesion, entorno),
+      ).toBeUndefined();
+    }
+  });
+
+  test("NODE_ENV ausente u otro valor: sin sesión", async () => {
+    for (const entorno of [
+      {},
+      { NODE_ENV: "" },
+      { NODE_ENV: "staging" },
+      { NODE_ENV: "Development" },
+    ] satisfies Entorno[]) {
+      expect(
+        await sesionDesdeCabeceras(soloCabeceras, sinSesion, entorno),
+      ).toBeUndefined();
+    }
+  });
+
+  test("development o test sin despliegue: sí", async () => {
+    for (const NODE_ENV of ["development", "test"]) {
+      const sesion = await sesionDesdeCabeceras(soloCabeceras, sinSesion, {
+        NODE_ENV,
+      });
+      expect(sesion?.usuario.rol).toBe("coordinador");
+    }
+  });
+});
+
+describe("workspace canónico", () => {
+  test("normalizarWorkspace pasa a minúsculas y rechaza lo que no es UUID", () => {
+    expect(normalizarWorkspace("AbCdEf01-2345-4789-8aBc-DEF012345678")).toBe(
+      "abcdef01-2345-4789-8abc-def012345678",
+    );
+    for (const malo of ["", "demo", `${WS_AGENTE}x`, "1111", 42, null]) {
+      expect(normalizarWorkspace(malo)).toBeUndefined();
+    }
+  });
+
+  test("los tres caminos devuelven el workspace en minúsculas", async () => {
+    const mayus = "ABCDEF01-2345-4789-8ABC-DEF012345678";
+    const minus = mayus.toLowerCase();
+    const agente = await sesionDesdeCabeceras(
+      cabeceras(bearer(TOKEN)),
+      sinSesion,
+      { ...produccion, CONTROL_VIVO_AGENTE_WORKSPACE: mayus },
+    );
+    const demo = await sesionDesdeCabeceras(
+      cabeceras({ "x-demo-rol": "auditor", "x-workspace-id": mayus }),
+      sinSesion,
+      desarrollo,
+    );
+    const real = await sesionDesdeCabeceras(
+      cabeceras({}),
+      conSesion("receptor", mayus),
+      produccion,
+    );
+    expect([agente, demo, real].map((s) => s?.workspaceId)).toEqual([
+      minus,
+      minus,
+      minus,
+    ]);
+  });
+
+  test("un workspace que no es UUID deja la petición sin sesión", async () => {
+    expect(
+      await sesionDesdeCabeceras(cabeceras(bearer(TOKEN)), sinSesion, {
+        ...produccion,
+        CONTROL_VIVO_AGENTE_WORKSPACE: "demo",
+      }),
+    ).toBeUndefined();
+    expect(
+      await sesionDesdeCabeceras(
+        cabeceras({ "x-demo-rol": "auditor", "x-workspace-id": "x' or 1=1" }),
+        sinSesion,
         desarrollo,
       ),
     ).toBeUndefined();

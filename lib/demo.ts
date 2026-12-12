@@ -8,6 +8,39 @@ import { createHmac } from "node:crypto";
 import type { Rol } from "@control-vivo/ontology";
 import { auth } from "./auth";
 
+/**
+ * Roles con ingreso de un clic. `service_agent` no está: el agente entra con
+ * su token (lib/sesion.ts), no con un botón.
+ */
+export const ROLES_INGRESO_DEMO = [
+  "coordinador",
+  "ordenador",
+  "aprobador",
+  "receptor",
+  "auditor",
+] as const satisfies readonly Rol[];
+export type RolIngresoDemo = (typeof ROLES_INGRESO_DEMO)[number];
+
+export interface EntornoDemo {
+  CONTROL_VIVO_INGRESO_DEMO?: string;
+  [variable: string]: string | undefined;
+}
+
+/** El ingreso de un clic solo existe si el servidor lo enciende de forma explícita. */
+export function ingresoDemoActivo(entorno: EntornoDemo = process.env): boolean {
+  return entorno.CONTROL_VIVO_INGRESO_DEMO === "1";
+}
+
+export function puedeEntrarComoDemo(
+  rol: unknown,
+  entorno: EntornoDemo = process.env,
+): rol is RolIngresoDemo {
+  return (
+    ingresoDemoActivo(entorno) &&
+    (ROLES_INGRESO_DEMO as readonly unknown[]).includes(rol)
+  );
+}
+
 export function usuarioDemo(rol: Rol): { id: string; email: string } {
   return { id: `demo-${rol}`, email: `${rol}@demo.control-vivo.example` };
 }
@@ -64,7 +97,18 @@ export async function asegurarCredencial(
 }
 
 /** Inicia la sesión del usuario de demostración del rol. Pone las cookies. */
-export async function entrarComoDemo(rol: Rol, cabeceras: Headers) {
+export async function entrarComoDemo(
+  rol: Rol,
+  cabeceras: Headers,
+  entorno: EntornoDemo = process.env,
+) {
+  if (!puedeEntrarComoDemo(rol, entorno)) {
+    throw new Error(
+      ingresoDemoActivo(entorno)
+        ? `El rol ${rol} no tiene ingreso de demostración.`
+        : "El ingreso de demostración está apagado (CONTROL_VIVO_INGRESO_DEMO).",
+    );
+  }
   const { id, email } = usuarioDemo(rol);
   const clave = claveDemo(id);
   const contexto = await auth.$context;

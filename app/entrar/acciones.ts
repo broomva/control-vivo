@@ -3,12 +3,12 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { entrarComoDemo } from "@/lib/demo";
-import { esRol } from "@/lib/sesion";
+import { entrarComoDemo, puedeEntrarComoDemo } from "@/lib/demo";
 
 export async function entrar(datos: FormData) {
   const rol = datos.get("rol");
-  if (!esRol(rol)) {
+  // Se decide en el servidor: apagado o con un rol sin ingreso, no entra.
+  if (!puedeEntrarComoDemo(rol)) {
     redirect("/entrar");
   }
   await entrarComoDemo(rol, await headers());

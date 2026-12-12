@@ -2,7 +2,7 @@
 
 import type { Modo, ResultadoAccion } from "@control-vivo/ontology";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { AccionVista, GrupoPieza } from "@/lib/acciones";
 import {
   armarPayload,
@@ -11,6 +11,12 @@ import {
   type Opcion,
   type Valores,
 } from "@/lib/formulario";
+import {
+  elegirLlave,
+  firmaEnvio,
+  type Pendiente,
+  trasIntento,
+} from "@/lib/idempotencia";
 import { presentarResultado } from "@/lib/resultado";
 import { ListaDatos } from "./datos";
 import { InsigniaDecision, InsigniaNivel } from "./nivel";
@@ -196,6 +202,9 @@ function Formulario({
   const [enCurso, setEnCurso] = useState<Modo | null>(null);
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
 
+  // Llave del último "Confirmar" sin resultado definitivo (lib/idempotencia).
+  const pendiente = useRef<Pendiente | null>(null);
+
   async function enviar(modo: Modo) {
     const armado = armarPayload(accion.campos, valores);
     if (!armado.ok) {
@@ -204,6 +213,25 @@ function Formulario({
     }
     setErrores({});
     setEnCurso(modo);
+    const firma = firmaEnvio(accion.id, armado.payload);
+    // Simular no guarda nada: siempre una llave nueva y no toca la pendiente.
+    const envio =
+      modo === "commit"
+        ? elegirLlave(pendiente.current, firma, () => crypto.randomUUID())
+        : { llave: crypto.randomUUID(), firma };
+    if (modo === "commit") {
+      pendiente.current = envio;
+    }
+    const sinResultado = (codigo: string) => {
+      setRespuesta({
+        tipo: "error",
+        codigo,
+        mensaje:
+          modo === "commit"
+            ? "No sabemos si la acción quedó registrada. Si reintentas sin cambiar los datos se usa la misma llave: no se duplica."
+            : "No se pudo completar la simulación.",
+      });
+    };
     try {
       const res = await fetch(`/api/actions/${encodeURIComponent(accion.id)}`, {
         method: "POST",
@@ -211,32 +239,34 @@ function Formulario({
         body: JSON.stringify({
           payload: armado.payload,
           mode: modo,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: envio.llave,
         }),
       });
       const cuerpo = await res.json().catch(() => null);
-      if (cuerpo && typeof cuerpo.decision === "string") {
+      const esResultado = cuerpo && typeof cuerpo.decision === "string";
+      const esError = cuerpo && typeof cuerpo.error?.codigo === "string";
+      if (modo === "commit") {
+        pendiente.current = trasIntento(envio, Boolean(esResultado || esError));
+      }
+      if (esResultado) {
         setRespuesta({
           tipo: "resultado",
           resultado: cuerpo as ResultadoAccion,
         });
-      } else {
+      } else if (esError) {
         setRespuesta({
           tipo: "error",
-          codigo: cuerpo?.error?.codigo ?? `HTTP_${res.status}`,
-          mensaje:
-            cuerpo?.error?.mensaje ?? "Respuesta inesperada del servidor.",
+          codigo: cuerpo.error.codigo,
+          mensaje: cuerpo.error.mensaje ?? "",
         });
+      } else {
+        sinResultado(`HTTP_${res.status}`);
       }
       if (modo === "commit") {
         router.refresh();
       }
     } catch {
-      setRespuesta({
-        tipo: "error",
-        codigo: "SIN_CONEXION",
-        mensaje: "No se pudo contactar el servidor.",
-      });
+      sinResultado("SIN_CONEXION");
     } finally {
       setEnCurso(null);
     }

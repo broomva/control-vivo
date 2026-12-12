@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { randomBytes } from "node:crypto";
 import { conTransaccion, ejecutar } from "@control-vivo/kernel";
 import {
   type BaseDePrueba,
@@ -6,6 +7,7 @@ import {
   prepararBaseDePrueba,
 } from "../packages/kernel/src/pruebas";
 import { leerAlertas, leerEspina } from "./lecturas";
+import { sesionDesdeCabeceras } from "./sesion";
 
 let base: BaseDePrueba;
 let workspaceId: string;
@@ -80,5 +82,38 @@ describe("lecturas de la Mesa", () => {
     await insertar();
     const segunda = await insertar().catch((error: { code?: string }) => error);
     expect((segunda as { code?: string }).code).toBe("23505");
+  }, 60_000);
+
+  test("un workspace escrito en mayúsculas y en minúsculas deja la cadena íntegra", async () => {
+    const id = await base.crearWorkspace("Mayúsculas y minúsculas");
+    const token = randomBytes(24).toString("hex");
+    let n = 0;
+    for (const escrito of [id.toUpperCase(), id, id.toUpperCase()]) {
+      const sesion = await sesionDesdeCabeceras(
+        new Headers({ authorization: `Bearer ${token}` }),
+        async () => null,
+        {
+          NODE_ENV: "test",
+          CONTROL_VIVO_AGENTE_TOKEN: token,
+          CONTROL_VIVO_AGENTE_WORKSPACE: escrito,
+        },
+      );
+      expect(sesion?.workspaceId).toBe(id);
+      if (!sesion) {
+        throw new Error("sin sesión");
+      }
+      const resultado = await ejecutar({
+        workspaceId: sesion.workspaceId,
+        actionId: "sistema.ping",
+        payload: { nota: `escrito ${n}` },
+        mode: "commit",
+        idempotencyKey: llaveDePrueba(`mayusculas-${n++}`),
+        usuario: sesion.usuario,
+      });
+      expect(resultado.eventoId).not.toBeNull();
+    }
+    const espina = await leerEspina(id);
+    expect(espina.total).toBe(3);
+    expect(espina.integra).toBe(true);
   }, 60_000);
 });

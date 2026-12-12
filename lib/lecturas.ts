@@ -44,7 +44,8 @@ export async function leerAlertas(
       `select a.id, a.nivel, a.codigo, a.mensaje, a.datos, a.estado, a.creado_en,
               e.action_id
          from alertas a
-         left join spine_events e on e.id = a.evento_id
+         left join spine_events e
+           on e.id = a.evento_id and e.workspace_id = a.workspace_id
         where a.workspace_id = $1 and ($2::boolean = false or a.estado = 'abierta')
         order by a.creado_en desc, a.id
         limit $3`,
@@ -94,6 +95,9 @@ export async function leerEspina(
   limite = 200,
 ): Promise<Espina> {
   return conLectura(async (tx) => {
+    // Una sola foto para verificar y listar: el conteo y la lista cuadran
+    // aunque entre un evento en medio. Va antes de cualquier consulta.
+    await tx.query("set transaction isolation level repeatable read");
     const verificacion = await verificarEspina(tx, workspaceId);
     const filas = await tx.query<{
       seq: string;
@@ -171,7 +175,8 @@ export async function leerOpciones(
       ),
       compromisos: await consulta(
         `select c.id::text as valor, a.nombre || ' · ' || c.estado as etiqueta, c.monto_cop::text as monto
-           from compromisos_presupuesto c join actores a on a.id = c.actor_id
+           from compromisos_presupuesto c
+           join actores a on a.id = c.actor_id and a.workspace_id = c.workspace_id
           where c.workspace_id = $1 order by c.creado_en desc limit 200`,
       ),
     };
