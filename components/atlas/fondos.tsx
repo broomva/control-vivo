@@ -22,10 +22,12 @@ export function Fondos({
   datos,
   real,
   children,
+  controles,
 }: {
   datos: Sismo;
   real: boolean;
   children: ReactNode;
+  controles: ReactNode;
 }) {
   const [seleccion, elegir] = useState("");
   const [indice, cambiar] = useState<number>();
@@ -87,6 +89,11 @@ export function Fondos({
   const pagado = completo
     ? meta.totales.pagadoCop
     : sumarCop(...filas.map((c) => c.pagadoCop));
+  const numero = foco
+    ? lista.length
+    : completo
+      ? meta.totales.contratos
+      : filas.length;
   const destino = flujo.nodos.find(
     (n) => n.capa === "estado" && claveEstado(n) === "pagado",
   );
@@ -155,7 +162,7 @@ export function Fondos({
         <button type="button" onClick={() => abrir(!abierto)}>
           {abierto
             ? "Cerrar lista"
-            : `Ver ${foco ? lista.length : completo ? meta.totales.contratos : filas.length} contratos`}{" "}
+            : `Ver ${numero} ${numero === 1 ? "contrato" : "contratos"}`}{" "}
           ↗
         </button>
       </div>
@@ -184,6 +191,10 @@ export function Fondos({
         />
         <output>{semana}</output>
       </div>
+      {control &&
+        (controles ?? (
+          <p className="nota">Sin datos de controles en este espacio.</p>
+        ))}
       <div className={abierto ? "con-lista" : ""}>
         <div>
           <div className="sankey trama">
@@ -224,25 +235,12 @@ export function Fondos({
             ))}
           </div>
           <p className="nota">
-            El ancho representa el valor contratado. A mayor proporción pagada,
-            mayor velocidad. Sin pago, el punto se detiene. Se acumulan firmas
-            por semana y pagos reportados al corte, sin fechas de giro.
+            El ancho representa el valor en cada tramo. A mayor proporción
+            pagada, mayor velocidad. Sin pago, el punto se detiene. Se acumulan
+            firmas por semana y pagos reportados al corte, sin fechas de giro.
+            En contratos con varias fuentes la velocidad usa el avance del
+            contrato.
           </p>
-          {control && (
-            <div className="puertas vidrio">
-              <strong>
-                Controles de la plataforma · Demostración ficticia
-              </strong>
-              <p>
-                Tope por rubro → Verificación del proveedor → Factura y recibido
-                → Pago
-              </p>
-              <small>
-                Los controles de abajo pertenecen al espacio de demostración.
-                SECOP II no acredita que estos contratos pasaran por ellos.
-              </small>
-            </div>
-          )}
         </div>
         {abierto && (
           <aside className="panel vidrio lateral">
@@ -252,10 +250,18 @@ export function Fondos({
                 Limpiar
               </button>
             </div>
-            <Registros filas={lista} real={real} />
+            <Registros key={foco?.id} filas={lista} real={real} />
           </aside>
         )}
       </div>
+      {meta.advertencias.length > 0 && (
+        <details className="nota">
+          <summary>Alcance de los datos</summary>
+          {meta.advertencias.map((a) => (
+            <p key={a}>{a}</p>
+          ))}
+        </details>
+      )}
       {control && children}
     </>
   );

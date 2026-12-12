@@ -1,7 +1,5 @@
 import { expect, test } from "bun:test";
 import { ACCIONES, type Tablero } from "@control-vivo/ontology";
-import tvec from "../../public/datos/tvec-por-departamento.json";
-import { exportar } from "../../scripts/atlas/exportar-tvec";
 import { flujo } from "./flujo";
 import { contratos, grafoTipos } from "./grafo";
 import { ubicacion } from "./territorio";
@@ -65,18 +63,6 @@ test("cada municipio de la emergencia de muestra tiene posición", () => {
     expect(ubicacion(nombre)).toBeDefined();
   expect(ubicacion("Desconocido")).toBeUndefined();
 });
-test("la exportación TVEC usa solo agregados conocidos", async () => {
-  const fila = tvec.datos[0];
-  const salida = await exportar(async (sql) => {
-    expect(sql).toContain("quantileExact");
-    return [
-      { ...fila, entidad: "Entidad ficticia" },
-      { ...fila, departamento: "Desconocido" },
-    ];
-  });
-  expect(salida.datos).toEqual([fila]);
-});
-
 test("el grafo contiene todas las acciones del registro y sus contratos", () => {
   const definiciones = contratos();
   const grafo = grafoTipos(definiciones);

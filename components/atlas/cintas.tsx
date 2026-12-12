@@ -189,11 +189,12 @@ export function Cintas({
   return (
     <>
       <canvas ref={ref} />
-      {info && (
+      {info && pasos.includes(info.paso) && (
         <div className="glosa" style={{ top: info.y, left: info.x }}>
           <strong>{formatearCop(info.paso.valorCop)}</strong>
           <br />
-          {info.paso.contratos} contratos ·{" "}
+          {info.paso.contratos}{" "}
+          {info.paso.contratos === 1 ? "contrato" : "contratos"} ·{" "}
           {formatearPorcentaje(proporcionBps(info.paso.valorCop, total))}
         </div>
       )}

@@ -1103,3 +1103,104 @@
     }
   }
 }
+.atlas .contratos svg {
+  height: clamp(410px, 56vh, 670px);
+  width: 100%;
+}
+.atlas .contratos path,
+.atlas .contratos path:hover {
+  pointer-events: none;
+}
+.atlas .contratos circle {
+  animation: none;
+  transition:
+    fill 0.5s,
+    opacity 0.5s;
+}
+.atlas .contratos circle:is(:hover, :focus-visible) {
+  fill: white;
+}
+.atlas .control-mapa {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+}
+.atlas .clave-mapa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px;
+  font-size: 12px;
+  color: var(--suave);
+}
+.atlas .clave-mapa i {
+  height: 6px;
+  width: 90px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, oklch(62% 0.14 250), oklch(82% 0.14 170));
+}
+.atlas .escena .lateral {
+  max-height: clamp(460px, 63vh, 740px);
+}
+.atlas .origen {
+  color: var(--azul);
+  font-size: 12px;
+}
+@media (max-width: 860px) {
+  .atlas .contratos svg {
+    height: auto;
+  }
+  .atlas .clave-mapa {
+    font-size: 11px;
+    gap: 6px;
+  }
+}
+.atlas .pasos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.atlas .pasos span {
+  background: #0c2236;
+  border-left: 2px solid var(--azul);
+  padding: 5px 10px;
+}
+.atlas .puertas .fila {
+  flex-wrap: wrap;
+}
+.atlas .puertas .text-tinta-suave {
+  color: var(--suave);
+}
+.atlas .mapa.trama {
+  overflow: hidden;
+}
+.atlas .sankey button.vidrio {
+  overflow-wrap: anywhere;
+}
+.atlas .sankey section button.vidrio strong {
+  max-width: 100%;
+}
+.atlas .sankey .apagado {
+  filter: saturate(0.45);
+}
+.atlas .con-lista .lateral {
+  scrollbar-width: thin;
+}
+.atlas .sankey section button:focus-visible {
+  opacity: 1;
+}
+@media (max-width: 860px) {
+  .atlas .clave-mapa i {
+    width: 60px;
+  }
+  .atlas .contratos .clave-mapa {
+    font-size: 10px;
+  }
+  .atlas .sankey button strong {
+    font-size: clamp(9px, 2.55vw, 12px);
+  }
+}

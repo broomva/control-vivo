@@ -1,296 +1,325 @@
 "use client";
-import { useState } from "react";
-import type { Detalle } from "@/lib/atlas/datos";
-import { departamentos, ubicacion } from "@/lib/atlas/territorio";
-import { formatearCop as cop, sumarCop } from "@/lib/formato";
-import tvec from "@/public/datos/tvec-por-departamento.json";
+import { type ReactNode, useState } from "react";
+import type { Sismo } from "@/lib/atlas/sismo";
+import { fuenteSenal, puntoMunicipio } from "@/lib/atlas/territorio";
+import {
+  formatearCop as cop,
+  formatearPorcentaje as porcentaje,
+  proporcionBps,
+} from "@/lib/formato";
 import limites from "@/public/geo/colombia.json";
+import { Registros } from "./registros";
 
-const capas = ["Compras TVEC", "Emergencia", "Proveedores", "Incidentes"];
-const lugares = Object.entries(limites);
-const fechas = tvec.datos.flatMap((d) => [d.desde, d.hasta]).sort();
-
+const epicentro = puntoMunicipio("27660");
+const zonas = Object.entries(limites);
 export function Territorio({
-  detalle,
-  catalogo,
+  datos,
+  real,
+  children,
 }: {
-  detalle?: Detalle;
-  catalogo: Record<string, string>;
+  datos: Sismo;
+  real: boolean;
+  children?: ReactNode;
 }) {
-  const [capa, cambiar] = useState(capas[0]);
-  const [zona, seleccionar] = useState(
-    tvec.datos[0]?.departamento ?? departamentos[0],
+  const [divipola, elegir] = useState("");
+  const [senales, filtrar] = useState(false);
+  const [nit, seleccionar] = useState("");
+  const [pais, ampliar] = useState(false);
+  const [demo, mostrar] = useState(false);
+  const { meta, territorio, proveedores, contratos } = datos;
+  const empresas = proveedores
+    .filter((p) => p.senales.length)
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const indice = new Set(empresas.map((p) => p.nit));
+  const publicos = contratos.filter(
+    (c) =>
+      !senales ||
+      (c.proveedor.tipo === "juridica" &&
+        indice.has(c.proveedor.id) &&
+        (!nit || nit === c.proveedor.id)),
   );
-  const [elegido, elegir] = useState("");
-  const [item, filtrar] = useState("");
-  const referencia = capa === capas[0];
-  const incidentes = capa === capas[3];
-  const compras = detalle?.asignaciones ?? [];
-  const alertas = detalle?.alertas ?? [];
-  const necesidades = detalle?.necesidades ?? [];
-  const municipios = [
-    ...new Set(
-      incidentes
-        ? alertas.map((a) => a.municipio ?? "Sin ubicación")
-        : [
-            ...compras.map((a) => a.municipio),
-            ...necesidades.map((n) => n.municipio),
-          ],
-    ),
-  ];
-  const municipio = municipios.includes(elegido)
-    ? elegido
-    : (municipios.find((m) => ubicacion(m)) ?? municipios[0]);
-  const asignadas = compras.filter((a) => a.municipio === municipio);
-  const filas = tvec.datos.filter((d) => !item || item === d.item);
-  const totales = new Map(
-    departamentos.map((d) => [
-      d,
-      filas
-        .filter((f) => f.departamento === d)
-        .reduce((s, f) => s + f.compras, 0),
-    ]),
+  const ciudades = new Set(publicos.map((c) => c.entidad.divipola));
+  const lista = territorio
+    .filter((t) => ciudades.has(t.divipola))
+    .sort((a, b) => (BigInt(b.valorCop) > BigInt(a.valorCop) ? 1 : -1));
+  const lugar = lista.find((t) => t.divipola === divipola) ?? lista[0];
+  const locales = publicos.filter(
+    (c) => c.entidad.divipola === lugar?.divipola,
   );
-  const max = Math.max(1, ...totales.values());
-  const locales = filas.filter((f) => f.departamento === zona);
-  const puntos = municipios.filter((m) => ubicacion(m));
-  const porLugar = (m: string) =>
-    alertas.filter((a) => (a.municipio ?? "Sin ubicación") === m);
+  const localesNit = new Set(locales.map((c) => c.proveedor.id));
+  const maximo = lista[0]?.valorCop ?? "0";
+  const centro = lugar && puntoMunicipio(lugar.divipola);
+  const regional =
+    centro &&
+    centro.x > 125 &&
+    centro.x < 249 &&
+    centro.y > 200 &&
+    centro.y < 340;
+  const general = pais || !regional;
+  const escala = general ? 1 : 0.29;
+  const radio = (valor: string) =>
+    escala * (3 + 18 * Math.sqrt(proporcionBps(valor, maximo) / 10000));
+
   return (
     <>
       <div className="herramientas">
         <div className="capas">
-          {capas.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={capa === c}
-              disabled={!detalle && c !== capas[0]}
-              onClick={() => cambiar(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        {referencia ? (
-          <select
-            aria-label="Artículo del catálogo"
-            value={item}
-            onChange={(e) => filtrar(e.target.value)}
+          <button
+            type="button"
+            aria-pressed={!senales && !demo}
+            onClick={() => {
+              mostrar(false);
+              filtrar(false);
+              seleccionar("");
+            }}
           >
-            <option value="">Todo el catálogo</option>
-            {[...new Set(tvec.datos.map((d) => d.item))].map((i) => (
-              <option key={i} value={i}>
-                {catalogo[i] ?? i}
+            Contratos por municipio
+          </button>
+          <button
+            type="button"
+            aria-pressed={senales && !demo}
+            onClick={() => {
+              mostrar(false);
+              filtrar(true);
+            }}
+          >
+            Señales de proveedores
+          </button>
+          {children && (
+            <button
+              type="button"
+              aria-pressed={demo}
+              onClick={() => mostrar(!demo)}
+            >
+              Plataforma · Demo
+            </button>
+          )}
+        </div>
+        {!demo && senales ? (
+          <select
+            value={nit}
+            aria-label="Proveedor con señales"
+            onChange={(e) => {
+              seleccionar(e.target.value);
+              elegir("");
+            }}
+          >
+            <option value="">Todos con señales ({empresas.length})</option>
+            {empresas.map((p) => (
+              <option key={p.nit} value={p.nit}>
+                {p.nombre}
               </option>
             ))}
           </select>
         ) : (
-          <span>Ubicaciones ilustrativas · Datos ficticios</span>
+          !demo && (
+            <span>
+              {meta.totales.municipios} municipios · {meta.totales.entidades}{" "}
+              entidades
+            </span>
+          )
         )}
       </div>
-      {!detalle && (
-        <p className="nota">
-          Ingresa a la Mesa para ver las capas de la emergencia.
-        </p>
-      )}
-      <div className="escena">
-        <div className="mapa trama">
-          {referencia && (
-            <div className="fuente-mapa">
-              {tvec.muestra ? "Muestra ficticia" : "Datos abiertos"} · TVEC{" "}
-              {tvec.dataset}
-              <br />
-              {fechas[0]} a {fechas.at(-1)}
-            </div>
-          )}
-          <svg viewBox="-8 0 510 574" aria-label="Colombia por departamento">
-            <text x="10" y="79" fontSize="12" fill="#b3c9dc">
-              San Andrés
-            </text>
-            <text x="220" y="31" fontSize="14" fill="#94bbd8" letterSpacing="3">
-              MAR CARIBE
-            </text>
-            <text x="12" y="265" fontSize="12" fill="#94bbd8">
-              PACÍFICO
-            </text>
-            {lugares.map(([d, path]) => {
-              const n = totales.get(d) ?? 0;
-              const tono =
-                referencia && n
-                  ? `oklch(${42 + 40 * Math.sqrt(n / max)}% 0.13 240)`
-                  : "#142d41";
-              return (
-                // biome-ignore lint/a11y/useSemanticElements: El mapa usa controles en coordenadas SVG.
-                <path
-                  key={d}
-                  className={referencia && zona === d ? "seleccion" : ""}
-                  d={path}
-                  fill={tono}
-                  role="button"
-                  aria-label={d}
-                  tabIndex={referencia ? 0 : -1}
-                  onClick={() => {
-                    seleccionar(d);
-                    cambiar(capas[0]);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      seleccionar(d);
-                    }
-                  }}
+      {demo ? (
+        children
+      ) : (
+        <div className="escena">
+          <div>
+            <div className="trama mapa contratos">
+              <div className="control-mapa">
+                <button
+                  type="button"
+                  onClick={() => ampliar(!general)}
+                  disabled={!regional}
                 >
-                  <title>
-                    {d}
-                    {referencia ? ` · ${n} compras` : ""}
-                  </title>
-                </path>
-              );
-            })}
-            {!referencia &&
-              puntos.map((m) => {
-                const punto = ubicacion(m);
-                if (!punto) return null;
-                const niveles = porLugar(m).map((a) => a.nivel);
-                const clase = incidentes
-                  ? niveles.includes("bloqueo")
-                    ? "bloqueo"
-                    : niveles.includes("revision")
-                      ? "revision"
-                      : ""
-                  : "ok";
-                return (
-                  // biome-ignore lint/a11y/useSemanticElements: El mapa usa controles en coordenadas SVG.
-                  <circle
-                    key={m + capa}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={m}
-                    className={clase}
-                    cx={punto.x}
-                    cy={punto.y}
-                    r={municipio === m ? 9 : 6}
-                    fill="currentColor"
-                    onClick={() => elegir(m)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") elegir(m);
-                    }}
-                  >
-                    <title>{m}</title>
-                  </circle>
-                );
-              })}
-          </svg>
-        </div>
-        <aside className="vidrio panel">
-          {referencia ? (
-            <div className="entrada">
-              <div className="ceja">
-                {tvec.muestra
-                  ? "TVEC · Muestra ficticia"
-                  : "TVEC · Datos abiertos"}
+                  {general ? "Acercar" : "Ver Colombia"}
+                </button>
               </div>
-              <h2>{zona}</h2>
-              <p className="nota">
-                {totales.get(zona)} compras · Más claro indica más compras. El
-                azul oscuro indica ausencia de registros.
-              </p>
-              <select
-                aria-label="Departamento"
-                value={zona}
-                onChange={(e) => seleccionar(e.target.value)}
+              <svg
+                viewBox={general ? "-8 0 510 574" : "118 193 140 157"}
+                aria-label="Municipios de las entidades contratantes"
               >
-                {departamentos.map((d) => (
-                  <option key={d}>{d}</option>
+                {zonas.map(([d, path]) => (
+                  <path
+                    key={d}
+                    d={path}
+                    fill="#153655"
+                    style={{ strokeWidth: 0.6 * escala }}
+                  />
                 ))}
-              </select>
-              <ul className="lista">
-                {locales.map((d) => (
-                  <li key={d.item}>
-                    <strong>{catalogo[d.item] ?? d.item}</strong>
-                    <div className="fila">
-                      <span>{d.compras} compras</span>
-                      <span className="ok">{cop(d.medianaCop)} · mediana</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              <p className="nota">
-                Mediana del precio unitario en COP.
-                <br />
-                TVEC · {tvec.dataset} · {fechas[0]} a {fechas.at(-1)}
-              </p>
-            </div>
-          ) : (
-            <div key={capa} className="entrada">
-              <div className="ceja">{capa}</div>
-              <h2>{municipio ?? "Sin registros"}</h2>
-              {municipio && (
-                <>
-                  <p className="nota">
-                    {incidentes
-                      ? `${porLugar(municipio).length} alertas · El punto indica el nivel más alto.`
-                      : `${cop(sumarCop(...asignadas.map((a) => a.montoCop)))} asignados`}
-                  </p>
-                  <select
-                    aria-label="Municipio"
-                    value={municipio}
-                    onChange={(e) => elegir(e.target.value)}
+                {lista.map((t) => {
+                  const p = puntoMunicipio(t.divipola);
+                  if (!p) return null;
+                  const bps = proporcionBps(t.pagadoCop, t.valorCop);
+                  return (
+                    // biome-ignore lint/a11y/useSemanticElements: Controles sobre el mapa vectorial, duplicados en el selector de municipios.
+                    <circle
+                      role="button"
+                      key={t.divipola}
+                      tabIndex={0}
+                      aria-label={`${t.municipio} · ${cop(t.valorCop)}`}
+                      onClick={() => elegir(t.divipola)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          elegir(t.divipola);
+                        }
+                      }}
+                      cx={p.x}
+                      cy={p.y}
+                      r={radio(t.valorCop)}
+                      fill={`oklch(${62 + bps / 500}% .14 ${250 - bps / 125})`}
+                      fillOpacity=".8"
+                      style={{
+                        stroke: lugar === t ? "white" : "#b8def7",
+                        strokeWidth: (lugar === t ? 2.4 : 0.6) * escala,
+                      }}
+                    >
+                      <title>{`${t.municipio} · ${cop(t.valorCop)} · ${porcentaje(bps)} pagado`}</title>
+                    </circle>
+                  );
+                })}
+                {epicentro && (
+                  <g
+                    pointerEvents="none"
+                    transform={`translate(${epicentro.x} ${epicentro.y}) scale(${escala})`}
                   >
-                    {municipios.map((m) => (
-                      <option key={m}>{m}</option>
-                    ))}
-                  </select>
-                  {!ubicacion(municipio) && (
-                    <p className="nota">Sin coordenadas verificables.</p>
-                  )}
-                  <ul className="lista">
-                    {incidentes
-                      ? porLugar(municipio).map((a) => (
-                          <li key={a.id} className={a.nivel}>
-                            {a.codigo} · {a.nivel} · {a.estado}
-                          </li>
-                        ))
-                      : asignadas.map((a) => (
-                          <li key={a.asignacionId}>
-                            <strong>
-                              {capa === capas[2]
-                                ? detalle?.proveedores.find(
-                                    (p) => p.proveedorId === a.proveedorId,
-                                  )?.nombre
-                                : detalle?.actores.find(
-                                    (p) => p.actorId === a.actorId,
-                                  )?.nombre}
-                            </strong>
-                            <p>
-                              {a.concepto} · {cop(a.montoCop)}
-                            </p>
-                          </li>
-                        ))}
-                    {capa === capas[1] &&
-                      necesidades
-                        .filter((n) => n.municipio === municipio)
-                        .map((n) => (
-                          <li key={n.concepto + n.unidad}>
-                            {n.concepto} · {n.cantidadCubierta} de{" "}
-                            {n.cantidadNecesaria} {n.unidad} en compras
-                            previstas ·{" "}
-                            {n.actores.map((a) => a.nombre).join(", ")}
-                          </li>
-                        ))}
-                  </ul>
-                </>
-              )}
-              {capa === capas[2] && (
-                <p className="nota">
-                  Ubicación de las compras atendidas por cada proveedor.
-                </p>
-              )}
+                    <path
+                      d="M-8 0H8 M0 -8V8 M-6 0L-102 -42H-127"
+                      fill="none"
+                      style={{ stroke: "#ffe592", strokeWidth: 2 }}
+                    />
+                    <text
+                      x="-130"
+                      y="-51"
+                      fontSize="12"
+                      fill="#ffe592"
+                      stroke="#102538"
+                      strokeWidth="3"
+                      paintOrder="stroke"
+                    >
+                      Epicentro
+                    </text>
+                    <text
+                      x="-130"
+                      y="-25"
+                      fontSize="12"
+                      fill="white"
+                      stroke="#102538"
+                      strokeWidth="3"
+                      paintOrder="stroke"
+                    >
+                      San José del Palmar
+                    </text>
+                  </g>
+                )}
+                {centro && lugar && (
+                  <g
+                    transform={`translate(${centro.x} ${centro.y}) scale(${escala})`}
+                    pointerEvents="none"
+                  >
+                    <text
+                      x="0"
+                      y={radio(lugar.valorCop) / escala + 16}
+                      fill="white"
+                      stroke="#071828"
+                      strokeWidth="4"
+                      paintOrder="stroke"
+                      textAnchor="middle"
+                      fontSize="14"
+                    >
+                      {lugar.municipio}
+                    </text>
+                  </g>
+                )}
+              </svg>
+              <div className="clave-mapa">
+                Tamaño · Valor contratado <span>Menor pago</span>
+                <i />
+                <span>Mayor pago</span>
+              </div>
             </div>
-          )}
-        </aside>
-      </div>
+            <p className="nota">
+              Municipio de la entidad contratante. El lugar de ejecución puede
+              ser distinto. Límites de Natural Earth y cabeceras de DANE ·
+              DIVIPOLA.
+            </p>
+          </div>
+          <aside className="panel vidrio lateral">
+            {lugar ? (
+              <>
+                <select
+                  aria-label="Municipio"
+                  value={lugar.divipola}
+                  onChange={(e) => elegir(e.target.value)}
+                >
+                  {lista.map((t) => (
+                    <option value={t.divipola} key={t.divipola}>
+                      {t.municipio} · {t.departamento}
+                    </option>
+                  ))}
+                </select>
+                <div className="ceja">{lugar.departamento}</div>
+                <h2>{lugar.municipio}</h2>
+                <p>{cop(lugar.valorCop)} contratados</p>
+                <p className="ok">
+                  {cop(lugar.pagadoCop)} pagados ·{" "}
+                  {porcentaje(proporcionBps(lugar.pagadoCop, lugar.valorCop))}
+                </p>
+                {!centro && <p>Ubicación sin coordenadas en DIVIPOLA.</p>}
+                {senales && (
+                  <>
+                    <p className="nota">
+                      El mapa conserva el total municipal. Las señales orientan
+                      la revisión y no establecen responsabilidad.
+                    </p>
+                    <ul className="lista">
+                      {empresas
+                        .filter((p) => localesNit.has(p.nit))
+                        .map((p) => (
+                          <li key={p.nit}>
+                            <strong>{p.nombre}</strong>
+                            {p.senales.map((s) => (
+                              <div key={s.codigo}>
+                                <p className="revision">{s.detalle}</p>
+                                {fuenteSenal(s.codigo).map((id) => {
+                                  const f = meta.fuentes.find(
+                                    (f) => f.id === id,
+                                  );
+                                  return (
+                                    <a
+                                      className="origen"
+                                      key={id}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      href={
+                                        f?.url ??
+                                        `https://www.datos.gov.co/d/${id}`
+                                      }
+                                    >
+                                      {f?.nombre ?? id} ↗{" "}
+                                    </a>
+                                  );
+                                })}
+                              </div>
+                            ))}
+                          </li>
+                        ))}
+                    </ul>
+                  </>
+                )}
+                <Registros
+                  key={lugar.divipola + nit}
+                  filas={locales}
+                  real={real}
+                />
+              </>
+            ) : (
+              <p>Sin contratos para este filtro.</p>
+            )}
+          </aside>
+        </div>
+      )}
     </>
   );
 }

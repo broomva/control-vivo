@@ -1,8 +1,4 @@
-import limites from "@/public/geo/colombia.json";
-
-export const departamentos = Object.keys(limites).sort((a, b) =>
-  a.localeCompare(b, "es"),
-);
+import coordenadas from "@/public/geo/municipios.json";
 export function normalizar(texto: string) {
   return texto
     .normalize("NFD")
@@ -10,12 +6,6 @@ export function normalizar(texto: string) {
     .toLowerCase()
     .replace(/[^a-z]+/g, " ")
     .trim();
-}
-export function departamento(nombre: string) {
-  const clave = normalizar(nombre);
-  if (clave.includes("bogota") || clave === "distrito capital") return "Bogotá";
-  if (clave.includes("san andres")) return "San Andrés y Providencia";
-  return departamentos.find((d) => normalizar(d) === clave);
 }
 // El punto de la emergencia ficticia es ilustrativo.
 export const municipios: Record<string, [number, number]> = {
@@ -38,4 +28,23 @@ export function ubicacion(nombre: string) {
   if (!Array.isArray(punto)) return;
   const [lon, lat] = punto;
   return { x: (lon + 82) * 30, y: (14 - lat) * 30 };
+}
+
+export function puntoMunicipio(codigo: string) {
+  const par = (coordenadas as Record<string, number[]>)[codigo];
+  if (!Array.isArray(par)) return;
+  return { x: (par[0] + 82) * 30, y: (14 - par[1]) * 30 };
+}
+export function fuenteSenal(codigo: string) {
+  switch (codigo) {
+    case "REGISTRO_SECOP_POSTERIOR":
+      return ["qmzu-gj57"];
+    case "SANCION_PREVIA":
+      return ["4n4q-k399"];
+    case "ACTIVIDAD_DISTINTA":
+    case "EMPRESA_RECIENTE":
+      return ["c82u-588k", "jbjy-vk9h"];
+    default:
+      return ["c82u-588k"];
+  }
 }

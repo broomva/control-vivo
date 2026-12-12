@@ -211,15 +211,15 @@ export function compactar(
     const todos = datos.nodos
       .filter((n) => n.capa === capa && BigInt(n.valorCop) > 0n)
       .sort((a, b) =>
-        a.id === seleccion
+        BigInt(a.valorCop) > BigInt(b.valorCop)
           ? -1
-          : b.id === seleccion
+          : BigInt(a.valorCop) < BigInt(b.valorCop)
             ? 1
-            : BigInt(a.valorCop) > BigInt(b.valorCop)
-              ? -1
-              : 1,
+            : 0,
       );
     if (todos.length <= maximo || capa === "estado") return todos;
+    const pos = todos.findIndex((n) => n.id === seleccion);
+    if (pos >= maximo - 1) todos.splice(maximo - 2, 0, ...todos.splice(pos, 1));
     const resto = todos.splice(maximo - 1);
     const id = `grupo:${capa}`;
     for (const n of resto) alias.set(n.id, id);

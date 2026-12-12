@@ -27,7 +27,9 @@ export function Registros({
         placeholder="Entidad, municipio o proveedor"
         onChange={(e) => buscar(e.target.value)}
       />
-      <p className="nota">{visibles.length} contratos</p>
+      <p className="nota">
+        {visibles.length} {visibles.length === 1 ? "contrato" : "contratos"}
+      </p>
       <ul className="lista registros">
         {visibles.slice(0, limite).map((c) => (
           <li key={c.id}>
