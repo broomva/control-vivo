@@ -12,11 +12,11 @@ import {
   type Valores,
 } from "@/lib/formulario";
 import {
-  type Almacen,
   type Ambito,
-  almacenEnMemoria,
+  almacenDelNavegador,
   crearLlavero,
   desenlaceDe,
+  type Llavero,
 } from "@/lib/idempotencia";
 import { presentarResultado } from "@/lib/resultado";
 import { ListaDatos } from "./datos";
@@ -184,14 +184,17 @@ function Resultado({ respuesta }: { respuesta: Respuesta }) {
   );
 }
 
-/** El almacén del navegador; si no se puede usar, uno en memoria. */
-function almacenDelNavegador(): Almacen {
-  try {
-    return window.localStorage;
-  } catch {
-    return almacenEnMemoria();
-  }
-}
+/** Cuánto protege la llave de un commit contra una repetición. */
+type Proteccion = "recarga" | "pagina" | "ninguna";
+
+const REINTENTO: Record<Proteccion, string> = {
+  recarga:
+    "Si reintentas sin cambiar los datos se usa la misma llave: no se duplica.",
+  pagina:
+    "Si reintentas en esta página sin cambiar los datos se usa la misma llave: no se duplica. Si recargas la página, esa llave se pierde.",
+  ninguna:
+    "Este intento no está protegido contra una repetición: el navegador no dejó guardar la llave.",
+};
 
 function Formulario({
   accion,
@@ -213,6 +216,7 @@ function Formulario({
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [enCurso, setEnCurso] = useState<Modo | null>(null);
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
+  const [sinProteccion, setSinProteccion] = useState(false);
 
   async function enviar(modo: Modo) {
     const armado = armarPayload(accion.campos, valores);
@@ -222,25 +226,37 @@ function Formulario({
     }
     setErrores({});
     setEnCurso(modo);
-    // La llave de un commit la guarda lib/idempotencia, no este componente:
-    // sobrevive a una recarga y solo se suelta con una decisión del servidor.
+    setSinProteccion(false);
+    // La llave de un commit la guarda lib/idempotencia, no este componente, y
+    // solo se suelta con una decisión del servidor para esa misma llave.
     // Simular no guarda nada: siempre una llave nueva.
-    const llavero =
-      modo === "commit" ? crearLlavero(almacenDelNavegador(), ambito) : null;
-    const llave = llavero
-      ? llavero.llavePara(accion.id, armado.payload)
-      : crypto.randomUUID();
+    let llavero: Llavero | null = null;
+    let llave = "";
+    let proteccion: Proteccion = "ninguna";
     const sinResultado = (codigo: string) => {
       setRespuesta({
         tipo: "error",
         codigo,
         mensaje:
           modo === "commit"
-            ? "No sabemos si la acción quedó registrada. Si reintentas sin cambiar los datos se usa la misma llave: no se duplica."
+            ? `No sabemos si la acción quedó registrada. ${REINTENTO[proteccion]}`
             : "No se pudo completar la simulación.",
       });
     };
     try {
+      llave = crypto.randomUUID();
+      if (modo === "commit") {
+        try {
+          const { almacen, persistente } = almacenDelNavegador();
+          const candidato = crearLlavero(almacen, ambito);
+          llave = await candidato.llavePara(accion.id, armado.payload);
+          llavero = candidato;
+          proteccion = persistente ? "recarga" : "pagina";
+        } catch {
+          // Sin almacén: se envía igual, con la llave nueva y el aviso.
+          setSinProteccion(true);
+        }
+      }
       const res = await fetch(`/api/actions/${encodeURIComponent(accion.id)}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -253,7 +269,9 @@ function Formulario({
       const cuerpo = await res.json().catch(() => null);
       const esResultado = cuerpo && typeof cuerpo.decision === "string";
       const esError = cuerpo && typeof cuerpo.error?.codigo === "string";
-      llavero?.registrar(accion.id, armado.payload, desenlaceDe(cuerpo));
+      await llavero
+        ?.registrar(accion.id, armado.payload, llave, desenlaceDe(cuerpo))
+        .catch(() => undefined);
       if (esResultado) {
         setRespuesta({
           tipo: "resultado",
@@ -265,7 +283,7 @@ function Formulario({
           codigo: cuerpo.error.codigo,
           mensaje:
             modo === "commit"
-              ? `${cuerpo.error.mensaje ?? ""} Si reintentas sin cambiar los datos se usa la misma llave: no se duplica.`
+              ? `${cuerpo.error.mensaje ?? ""} ${REINTENTO[proteccion]}`
               : (cuerpo.error.mensaje ?? ""),
         });
       } else {
@@ -353,6 +371,11 @@ function Formulario({
           {enCurso === "commit" ? "Confirmando…" : "Confirmar"}
         </button>
       </div>
+      {sinProteccion ? (
+        <output className="text-[14px] font-medium text-bloqueo">
+          {REINTENTO.ninguna}
+        </output>
+      ) : null}
       {respuesta ? <Resultado respuesta={respuesta} /> : null}
     </div>
   );

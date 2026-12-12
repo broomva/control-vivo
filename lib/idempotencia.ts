@@ -7,11 +7,11 @@
  * ejecutor devuelve el resultado guardado en vez de hacer una segunda
  * operación.
  *
- * Por eso esta biblioteca es dueña de la llave pendiente, guardada en un
- * almacén persistente (`window.localStorage` en el navegador, uno en memoria
- * en las pruebas). La entrada se identifica por workspace, usuario, acción y
- * firma del payload, y solo se borra cuando el servidor contestó con una
- * decisión. El componente no guarda llaves: pide una y avisa el desenlace.
+ * Esta biblioteca es dueña de la llave pendiente, en un almacén persistente
+ * (`localStorage`, o un respaldo en memoria único por página). El nombre de
+ * la entrada es un SHA-256 de [workspace, usuario, acción, payload] en forma
+ * canónica: nada del payload queda en claro. Solo una decisión del servidor
+ * para esa misma llave borra la entrada.
  */
 
 /** Lo mínimo de `Storage` que se usa. */
@@ -30,17 +30,41 @@ export type Desenlace = "definitivo" | "incierto";
 
 const PREFIJO = "control-vivo:idempotencia:";
 
-/** Firma de un envío: misma acción y mismo payload, misma firma. */
-export function firmaEnvio(actionId: string, payload: unknown): string {
-  return JSON.stringify([actionId, payload ?? null]);
+/** JSON con las llaves de cada objeto ordenadas; los arreglos conservan su orden. */
+export function canonico(valor: unknown): string {
+  if (valor === null || typeof valor !== "object") {
+    return JSON.stringify(valor ?? null);
+  }
+  if (Array.isArray(valor)) {
+    return `[${valor.map(canonico).join(",")}]`;
+  }
+  const objeto = valor as Record<string, unknown>;
+  return `{${Object.keys(objeto)
+    .filter((llave) => objeto[llave] !== undefined)
+    .sort()
+    .map((llave) => `${JSON.stringify(llave)}:${canonico(objeto[llave])}`)
+    .join(",")}}`;
 }
 
-function entrada(ambito: Ambito, actionId: string, payload: unknown): string {
-  return `${PREFIJO}${JSON.stringify([
+async function nombreEntrada(
+  ambito: Ambito,
+  actionId: string,
+  payload: unknown,
+): Promise<string> {
+  const texto = canonico([
     ambito.workspaceId,
     ambito.usuarioId,
-    firmaEnvio(actionId, payload),
-  ])}`;
+    actionId,
+    payload ?? null,
+  ]);
+  const resumen = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(texto),
+  );
+  const hex = [...new Uint8Array(resumen)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  return `${PREFIJO}${hex}`;
 }
 
 /**
@@ -56,9 +80,17 @@ export function desenlaceDe(cuerpo: unknown): Desenlace {
 
 export interface Llavero {
   /** La llave pendiente para este envío, o una nueva que queda pendiente. */
-  llavePara(actionId: string, payload: unknown): string;
-  /** Avisa cómo terminó el envío. Solo un desenlace definitivo la suelta. */
-  registrar(actionId: string, payload: unknown, desenlace: Desenlace): void;
+  llavePara(actionId: string, payload: unknown): Promise<string>;
+  /**
+   * Avisa cómo terminó el envío hecho con `llave`. Un desenlace definitivo
+   * borra la entrada solo si todavía guarda esa misma llave.
+   */
+  registrar(
+    actionId: string,
+    payload: unknown,
+    llave: string,
+    desenlace: Desenlace,
+  ): Promise<void>;
 }
 
 export function crearLlavero(
@@ -67,25 +99,29 @@ export function crearLlavero(
   nueva: () => string = () => crypto.randomUUID(),
 ): Llavero {
   return {
-    llavePara(actionId, payload) {
-      const clave = entrada(ambito, actionId, payload);
-      const guardada = almacen.getItem(clave);
+    async llavePara(actionId, payload) {
+      const nombre = await nombreEntrada(ambito, actionId, payload);
+      const guardada = almacen.getItem(nombre);
       if (guardada) {
         return guardada;
       }
       const llave = nueva();
-      almacen.setItem(clave, llave);
+      almacen.setItem(nombre, llave);
       return llave;
     },
-    registrar(actionId, payload, desenlace) {
-      if (desenlace === "definitivo") {
-        almacen.removeItem(entrada(ambito, actionId, payload));
+    async registrar(actionId, payload, llave, desenlace) {
+      if (desenlace !== "definitivo") {
+        return;
+      }
+      const nombre = await nombreEntrada(ambito, actionId, payload);
+      if (almacen.getItem(nombre) === llave) {
+        almacen.removeItem(nombre);
       }
     },
   };
 }
 
-/** Almacén en memoria: para pruebas, o si el navegador no deja usar el suyo. */
+/** Almacén en memoria. */
 export function almacenEnMemoria(): Almacen {
   const datos = new Map<string, string>();
   return {
@@ -97,4 +133,29 @@ export function almacenEnMemoria(): Almacen {
       datos.delete(llave);
     },
   };
+}
+
+export interface AlmacenNavegador {
+  almacen: Almacen;
+  /** true: sobrevive a una recarga (localStorage). false: solo esta página. */
+  persistente: boolean;
+}
+
+let respaldo: AlmacenNavegador | undefined;
+
+/**
+ * `localStorage` si se puede usar. Si no, un único almacén en memoria para
+ * toda la página (memoizado aquí), compartido por cada envío y remontaje.
+ */
+export function almacenDelNavegador(): AlmacenNavegador {
+  try {
+    const almacen = window.localStorage;
+    if (almacen) {
+      return { almacen, persistente: true };
+    }
+  } catch {
+    // Sin window o sin permiso: se usa el respaldo.
+  }
+  respaldo ??= { almacen: almacenEnMemoria(), persistente: false };
+  return respaldo;
 }
