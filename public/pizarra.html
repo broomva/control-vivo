@@ -84,6 +84,7 @@
   }
   .bt:hover { border-color: var(--pz-suave); }
   .bt.activo { background: var(--pz-acento); border-color: var(--pz-acento); color: var(--primary-foreground, #fff); }
+  #barra .bt { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #pie { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 11.5px; color: var(--pz-suave); pointer-events: none; z-index: 5; }
   #pie .ley { display: inline-flex; align-items: center; gap: 5px; }
   #pie .ley i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); display: inline-block; }
@@ -413,8 +414,8 @@
   }
   function pintarZonas() {
     $("zonas").replaceChildren(...estado.marcos.map((m) => {
-      const b = document.createElement("button"); b.type = "button"; b.className = "bt"; b.textContent = `${m.titulo.replace(/\s*·.*$/, "")} · ${m.titulo.replace(/^.*?·\s*/, "").split(/[:,]/)[0]}`;
-      b.title = m.titulo; b.onclick = () => ajustar(m); return b;
+      const b = document.createElement("button"); b.type = "button"; b.className = "bt"; b.textContent = etiquetaZona(m.titulo);
+      b.title = m.titulo.slice(0, 200); b.onclick = () => ajustar(m); return b;
     }));
   }
 
@@ -486,6 +487,13 @@
       flechas.push(etiqueta ? { de: f.de, a: f.a, etiqueta } : { de: f.de, a: f.a });
     }
     return { rev: Number.isInteger(d.rev) && d.rev > 0 ? d.rev : 1, estado: { nodos, marcos, flechas } };
+  }
+  // Etiqueta del botón de una zona en la barra: siempre corta, sea cual sea el título que alguien escribió.
+  function etiquetaZona(titulo) {
+    const t = titulo.slice(0, 200).replace(/\s+/g, " ").trim();
+    const partes = t.split("·");
+    const corta = partes.length > 1 ? `${partes[0].trim()} · ${partes.slice(1).join("·").split(/[:,]/)[0].trim()}` : t;
+    return corta.length > 48 ? `${corta.slice(0, 47)}…` : corta;
   }
   /* leerGuardado:fin */
   function cargar() {

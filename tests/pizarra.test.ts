@@ -22,9 +22,15 @@ if (!bloque) {
 
 type Estado = { nodos: unknown[]; marcos: unknown[]; flechas: unknown[] };
 type Guardado = { rev: number; estado: Estado };
-const leerGuardado = new Function(
-  `"use strict";\n${bloque[1]}\nreturn leerGuardado;`,
-)() as (texto: string | null, tipos: readonly string[]) => Guardado | null;
+const { leerGuardado, etiquetaZona } = new Function(
+  `"use strict";\n${bloque[1]}\nreturn { leerGuardado, etiquetaZona };`,
+)() as {
+  leerGuardado: (
+    texto: string | null,
+    tipos: readonly string[],
+  ) => Guardado | null;
+  etiquetaZona: (titulo: string) => string;
+};
 
 const TIPOS = ["idea", "paso", "carril"];
 const nota = (extra: Record<string, unknown> = {}) => ({
@@ -129,6 +135,7 @@ describe("pizarra: leerGuardado", () => {
     expect(leer(tablero({ marcos: [marco({ id: "n1" })] }))).toBeNull();
     expect(leer(tablero({ nodos: [nota({ id: "" })] }))).toBeNull();
     expect(leer(tablero({ nodos: [nota({ titulo: {} })] }))).toBeNull();
+    expect(leer(tablero({ nodos: [nota({ txt: {} })] }))).toBeNull();
     expect(leer(tablero({ marcos: [marco({ titulo: 7 })] }))).toBeNull();
     expect(
       leer(tablero({ flechas: [{ de: "n1", a: "n2", etiqueta: [] }] })),
@@ -150,7 +157,36 @@ describe("pizarra: leerGuardado", () => {
   });
 });
 
+describe("pizarra: etiquetaZona", () => {
+  test("los títulos del borrador conservan su forma corta", () => {
+    expect(etiquetaZona("1 · El reto: qué pide el PNUD")).toBe("1 · El reto");
+    expect(etiquetaZona("2 · Actores, y quién hace qué")).toBe("2 · Actores");
+    expect(etiquetaZona("Ideas")).toBe("Ideas");
+  });
+
+  test("un título enorme, con o sin separadores, da una etiqueta corta de una línea", () => {
+    for (const titulo of [
+      "Zona ".repeat(1000),
+      "x".repeat(5000),
+      `1 · ${"larguísimo ".repeat(500)}`,
+      "a\nb\n".repeat(400),
+      " · ".repeat(300),
+    ]) {
+      const etiqueta = etiquetaZona(titulo);
+      expect(etiqueta.length).toBeLessThanOrEqual(48);
+      expect(etiqueta).not.toMatch(/\n/);
+    }
+  });
+});
+
 describe("pizarra: el archivo publicado", () => {
+  test("la barra usa la etiqueta corta y limita el ancho de sus botones", () => {
+    expect(html).toContain("b.textContent = etiquetaZona(m.titulo);");
+    expect(html).toMatch(
+      /#barra \.bt \{ max-width: \d+px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; \}/,
+    );
+  });
+
   test("no recibe archivos ni datos de fuera", () => {
     expect(html).not.toMatch(/type="file"|FileReader|\.files\b|\.text\(\)/);
     expect(html).not.toMatch(
