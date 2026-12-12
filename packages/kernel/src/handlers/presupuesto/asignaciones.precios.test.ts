@@ -450,9 +450,58 @@ describe("regla: un ítem listado siempre se compara o dice por qué no", () => 
       });
       expect(r.decision).toBe("revision");
       expect(codigos(r)).toEqual(["PRECIO_SIN_COMPARAR"]);
-      expect(r.alertas[0].mensaje).toContain(
-        "falta el precio unitario o la cantidad",
-      );
+      expect(r.alertas[0].mensaje).toContain("falta la cantidad");
+    },
+    espera,
+  );
+
+  test(
+    "revisión 2: sin cantidad, un precio declarado no se cree; queda PRECIO_SIN_COMPARAR",
+    async () => {
+      // Espacio propio: el monto de la revisión (9 000 000) cabe en su cupo.
+      const r = await crear(await prepararEspacio(), {
+        concepto: KIT,
+        montoCop: "9000000",
+        unidad: "Unidad",
+        precioUnitarioCop: "10000",
+      });
+      expect(r.decision).toBe("revision");
+      expect(codigos(r)).toEqual(["PRECIO_SIN_COMPARAR"]);
+      expect(r.alertas[0].mensaje).toContain("falta la cantidad");
+    },
+    espera,
+  );
+
+  test(
+    "revisión 2: un precio unitario cero se rechaza en el contrato",
+    async () => {
+      // Espacio propio: el monto de la revisión (9 000 000) cabe en su cupo.
+      const r = await crear(await prepararEspacio(), {
+        concepto: KIT,
+        montoCop: "9000000",
+        unidad: "Unidad",
+        precioUnitarioCop: "0",
+      });
+      expect(r.decision).toBe("bloqueado");
+      expect(r.decision).not.toBe("permitido");
+      expect(r.error?.codigo).toBe("ENTRADA_INVALIDA");
+    },
+    espera,
+  );
+
+  test(
+    "revisión 2: precio declarado bajo con cantidad y monto inflado no cuadra y se bloquea",
+    async () => {
+      // Espacio propio: el monto de la revisión (9 000 000) cabe en su cupo.
+      const r = await crear(await prepararEspacio(), {
+        concepto: KIT,
+        montoCop: "9000000",
+        cantidad: "1",
+        unidad: "Unidad",
+        precioUnitarioCop: "10000",
+      });
+      expect(r.decision).toBe("bloqueado");
+      expect(codigos(r)).toEqual(["MONTO_NO_CUADRA"]);
     },
     espera,
   );

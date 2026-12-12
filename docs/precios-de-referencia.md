@@ -196,11 +196,13 @@ dice por qué no se pudo comparar. Dejar un campo en blanco nunca apaga el
 control para un ítem listado. Un concepto que no está en la tabla no se juzga
 por precio: sin referencia y sin alarma.
 
-1. **Precio unitario.** Se usa `precioUnitarioCop` si viene; `MONTO_NO_CUADRA`
-   sigue exigiendo que cuadre con monto y cantidad. Si viene en blanco y hay
-   `cantidad`, se deriva: monto × 1 000 / cantidad en milésimas (la cantidad
-   tiene hasta tres decimales), entero y hacia abajo, sin flotantes. La alerta
-   lo dice con `precioDerivado: true`.
+1. **Precio unitario: siempre del dinero que se aparta.** El precio que se
+   compara es monto × 1 000 / cantidad en milésimas (la cantidad tiene hasta
+   tres decimales), entero y hacia abajo, sin flotantes. El
+   `precioUnitarioCop` declarado nunca se compara: solo debe cuadrar con monto
+   y cantidad (`MONTO_NO_CUADRA`), y el contrato rechaza un precio de cero.
+   Sin `cantidad` no hay precio que comparar. La alerta lleva
+   `precioDerivado: true`, el monto y la cantidad.
 2. **Unidad.** `normalizarUnidad(unidad)`: "UND", "Und.", "ud", "uds",
    "unds", "Unidades"… son `unidad`.
 3. **Comparación.** `buscarBanda(tx, ítem, unidad)` + `evaluarPrecio` +
@@ -211,7 +213,7 @@ por precio: sin referencia y sin alarma.
 | `bloqueo` | `decision: "bloqueado"` con `SOBRECOSTO`. No se escribe la asignación ni cambia el cupo apartado; el intento queda en la espina. |
 | `revision` | La asignación se aparta con `PRECIO_SOBRE_REFERENCIA` (`decision: "revision"`). |
 | `dentro` | Nada cambia. |
-| No se pudo comparar: falta la unidad o no se reconoce, falta el precio y no se puede derivar, no hay banda en esa unidad o tiene menos de 30 compras | No se bloquea (una compra urgente no se detiene por un detalle del formulario). La asignación se aparta con `PRECIO_SIN_COMPARAR`, nivel revisión, con un mensaje que nombra lo que falta. Se guarda como las demás alertas. |
+| No se pudo comparar: falta la unidad o no se reconoce, falta la cantidad o es cero, no hay banda en esa unidad o tiene menos de 30 compras | No se bloquea (una compra urgente no se detiene por un detalle del formulario). La asignación se aparta con `PRECIO_SIN_COMPARAR`, nivel revisión, con un mensaje que nombra lo que falta. Se guarda como las demás alertas. |
 
 En simulación corre el mismo código en una transacción que se revierte, así
 que muestra las mismas alertas que la confirmación.

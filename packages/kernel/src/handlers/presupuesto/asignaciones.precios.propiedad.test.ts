@@ -89,44 +89,83 @@ afterAll(async () => {
   await base.cerrar();
 }, espera);
 
+/** Unidad de la fuente que forma la banda del ítem ("Unidad", "Caja"). */
+const UNIDAD_FUENTE = new Map(
+  ITEMS_REFERENCIA.map((item) => [item.clave, Object.keys(item.unidades)[0]]),
+);
+
+type Presencia<T> = T | undefined;
+const CANTIDADES: Presencia<string>[] = ["1", undefined];
+const PRECIOS: ("mediana" | "monto" | undefined)[] = [
+  "mediana",
+  "monto",
+  undefined,
+];
+const UNIDADES: ("propia" | "desconocida" | undefined)[] = [
+  "propia",
+  "desconocida",
+  undefined,
+];
+
 test(
-  "a 3 veces la mediana y sin precio unitario, ninguna descripción listada pasa sin alertas",
+  "a 3 veces la mediana, ninguna combinación de campos pasa como permitido sin alertas",
   async () => {
     let revisadas = 0;
     for (const [clave, descripciones] of Object.entries(
       DESCRIPCIONES_POR_ITEM,
     )) {
       const mediana = MEDIANAS.get(clave) ?? 0n;
+      const monto = (mediana * 3n).toString();
       for (const concepto of descripciones) {
-        const r = await ejecutar({
-          workspaceId,
-          actionId: "asignacion.crear",
-          payload: {
-            rubroId: ids.rubroId,
-            actorId: ids.actorId,
-            proveedorId: ids.proveedorId,
-            concepto,
-            municipio: "La Colina",
-            montoCop: (mediana * 3n).toString(),
-            cantidad: "1",
-            unidad: "Unidad",
-          },
-          usuario: { rol: "ordenador", id: "ordenador" },
-          mode: "simulate",
-          idempotencyKey: llaveDePrueba(crypto.randomUUID()),
-        });
-        const permitidoSinAlertas =
-          r.decision === "permitido" && r.alertas.length === 0;
-        expect([concepto, permitidoSinAlertas]).toEqual([concepto, false]);
-        expect([concepto, r.decision, r.alertas.map((a) => a.codigo)]).toEqual([
-          concepto,
-          "bloqueado",
-          ["SOBRECOSTO"],
-        ]);
-        revisadas += 1;
+        for (const cantidad of CANTIDADES) {
+          for (const precio of PRECIOS) {
+            for (const unidad of UNIDADES) {
+              const payload = {
+                rubroId: ids.rubroId,
+                actorId: ids.actorId,
+                proveedorId: ids.proveedorId,
+                concepto,
+                municipio: "La Colina",
+                montoCop: monto,
+                cantidad,
+                // Un precio declarado igual a la mediana, o igual al monto.
+                precioUnitarioCop:
+                  precio === "mediana"
+                    ? mediana.toString()
+                    : precio === "monto"
+                      ? monto
+                      : undefined,
+                unidad:
+                  unidad === "propia"
+                    ? UNIDAD_FUENTE.get(clave)
+                    : unidad === "desconocida"
+                      ? "galón"
+                      : undefined,
+              };
+              const r = await ejecutar({
+                workspaceId,
+                actionId: "asignacion.crear",
+                payload,
+                usuario: { rol: "ordenador", id: "ordenador" },
+                mode: "simulate",
+                idempotencyKey: llaveDePrueba(crypto.randomUUID()),
+              });
+              const caso = { concepto, cantidad, precio, unidad };
+              const permitidoSinAlertas =
+                r.decision === "permitido" && r.alertas.length === 0;
+              expect([caso, permitidoSinAlertas]).toEqual([caso, false]);
+              // Con cantidad y la unidad propia, el monto inflado se compara y se bloquea
+              // (o no cuadra con el precio declarado).
+              if (cantidad !== undefined && unidad === "propia") {
+                expect([caso, r.decision]).toEqual([caso, "bloqueado"]);
+              }
+              revisadas += 1;
+            }
+          }
+        }
       }
     }
-    expect(revisadas).toBe(118);
+    expect(revisadas).toBe(118 * 2 * 3 * 3);
   },
   espera,
 );

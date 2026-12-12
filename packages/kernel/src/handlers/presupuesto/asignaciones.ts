@@ -22,6 +22,11 @@ function milesimas(cantidad: string) {
 
 /**
  * Precio de referencia, leído en la transacción de la acción y sin red.
+ *
+ * Invariante: el precio que se compara con la banda sale siempre del dinero
+ * que se aparta, monto / cantidad. El `precioUnitarioCop` declarado nunca se
+ * compara; solo debe cuadrar con monto y cantidad (MONTO_NO_CUADRA).
+ *
  * Regla: si el concepto está en la tabla curada, la asignación se compara con
  * su banda o lleva PRECIO_SIN_COMPARAR diciendo por qué no se pudo. Dejar un
  * campo en blanco nunca apaga el control para un ítem listado. Un concepto
@@ -34,38 +39,35 @@ async function controlarPrecio(
     unidad?: string;
     cantidad?: string;
     monto: bigint;
-    precioUnitarioCop?: string;
   },
 ): Promise<Alerta | null> {
   const itemClave = normalizarItem(entrada.concepto);
   if (!itemClave) return null;
   const unidadBanda =
     entrada.unidad === undefined ? null : normalizarUnidad(entrada.unidad);
-  let precio: bigint | null = null;
-  let precioDerivado = false;
-  if (entrada.precioUnitarioCop !== undefined) {
-    precio = BigInt(entrada.precioUnitarioCop);
-  } else if (entrada.cantidad !== undefined) {
-    const cantidadMilesimas = milesimas(entrada.cantidad);
-    if (cantidadMilesimas > 0n) {
-      // Monto / cantidad en milésimas, entero y hacia abajo: sin flotantes.
-      precio = (entrada.monto * 1000n) / cantidadMilesimas;
-      precioDerivado = true;
-    }
-  }
+  const cantidadMilesimas =
+    entrada.cantidad === undefined ? 0n : milesimas(entrada.cantidad);
+  // Monto / cantidad en milésimas, entero y hacia abajo: sin flotantes.
+  const precio =
+    cantidadMilesimas > 0n ? (entrada.monto * 1000n) / cantidadMilesimas : null;
   const faltan: string[] = [];
   if (entrada.unidad === undefined) faltan.push("la unidad");
   else if (!unidadBanda)
     faltan.push(`una unidad conocida («${entrada.unidad}»)`);
-  if (precio === null) faltan.push("el precio unitario o la cantidad");
-  const banda =
-    unidadBanda && precio !== null
-      ? await buscarBanda(tx, itemClave, unidadBanda)
-      : null;
+  if (entrada.cantidad === undefined) faltan.push("la cantidad");
+  else if (precio === null) faltan.push("una cantidad mayor que cero");
   const resultado =
     unidadBanda && precio !== null
-      ? evaluarPrecio({ precioUnitarioCop: precio, banda })
+      ? evaluarPrecio({
+          precioUnitarioCop: precio,
+          banda: await buscarBanda(tx, itemClave, unidadBanda),
+        })
       : null;
+  const origen = {
+    precioDerivado: true,
+    montoCop: entrada.monto.toString(),
+    cantidad: entrada.cantidad ?? null,
+  };
   if (!resultado || resultado.nivel === "sin_referencia") {
     const motivo = resultado
       ? `no hay una referencia con suficientes compras para ese ítem en ${unidadBanda}`
@@ -78,13 +80,13 @@ async function controlarPrecio(
         itemClave,
         unidad: unidadBanda,
         precioUnitarioCop: precio?.toString() ?? null,
-        precioDerivado,
         motivo: resultado ? resultado.motivo : "FALTAN_DATOS",
+        ...origen,
       },
     };
   }
   const alerta = alertaDePrecio(resultado);
-  return alerta && { ...alerta, datos: { ...alerta.datos, precioDerivado } };
+  return alerta && { ...alerta, datos: { ...alerta.datos, ...origen } };
 }
 
 registrarHandler(asignacionCrear, async (ctx, entrada) => {
@@ -185,7 +187,6 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     unidad,
     cantidad,
     monto,
-    precioUnitarioCop,
   });
   if (alertaPrecio?.nivel === "bloqueo") {
     return bloqueo(alertaPrecio.codigo, alertaPrecio.mensaje, {
