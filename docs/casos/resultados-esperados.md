@@ -65,7 +65,7 @@ Estado: ✅ cumple · ⚠️ cumple distinto o sin verificar · ❌ falta. Los c
 
 | # | Entrada | Resultado esperado | Estado |
 |---|---|---|---|
-| **T22** | Una necesidad registrada en un municipio y dos actores distintos que compran ese mismo bien, en la misma unidad, para ese municipio | `coberturaPorMunicipio` marca `variosActores` y `posibleDuplicado`, con lo que pone cada actor, aunque entre los dos cubran la cantidad exacta. Es una alerta para revisar, no un bloqueo | ⚠️ PR #18 sin unir: lo cubre su prueba «dos actores señalan posible duplicado…» (7/7 en QA, `0aa840c`). Observación: un reparto legítimo sin exceso también queda como «posible duplicado», y conceptos con distinto texto no se cruzan |
+| **T22** | Una necesidad registrada en un municipio y dos actores distintos que compran ese mismo bien, en la misma unidad, para ese municipio | `coberturaPorMunicipio` marca `variosActores` y `posibleDuplicado`, con lo que pone cada actor, aunque entre los dos cubran la cantidad exacta. Es una alerta para revisar, no un bloqueo | ⚠️ en `main` desde el PR #18 (`7c3a151`), con municipios por DIVIPOLA; lo cubre su prueba «dos actores señalan posible duplicado…» (14/14 en QA). Observación: un reparto legítimo sin exceso también queda como «posible duplicado», y conceptos con distinto texto no se cruzan |
 
 ### Ciclo completo
 
