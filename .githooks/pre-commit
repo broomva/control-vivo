@@ -1,0 +1,8 @@
+#!/bin/sh
+# Secret scan before every commit. Rules: scripts/guardia.ts, AGENTS.md "Safe autonomy".
+ROOT="$(git rev-parse --show-toplevel)" || exit 1
+if ! command -v bun >/dev/null 2>&1; then
+  echo "guardia: bun is not installed, so the commit check cannot run. Install bun (https://bun.sh) and retry." >&2
+  exit 1
+fi
+exec bun "$ROOT/scripts/guardia.ts" pre-commit

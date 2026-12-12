@@ -63,7 +63,8 @@ Vercel. Do not add an ORM, a second database driver or a state library without a
 
 - Stay inside the file scope named in your task. Another lane owns the rest.
 - Work on your own branch and open a pull request to `main`. No force push, no
-  `--no-verify`. Only the orchestrator commits the foundation and merges on `main`.
+  `--no-verify`. `main` only moves through a pull request with green CI, and the
+  orchestrator merges.
 - The schema in `packages/kernel/migrations/001_base.sql` is the contract between lanes.
   Do not edit it; add a new numbered file in your lane's range if you need a column.
 - An action is one definition in `packages/ontology/src/acciones/` plus one handler in
@@ -81,6 +82,49 @@ Vercel. Do not add an ORM, a second database driver or a state library without a
 - Interface text is Spanish (Colombia). Domain terms keep the names in `packages/ontology`.
 - Seed data is fictional: invented companies, NITs and people. No real company names.
 - No number appears in the interface or the README unless the running system computed it.
+
+## Safe autonomy
+
+Agents and people work here without asking permission for each step, because the
+dangerous steps are closed by a check and not by a promise. If a check stops you, it
+names the rule and the fix: do the fix, do not look for a way around.
+
+**Do without asking:** read anything except env files; edit inside your task's file
+scope; add a numbered migration in your range; run `bun run check`, `bun test`,
+`bun run build`, `bun run dev`; commit; push your own branch; open or update your pull
+request; run any action in `simulate`.
+
+**Ask the orchestrator or a person first:** a change outside your file scope; a new
+dependency, service or environment variable; any change to a gate (the files listed
+under "guardia-no-se-edita-sola" below); a decision about scope, about what the demo
+shows, or one that is hard to undo.
+
+**Never:** print, open or commit a secret; skip or re-point a hook; force push; push to
+`main`; discard work that is not yours (another branch, another checkout, another
+lane's files); deploy, merge or migrate the shared database from a lane; put a real
+company or person in seed data; state a number the running system did not compute.
+
+| Rule | Where it is enforced |
+|---|---|
+| No secret reaches the repository | `scripts/guardia.ts pre-commit` (env files, known key shapes, gitleaks when installed) and the CI secret scan over the whole history |
+| No secret reaches a transcript | `scripts/guardia.ts claude-pretool` refuses to open or print env files (Claude Code only; other harnesses rely on this file) |
+| Hooks are not skipped | the same hook refuses `--no-verify` and a changed hooks path; CI runs the scan again where no local flag reaches |
+| `main` moves only by pull request with green CI | GitHub branch protection (pull request required, `ci` required, no force push, no deletion, admins included) and `scripts/guardia.ts pre-push` |
+| Lint, types, tests against PostgreSQL and the build pass | `.github/workflows/ci.yml` on every pull request |
+| A gate is not edited by the agent it gates (`guardia-no-se-edita-sola`): `.githooks/`, `.claude/settings.json`, `scripts/guardia*.ts`, `scripts/instalar-hooks.ts`, `.github/workflows/`, `.gitleaks.toml` | the hook refuses the edit outside the orchestrator session; the orchestrator reads the diff of every pull request before merging |
+| The base schema is not edited | the hook refuses writes to `001_base.sql` for everyone |
+| No destructive git, wide delete or destructive SQL from a shell | the hook (`sin-destruir-trabajo`, `sin-borrado-amplio`, `sql-destructivo`) |
+| Deploy, merge and shared-database migration are the orchestrator's | the hook outside the orchestrator session; in practice, who holds the Vercel and database credentials |
+| Every money write obeys the cap, for people and agents alike | the kernel: one endpoint, one executor, the role check and the cap check inside the transaction |
+| The product's own agent cannot move money alone | role `service_agent` in the ontology and the kernel's role check today; simulate before commit and human approval on commit arrive with the agent itself |
+
+What is not enforced by a machine: staying inside your file scope, fictional seed data,
+and "no number the system did not compute". Those are checked when the pull request is
+read. The hook for Claude Code is a guard against mistakes, not a security boundary: an
+agent on another harness is bound by this file, the git hooks and CI.
+
+`CONTROL_VIVO_ORQUESTADOR=1` marks the orchestrator's session for the hook. It is a
+role label, not a lock.
 
 ## Out of scope
 

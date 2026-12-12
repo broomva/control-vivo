@@ -11,6 +11,7 @@
     "start": "next start",
     "check": "biome check . && next typegen && tsc --noEmit",
     "format": "biome check --write .",
+    "prepare": "bun scripts/instalar-hooks.ts",
     "db:migrate": "bun packages/kernel/scripts/migrate.ts",
     "db:seed": "bun packages/kernel/scripts/seed.ts"
   },
