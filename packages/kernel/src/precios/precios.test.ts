@@ -337,6 +337,9 @@ describe("revisión 2 de PR #4 (A): solo palabras conocidas, en los dos caminos"
     "HARINA DE ARROZ 500 G",
     "KIT DE ASEO INDUSTRIAL PARA PISOS",
     "KIT DE ASEO + BOTIQUIN TIPO A",
+    // Un accesorio "para" el bien no es el bien: el sustantivo va primero.
+    "GSF01- MORRAL PARA BOTIQUIN TIPO A DOTADO",
+    "Funda para colchoneta 80 x 190 cm",
   ];
 
   for (const texto of RECHAZADOS) {

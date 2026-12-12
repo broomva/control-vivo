@@ -28,8 +28,10 @@ las 04x a un esquema propio (`CONTROL_VIVO_SCHEMA`) para probar.
 
 ## Fuente
 
-Todas las cifras de este documento las imprimió `bun run db:precios` en la
-corrida del 2026-12-12. Las que no imprime el sistema no aparecen.
+Todas las cifras de este documento las imprimió `bun run db:precios -- --ensayo`
+(pasos 0 y 1, sin escrituras) el 2026-12-12, con la regla vigente. Las bandas
+se calculan con `bun run db:precios` cuando se fusiona; sus cifras no se
+copian aquí hasta esa corrida.
 
 | Conjunto | Id | Uso |
 |---|---|---|
@@ -49,49 +51,55 @@ llegan las bandas.
 
 ## Ítems
 
-El catálogo está en `packages/kernel/src/precios/catalogo.ts`. Cada ítem
-tiene:
+El catálogo está en `packages/kernel/src/precios/catalogo.ts`. Una sola
+función, `clasificarItem`, decide si un texto es un ítem. Juzga igual el
+concepto de una asignación (`normalizarItem`) y la descripción de cada fila de
+la fuente (`aceptaDescripcion` exige que el resultado sea ese ítem), así que lo
+que entra a una banda es exactamente lo que después se compara con ella.
 
-- un **prefiltro SoQL** amplio (`LIKE`), que solo reduce la descarga;
-- unas **reglas** (`reconoce` y `excluye`, expresiones regulares con límites
-  de palabra sobre el texto normalizado) que deciden si una descripción de la
-  fuente es de verdad el ítem (`aceptaDescripcion`). Son las mismas reglas con
-  que `normalizarItem` reconoce el concepto de una asignación. La cantidad va
-  pegada a su unidad ("500 g", "600 ml", "80 x 190"), así que "ARROZ X 5000
-  GR", "PACA ARROZ 500gX25u", "BOTIQUIN TIPO BRIGADISTA" o "LIJA DE AGUA #600"
-  no entran;
-- las **unidades** de la fuente que forman banda. Solo una por ítem, la misma
-  presentación: agua por `Caja`, lo demás por `Unidad`. Las filas en otras
-  unidades se guardan en ClickHouse, pero no forman banda.
+La regla solo dice "sí" cuando no queda nada sin explicar:
 
-Paso 1 de la corrida (filas desde 2023-01-01):
+1. **Ruido de catálogo fuera.** Se quitan patrones estructurales, iguales en
+   los dos caminos: el código de línea al inicio ("GSF01 -", "ate01C4S4-080",
+   "C2_EMER_Z1_2"), el número de ítem ("2. "), `cod:` y `REF:` con su código,
+   identificadores de 6 o más cifras, "ZONA 1", "REGION 2", "PL", un año
+   20xx y frases de cobertura ("TODAS LAS REGIONES").
+2. **Medidas exactas.** Se leen las medidas con separador de miles ("1.500 GR"
+   son 1500 g) y deben ser exactamente la presentación del ítem: 500 g para el
+   arroz, 600 ml para el agua, 80 o 90 × 190 (con grosor hasta 20 cm) para la
+   colchoneta, 300 g (y como mucho un tamaño) para la cobija, ninguna para kits
+   y botiquines. Otra medida, como kg, litros o libras, y no hay coincidencia.
+3. **Vocabulario cerrado.** Lo que queda son palabras. Todas deben estar en el
+   vocabulario del ítem o en una lista corta de palabras neutras ("de", "en",
+   "con", "para", "tipo", "unidad"…). Un número suelto o una palabra
+   desconocida, y no hay coincidencia. El vocabulario no lleva marcas: los
+   nombres que trae la fuente no se copian al repositorio.
+4. **El bien va primero.** El texto empieza por el sustantivo del ítem:
+   "MORRAL PARA BOTIQUIN TIPO A" es un morral.
+5. **Sin ambigüedad.** Un texto que sirve para dos ítems no es ninguno.
 
-| Ítem | Prefiltro SoQL | Rechazadas por descripción | Aceptadas |
+Lo demás queda sin referencia. Es la dirección segura: una comparación perdida
+es aceptable, un SOBRECOSTO falso sobre un precio justo no.
+
+Cada ítem forma banda solo en la unidad de la fuente que es su presentación:
+agua por `Caja`, lo demás por `Unidad`. Las filas aceptadas en otra unidad se
+guardan en ClickHouse, pero no forman banda.
+
+Paso 1 del ensayo (filas desde 2023-01-01):
+
+| Ítem | Prefiltro SoQL | Rechazadas por la regla | Aceptadas |
 |---|---|---|---|
-| agua_pet_600ml | 430 | 144 | 286 |
-| arroz_500g | 249 | 29 | 220 |
-| colchoneta_190cm | 354 | 50 | 304 |
-| cobija_300g | 127 | 7 | 120 |
-| kit_aseo | 666 | 0 | 666 |
-| botiquin_tipo_a | 119 | 0 | 119 |
-| botiquin_tipo_b | 101 | 7 | 94 |
+| agua_pet_600ml | 430 | 430 | 0 |
+| arroz_500g | 249 | 130 | 119 |
+| colchoneta_190cm | 354 | 108 | 246 |
+| cobija_300g | 127 | 8 | 119 |
+| kit_aseo | 666 | 27 | 639 |
+| botiquin_tipo_a | 119 | 45 | 74 |
+| botiquin_tipo_b | 101 | 37 | 64 |
 
-Pasos 2 y 3, en pesos (`crudo` es el mínimo y el máximo antes de descartar
-atípicos):
-
-| Ítem | Rubro semilla | Unidad | n | Descartadas | Crudo | p25 | Mediana | p75 | Fechas |
-|---|---|---|---|---|---|---|---|---|---|
-| agua potable en botella PET de 600 ml, sin gas | AGUA | caja | 224 | 0 | 21440 a 27200 | 21440 | 23040 | 25600 | 2023-01-04 a 2026-11-09 |
-| arroz blanco en bolsa de 500 g | ALIMENTACION | unidad | 150 | 18 | 1574 a 12820 | 1851 | 2060 | 2169 | 2023-01-10 a 2026-11-05 |
-| colchoneta de 80 a 90 × 190 cm | AYUDA_NO_ALIMENTARIA | unidad | 291 | 13 | 87696 a 519792 | 215080 | 255294 | 286900 | 2023-01-13 a 2026-12-01 |
-| cobija de 300 g | AYUDA_NO_ALIMENTARIA | unidad | 112 | 8 | 17983 a 77231 | 19151 | 33773 | 38200 | 2023-01-13 a 2026-08-26 |
-| kit de aseo personal (hombre o mujer) | AYUDA_NO_ALIMENTARIA | unidad | 624 | 42 | 2180 a 260015 | 24690 | 35541 | 37354 | 2023-02-10 a 2026-11-27 |
-| botiquín de primeros auxilios tipo A | SALUD | unidad | 98 | 14 | 23528 a 2000000 | 166700 | 200000 | 245900 | 2023-02-02 a 2026-11-27 |
-| botiquín de primeros auxilios tipo B | SALUD | unidad | 87 | 1 | 114835 a 1220940 | 672800 | 801800 | 962418 | 2023-03-15 a 2026-11-27 |
-
-Sin banda quedaron, según el paso 2: 62 filas de agua que no vienen por caja,
-52 de arroz que no vienen por unidad (por ejemplo "Bolsa" o "0.55 Metros") y
-13 de botiquines con unidades como "0.55 Metros".
+**El agua queda sin banda.** Todas sus filas por caja nombran una marca, y una
+marca no entra al vocabulario. Un precio de agua queda sin referencia: no se
+compara, pero tampoco se bloquea.
 
 ### Descartados
 
@@ -110,9 +118,9 @@ unidad):
 1. Se toman las filas con precio mayor que cero y una unidad que forma banda.
 2. **Regla de atípicos: cercas de Tukey.** Con q1 y q3 de todas las filas del
    mismo conjunto, ítem y unidad se descarta lo que cae fuera de
-   `[q1 − 1,5·(q3 − q1), q3 + 1,5·(q3 − q1)]`, con división entera. La columna
-   `Crudo` de la tabla muestra lo que había antes, por ejemplo un kit de aseo
-   a 2180 pesos o un botiquín tipo A a 2000000.
+   `[q1 − 1,5·(q3 − q1), q3 + 1,5·(q3 − q1)]`, con división entera. El paso
+   3 de `bun run db:precios` imprime el mínimo y el máximo crudos de cada
+   banda junto a lo que queda.
 3. Con lo que queda: n, p25, mediana, p75 y las fechas de la primera y la
    última compra. Los cuantiles son exactos y sin interpolar
    (`quantileExact`): el valor observado en la posición ⌊q·n⌋ de la lista
@@ -146,12 +154,11 @@ los recorren peso a peso.
 
 Cada resultado trae una frase en español y los números que la sostienen
 (precio, mediana, p25, p75, veces la mediana, n, fuente y fechas).
-`alertaDePrecio` lo convierte en la `Alerta` que devuelve un handler. Ejemplo
-real con la banda de kit de aseo:
+`alertaDePrecio` lo convierte en la `Alerta` que devuelve un handler. La
+forma de la frase (con números de prueba, no de la fuente):
 
-> Sobrecosto: $80.000 por unidad de kit de aseo personal (hombre o mujer) es
-> 2,25 veces la mediana de $35.541 (p75 $37.354; 624 compras de «TVEC -
-> Compras por item» entre 2023-02-10 y 2026-11-27, datos.gov.co 3hdv-smhz).
+> Sobrecosto: $23.456 por unidad de kit de aseo personal es 2,34 veces la
+> mediana de $10.000 (p75 $12.000; 40 compras de «…» entre … y …, datos.gov.co …).
 > Supera 2,00 veces la mediana.
 
 En el kernel (`packages/kernel/src/precios/`):
@@ -178,9 +185,12 @@ Para `asignacion.crear`: si la asignación trae `precio_unitario_cop` y
 - Los precios no están ajustados por inflación; van de 2023 a 2026.
 - La unidad de la fuente es inconsistente. La "caja" de agua no dice cuántas
   botellas trae; por eso el agua solo se compara por caja.
-- Algunas bandas mezclan presentaciones: en la cobija de 300 g el p25 (19151)
-  está lejos de la mediana (33773), señal de dos grupos de precios, y el kit de
-  aseo junta versiones de hombre y de mujer de distintos tamaños.
+- Algunas bandas mezclan presentaciones: la cobija de 300 g junta tamaños
+  distintos, y el kit de aseo junta versiones de hombre y de mujer con
+  distinto número de elementos.
+- El vocabulario cerrado deja fuera filas buenas que nombran una marca (todo
+  el agua, buena parte del arroz). Es el costo de no copiar nombres de la
+  fuente y de no aceptar palabras desconocidas.
 - `normalizarItem` reconoce solo los siete ítems del catálogo. Todo lo demás
   queda sin referencia, que es lo correcto: un precio sin comparación honesta
   no se juzga.

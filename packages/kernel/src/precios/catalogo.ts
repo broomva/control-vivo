@@ -11,7 +11,9 @@
  *   3. lo que queda son palabras, y todas deben estar en el vocabulario cerrado
  *      del ítem o en la lista corta de palabras neutras. Un número suelto o una
  *      palabra desconocida, y no hay coincidencia;
- *   4. un texto que sirve para dos ítems no es ninguno.
+ *   4. el texto empieza por el sustantivo del ítem ("MORRAL PARA BOTIQUIN"
+ *      es un morral);
+ *   5. un texto que sirve para dos ítems no es ninguno.
  * Lo demás queda sin referencia: una comparación perdida es aceptable; un
  * SOBRECOSTO falso sobre un precio justo, no. Sin modelos: tablas que se auditan.
  */
@@ -60,7 +62,7 @@ export interface ItemReferencia {
    * colchoneta, número de elementos de un kit). Se quitan antes de mirar palabras.
    */
   atributos: readonly RegExp[];
-  /** Cada grupo debe aparecer: basta una de sus entradas. */
+  /** Cada grupo debe aparecer: basta una de sus entradas. El primero es el sustantivo, que abre el texto. */
   requeridas: readonly (readonly string[])[];
   /** Vocabulario cerrado del ítem: palabras o frases, sin marcas. */
   vocabulario: readonly string[];
@@ -334,7 +336,7 @@ export function quitarRuido(texto: string): string {
 
 /** Un número: "1.500" y "1,500" son mil quinientos; "1,5" y "2;20" son decimales. */
 const NUM = String.raw`(?<![\d.,;])(\d{1,3}(?:[.,]\d{3})+(?![\d.,;])|\d+(?:[.,;]\d+)?)`;
-const FIN = String.raw`(?![a-z0-9])`;
+const FIN = "(?![a-z0-9])";
 const DIMENSIONES = new RegExp(
   String.raw`${NUM}\s*(?:cms?|mts?|m)?\s*[x*]\s*${NUM}(?:\s*(?:cms?|mts?|m)?\s*[x*]\s*${NUM})?\s*(?:cms?|mts?|m)?${FIN}`,
   "g",
@@ -398,6 +400,11 @@ function palabrasCerradas(item: ItemReferencia, palabras: string[]): boolean {
   const entradas = [...item.vocabulario, ...PALABRAS_NEUTRAS]
     .map(enPalabras)
     .sort((x, y) => y.length - x.length);
+  // El bien va primero: "MORRAL PARA BOTIQUIN" es un morral, no un botiquín.
+  const nucleo = item.requeridas[0].map(enPalabras);
+  if (!nucleo.some((n) => n.every((p, k) => palabras[k] === p))) {
+    return false;
+  }
   const usadas = new Set<string>();
   let i = 0;
   while (i < palabras.length) {
