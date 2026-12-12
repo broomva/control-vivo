@@ -64,6 +64,7 @@ export interface RegistroRuesCrudo {
   cod_ciiu_act_econ_pri?: string | null;
   estado_matricula?: string | null;
   ultimo_ano_renovado?: string | null;
+  organizacion_juridica?: string | null;
 }
 
 export interface SancionCruda {
@@ -414,6 +415,17 @@ export function extraerUrlProceso(
     return s.length > 0 ? s : null;
   }
   return null;
+}
+
+/**
+ * En Colombia los NIT de persona jurídica emitidos por la DIAN tienen 9 dígitos
+ * iniciando en 8 o 9 (o 10 dígitos cuando SECOP incluye el dígito de verificación).
+ * Un NIT con menos dígitos o que inicia en otro dígito corresponde a la cédula de
+ * una persona natural comerciante.
+ */
+export function esNitPersonaJuridica(nit: string): boolean {
+  const digitos = nit.replace(/[^0-9]/g, "");
+  return /^[89]\d{8,9}$/.test(digitos);
 }
 
 export function normalizarNitBase9(nit: string): string | null {
@@ -850,6 +862,16 @@ export interface EntradaInstantanea {
 export function construirInstantanea(
   entrada: EntradaInstantanea,
 ): InstantaneaSismo {
+  // Índices de enriquecimiento (RUES primero para detectar persona natural comerciante con NIT)
+  const ruesPorDoc = new Map<string, RegistroRuesCrudo[]>();
+  for (const r of entrada.registrosRues) {
+    const doc = String(r.numero_identificacion ?? "").trim();
+    if (!doc) continue;
+    const lista = ruesPorDoc.get(doc) ?? [];
+    lista.push(r);
+    ruesPorDoc.set(doc, lista);
+  }
+
   // Orden estable por id_contrato antes de asignar IDs opacos pn-XXXX.
   const crudosOrdenados = [...entrada.contratosCrudos].sort((a, b) =>
     String(a.id_contrato).localeCompare(String(b.id_contrato)),
@@ -859,6 +881,7 @@ export function construirInstantanea(
   let resueltosPorEntidad = 0;
   let objetosAnuladosPn = 0;
   let noNitNoCc = 0;
+  let nitPersonaNatural = 0;
 
   const contratos: ContratoInstantanea[] = [];
   const codigoProveedorPorNit = new Map<string, string>();
@@ -868,8 +891,20 @@ export function construirInstantanea(
     const id = String(r.id_contrato).trim();
     const firmadoEn = String(r.fecha_de_firma ?? "").slice(0, 10);
     const tipoDoc = String(r.tipodocproveedor ?? "").trim();
-    const esJuridica = tipoDoc === "NIT";
-    if (!esJuridica && tipoDoc !== "Cédula de Ciudadanía") {
+    const docCrudo = String(r.documento_proveedor ?? "").trim();
+    const base9Crudo = normalizarNitBase9(docCrudo);
+    const filasRuesCrudo =
+      ruesPorDoc.get(docCrudo) ??
+      (base9Crudo ? ruesPorDoc.get(base9Crudo) : undefined) ??
+      [];
+    const ruesMarcaNatural = filasRuesCrudo.some((f) =>
+      /PERSONA NATURAL/i.test(String(f.organizacion_juridica ?? "")),
+    );
+    const esNitJuridico =
+      tipoDoc === "NIT" && esNitPersonaJuridica(docCrudo) && !ruesMarcaNatural;
+    if (tipoDoc === "NIT" && !esNitJuridico) {
+      nitPersonaNatural += 1;
+    } else if (tipoDoc !== "NIT" && tipoDoc !== "Cédula de Ciudadanía") {
       noNitNoCc += 1;
     }
 
@@ -884,8 +919,8 @@ export function construirInstantanea(
     if (resueltoPorEntidad) resueltosPorEntidad += 1;
 
     let proveedor: ContratoInstantanea["proveedor"];
-    if (esJuridica) {
-      const nit = String(r.documento_proveedor ?? "").trim();
+    if (esNitJuridico) {
+      const nit = docCrudo;
       const nombre = String(r.proveedor_adjudicado ?? "").trim() || null;
       proveedor = { tipo: "juridica", id: nit, nombre };
       const codProv = String(r.codigo_proveedor ?? "").trim();
@@ -908,9 +943,9 @@ export function construirInstantanea(
     }
 
     const objetoOriginal = r.objeto_del_contrato ?? null;
-    const objeto = normalizarObjeto(objetoOriginal, !esJuridica);
+    const objeto = normalizarObjeto(objetoOriginal, !esNitJuridico);
     if (
-      !esJuridica &&
+      !esNitJuridico &&
       objetoOriginal &&
       objetoOriginal.trim() &&
       objeto === null
@@ -975,15 +1010,6 @@ export function construirInstantanea(
     if (cod && !secopPorCodigo.has(cod)) {
       secopPorCodigo.set(cod, p);
     }
-  }
-
-  const ruesPorDoc = new Map<string, RegistroRuesCrudo[]>();
-  for (const r of entrada.registrosRues) {
-    const doc = String(r.numero_identificacion ?? "").trim();
-    if (!doc) continue;
-    const lista = ruesPorDoc.get(doc) ?? [];
-    lista.push(r);
-    ruesPorDoc.set(doc, lista);
   }
 
   const sancionesPorDoc = new Map<string, SancionCruda[]>();
@@ -1297,6 +1323,11 @@ export function construirInstantanea(
   if (resueltosPorEntidad > 0) {
     advertencias.push(
       `${resueltosPorEntidad} contratos llegaron de SECOP II con ciudad o departamento "No Definido" y se resolvieron al municipio oficial DIVIPOLA según el nombre o sede de la entidad contratante.`,
+    );
+  }
+  if (nitPersonaNatural > 0) {
+    advertencias.push(
+      `${nitPersonaNatural} contratos marcados en SECOP II como NIT corresponden a persona natural comerciante (cédula como NIT o RUES PERSONA NATURAL) y se anonimizaron como persona natural (Ley 1581 de 2012).`,
     );
   }
   if (noNitNoCc > 0) {

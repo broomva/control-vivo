@@ -4,6 +4,7 @@
     "SECOP II Rubros Presupuestales (cwhv-7fnp) no arrojó cruces para los contratos 2026 del conjunto (su histórico abierto cubre hasta 2022).",
     "Se observaron 287 registros de adiciones/modificaciones en cb9c-h8sn para los contratos del conjunto.",
     "43 contratos llegaron de SECOP II con ciudad o departamento \"No Definido\" y se resolvieron al municipio oficial DIVIPOLA según el nombre o sede de la entidad contratante.",
+    "4 contratos marcados en SECOP II como NIT corresponden a persona natural comerciante (cédula como NIT o RUES PERSONA NATURAL) y se anonimizaron como persona natural (Ley 1581 de 2012).",
     "4 contratos con tipodocproveedor distinto de NIT y de Cédula de Ciudadanía se anonimizaron como persona natural (Ley 1581 de 2012).",
     "3 contratos de persona natural tuvieron el campo objeto anulado por contener secuencias de 6 o más dígitos."
   ],
@@ -70,12 +71,12 @@
   ],
   "totales": {
     "contratos": 979,
-    "contratosPersonaNatural": 765,
+    "contratosPersonaNatural": 769,
     "entidades": 123,
     "facturadoCop": "27443916214",
     "municipios": 74,
     "pagadoCop": "20177191226",
-    "proveedoresJuridicos": 180,
+    "proveedoresJuridicos": 176,
     "valorCop": "237978857557"
   }
 }

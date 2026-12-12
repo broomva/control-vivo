@@ -4,6 +4,7 @@ import {
   type ContratoCrudo,
   construirInstantanea,
   esMenosDe12MesesAntes,
+  esNitPersonaJuridica,
   evaluarActividadDistinta,
   fechaRuesAIso,
   normalizarObjeto,
@@ -328,5 +329,56 @@ describe("construirInstantanea (fixture puro sin red)", () => {
     expect(serializarDeterminista(res)).toBe(
       serializarDeterminista(resInvertido),
     );
+  });
+
+  test("anonimiza contratos con tipodocproveedor=NIT cuando el NIT es cédula o RUES dice PERSONA NATURAL", () => {
+    expect(esNitPersonaJuridica("902050515")).toBe(true);
+    expect(esNitPersonaJuridica("8002051667")).toBe(true);
+    expect(esNitPersonaJuridica("1116160348")).toBe(false);
+    expect(esNitPersonaJuridica("98765432")).toBe(false);
+
+    const res = construirInstantanea({
+      extraidoEn: "2026-12-12T19:00:00.000Z",
+      corteDatos: "2026-12-12",
+      fuentes: [],
+      contratosCrudos: [
+        {
+          ...fixtureContratos[1],
+          id_contrato: "CO1.PCCNTR.010",
+          tipodocproveedor: "NIT",
+          documento_proveedor: "1116160348",
+          proveedor_adjudicado: "COMERCIANTE NATURAL UNO",
+        },
+        {
+          ...fixtureContratos[1],
+          id_contrato: "CO1.PCCNTR.011",
+          tipodocproveedor: "NIT",
+          documento_proveedor: "900111222",
+          proveedor_adjudicado: "COMERCIANTE NATURAL POR RUES",
+        },
+      ],
+      proveedoresSecop: [],
+      registrosRues: [
+        {
+          numero_identificacion: "900111222",
+          organizacion_juridica: "PERSONA NATURAL",
+          estado_matricula: "ACTIVA",
+        },
+      ],
+      sanciones: [],
+    });
+
+    expect(res.proveedores).toEqual([]);
+    expect(res.meta.totales.proveedoresJuridicos).toBe(0);
+    expect(res.meta.totales.contratosPersonaNatural).toBe(2);
+    for (const c of res.contratos) {
+      expect(c.proveedor.tipo).toBe("natural");
+      expect(c.proveedor.nombre).toBeNull();
+      expect(c.proveedor.id).toMatch(/^pn-\d{4}$/);
+    }
+    const texto = JSON.stringify(res);
+    expect(texto).not.toContain("COMERCIANTE NATURAL");
+    expect(texto).not.toContain("1116160348");
+    expect(texto).not.toContain("900111222");
   });
 });

@@ -100,15 +100,19 @@ describe("instantánea real del sismo · privacidad (Ley 1581 de 2012)", () => {
     }
   });
 
-  test("proveedores.json solo incluye personas jurídicas (NIT) y ningún pn-XXXX", () => {
+  test("proveedores.json solo incluye personas jurídicas con NIT societario (^[89]\\d{8,9}$) y ningún pn-XXXX", () => {
     const nitsEnContratos = new Set(
       contratos
         .filter((c) => c.proveedor.tipo === "juridica")
         .map((c) => c.proveedor.id),
     );
     expect(proveedores.length).toBe(nitsEnContratos.size);
+    for (const nit of nitsEnContratos) {
+      expect(nit).toMatch(/^[89]\d{8,9}$/);
+    }
     for (const p of proveedores) {
       expect(p.nit.startsWith("pn-")).toBe(false);
+      expect(p.nit).toMatch(/^[89]\d{8,9}$/);
       expect(nitsEnContratos.has(p.nit)).toBe(true);
     }
   });

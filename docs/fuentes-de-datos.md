@@ -21,11 +21,13 @@ Todas las cifras que se muestran aquí provienen de `public/datos/sismo/meta.jso
   `jbjy-vk9h` con `fecha_de_firma >= '2026-08-10T00:00:00'` cuyo
   `objeto_del_contrato` o `descripcion_del_proceso` mencione `TERREMOTO` o
   `SISMO`. Resultado en el corte `2026-12-12`: **979 contratos**, **123
-  entidades**, **180 proveedores jurídicos (NIT)**, **765 contratos de persona
-  natural** (761 Cédula de Ciudadanía + 4 registros con `tipodocproveedor`
-  distinto de NIT anonimizados por precaución), **74 municipios DIVIPOLA**,
-  **COP 237.978.857.557** contratados, **COP 27.443.916.214** facturados y
-  **COP 20.177.191.226** pagados.
+  entidades**, **176 proveedores jurídicos (NIT societario)**, **769 contratos
+  de persona natural** (761 Cédula de Ciudadanía + 4 registros con
+  `tipodocproveedor` distinto de NIT + 4 comerciantes marcados como NIT en
+  SECOP cuya identificación es cédula o cuya `organizacion_juridica` en RUES es
+  `PERSONA NATURAL`), **74 municipios DIVIPOLA**, **COP 237.978.857.557**
+  contratados, **COP 27.443.916.214** facturados y **COP 20.177.191.226**
+  pagados.
 - **Conjunto separado (no mezclado en `public/datos/sismo/`):** contratos
   firmados desde `2026-08-10` con justificación `Urgencia manifiesta` en los
   departamentos afectados que no caen en el filtro textual anterior. En la
@@ -48,10 +50,10 @@ Factura y recibido** y **(6) Balance permanente**.
 |---|---|---|---|---|---|---|---|
 | SECOP II · Contratos Electrónicos | Agencia Nacional de Contratación Pública - Colombia Compra Eficiente | `jbjy-vk9h` · <https://www.datos.gov.co/resource/jbjy-vk9h.json> | Universo central de contratos del sismo (979 filas): entidad, valor, facturado, pagado, 6 fuentes de recursos, modalidad, UNSPSC y estado | (1), (2), (4), (5), (6) | `id_contrato`, `nit_entidad`, `documento_proveedor` | `2026-12-12` | Sin identificador común de emergencia; 43 filas traen `ciudad` o `departamento = "No Definido"` y se resuelven a DIVIPOLA por sede/nombre de la entidad; 16 contratos no desagregan fuentes de financiación (van a `sin_desagregar`). |
 | SECOP II · Proveedores Registrados | Colombia Compra Eficiente | `qmzu-gj57` · <https://www.datos.gov.co/resource/qmzu-gj57.json> | Fecha de inscripción del proveedor en SECOP II (`fecha_creacion`) y categoría principal (171 registros cruzados) | (3) | `nit` (y respaldo por `codigo_proveedor` y base 9 dígitos) | `2026-12-12` | No todos los NIT contratistas figuran bajo el mismo formato con o sin dígito de verificación; 23 proveedores jurídicos se registraron el `2026-08-10` o después (`REGISTRO_SECOP_POSTERIOR`). |
-| RUES abierto · Personas Naturales, Jurídicas y ESAL | Confecámaras | `c82u-588k` · <https://www.datos.gov.co/resource/c82u-588k.json> | Fecha de matrícula (`fecha_matricula`), CIIU principal (`cod_ciiu_act_econ_pri`), `estado_matricula` y `ultimo_ano_renovado` (176 registros cruzados) | (3) | `numero_identificacion` (exacto y base 9 dígitos para NIT jurídicos de 10 dígitos) | `2026-12-11` | Corte abierto con rezago; 28 de 180 NIT no aparecen (`SIN_REGISTRO_ABIERTO`, no es prueba de irregularidad: incluye entidades públicas y esquemas asociativos). Los traslados de cámara crean una fila nueva; se toma la fecha de matrícula más antigua para `EMPRESA_RECIENTE`. |
+| RUES abierto · Personas Naturales, Jurídicas y ESAL | Confecámaras | `c82u-588k` · <https://www.datos.gov.co/resource/c82u-588k.json> | Fecha de matrícula (`fecha_matricula`), CIIU principal (`cod_ciiu_act_econ_pri`), `estado_matricula`, `ultimo_ano_renovado` y `organizacion_juridica` (176 registros cruzados) | (3) | `numero_identificacion` (exacto y base 9 dígitos para NIT jurídicos de 10 dígitos) | `2026-12-11` | Corte abierto con rezago; 27 de 176 NIT societarios no aparecen (`SIN_REGISTRO_ABIERTO`, no es prueba de irregularidad: incluye entidades públicas y esquemas asociativos). Los traslados de cámara crean una fila nueva; se toma la fecha de matrícula más antigua para `EMPRESA_RECIENTE`. |
 | SECOP II · Rubros Presupuestales | Colombia Compra Eficiente | `cwhv-7fnp` · <https://www.datos.gov.co/resource/cwhv-7fnp.json> | Desagregación por rubro presupuestal (`codigo`, `nombre`, `valor_actual`) por contrato | (2), (4), (6) | `id_contrato` | `2026-11-27` | **Brecha real:** su histórico abierto solo contiene registros hasta `anno = 2022` (0 cruces para contratos de 2026). Por eso el flujo usa las 6 columnas de financiación de `jbjy-vk9h`. |
 | SECOP II · Adiciones | Colombia Compra Eficiente | `cb9c-h8sn` · <https://www.datos.gov.co/resource/cb9c-h8sn.json> | Conteo y traza de adiciones y modificaciones a contratos del núcleo (287 filas cruzadas) | (4), (6) | `id_contrato` | `2026-12-11` | Registra modificaciones de plazo, valor o condiciones sin separar siempre el monto en columna numérica propia. |
-| Multas y Sanciones SECOP I | Colombia Compra Eficiente | `4n4q-k399` · <https://www.datos.gov.co/resource/4n4q-k399.json> | Sanciones en firme por contratista (`SANCION_PREVIA`) | (3) | `documento_contratista` (NIT exacto, base 9 dígitos, 10 dígitos con DV y formato `NIT-DV`) | `2026-11-25` | Solo cubre SECOP I histórico (0 coincidencias en los 180 NIT del conjunto). No reemplaza antecedentes de Procuraduría ni Contraloría. |
+| Multas y Sanciones SECOP I | Colombia Compra Eficiente | `4n4q-k399` · <https://www.datos.gov.co/resource/4n4q-k399.json> | Sanciones en firme por contratista (`SANCION_PREVIA`) | (3) | `documento_contratista` (NIT exacto, base 9 dígitos, 10 dígitos con DV y formato `NIT-DV`) | `2026-11-25` | Solo cubre SECOP I histórico (0 coincidencias en los 176 NIT jurídicos del conjunto). No reemplaza antecedentes de Procuraduría ni Contraloría. |
 | DANE · DIVIPOLA códigos municipios | DANE | `gdxc-w37w` · <https://www.datos.gov.co/resource/gdxc-w37w.json> | Catálogo oficial de 1 122 municipios y áreas no municipalizadas (`packages/ontology/src/datos/divipola.json`) | (1), (4), (6) | `cod_mpio` (5 dígitos) y `(dpto, nom_mpio)` normalizado | `2025-01-24` | Los nombres en SECOP II usan variantes (`Bogotá`, `Cali`, `Santafé De Antioquia`, `Piendamó`) que se normalizan contra DIVIPOLA. |
 | MinTIC · Resultados encuesta entidades Terremoto | Ministerio TIC | `v3tn-7h59` · <https://www.datos.gov.co/resource/v3tn-7h59.json> | Conteo agregado de entidades públicas afectadas por departamento y municipio (409 respuestas) | (1), (6) | Agregados por departamento/municipio | `2026-09-08` | Contiene columnas de correo y nombre de quien respondió; **nunca** se seleccionan ni almacenan. Solo sirve como referencia agregada de afectación institucional. |
 | UNGRD · Emergencias V2 | UNGRD | `2343-nuqp` · <https://www.datos.gov.co/resource/2343-nuqp.json> | Registro histórico de emergencias y daños municipales | (1), (2) | `codificaci_n_segun_divipola` | `2026-11-06` | **Brecha registrada:** tras verificación directa solo contiene eventos de `2025` (6 506 filas, `2025-01-01` a `2025-12-31`). El sismo del 10 de agosto de 2026 no está cargado; no se usa en la instantánea. |
@@ -64,22 +66,26 @@ Factura y recibido** y **(6) Balance permanente**.
 
 ## Protección de datos personales (Ley 1581 de 2012)
 
-De los 979 contratos del núcleo, 761 corresponden a Cédula de Ciudadanía y 4 a
-otros tipos distintos de NIT (765 en total). Para proteger datos personales en
-un repositorio y sitio públicos:
+De los 979 contratos del núcleo, 761 corresponden a Cédula de Ciudadanía, 4 a
+otros tipos distintos de NIT y 4 a comerciantes registrados en SECOP II como
+`NIT` pero cuya identificación corresponde a cédula de persona natural o figura
+como `PERSONA NATURAL` en RUES (769 contratos de persona natural en total).
+Para proteger datos personales en un repositorio y sitio públicos:
 
 1. El script **nunca selecciona** de Socrata cuentas bancarias (`n_mero_de_cuenta`,
    `nombre_del_banco`, `tipo_de_cuenta`), representantes legales, ordenadores del
    gasto, supervisores, correos electrónicos, teléfonos ni direcciones.
-2. Todo contrato cuyo `tipodocproveedor` sea distinto de `"NIT"` se guarda con
-   `proveedor.tipo = "natural"`, `proveedor.nombre = null`, sin número de
+2. Todo contrato cuyo `tipodocproveedor` sea distinto de `"NIT"`, cuyo NIT no
+   tenga formato de persona jurídica DIAN (`^[89]\d{8,9}$`) o cuya
+   `organizacion_juridica` en RUES (`c82u-588k`) sea `PERSONA NATURAL` se guarda
+   con `proveedor.tipo = "natural"`, `proveedor.nombre = null`, sin número de
    documento y con un identificador opaco secuencial (`pn-0001` en adelante,
    asignado por orden de `id_contrato`, nunca como hash del documento).
 3. `objeto` se recorta a un máximo de 280 caracteres y se anula (`null`) en
    contratos de persona natural si contiene cualquier secuencia de 6 o más
    dígitos seguidos.
-4. `proveedores.json` incluye únicamente personas jurídicas (`NIT`), que son
-   registro mercantil público. Las señales de riesgo se redactan como hechos
-   verificables en las fuentes, nunca como acusaciones.
+4. `proveedores.json` incluye únicamente personas jurídicas con NIT societario
+   (`^[89]\d{8,9}$`), que son registro mercantil público. Las señales de riesgo
+   se redactan como hechos verificables en las fuentes, nunca como acusaciones.
 5. `scripts/datos/sismo.test.ts` verifica estas invariantes sobre todos los
    archivos publicados en `public/datos/sismo/` en cada corrida de CI.

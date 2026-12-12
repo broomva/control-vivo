@@ -1335,19 +1335,6 @@
     "valorCop": "207517786"
   },
   {
-    "ciiu": "4752",
-    "contratos": 1,
-    "estadoMatricula": "ACTIVA",
-    "nit": "1116160348",
-    "nombre": "FERRETERIA DE TODITO",
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": "2019-04-15",
-    "secopRegistradoEn": null,
-    "senales": [],
-    "ultimoAnoRenovado": 2026,
-    "valorCop": "200000000"
-  },
-  {
     "ciiu": "3811",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -2113,24 +2100,6 @@
     "valorCop": "51652210"
   },
   {
-    "ciiu": "4663",
-    "contratos": 1,
-    "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
-    "nit": "1116436595",
-    "nombre": "EL OUTLET DEL CONSTRUCTOR",
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": "2010-05-19",
-    "secopRegistradoEn": "2023-12-06",
-    "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      }
-    ],
-    "ultimoAnoRenovado": 2026,
-    "valorCop": "50000000"
-  },
-  {
     "ciiu": null,
     "contratos": 1,
     "estadoMatricula": null,
@@ -2160,19 +2129,6 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "49000000"
-  },
-  {
-    "ciiu": "4752",
-    "contratos": 1,
-    "estadoMatricula": "ACTIVA",
-    "nit": "94281893",
-    "nombre": "FERROCAVIAR",
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": "1992-02-11",
-    "secopRegistradoEn": "2024-03-07",
-    "senales": [],
-    "ultimoAnoRenovado": 2026,
-    "valorCop": "48999500"
   },
   {
     "ciiu": "4111",
@@ -2446,24 +2402,6 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "25000000"
-  },
-  {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "117952251",
-    "nombre": "Representaciones Vicky",
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2026-04-17",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
-    "ultimoAnoRenovado": null,
-    "valorCop": "24228800"
   },
   {
     "ciiu": "4111",

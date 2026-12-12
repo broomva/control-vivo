@@ -70,6 +70,7 @@ const COLUMNAS_RUES = [
   "cod_ciiu_act_econ_pri",
   "estado_matricula",
   "ultimo_ano_renovado",
+  "organizacion_juridica",
 ] as const;
 
 const COLUMNAS_RUBROS = [
