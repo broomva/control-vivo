@@ -1,0 +1,207 @@
+import { leerLectura, type OpcionesHttp } from "./cliente";
+import {
+  CODIGO_ALERTA_NOTA_AGENTE,
+  type ContextoProgramado,
+  type EstadoSesionAgente,
+  type EvaluacionCambioRonda,
+  evaluarCambioRonda,
+  type SnapshotAlertas,
+  type SnapshotTablero,
+} from "./simulacion";
+
+/** Tiempo máximo de inactividad antes de cerrar la sesión (30 minutos). */
+export const LIMITE_INACTIVIDAD_SESION_MS = 30 * 60 * 1000;
+
+/** Tope de tokens de entrada no cacheados por ventana de sesión. */
+export const LIMITE_TOKENS_ENTRADA_VENTANA = 100_000;
+
+/** Tope de tokens de salida generados por ventana de sesión. */
+export const LIMITE_TOKENS_SALIDA_VENTANA = 16_000;
+
+/** Máximo de llamadas al modelo (pasos) por turno interactivo. */
+export const MAX_PASOS_TURNO_INTERACTIVO = 10;
+
+/** Máximo de llamadas al modelo (pasos) por turno de ronda programada. */
+export const MAX_PASOS_TURNO_PROGRAMADO = 6;
+
+export interface UsoTokensVentana {
+  readonly inputTokens: number;
+  readonly cacheReadTokens: number;
+  readonly outputTokens: number;
+}
+
+/**
+ * Predicado para `AgentLimitsDefinition.sessionUsage` en `eve@1.11.0`.
+ * Se evalúa antes de cada llamada al modelo; devolver `true` detiene la
+ * ejecución cuando se supera el presupuesto de tokens de entrada o salida.
+ */
+export function excedioUsoVentana(uso: {
+  readonly window: UsoTokensVentana;
+}): boolean {
+  const entradaEfectiva = uso.window.inputTokens - uso.window.cacheReadTokens;
+  return (
+    entradaEfectiva >= LIMITE_TOKENS_ENTRADA_VENTANA ||
+    uso.window.outputTokens >= LIMITE_TOKENS_SALIDA_VENTANA
+  );
+}
+
+export interface ResultadoPasoModelo {
+  excedido: boolean;
+  pasos: number;
+  limite: number;
+  motivo?: string;
+}
+
+/**
+ * Evalúa el tope de pasos antes de cada evento `model.requested`. Si excede el
+ * máximo permitido para el tipo de turno, el hook llama `ctx.cancel(...)`
+ * antes de que esa invocación al modelo se ejecute.
+ */
+export function evaluarLimitePasos(params: {
+  pasosActuales: number;
+  esProgramada: boolean;
+}): ResultadoPasoModelo {
+  const limite = params.esProgramada
+    ? MAX_PASOS_TURNO_PROGRAMADO
+    : MAX_PASOS_TURNO_INTERACTIVO;
+  const pasos = params.pasosActuales + 1;
+  if (pasos > limite) {
+    return {
+      excedido: true,
+      pasos,
+      limite,
+      motivo: `Límite máximo de pasos por turno alcanzado (${limite}).`,
+    };
+  }
+  return { excedido: false, pasos, limite };
+}
+
+export type ResultadoPrechequeoRonda =
+  | {
+      continuar: true;
+      tablero: SnapshotTablero;
+      alertas: SnapshotAlertas;
+      cambio: EvaluacionCambioRonda;
+    }
+  | {
+      continuar: false;
+      motivo: string;
+    };
+
+/**
+ * Prechequeo en código ejecutado en el hook `turn.started` de una ronda
+ * programada, antes de cualquier llamada al modelo. Consulta por HTTP el
+ * tablero y las alertas operativas; si no hubo cambios desde el cursor de la
+ * última `agente.nota`, devuelve `continuar: false` para que el hook retire
+ * la sesión con `ctx.end(...)` y el costo en modelo sea cero.
+ */
+export async function prechequearRondaAntesDelModelo(
+  http: OpcionesHttp = {},
+): Promise<ResultadoPrechequeoRonda> {
+  const [respTablero, respAlertas] = await Promise.all([
+    leerLectura<SnapshotTablero>("/api/lecturas/tablero", undefined, http),
+    leerLectura<SnapshotAlertas>(
+      "/api/lecturas/alertas",
+      { estado: "abierta", excluirCodigo: CODIGO_ALERTA_NOTA_AGENTE },
+      http,
+    ),
+  ]);
+
+  if (!respTablero.ok || !respTablero.datos) {
+    return {
+      continuar: false,
+      motivo: `Prechequeo sin tablero (${respTablero.error?.codigo ?? "ERROR"}); se omite la ronda sin llamar al modelo.`,
+    };
+  }
+  if (!respAlertas.ok || !respAlertas.datos) {
+    return {
+      continuar: false,
+      motivo: `Prechequeo sin alertas (${respAlertas.error?.codigo ?? "ERROR"}); se omite la ronda sin llamar al modelo.`,
+    };
+  }
+
+  const cambio = evaluarCambioRonda(respTablero.datos, respAlertas.datos);
+  if (!cambio.cambioDetectado) {
+    return {
+      continuar: false,
+      motivo:
+        "Sin alertas operativas nuevas ni cambios en rubros congelados desde la última nota; ronda cerrada sin llamar al modelo.",
+    };
+  }
+
+  return {
+    continuar: true,
+    tablero: respTablero.datos,
+    alertas: respAlertas.datos,
+    cambio,
+  };
+}
+
+export interface ControlTurnoHook {
+  cancel(reason?: string): void;
+  end(reason?: string): void;
+}
+
+/**
+ * Lógica pura del hook `turn.started`: reinicia el contador de pasos del turno
+ * y, si el turno proviene de una ronda programada, ejecuta el prechequeo HTTP
+ * antes de cualquier llamada al modelo.
+ */
+export async function manejarInicioTurno(params: {
+  schedule?: ContextoProgramado;
+  actualizarEstado: (
+    fn: (actual: EstadoSesionAgente) => EstadoSesionAgente,
+  ) => void;
+  control: ControlTurnoHook;
+  http?: OpcionesHttp;
+}): Promise<{ llamaraAlModelo: boolean; motivo?: string }> {
+  params.actualizarEstado((actual) => ({
+    ...actual,
+    pasosEnTurno: 0,
+  }));
+
+  if (params.schedule === undefined) {
+    return { llamaraAlModelo: true };
+  }
+
+  const pre = await prechequearRondaAntesDelModelo(params.http);
+  if (!pre.continuar) {
+    params.control.end(pre.motivo);
+    return { llamaraAlModelo: false, motivo: pre.motivo };
+  }
+
+  params.actualizarEstado((actual) => ({
+    ...actual,
+    ultimoTablero: pre.tablero,
+    ultimasAlertas: pre.alertas,
+  }));
+  return { llamaraAlModelo: true };
+}
+
+/**
+ * Lógica pura del hook `model.requested`: aplica el tope de pasos por turno
+ * antes de cada llamada al modelo y cancela el turno si se supera.
+ */
+export function manejarSolicitudModelo(params: {
+  schedule?: ContextoProgramado;
+  estado: EstadoSesionAgente;
+  actualizarEstado: (
+    fn: (actual: EstadoSesionAgente) => EstadoSesionAgente,
+  ) => void;
+  control: Pick<ControlTurnoHook, "cancel">;
+}): ResultadoPasoModelo {
+  const resultado = evaluarLimitePasos({
+    pasosActuales: params.estado.pasosEnTurno,
+    esProgramada: params.schedule !== undefined,
+  });
+
+  params.actualizarEstado((actual) => ({
+    ...actual,
+    pasosEnTurno: resultado.pasos,
+  }));
+
+  if (resultado.excedido) {
+    params.control.cancel(resultado.motivo);
+  }
+  return resultado;
+}

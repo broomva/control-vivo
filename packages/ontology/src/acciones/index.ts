@@ -1,9 +1,11 @@
+import { ACCIONES_AGENTE } from "./agente";
 import { ACCIONES_COMPRAS } from "./compras";
 import type { DefinicionAccion } from "./contrato";
 import { necesidadRegistrar } from "./necesidades";
 import { ACCIONES_PRESUPUESTO } from "./presupuesto";
 import { ACCIONES_SISTEMA } from "./sistema";
 
+export * from "./agente";
 export * from "./compras";
 export * from "./contrato";
 export * from "./necesidades";
@@ -16,6 +18,7 @@ export const ACCIONES: readonly DefinicionAccion[] = [
   necesidadRegistrar,
   ...ACCIONES_COMPRAS,
   ...ACCIONES_SISTEMA,
+  ...ACCIONES_AGENTE,
 ];
 
 export function buscarAccion(id: string): DefinicionAccion | undefined {
