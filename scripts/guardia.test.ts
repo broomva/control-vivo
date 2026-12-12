@@ -194,6 +194,110 @@ describe("hook de Claude Code", () => {
   });
 });
 
+describe("hallazgos de la revisión independiente (PR #5, ronda 1)", () => {
+  const detenidos: [string, string][] = [
+    ['git commit -nm "test"', "sin-saltar-hooks"],
+    ["git -C . push --force-with-lease origin lane/demo", "sin-force-push"],
+    ["git push origin HEAD:refs/heads/main", "main-solo-por-pr"],
+    ["git push --all origin", "main-solo-por-pr"],
+    ["git clean --force -d", "sin-destruir-trabajo"],
+    ["/bin/rm -rf /Users/alguien/proyecto", "sin-borrado-amplio"],
+    ["/bin/rm -r /tmp/../etc", "sin-borrado-amplio"],
+    [
+      "psql -c 'DELETE FROM public.spine_events WHERE false'",
+      "sql-destructivo",
+    ],
+    ["bun packages/kernel/scripts/migrate.ts", "despliegue-solo-orquestador"],
+    ["git restore -- scripts/guardia.ts", "guardia-no-se-edita-sola"],
+    [
+      "git checkout main -- .github/workflows/ci.yml",
+      "guardia-no-se-edita-sola",
+    ],
+    ['printf "%s" "$DEMO_TOKEN"', "sin-mostrar-secretos"],
+    ["FOO=1 cat .env.local", "sin-mostrar-secretos"],
+  ];
+  for (const [comando, esperada] of detenidos) {
+    test(`detiene: ${comando}`, () => expect(regla(comando)).toBe(esperada));
+  }
+
+  const permitidos = [
+    "git restore --staged .",
+    "git config core.hooksPath",
+    'git grep -i "drop table" packages/kernel',
+    "/bin/rm -r /tmp/demo/*",
+    "git -C packages/kernel status --short",
+    'git commit -m "fix: no force push needed"',
+  ];
+  for (const comando of permitidos) {
+    test(`deja pasar: ${comando}`, () => expect(regla(comando)).toBeNull());
+  }
+
+  test("el contrato base está cerrado también por shell y también al orquestador", () => {
+    const comando =
+      "sed -i '' s/bigint/int/ packages/kernel/migrations/001_base.sql";
+    expect(regla(comando, LANE)).toBe("contrato-base-intocable");
+    expect(regla(comando, ORQUESTADOR)).toBe("contrato-base-intocable");
+    expect(
+      regla("echo x >> packages/kernel/migrations/001_base.sql", ORQUESTADOR),
+    ).toBe("contrato-base-intocable");
+  });
+
+  test("una carga mal formada se rechaza en vez de pasar", () => {
+    const cargas: unknown[] = [
+      null,
+      "texto",
+      42,
+      {},
+      { tool_name: "Bash" },
+      { tool_name: "Bash", tool_input: {} },
+      { tool_name: "Bash", tool_input: { command: "   " } },
+      { tool_name: "Read", tool_input: {} },
+      { tool_name: "Write", tool_input: { file_path: 7 } },
+    ];
+    for (const carga of cargas) {
+      const v = evaluarHerramienta(carga, RAIZ, LANE);
+      expect(v.permitido).toBe(false);
+      if (!v.permitido) expect(v.regla).toBe("carga-invalida");
+    }
+  });
+
+  test("una búsqueda de contenido no apunta a un archivo de secretos", () => {
+    const apuntan = [
+      { pattern: "KEY", path: "/repo/.env.local" },
+      { pattern: "KEY", glob: ".env*" },
+      { pattern: "KEY", glob: "**/.env.local" },
+    ];
+    for (const tool_input of apuntan) {
+      expect(
+        evaluarHerramienta({ tool_name: "Grep", tool_input }, RAIZ, LANE)
+          .permitido,
+      ).toBe(false);
+    }
+    for (const tool_input of [
+      { pattern: "topeCop", path: "/repo/packages" },
+      { pattern: "DATABASE_URL", glob: ".env.example" },
+      { pattern: "x" },
+    ]) {
+      expect(
+        evaluarHerramienta({ tool_name: "Grep", tool_input }, RAIZ, LANE)
+          .permitido,
+      ).toBe(true);
+    }
+  });
+
+  test("reconoce el token de GitHub de grano fino", () => {
+    const token = [
+      "github",
+      "pat",
+      "11ABCDEFG0aBcDeFgHiJkL",
+      "mNoPqRsTuVwXyZ0123",
+    ].join("_");
+    expect(secretosEnDiff(`+const t = "${token}";`)).toEqual([
+      "token de GitHub",
+    ]);
+  });
+});
+
 describe("secretos en un diff", () => {
   // Las muestras se arman por partes para que este archivo no contenga
   // ninguna cadena con forma de credencial.

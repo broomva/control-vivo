@@ -107,21 +107,23 @@ company or person in seed data; state a number the running system did not comput
 | Rule | Where it is enforced |
 |---|---|
 | No secret reaches the repository | `scripts/guardia.ts pre-commit` (env files, known key shapes, gitleaks when installed) and the CI secret scan over the whole history |
-| No secret reaches a transcript | `scripts/guardia.ts claude-pretool` refuses to open or print env files (Claude Code only; other harnesses rely on this file) |
+| No secret reaches a transcript | `scripts/guardia.ts claude-pretool` refuses to open, search or print env files and to echo secret variables (Claude Code only; other harnesses rely on this file) |
 | Hooks are not skipped | the same hook refuses `--no-verify` and a changed hooks path; CI runs the scan again where no local flag reaches |
-| `main` moves only by pull request with green CI | GitHub branch protection (pull request required, `ci` required, no force push, no deletion, admins included) and `scripts/guardia.ts pre-push` |
+| `main` moves only by pull request with green CI | GitHub branch protection (pull request required, `ci` required, no force push, no deletion, admins included), set by the orchestrator when this section merged; check it with `gh api repos/broomva/control-vivo/branches/main/protection`. Also `scripts/guardia.ts pre-push` |
 | Lint, types, tests against PostgreSQL and the build pass | `.github/workflows/ci.yml` on every pull request |
 | A gate is not edited by the agent it gates (`guardia-no-se-edita-sola`): `.githooks/`, `.claude/settings.json`, `scripts/guardia*.ts`, `scripts/instalar-hooks.ts`, `.github/workflows/`, `.gitleaks.toml` | the hook refuses the edit outside the orchestrator session; the orchestrator reads the diff of every pull request before merging |
-| The base schema is not edited | the hook refuses writes to `001_base.sql` for everyone |
+| The base schema is not edited | the hook refuses writes to `001_base.sql` for everyone, the orchestrator included, through the editor and through the shell |
 | No destructive git, wide delete or destructive SQL from a shell | the hook (`sin-destruir-trabajo`, `sin-borrado-amplio`, `sql-destructivo`) |
-| Deploy, merge and shared-database migration are the orchestrator's | the hook outside the orchestrator session; in practice, who holds the Vercel and database credentials |
-| Every money write obeys the cap, for people and agents alike | the kernel: one endpoint, one executor, the role check and the cap check inside the transaction |
+| Deploy, merge and shared-database migration are the orchestrator's | the hook outside the orchestrator session (`vercel`, `gh pr merge`, `db:migrate`, `db:seed` and their scripts); in practice, who holds the Vercel and database credentials |
+| Every money write obeys the cap, for people and agents alike | the kernel: one endpoint, one executor that checks the role and locks the workspace; the cap check runs in the handlers of the budget lane, inside that transaction |
 | The product's own agent cannot move money alone | role `service_agent` in the ontology and the kernel's role check today; simulate before commit and human approval on commit arrive with the agent itself |
 
 What is not enforced by a machine: staying inside your file scope, fictional seed data,
 and "no number the system did not compute". Those are checked when the pull request is
-read. The hook for Claude Code is a guard against mistakes, not a security boundary: an
-agent on another harness is bound by this file, the git hooks and CI.
+read. The hook for Claude Code reads commands as text: it is a guard against mistakes, not a
+security boundary, and a command written to dodge it will dodge it. An agent on another
+harness is bound by this file, the git hooks and CI. The locks that do not depend on the
+hook are branch protection, CI and who holds the deploy and database credentials.
 
 `CONTROL_VIVO_ORQUESTADOR=1` marks the orchestrator's session for the hook. It is a
 role label, not a lock.
