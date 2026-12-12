@@ -134,7 +134,9 @@ export async function descargarItems(
           unidad_fuente: unidadFuente,
           item_clave: item.clave,
           // Una unidad que el catálogo no reconoce se guarda, pero no forma banda.
-          unidad: item.unidades[unidadFuente] ?? "",
+          unidad: Object.hasOwn(item.unidades, unidadFuente)
+            ? item.unidades[unidadFuente]
+            : "",
           precio_unitario_cop: precio.toString(),
           cantidad: Number(fila.qty ?? "0") || 0,
           entidad: fila.entidad ?? "",
