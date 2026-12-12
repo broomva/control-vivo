@@ -6,16 +6,17 @@ registrarHandler(
   necesidadRegistrar,
   async (
     { tx, workspace, usuario },
-    { municipio, concepto, cantidad, unidad, prioridad },
+    { municipioCodigo, municipio, concepto, cantidad, unidad, prioridad },
   ) => {
     const registro = await tx.query<{ id: string }>(
-      `insert into necesidades (workspace_id, municipio, concepto, cantidad, unidad, prioridad, reportada_por)
-     values ($1,$2,$3,$4,$5,$6,$7)
-     on conflict (workspace_id, clave_necesidad(municipio), clave_necesidad(concepto), clave_necesidad(unidad))
+      `insert into necesidades (workspace_id, municipio_codigo, municipio, concepto, cantidad, unidad, prioridad, reportada_por)
+     values ($1,$2,$3,$4,$5,$6,$7,$8)
+     on conflict (workspace_id, municipio_codigo, clave_necesidad(concepto), clave_necesidad(unidad))
        where estado = 'vigente' do nothing
      returning id`,
       [
         workspace.id,
+        municipioCodigo,
         municipio,
         concepto,
         cantidad,

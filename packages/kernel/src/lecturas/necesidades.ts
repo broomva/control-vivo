@@ -2,6 +2,7 @@ import { conLectura } from "../db";
 
 export interface CoberturaNecesidad {
   necesidadId: string;
+  municipioCodigo: string;
   municipio: string;
   concepto: string;
   unidad: string;
@@ -28,7 +29,7 @@ export interface AsignacionSinCobertura {
 export interface CoberturaPorMunicipio {
   necesidades: CoberturaNecesidad[];
   asignacionesSinNecesidad: AsignacionSinCobertura[];
-  /** Existe el bien en el municipio pero falta cantidad o no coincide la unidad. */
+  /** Falta una cantidad válida, no coincide la unidad o hay municipios homónimos. */
   sinCuantificar: AsignacionSinCobertura[];
 }
 
@@ -44,12 +45,17 @@ export function coberturaPorMunicipio(
     const { rows } = await tx.query<CoberturaPorMunicipio>(
       `
       with vigentes as (
-        select id, municipio, concepto, unidad, cantidad, prioridad,
+        select id, municipio_codigo, municipio, concepto, unidad, cantidad, prioridad,
                clave_necesidad(municipio) as lugar, clave_necesidad(concepto) as bien,
                clave_necesidad(unidad) as medida
           from necesidades where workspace_id = $1 and estado = 'vigente'
+      ), univocas as (
+        -- Las asignaciones aún no tienen DIVIPOLA. No atribuir la misma compra a dos municipios.
+        select lugar, bien, medida, (array_agg(id))[1] as id
+          from vigentes group by lugar, bien, medida having count(*) = 1
       ), compras as (
-        select a.id as "asignacionId", a.municipio, a.concepto, a.unidad, a.cantidad,
+        select a.id as "asignacionId", a.municipio, a.concepto, a.unidad,
+               case when a.cantidad > 0 and a.cantidad < 'Infinity'::numeric then a.cantidad end as cantidad,
                a.actor_id as "actorId", e.nombre as actor,
                clave_necesidad(a.municipio) as lugar, clave_necesidad(a.concepto) as bien,
                clave_necesidad(a.unidad) as medida
@@ -57,10 +63,10 @@ export function coberturaPorMunicipio(
          where a.workspace_id = $1 and a.estado in ('apartada', 'contratada', 'pagada')
       ), cruce as (
         select c.*, n.id as necesidad_id
-          from compras c left join vigentes n using (lugar, bien, medida)
+          from compras c left join univocas n using (lugar, bien, medida)
       ), por_actor as (
         select necesidad_id, "actorId", actor, sum(cantidad) as cubierta
-          from cruce where necesidad_id is not null and cantidad > 0
+          from cruce where necesidad_id is not null and cantidad is not null
          group by necesidad_id, "actorId", actor
       ), totales as (
         select necesidad_id, sum(cubierta) as cubierta, count(*) > 1 as varios,
@@ -68,7 +74,8 @@ export function coberturaPorMunicipio(
                          'cantidad', cubierta::text) order by actor, "actorId") as actores
           from por_actor group by necesidad_id
       ), cobertura as (
-        select n.id as "necesidadId", n.municipio, n.concepto, n.unidad, n.prioridad,
+        select n.id as "necesidadId", n.municipio_codigo as "municipioCodigo",
+               n.municipio, n.concepto, n.unidad, n.prioridad,
                n.cantidad::text as "cantidadNecesaria",
                coalesce(t.cubierta, 0.000)::text as "cantidadCubierta",
                greatest(n.cantidad - coalesce(t.cubierta, 0), 0.000)::text as "cantidadFaltante",
@@ -81,9 +88,9 @@ export function coberturaPorMunicipio(
         select "asignacionId", municipio, concepto, cantidad::text, unidad, "actorId", actor,
                exists (select 1 from vigentes n where n.lugar = c.lugar and n.bien = c.bien) as conocida
           from cruce c
-         where necesidad_id is null or cantidad is null or cantidad <= 0
+         where necesidad_id is null or cantidad is null
       )
-      select (select coalesce(jsonb_agg(n order by clave_necesidad(municipio), prioridad, concepto, unidad), '[]')
+      select (select coalesce(jsonb_agg(n order by clave_necesidad(municipio), "municipioCodigo", prioridad, concepto, unidad), '[]')
                 from cobertura n) as necesidades,
              coalesce(jsonb_agg(to_jsonb(e) - 'conocida' order by municipio, concepto, "asignacionId")
                filter (where not conocida), '[]') as "asignacionesSinNecesidad",

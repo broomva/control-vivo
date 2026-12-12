@@ -22,7 +22,8 @@ afterAll(async () => {
 });
 
 const reporte = {
-  municipio: "Río Claro",
+  municipioCodigo: "05001",
+  municipio: "Medellín",
   concepto: "Kits de aseo",
   cantidad: "10",
   unidad: "caja",
@@ -75,7 +76,7 @@ async function compras(workspaceId: string, filas: Compra[]) {
         actor = "Fondo Sol",
         cantidad,
         estado = "apartada",
-        municipio = "RIO  claro",
+        municipio = "MEDELLIN",
         concepto = " kits-de  ASEO ",
         unidad = "CAJA",
       } = compra;
@@ -116,6 +117,11 @@ test("registro por el ejecutor con roles, cantidad positiva, campos cerrados y e
   for (const cambios of [
     { cantidad: "0" },
     { cantidad: "0.0001" },
+    { municipioCodigo: undefined },
+    { municipioCodigo: "5001" },
+    { municipioCodigo: 11001 },
+    { municipioCodigo: "11001 " },
+    { municipioCodigo: "0500A" },
     { municipio: " " },
     { concepto: "---" },
     { unidad: " " },
@@ -149,6 +155,7 @@ test("registro por el ejecutor con roles, cantidad positiva, campos cerrados y e
   expect((await coberturaPorMunicipio(ws)).necesidades).toEqual([
     {
       necesidadId: String(alta.datos.necesidadId),
+      municipioCodigo: reporte.municipioCodigo,
       municipio: reporte.municipio,
       concepto: reporte.concepto,
       unidad: reporte.unidad,
@@ -172,7 +179,7 @@ test("el duplicado normalizado se bloquea sin sumar demanda y deja alerta audita
   const ws = await base.crearWorkspace();
   expect((await registrar(ws)).ok).toBe(true);
   const repetida = await registrar(ws, {
-    municipio: "RIO  CLARO",
+    municipio: "MEDELLIN",
     concepto: " KÍTS-de   ASEO ",
     unidad: "CAJA",
     cantidad: "90",
@@ -195,7 +202,80 @@ test("el duplicado normalizado se bloquea sin sumar demanda y deja alerta audita
     ),
   ).toEqual(["10.000"]);
   expect((await registrar(ws, { unidad: "bolsa" })).ok).toBe(true);
-  expect((await registrar(ws, { municipio: "La Ceiba" })).ok).toBe(true);
+  expect(
+    (
+      await registrar(ws, {
+        municipioCodigo: "11001",
+        municipio: "Bogotá D.C.",
+      })
+    ).ok,
+  ).toBe(true);
+});
+
+test("DIVIPOLA identifica el reporte, el cruce de compras sigue por nombre normalizado", async () => {
+  const ws = await base.crearWorkspace();
+  const municipioCodigo = "11001";
+  expect(
+    (await registrar(ws, { municipioCodigo, municipio: "Bogotá D.C." })).ok,
+  ).toBe(true);
+  const otraGrafia = await registrar(ws, {
+    municipioCodigo,
+    municipio: "Bogotá DC",
+  });
+  expect(otraGrafia.alertas[0]?.codigo).toBe("NECESIDAD_DUPLICADA");
+  await compras(ws, [
+    { municipio: "BOGOTA D.C.", cantidad: "2" },
+    { municipio: "Bogotá DC", cantidad: "3" },
+  ]);
+  const { necesidades, asignacionesSinNecesidad } =
+    await coberturaPorMunicipio(ws);
+  expect(necesidades).toMatchObject([
+    { municipioCodigo, municipio: "Bogotá D.C.", cantidadCubierta: "2.000" },
+  ]);
+  expect(asignacionesSinNecesidad).toMatchObject([
+    { municipio: "Bogotá DC", cantidad: "3.000" },
+  ]);
+});
+
+test("una asignación ambigua entre municipios homónimos se informa una vez sin sumarla", async () => {
+  const ws = await base.crearWorkspace();
+  for (const municipioCodigo of ["05400", "76400"]) {
+    expect(
+      (await registrar(ws, { municipioCodigo, municipio: "La Unión" })).ok,
+    ).toBe(true);
+  }
+  await compras(ws, [{ municipio: "La Union", cantidad: "5" }]);
+  const { necesidades, sinCuantificar, asignacionesSinNecesidad } =
+    await coberturaPorMunicipio(ws);
+  expect(
+    necesidades.map((n) => [n.municipioCodigo, n.cantidadCubierta]),
+  ).toEqual([
+    ["05400", "0.000"],
+    ["76400", "0.000"],
+  ]);
+  expect(sinCuantificar).toMatchObject([{ cantidad: "5.000" }]);
+  expect(asignacionesSinNecesidad).toEqual([]);
+});
+
+test("SQL rechaza códigos inválidos y cantidades no finitas en necesidades", async () => {
+  const ws = await base.crearWorkspace();
+  const insertar = (codigo: string, cantidad: string) =>
+    conLectura((tx) =>
+      tx.query(
+        `insert into necesidades(workspace_id,municipio_codigo,municipio,concepto,cantidad,unidad,prioridad,reportada_por)
+     values ($1,$2,'Medellín','Madera',$3,'m',1,'operador')`,
+        [ws, codigo, cantidad],
+      ),
+    );
+  await expect(insertar("5001", "1")).rejects.toMatchObject({ code: "23514" });
+  await expect(insertar("05001", "NaN")).rejects.toMatchObject({
+    code: "23514",
+  });
+  for (const valor of ["Infinity", "-Infinity"]) {
+    await expect(insertar("05001", valor)).rejects.toMatchObject({
+      code: "22003",
+    });
+  }
 });
 
 test("un actor suma apartada, contratada y pagada una vez, sin anuladas ni redondeo", async () => {
@@ -268,7 +348,7 @@ test("compras sin necesidad quedan visibles por concepto y municipio sin mezclar
   await registrar(ws);
   await registrar(ws, { unidad: "bolsa", prioridad: 2 });
   await compras(ws, [
-    { cantidad: "2", municipio: "El Pinar" },
+    { cantidad: "2", municipio: "Cali" },
     { cantidad: "3", concepto: "Carpas" },
     { cantidad: "1", unidad: "bolsa" },
     { cantidad: "5", unidad: "litro" },
@@ -298,7 +378,11 @@ test("aislamiento de necesidades, actores y compras sin reporte entre espacios",
   const b = await base.crearWorkspace();
   expect((await registrar(a)).ok).toBe(true);
   expect((await registrar(b)).ok).toBe(true);
-  await compras(b, [{ cantidad: "4" }, { cantidad: "5", concepto: "Cobijas" }]);
+  await compras(b, [
+    { cantidad: "4" },
+    { cantidad: "5", concepto: "Cobijas" },
+    { cantidad: null },
+  ]);
   const cobertura = await coberturaPorMunicipio(a);
   expect(cobertura.necesidades).toHaveLength(1);
   expect(cobertura.necesidades[0]).toMatchObject({
@@ -306,7 +390,77 @@ test("aislamiento de necesidades, actores y compras sin reporte entre espacios",
     actores: [],
   });
   expect(cobertura.asignacionesSinNecesidad).toEqual([]);
-  expect((await coberturaPorMunicipio(b)).necesidades[0].cantidadCubierta).toBe(
-    "4.000",
+  expect(cobertura.sinCuantificar).toEqual([]);
+  const otro = await coberturaPorMunicipio(b);
+  expect(otro.necesidades[0].cantidadCubierta).toBe("4.000");
+  expect(otro.sinCuantificar).toHaveLength(1);
+});
+
+test("la clave conserva exponentes y fracciones y quita las tildes y la virgulilla", async () => {
+  const valores = [
+    "m",
+    "m²",
+    "m³",
+    "m2",
+    "Tubería ½ pulgada",
+    "Tubería ¾ pulgada",
+    "Peña",
+    "Medellín",
+  ];
+  const claves = await conLectura((tx) =>
+    tx.query<{ clave: string }>(
+      "select clave_necesidad(valor) as clave from unnest($1::text[]) with ordinality as t(valor, orden) order by orden",
+      [valores],
+    ),
   );
+  expect(claves.rows.map((r) => r.clave)).toEqual([
+    "m",
+    "m2",
+    "m3",
+    "m2",
+    "tuberia 1 2 pulgada",
+    "tuberia 3 4 pulgada",
+    "pena",
+    "medellin",
+  ]);
+});
+
+test("no mezcla longitud, área, volumen ni diámetros de tubería", async () => {
+  const ws = await base.crearWorkspace();
+  for (const unidad of ["m²", "m", "m³"]) {
+    expect((await registrar(ws, { concepto: "Madera", unidad })).decision).toBe(
+      "permitido",
+    );
+  }
+  const repetida = await registrar(ws, { concepto: "Madera", unidad: "m2" });
+  expect(repetida.alertas[0]?.codigo).toBe("NECESIDAD_DUPLICADA");
+  for (const concepto of ["Tubería ½ pulgada", "Tubería ¾ pulgada"]) {
+    expect((await registrar(ws, { concepto, unidad: "m" })).ok).toBe(true);
+  }
+  await compras(ws, [
+    { cantidad: "2", concepto: "Madera", unidad: "m2" },
+    { cantidad: "3", concepto: "Madera", unidad: "m³" },
+    { cantidad: "4", concepto: "Tuberia 1/2 pulgada", unidad: "m" },
+  ]);
+  const { necesidades } = await coberturaPorMunicipio(ws);
+  expect(
+    Object.fromEntries(
+      necesidades.map((n) => [`${n.concepto} ${n.unidad}`, n.cantidadCubierta]),
+    ),
+  ).toEqual({
+    "Madera m": "0.000",
+    "Madera m²": "2.000",
+    "Madera m³": "3.000",
+    "Tubería ½ pulgada m": "4.000",
+    "Tubería ¾ pulgada m": "0.000",
+  });
+});
+
+test("la cobertura excluye cantidades no finitas de las asignaciones", async () => {
+  const ws = await base.crearWorkspace();
+  await registrar(ws);
+  await compras(ws, [{ cantidad: "NaN" }, { cantidad: "2" }]);
+  const cobertura = await coberturaPorMunicipio(ws);
+  expect(cobertura.necesidades[0].cantidadCubierta).toBe("2.000");
+  expect(cobertura.sinCuantificar).toMatchObject([{ cantidad: null }]);
 });
