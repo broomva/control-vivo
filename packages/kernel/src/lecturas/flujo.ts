@@ -13,6 +13,7 @@
  */
 import type { Tx } from "../db";
 import { conLectura } from "../db";
+import { facturaCuentaComoFacturada, facturaEnRevision } from "./facturado";
 
 export const CAPAS_FLUJO = [
   "aportante",
@@ -24,7 +25,12 @@ export const CAPAS_FLUJO = [
 export type CapaFlujo = (typeof CAPAS_FLUJO)[number];
 
 export interface NodoFlujo {
-  /** `<capa>:<slug>`. */
+  /**
+   * `<capa>:<slug>`. El slug nunca lleva un documento de identidad; dos
+   * nombres que dan el mismo slug se distinguen con un contador (`-2`, `-3`).
+   * Los nodos sin asignar de rubro y proveedor usan `_disponible`, que ningún
+   * slug puede producir.
+   */
   id: string;
   capa: CapaFlujo;
   etiqueta: string;
@@ -64,6 +70,8 @@ type Etapa = (typeof ETAPAS_FLUJO)[number][0];
 const PERSONAS_NATURALES = "personas-naturales";
 const ETIQUETA_PERSONAS_NATURALES = "Personas naturales";
 const DISPONIBLE = "disponible";
+/** Slug reservado: `slugFlujo` solo produce `[a-z0-9-]`, nunca `_`. */
+const SIN_ASIGNAR = "_disponible";
 
 /**
  * NIT de persona jurídica: nueve dígitos que empiezan por 8 o 9 (sin el
@@ -103,27 +111,39 @@ class Acumulado<T> {
   }
 }
 
+/**
+ * Slugs únicos dentro de una capa. La clave (documento o id) solo vive en
+ * memoria para reconocer al mismo actor; el slug nunca la contiene.
+ */
+class Slugs {
+  private readonly porClave = new Map<string, string>();
+  private readonly ocupados: Set<string>;
+  constructor(reservados: string[] = []) {
+    this.ocupados = new Set(reservados);
+  }
+  para(clave: string, texto: string): string {
+    const previo = this.porClave.get(clave);
+    if (previo !== undefined) return previo;
+    const base = slugFlujo(texto);
+    let slug = base;
+    for (let n = 2; this.ocupados.has(slug); n++) slug = `${base}-${n}`;
+    this.ocupados.add(slug);
+    this.porClave.set(clave, slug);
+    return slug;
+  }
+}
+
 /** Identidad pública de un actor o proveedor: nombre si es persona jurídica. */
 function identidad(
   nombre: string,
   nit: string,
-  usados: Map<string, string>,
+  slugs: Slugs,
 ): { slug: string; etiqueta: string } {
   if (!esPersonaJuridica(nit)) {
     return { slug: PERSONAS_NATURALES, etiqueta: ETIQUETA_PERSONAS_NATURALES };
   }
-  let slug = slugFlujo(nombre);
   const nitBase = nit.split("-")[0].replace(/\D/g, "");
-  const previo = usados.get(slug);
-  if (
-    (previo !== undefined && previo !== nitBase) ||
-    slug === PERSONAS_NATURALES ||
-    slug === DISPONIBLE
-  ) {
-    slug = `${slug}-${nitBase}`;
-  }
-  usados.set(slug, nitBase);
-  return { slug, etiqueta: nombre };
+  return { slug: slugs.para(nitBase, nombre), etiqueta: nombre };
 }
 
 interface FilaAsignacion {
@@ -213,7 +233,7 @@ async function leerFlujo(
        join actores a on a.id = c.actor_id and a.workspace_id = c.workspace_id
       where c.workspace_id = $1 and c.estado = 'vigente'
       group by a.id, a.nombre, a.nit
-      order by sum(c.monto_cop) desc, a.nombre`,
+      order by sum(c.monto_cop) desc, a.nombre, a.id`,
     [workspaceId],
   );
   const rubros = await tx.query<{ id: string; codigo: string; nombre: string }>(
@@ -241,8 +261,8 @@ async function leerFlujo(
           where r.workspace_id = a.workspace_id and r.asignacion_id = a.id
        ) rec on true
        left join lateral (
-         select sum(f.monto_cop) filter (where f.estado in ('registrada', 'pagada')) as facturado,
-                sum(f.monto_cop) filter (where f.estado = 'en_revision') as en_revision
+         select sum(f.monto_cop) filter (where ${facturaCuentaComoFacturada()}) as facturado,
+                sum(f.monto_cop) filter (where ${facturaEnRevision()}) as en_revision
            from facturas f
           where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
        ) fac on true
@@ -284,12 +304,12 @@ async function leerFlujo(
     );
 
   // Aportantes → fondo, por sus compromisos vigentes.
-  const usadosActores = new Map<string, string>();
+  const slugsActores = new Slugs([PERSONAS_NATURALES]);
   for (const aporte of aportes.rows) {
     const { slug, etiqueta } = identidad(
       aporte.nombre,
       aporte.nit,
-      usadosActores,
+      slugsActores,
     );
     enlazar(
       nodo("aportante", slug, etiqueta),
@@ -307,8 +327,14 @@ async function leerFlujo(
   });
 
   // Fondo → rubro → proveedor → etapa, por asignación.
-  const rubroPorId = new Map(rubros.rows.map((r) => [r.id, r]));
-  const usadosProveedores = new Map<string, string>();
+  const slugsRubros = new Slugs([SIN_ASIGNAR]);
+  const rubroPorId = new Map(
+    rubros.rows.map((r) => [
+      r.id,
+      { nombre: r.nombre, slug: slugsRubros.para(r.id, r.codigo) },
+    ]),
+  );
+  const slugsProveedores = new Slugs([PERSONAS_NATURALES, SIN_ASIGNAR]);
   let asignado = 0n;
   for (const fila of asignaciones.rows) {
     const monto = BigInt(fila.monto_cop);
@@ -316,13 +342,13 @@ async function leerFlujo(
     const rubro = rubroPorId.get(fila.rubro_id);
     const idRubro = nodo(
       "rubro",
-      slugFlujo(rubro?.codigo ?? fila.rubro_id),
+      rubro?.slug ?? slugsRubros.para(fila.rubro_id, fila.rubro_id),
       rubro?.nombre ?? "Rubro",
     );
     const { slug, etiqueta } = identidad(
       fila.razon_social,
       fila.nit,
-      usadosProveedores,
+      slugsProveedores,
     );
     const idProveedor = nodo("proveedor", slug, etiqueta);
     enlazar(fondo, idRubro, monto);
@@ -348,8 +374,8 @@ async function leerFlujo(
   // Lo comprometido y sin asignar sigue por nodos "disponible" en cada capa.
   const disponible = total - asignado;
   if (disponible > 0n) {
-    const idRubro = nodo("rubro", DISPONIBLE, "Disponible, sin asignar");
-    const idProveedor = nodo("proveedor", DISPONIBLE, "Sin proveedor todavía");
+    const idRubro = nodo("rubro", SIN_ASIGNAR, "Disponible, sin asignar");
+    const idProveedor = nodo("proveedor", SIN_ASIGNAR, "Sin proveedor todavía");
     const idEtapa = nodo("etapa", DISPONIBLE, "Disponible");
     enlazar(fondo, idRubro, disponible, 0);
     enlazar(idRubro, idProveedor, disponible, 0);
@@ -376,8 +402,8 @@ async function leerFlujo(
         return (ordenEtapa.get(a.id) ?? 0) - (ordenEtapa.get(b.id) ?? 0);
       }
       // Los "disponible" al final de su capa; los demás de mayor a menor valor.
-      const disponibleA = a.id.endsWith(`:${DISPONIBLE}`);
-      const disponibleB = b.id.endsWith(`:${DISPONIBLE}`);
+      const disponibleA = a.id.endsWith(`:${SIN_ASIGNAR}`);
+      const disponibleB = b.id.endsWith(`:${SIN_ASIGNAR}`);
       if (disponibleA !== disponibleB) return disponibleA ? 1 : -1;
       if (a.valor !== b.valor) return a.valor > b.valor ? -1 : 1;
       return a.etiqueta.localeCompare(b.etiqueta, "es");

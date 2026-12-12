@@ -323,11 +323,11 @@ describe("flujoDelFondo", () => {
       cuadra(flujo, "100000000");
       expect(valores(flujo, "rubro")).toEqual({
         "rubro:alojamiento": "25000000",
-        "rubro:disponible": "75000000",
+        "rubro:_disponible": "75000000",
       });
       expect(valores(flujo, "proveedor")).toEqual({
         "proveedor:albergues-recientes-s-a-s": "25000000",
-        "proveedor:disponible": "75000000",
+        "proveedor:_disponible": "75000000",
       });
       expect(valores(flujo, "etapa")).toEqual({
         "etapa:disponible": "75000000",
@@ -462,7 +462,7 @@ describe("flujoDelFondo", () => {
       expect(valores(final, "proveedor")).toEqual({
         "proveedor:aguas-del-lucero-s-a-s": "30000000",
         "proveedor:personas-naturales": "20000000",
-        "proveedor:disponible": "50000000",
+        "proveedor:_disponible": "50000000",
       });
       expect(final.enlaces).toContainEqual({
         origen: "fondo:fondo-ciclo-completo",
@@ -488,6 +488,226 @@ describe("flujoDelFondo", () => {
       ]) {
         expect([privado, texto.includes(privado)]).toEqual([privado, false]);
       }
+    },
+    espera,
+  );
+});
+
+describe("flujoDelFondo: identificadores y dinero retenido", () => {
+  test(
+    "un rubro con código DISPONIBLE no se funde con el dinero sin asignar",
+    async () => {
+      const { ws, actorId, agua, alojamiento } =
+        await espacioConPresupuesto("Fondo Choque");
+      const disponible = await accion(
+        ws,
+        "rubro.crear",
+        {
+          codigo: "DISPONIBLE",
+          nombre: "Rubro que se llama Disponible",
+          frente: "Atención",
+          urgencia: 3,
+          pisoBps: 0,
+        },
+        "coordinador",
+      );
+      const rubroId = disponible.datos.rubroId as string;
+      await accion(
+        ws,
+        "topes.definir",
+        {
+          reparto: [
+            { rubroId: agua, bps: 3000 },
+            { rubroId: alojamiento, bps: 3000 },
+            { rubroId, bps: 4000 },
+          ],
+          motivo: "Reparto con el rubro nuevo",
+        },
+        "coordinador",
+      );
+      const aguas = await inscribir(
+        ws,
+        "Aguas del Choque S.A.S.",
+        "900123457",
+        "3600",
+      );
+      await asignar(ws, actorId, rubroId, aguas.proveedorId, "40000000");
+      const flujo = await leer(ws);
+      cuadra(flujo, "100000000");
+      expect(valores(flujo, "rubro")).toEqual({
+        "rubro:disponible": "40000000",
+        "rubro:_disponible": "60000000",
+      });
+      expect(
+        flujo.nodos.find((n) => n.id === "rubro:disponible")?.etiqueta,
+      ).toBe("Rubro que se llama Disponible");
+    },
+    espera,
+  );
+
+  test(
+    "dos proveedores con el mismo nombre: un contador, nunca su NIT",
+    async () => {
+      const { ws, actorId, agua, alojamiento } =
+        await espacioConPresupuesto("Fondo Homónimos");
+      const primero = await inscribir(
+        ws,
+        "Suministros Gemelos S.A.S.",
+        "900222333",
+        "3600",
+      );
+      const segundo = await inscribir(
+        ws,
+        "Suministros Gemelos S.A.S.",
+        "900444555",
+        "5510",
+      );
+      const natural = await inscribir(
+        ws,
+        "Personas Naturales S.A.S.",
+        "900666777",
+        "5510",
+      );
+      const grupo = await inscribir(
+        ws,
+        "Personas Naturales",
+        "900888999",
+        "5510",
+      );
+      await asignar(ws, actorId, agua, primero.proveedorId, "10000000");
+      await asignar(ws, actorId, alojamiento, segundo.proveedorId, "8000000");
+      await asignar(ws, actorId, alojamiento, natural.proveedorId, "6000000");
+      await asignar(ws, actorId, alojamiento, grupo.proveedorId, "4000000");
+      const flujo = await leer(ws);
+      cuadra(flujo, "100000000");
+      expect(valores(flujo, "proveedor")).toEqual({
+        "proveedor:suministros-gemelos-s-a-s": "10000000",
+        "proveedor:suministros-gemelos-s-a-s-2": "8000000",
+        "proveedor:personas-naturales-s-a-s": "6000000",
+        "proveedor:personas-naturales-2": "4000000",
+        "proveedor:_disponible": "72000000",
+      });
+      const ids = flujo.nodos.map((n) => n.id).join(" ");
+      for (const numero of [
+        "900222333",
+        "900444555",
+        "900666777",
+        "900888999",
+        "800100200",
+      ]) {
+        expect([numero, ids.includes(numero)]).toEqual([numero, false]);
+      }
+    },
+    espera,
+  );
+
+  test(
+    "factura en revisión: su monto queda en la etapa en revisión, no en facturado",
+    async () => {
+      const { ws, actorId, alojamiento } = await espacioConPresupuesto(
+        "Fondo Factura Retenida",
+      );
+      // Actividad 3110 (muebles) no corresponde al rubro de alojamiento.
+      const muebles = await inscribir(
+        ws,
+        "Muebles de la Colina S.A.S.",
+        "900123458",
+        "3110",
+      );
+      const compra = await asignar(
+        ws,
+        actorId,
+        alojamiento,
+        muebles.proveedorId,
+        "25000000",
+      );
+      const asignacionId = compra.datos.asignacionId as string;
+      await accion(ws, "asignacion.aprobar", { asignacionId }, "aprobador");
+      const factura = await accion(
+        ws,
+        "factura.registrar",
+        {
+          asignacionId,
+          nitEmisor: muebles.nit,
+          numero: "FM-1",
+          cufe: "b".repeat(96),
+          montoCop: "10000000",
+          fecha: "2026-03-01",
+        },
+        "ordenador",
+      );
+      expect(factura.datos.estado).toBe("en_revision");
+      const retenida = await leer(ws);
+      cuadra(retenida, "100000000");
+      expect(valores(retenida, "etapa")).toEqual({
+        "etapa:disponible": "75000000",
+        "etapa:asignado": "15000000",
+        "etapa:en-revision": "10000000",
+      });
+
+      await accion(
+        ws,
+        "factura.resolver",
+        {
+          facturaId: factura.datos.facturaId,
+          decision: "liberar",
+          motivo: "Soporte revisado",
+        },
+        "aprobador",
+      );
+      const liberada = await leer(ws);
+      cuadra(liberada, "100000000");
+      expect(valores(liberada, "etapa")).toEqual({
+        "etapa:disponible": "75000000",
+        "etapa:asignado": "15000000",
+        "etapa:facturado": "10000000",
+      });
+    },
+    espera,
+  );
+
+  test(
+    "proveedor rechazado: su asignación entera queda bloqueada",
+    async () => {
+      const { ws, actorId, agua } = await espacioConPresupuesto(
+        "Fondo Proveedor Rechazado",
+      );
+      const reciente = await inscribir(
+        ws,
+        "Aguas Recientes S.A.S.",
+        "900123459",
+        "3600",
+        new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10),
+      );
+      const creada = await asignar(
+        ws,
+        actorId,
+        agua,
+        reciente.proveedorId,
+        "20000000",
+      );
+      expect(creada.decision).toBe("revision");
+      expect(valores(await leer(ws), "etapa")).toEqual({
+        "etapa:disponible": "80000000",
+        "etapa:en-revision": "20000000",
+      });
+
+      await accion(
+        ws,
+        "proveedor.resolver",
+        {
+          proveedorId: reciente.proveedorId,
+          decision: "rechazar",
+          motivo: "Sin trayectoria verificable",
+        },
+        "aprobador",
+      );
+      const rechazado = await leer(ws);
+      cuadra(rechazado, "100000000");
+      expect(valores(rechazado, "etapa")).toEqual({
+        "etapa:disponible": "80000000",
+        "etapa:bloqueado": "20000000",
+      });
     },
     espera,
   );
