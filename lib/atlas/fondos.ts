@@ -56,26 +56,31 @@ export function pagosInformados(filas: ContratoSecop[]) {
 // alimenta los importes, incluidos los contratos con valor cero.
 export function cobertura(filas: ContratoSecop[], corte?: Cobertura) {
   const total = filas.length;
-  // El archivo indica si se publica cobertura. Los conteos se obtienen
-  // de las mismas filas que los importes, incluso si el resumen está desfasado.
-  const pagos = filas.filter(conPago).length;
-  const facturas = filas.filter(conFactura).length;
+  // El corte antiguo, sin indicadores ni conteos publicados, no lleva leyenda.
+  // Si se publica un conteo, hacen falta indicadores por fila para corroborarlo.
+  const indicaPago = filas.some((c) => typeof c.pagoDisponible === "boolean");
+  const indicaFactura = filas.some(
+    (c) => typeof c.facturacionDisponible === "boolean",
+  );
   if (
-    total === pagos &&
-    total === facturas &&
+    !indicaPago &&
+    !indicaFactura &&
     corte?.contratosConPagoReportado === undefined &&
     corte?.contratosConFacturacionReportada === undefined &&
-    filas.every(
-      (c) =>
-        c.pagoDisponible === undefined && c.facturacionDisponible === undefined,
-    )
+    filas.every((c) => conPago(c) && conFactura(c))
   )
     return;
-  return { total, pagos, facturas };
+  return {
+    total,
+    pagos: indicaPago ? filas.filter(conPago).length : null,
+    facturas: indicaFactura ? filas.filter(conFactura).length : null,
+  };
 }
 
-export function textoCobertura(pagos: number, total: number) {
-  return `${pagos} de ${total} contratos con pago reportado`;
+export function textoCobertura(pagos: number | null, total: number) {
+  return pagos === null
+    ? "Cobertura de pago desconocida"
+    : `${pagos} de ${total} contratos con pago reportado`;
 }
 
 export function tramos(c: ContratoSecop) {

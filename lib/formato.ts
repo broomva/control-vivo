@@ -56,16 +56,19 @@ export function formatearPorcentaje(bps: number): string {
 
 /** Las barras no pueden exceder su ancho. La cifra sí puede superar el total. */
 export function proporcionBps(parte: string, total: string): number {
-  return Math.min(10_000, avanceBps(parte, total));
+  return limitarBps(avanceBps(parte, total) ?? 0);
+}
+
+export function limitarBps(bps: number): number {
+  return Math.max(0, Math.min(10_000, bps));
 }
 
 /** Redondeo de mitad hacia arriba sin perder la distinción entre parcial, exacto y excedido. */
-export function avanceBps(parte: string, total: string): number {
+export function avanceBps(parte: string, total: string): number | null {
   const p = BigInt(parte);
   const t = BigInt(total);
-  if (t <= 0n || p <= 0n) {
-    return 0;
-  }
+  if (p <= 0n) return 0;
+  if (t <= 0n) return null;
   if (p === t) return 10_000;
   const bps = (p * 10_000n + t / 2n) / t;
   if (bps === 10_000n) return p < t ? 9_999 : 10_001;

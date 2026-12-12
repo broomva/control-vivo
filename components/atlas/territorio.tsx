@@ -7,11 +7,13 @@ import {
   enlacePublico,
   type Fuente,
   type Necesidad,
+  type Reproduccion,
   type Sismo,
 } from "@/lib/atlas/sismo";
 import { fuenteSenal, puntoMunicipio } from "@/lib/atlas/territorio";
 import {
   formatearCop as cop,
+  limitarBps,
   formatearPorcentaje as porcentaje,
   proporcionBps,
 } from "@/lib/formato";
@@ -48,7 +50,8 @@ export function Territorio({
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   const conSenal = empresas.filter((p) => p.senales.length);
   const soloNota = empresas.filter((p) => !p.senales.length);
-  const indice = new Set(empresas.map((p) => p.nit));
+  const indice = new Set(conSenal.map((p) => p.nit));
+  if (nit) indice.add(nit);
   const publicos = contratos.filter(
     (c) =>
       !senales ||
@@ -70,7 +73,7 @@ export function Territorio({
       .map((c) => c.proveedor.id),
   );
   const empresasLocales = empresas.filter((p) => localesNit.has(p.nit));
-  const decisiones = new Map(simulacion?.contratos.map((e) => [e.id, e]));
+
   const maximo = lista[0]?.valorCop ?? "0";
   const contexto = datos.necesidad?.municipios.find(
     (m) => m.codigo === lugar?.divipola,
@@ -110,7 +113,7 @@ export function Territorio({
           >
             <option value="">
               {soloNota.length
-                ? `Todos (${conSenal.length} con señales)`
+                ? `Proveedores (${conSenal.length} con señales)`
                 : `Todos con señales (${conSenal.length})`}
             </option>
             {conSenal.map((p) => (
@@ -172,7 +175,7 @@ export function Territorio({
                   t.municipio,
                   cop(t.valorCop),
                   bps === null
-                    ? "Pago · Sin información"
+                    ? "Avance del pago · Sin información"
                     : `${porcentaje(bps)} pagado`,
                   t.alcance && textoCobertura(t.alcance.pagos, t.alcance.total),
                 ]
@@ -199,7 +202,7 @@ export function Territorio({
                     fill={
                       bps === null
                         ? "var(--superficie)"
-                        : `color-mix(in oklab, var(--tinta) ${bps / 100}%, var(--tinta-tenue))`
+                        : `color-mix(in oklab, var(--tinta) ${limitarBps(bps) / 100}%, var(--tinta-tenue))`
                     }
                     fillOpacity=".8"
                     style={{
@@ -313,8 +316,9 @@ export function Territorio({
               ) : (
                 <p className="ok">
                   {cop(lugar.pagos.pagado)} pagados
-                  {lugar.pagos.avance !== null &&
-                    ` · ${porcentaje(lugar.pagos.avance)}`}
+                  {lugar.pagos.avance === null
+                    ? " · Avance sin información"
+                    : ` · ${porcentaje(lugar.pagos.avance)}`}
                 </p>
               )}
               {lugar.alcance && (
@@ -326,6 +330,7 @@ export function Territorio({
                 <Contexto
                   lugar={contexto}
                   datos={datos.necesidad}
+                  fuentes={meta.fuentes}
                   monto={lugar.valorCop}
                 />
               )}
@@ -335,7 +340,9 @@ export function Territorio({
                 .map((p) => (
                   <div key={p.nit} className="mt-3">
                     <strong>{p.nombre}</strong>
-                    <p className="nota">{textoPublico(p.notaRegistro ?? "")}</p>
+                    <p className="nota">
+                      {textoPublico(p.notaRegistro ?? "", meta.fuentes)}
+                    </p>
                   </div>
                 ))}
               {senales && (
@@ -344,40 +351,12 @@ export function Territorio({
                     El mapa conserva el total municipal. Las señales orientan la
                     revisión y no establecen responsabilidad.
                   </p>
-                  <ul className="lista">
-                    {empresasLocales
-                      .filter((p) => p.senales.length || simulacion)
-                      .map((p) => (
-                        <li key={p.nit}>
-                          <strong>{p.nombre}</strong>
-                          {simulacion &&
-                            locales
-                              .filter((c) => c.proveedor.id === p.nit)
-                              .map((c) => {
-                                const e = decisiones.get(c.id);
-                                return (
-                                  e && (
-                                    <div key={c.id} className="nota">
-                                      {c.id}
-                                      <Resultado
-                                        evaluacion={e}
-                                        motor={simulacion}
-                                      />
-                                    </div>
-                                  )
-                                );
-                              })}
-                          {p.senales.map((s) => (
-                            <div key={s.codigo}>
-                              <p className="revision">
-                                {textoPublico(s.detalle)}
-                              </p>
-                              <FuentesSenal senal={s} fuentes={meta.fuentes} />
-                            </div>
-                          ))}
-                        </li>
-                      ))}
-                  </ul>
+                  <ListaSenales
+                    empresasLocales={empresasLocales}
+                    locales={locales}
+                    simulacion={simulacion}
+                    fuentes={meta.fuentes}
+                  />
                 </>
               )}
               <Registros
@@ -396,12 +375,14 @@ export function Territorio({
 }
 
 function Contexto({
+  fuentes,
   lugar,
   datos,
   monto,
 }: {
   lugar: Necesidad["municipios"][number];
   datos: Necesidad;
+  fuentes: Fuente[];
   monto: string;
 }) {
   const censo = /\bcenso\b[^0-9]*([12]\d{3})\b/i.exec(datos.fuente.nombre)?.[1];
@@ -426,7 +407,7 @@ function Contexto({
         </div>
       </div>
       <small>
-        {textoPublico(datos.fuente.nombre)}. Contexto previo al sismo.
+        {textoPublico(datos.fuente.nombre, fuentes)}. Contexto previo al sismo.
       </small>
       <details>
         <summary>Población y límites</summary>
@@ -437,7 +418,7 @@ function Contexto({
           {lugar.viviendasSinAcueducto?.toLocaleString("es-CO") ?? "Sin dato"}
         </p>
         {datos.limites.map((l) => (
-          <p key={l}>{textoPublico(l)}</p>
+          <p key={l}>{textoPublico(l, fuentes)}</p>
         ))}
       </details>
     </section>
@@ -451,13 +432,12 @@ function FuentesSenal({
   senal: Empresa["senales"][number];
   fuentes: Fuente[];
 }) {
-  const fuente = senal.fuente?.trim();
-  const esId = fuente && /^[a-z0-9]{4}-[a-z0-9]{4}$/i.test(fuente);
-  const ids = esId ? [fuente] : fuenteSenal(senal.codigo);
+  const fuente = fuentes.find((f) => f.id === senal.fuente);
+  const ids = fuente ? [fuente.id] : fuenteSenal(senal.codigo);
   return ids.map((id, i) => {
     const f = fuentes.find((f) => f.id === id);
     const url = enlacePublico(f?.url ?? `https://www.datos.gov.co/d/${id}`);
-    const nombre = i === 0 && fuente && !esId ? fuente : (f?.nombre ?? id);
+    const nombre = f?.nombre ?? id;
     const etiqueta =
       i === 0 && senal.fechaFuente
         ? `${nombre}, registro del ${senal.fechaFuente}`
@@ -475,4 +455,49 @@ function FuentesSenal({
       </a>
     );
   });
+}
+
+export function ListaSenales({
+  empresasLocales,
+  locales,
+  simulacion,
+  fuentes,
+}: {
+  empresasLocales: Empresa[];
+  locales: Sismo["contratos"];
+  simulacion?: Reproduccion;
+  fuentes: Fuente[];
+}) {
+  const decisiones = new Map(simulacion?.contratos.map((e) => [e.id, e]));
+  return (
+    <ul className="lista">
+      {empresasLocales
+        .filter((p) => p.senales.length)
+        .map((p) => (
+          <li key={p.nit}>
+            <strong>{p.nombre}</strong>
+            {simulacion &&
+              locales
+                .filter((c) => c.proveedor.id === p.nit)
+                .map((c) => {
+                  const e = decisiones.get(c.id);
+                  return (
+                    e && (
+                      <div key={c.id} className="nota">
+                        {c.id}
+                        <Resultado evaluacion={e} motor={simulacion} />
+                      </div>
+                    )
+                  );
+                })}
+            {p.senales.map((s) => (
+              <div key={s.codigo}>
+                <p className="revision">{textoPublico(s.detalle, fuentes)}</p>
+                <FuentesSenal senal={s} fuentes={fuentes} />
+              </div>
+            ))}
+          </li>
+        ))}
+    </ul>
+  );
 }

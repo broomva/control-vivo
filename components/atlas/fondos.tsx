@@ -71,10 +71,7 @@ export function Fondos({ datos }: { datos: Sismo }) {
     ? meta.totales.valorCop
     : sumarCop(...filas.map((c) => c.valorCop));
   const pagos = useMemo(() => pagosInformados(filas), [filas]);
-  const alcance = useMemo(
-    () => cobertura(filas, completo ? meta.totales : undefined),
-    [filas, completo, meta],
-  );
+  const alcance = useMemo(() => cobertura(filas, meta.totales), [filas, meta]);
   const numero = foco
     ? lista.length
     : completo
@@ -154,9 +151,13 @@ export function Fondos({ datos }: { datos: Sismo }) {
       </div>
       {alcance && (
         <p className="nota">
-          Pago y avance según {textoCobertura(alcance.pagos, alcance.total)}.
-          Facturación reportada en {alcance.facturas} de {alcance.total}.
-          {alcance.pagos < alcance.total &&
+          {alcance.pagos !== null && "Pago y avance según "}
+          {textoCobertura(alcance.pagos, alcance.total)}.{" "}
+          {alcance.facturas === null
+            ? "Cobertura de facturación desconocida."
+            : `Facturación reportada en ${alcance.facturas} de ${alcance.total}.`}
+          {alcance.pagos !== null &&
+            alcance.pagos < alcance.total &&
             " Los tramos con datos incompletos se muestran sin partículas."}
         </p>
       )}
@@ -223,9 +224,22 @@ export function Fondos({ datos }: { datos: Sismo }) {
       {meta.advertencias.length > 0 && (
         <details className="nota">
           <summary>Alcance de los datos</summary>
-          {meta.advertencias.map((a) => (
-            <p key={a}>{textoPublico(a)}</p>
-          ))}
+          {meta.advertencias.map((a) => {
+            // Las fuentes excluidas del corte no están en su catálogo.
+            const texto = textoPublico(a, meta.fuentes);
+            const excluida =
+              /^(.+? \([^)]+\)) solo contiene eventos (.+)$/.exec(texto);
+            return excluida ? (
+              <p key={a}>
+                <strong className="block">
+                  Fuente excluida · {excluida[1]}
+                </strong>
+                Solo contiene eventos {excluida[2]}
+              </p>
+            ) : (
+              <p key={a}>{texto}</p>
+            );
+          })}
         </details>
       )}
     </>

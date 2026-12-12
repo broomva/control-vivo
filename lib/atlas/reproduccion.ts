@@ -3,6 +3,7 @@ import type { fondos, Paso } from "./fondos";
 import type {
   ContratoSecop,
   Evaluacion,
+  Fuente,
   NodoFondo,
   Reproduccion,
 } from "./sismo";
@@ -172,13 +173,16 @@ export function explicaciones(e: Evaluacion, r: Reproduccion) {
 
 // Las referencias técnicas quedan en el enlace a la fuente, fuera de la
 // explicación. Se conservan fechas, importes y salvedades del registro.
-export function textoPublico(texto: string) {
+export function textoPublico(texto: string, fuentes: Fuente[] = []) {
+  // La referencia solo se sustituye si el catálogo la identifica.
+  const nombres = new Map(fuentes.map((f) => [f.id, f.nombre]));
+  for (const { id, nombre } of fuentes) {
+    texto = texto
+      .replaceAll(`${nombre} (${id})`, nombre)
+      .replaceAll(`${nombre.replaceAll(" - ", " ")} (${id})`, nombre);
+  }
   return texto
-    .replace(/\s*\((?!\d{4}-\d{4}\))[a-z0-9]{4}-[a-z0-9]{4}\)/gi, "")
-    .replace(
-      /\b(?!\d{4}-\d{4}\b)[a-z0-9]{4}-[a-z0-9]{4}\b/gi,
-      "la fuente pública",
-    )
+    .replace(/[\w-]+/g, (palabra) => nombres.get(palabra) ?? palabra)
     .replace(/\btipodocproveedor\b/gi, "tipo de documento del proveedor")
     .replace(/\s*\(null\)/gi, "")
     .replace(/\bnull\b/gi, "sin información")

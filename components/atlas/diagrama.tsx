@@ -144,10 +144,12 @@ export function Diagrama({
                 n.capa === "estado" &&
                 claveEstado(n) !== "sin_informacion" && (
                   <small>
-                    {claveEstado(n) === "pagado"
-                      ? alcance.pagos
-                      : alcance.facturas}{" "}
-                    de {alcance.total} con reporte
+                    {reporte(
+                      claveEstado(n) === "pagado"
+                        ? alcance.pagos
+                        : alcance.facturas,
+                      alcance.total,
+                    )}
                   </small>
                 )}
               <strong>
@@ -159,4 +161,10 @@ export function Diagrama({
       ))}
     </div>
   );
+}
+
+function reporte(cantidad: number | null, total: number) {
+  return cantidad === null
+    ? "Cobertura desconocida"
+    : `${cantidad} de ${total} con reporte`;
 }

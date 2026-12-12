@@ -3,11 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Emergencia } from "@/components/atlas/emergencia";
 import { Fondos } from "@/components/atlas/fondos";
 import { Registros } from "@/components/atlas/registros";
-import { Territorio } from "@/components/atlas/territorio";
+import { ListaSenales, Territorio } from "@/components/atlas/territorio";
 import { sumarCop } from "@/lib/formato";
 import { muestra } from "./__fixtures__/sismo";
 import { cobertura, fondos, pagosInformados } from "./fondos";
-import type { ContratoSecop, Sismo } from "./sismo";
+import { validarProveedores } from "./opcionales";
+import { textoPublico } from "./reproduccion";
+import type { ContratoSecop, Reproduccion, Sismo } from "./sismo";
 
 const sinReporte: ContratoSecop = {
   ...muestra.contratos[0],
@@ -20,6 +22,8 @@ const sinReporte: ContratoSecop = {
 };
 const informado: ContratoSecop = {
   ...muestra.contratos[1],
+  pagoDisponible: true,
+  facturacionDisponible: true,
   entidad: {
     ...muestra.contratos[1].entidad,
     divipola: sinReporte.entidad.divipola,
@@ -185,8 +189,18 @@ test("advertencias y señales explican la fuente sin identificadores técnicos e
     ...muestra,
     meta: {
       ...muestra.meta,
+      fuentes: [
+        ...muestra.meta.fuentes,
+        { ...muestra.meta.fuentes[0], id: "2343-nuqp", nombre: "Emergencias" },
+        {
+          ...muestra.meta.fuentes[0],
+          id: "cb9c-h8sn",
+          nombre: "SECOP II - Adiciones",
+        },
+      ],
       advertencias: [
         "Emergencias (2343-nuqp) cubre 2024-2025.",
+        "Registro externo (test-otro) solo contiene eventos de 2025.",
         "Se observaron 287 adiciones en cb9c-h8sn para el conjunto.",
         "4 contratos con tipodocproveedor distinto de NIT.",
         "El campo objeto se omite (null) por defecto.",
@@ -206,12 +220,16 @@ test("advertencias y señales explican la fuente sin identificadores técnicos e
   };
   const flujo = renderToStaticMarkup(<Fondos datos={datos} />);
   expect(flujo).not.toMatch(/2343-nuqp|cb9c-h8sn|tipodocproveedor|\(null\)/);
-  expect(flujo).toContain("287 adiciones");
+  expect(flujo).toContain("287 adiciones en SECOP II - Adiciones");
   expect(flujo).toContain("Emergencias cubre 2024-2025.");
+  expect(flujo).toContain(
+    "Fuente excluida · Registro externo (test-otro)</strong>",
+  );
   const proveedores = renderToStaticMarkup(
     <Territorio datos={datos} senales />,
   );
-  expect(proveedores).toContain("Registrado en SECOP II el 2026-08-21.");
+  expect(proveedores).toContain("el 2026-08-21.");
+  expect(proveedores).not.toContain("(qmzu-gj57)");
   expect(proveedores).toContain("https://www.datos.gov.co/d/qmzu-gj57");
 });
 
@@ -231,13 +249,14 @@ test("el año del censo proviene del nombre de la fuente y se omite el intermedi
         viviendasSinAcueducto: 4,
       },
     ],
-    limites: [],
+    limites: ["Los valores nulos indican que faltan datos (null)."],
   };
   const html = renderToStaticMarkup(
     <Territorio datos={{ ...mixto, necesidad }} senales={false} />,
   );
   expect(html).toContain("Contratado por habitante (censo 2005)");
   expect(html).not.toContain("vía Croma");
+  expect(html).toContain("«Sin dato» indica que faltan datos.");
 });
 
 test("solo varios actores sugieren duplicación, el exceso se indica por separado", () => {
@@ -334,7 +353,7 @@ test("una nota sin señal se puede consultar y no incrementa el número con señ
     `<option value="${empresa.nit}">${empresa.nombre}</option>`,
   );
   expect(html).toContain("1 con señales");
-  expect(html).toContain(`<p class="nota">${notaRegistro}</p>`);
+  expect(html).not.toContain(notaRegistro);
   expect(html).not.toContain(`<p class="revision">${notaRegistro}</p>`);
   expect(
     renderToStaticMarkup(<Territorio datos={datos} senales={false} />),
@@ -346,4 +365,160 @@ test("un pago que supera el total tampoco se presenta como un avance exacto del 
     pagosInformados([{ ...informado, valorCop: "100000", pagadoCop: "100001" }])
       .avance,
   ).toBe(10001);
+});
+
+const conNota = {
+  ...muestra.proveedores[1],
+  notaRegistro: "Registro (null) sin confirmar.",
+  senales: [],
+};
+test("comparar no incorpora fichas sin señales a la lista de revisión", () => {
+  const grupo = { n: 0, valorCop: "0" };
+  const motor: Reproduccion = {
+    corteDatos: "prueba",
+    motorCommit: "prueba",
+    limites: [],
+    porAlerta: [],
+    totales: {
+      contratos: 0,
+      valorCop: "0",
+      permitidos: grupo,
+      bloqueados: grupo,
+      noEvaluados: grupo,
+      revision: { ...grupo, soloPorDatoNoPublico: grupo },
+    },
+    contratos: [],
+  };
+  for (const simulacion of [motor, undefined]) {
+    const html = renderToStaticMarkup(
+      <ListaSenales
+        empresasLocales={[muestra.proveedores[0], conNota]}
+        locales={muestra.contratos}
+        simulacion={simulacion}
+        fuentes={muestra.meta.fuentes}
+      />,
+    );
+    expect(html).toContain(muestra.proveedores[0].nombre);
+    expect(html).not.toContain(conNota.nombre);
+  }
+});
+
+test("el conjunto con señales excluye municipios y contratos de proveedores que solo tienen nota", () => {
+  const datos = {
+    ...muestra,
+    proveedores: [muestra.proveedores[0], conNota],
+    contratos: muestra.contratos.slice(0, 2),
+  };
+  const html = renderToStaticMarkup(<Territorio datos={datos} senales />);
+  expect(html).toContain(muestra.contratos[0].entidad.municipio);
+  expect(html).not.toContain(muestra.contratos[1].entidad.municipio);
+  expect(html).not.toContain(muestra.contratos[1].id);
+});
+
+test("una nota se limpia y solo se asocia a una persona jurídica", () => {
+  for (const tipo of ["juridica", "natural"] as const) {
+    const c = {
+      ...muestra.contratos[1],
+      proveedor: { ...muestra.contratos[1].proveedor, tipo },
+    };
+    const datos = { ...muestra, proveedores: [conNota], contratos: [c] };
+    const html = renderToStaticMarkup(
+      <Territorio datos={datos} senales={false} />,
+    );
+    expect(html.includes("Registro sin confirmar.")).toBe(tipo === "juridica");
+    expect(html).not.toContain("(null)");
+  }
+});
+
+test("se acota el color sin recortar el porcentaje y se omite el avance sin base", () => {
+  const datos = { ...mixto, contratos: [{ ...informado, pagadoCop: "150" }] };
+  const html = renderToStaticMarkup(
+    <Territorio datos={datos} senales={false} />,
+  );
+  expect(html).toContain("150 %");
+  expect(html).toContain("var(--tinta) 100%,");
+  expect(html).not.toContain("var(--tinta) 150%,");
+  expect(
+    pagosInformados([{ ...informado, valorCop: "0", pagadoCop: "7" }]),
+  ).toEqual({ cantidad: 1, pagado: "7", avance: null });
+});
+
+test("el texto conserva palabras y códigos ajenos al catálogo de fuentes", () => {
+  expect(
+    textoPublico("Coca-Cola, alto-bajo y (abcd-1234).", muestra.meta.fuentes),
+  ).toBe("Coca-Cola, alto-bajo y (abcd-1234).");
+});
+
+test("sin indicadores por fila el conteo publicado no demuestra cobertura", () => {
+  const filas = muestra.contratos.slice(0, 2);
+  const resumen = {
+    contratosConPagoReportado: 0,
+    contratosConFacturacionReportada: 0,
+  };
+  expect(cobertura(filas, resumen)).toEqual({
+    total: 2,
+    pagos: null,
+    facturas: null,
+  });
+  const html = renderToStaticMarkup(
+    <Fondos
+      datos={{
+        ...mixto,
+        contratos: filas,
+        meta: { ...mixto.meta, totales: { ...totales, ...resumen } },
+      }}
+    />,
+  );
+  expect(html).toContain("Cobertura de pago desconocida");
+  expect(html).not.toContain("2 de 2 contratos con pago reportado");
+});
+
+test("el lector conserva la señal sin fechas inventadas ni tipos incorrectos", () => {
+  const p = muestra.proveedores[0];
+  for (const fechaFuente of [
+    "2025-13-45",
+    "2025-02-29",
+    "2025-04-31",
+    "20250318",
+    "ayer por la tarde",
+    17,
+    undefined,
+    "2024-02-29",
+  ]) {
+    const proveedores = validarProveedores(
+      [
+        {
+          ...p,
+          notaRegistro: { texto: "dato incorrecto" },
+          senales: [{ ...p.senales[0], fechaFuente, fuente: 42 }],
+        },
+      ],
+      muestra.meta.fuentes,
+    );
+    expect(proveedores).toHaveLength(1);
+    expect(proveedores[0].notaRegistro).toBeUndefined();
+    expect(proveedores[0].senales[0].fuente).toBeUndefined();
+    const html = renderToStaticMarkup(
+      <Territorio datos={{ ...muestra, proveedores }} senales />,
+    );
+    expect(html.includes("registro del")).toBe(fechaFuente === "2024-02-29");
+    expect(html).toContain(p.senales[0].detalle);
+  }
+});
+
+test("la fuente de una señal solo puede elegir un identificador publicado en el corte", () => {
+  const p = muestra.proveedores[0];
+  for (const fuente of ["otras palabras", "abcd-1234", "jbjy-vk9h"]) {
+    const proveedores = validarProveedores(
+      [{ ...p, senales: [{ ...p.senales[0], fuente }] }],
+      muestra.meta.fuentes,
+    );
+    const valida = fuente === "jbjy-vk9h";
+    expect(proveedores[0].senales[0].fuente).toBe(valida ? fuente : undefined);
+    const html = renderToStaticMarkup(
+      <Territorio datos={{ ...muestra, proveedores }} senales />,
+    );
+    expect(html).toContain(muestra.meta.fuentes[valida ? 0 : 1].nombre);
+    if (!valida) expect(html).not.toContain(fuente);
+  }
 });

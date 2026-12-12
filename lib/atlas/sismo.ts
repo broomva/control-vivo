@@ -1,5 +1,9 @@
 import type { z } from "zod";
-import type { esquemaNecesidad, esquemaReproduccion } from "./opcionales";
+import type {
+  esquemaEmpresa,
+  esquemaNecesidad,
+  esquemaReproduccion,
+} from "./opcionales";
 export interface Fuente {
   id: string;
   nombre: string;
@@ -62,26 +66,7 @@ export interface ContratoSecop {
     string
   >;
 }
-export interface Empresa {
-  contratosConPagoReportado?: number;
-  nit: string;
-  nombre: string;
-  contratos: number;
-  valorCop: string;
-  pagadoCop: string;
-  secopRegistradoEn: string | null;
-  ruesMatriculadoEn: string | null;
-  ciiu: string | null;
-  estadoMatricula: string | null;
-  ultimoAnoRenovado: string | number | null;
-  notaRegistro?: string | null;
-  senales: {
-    codigo: string;
-    detalle: string;
-    fuente?: string | null;
-    fechaFuente?: string | null;
-  }[];
-}
+export type Empresa = z.infer<typeof esquemaEmpresa>;
 export interface Lugar {
   contratosConPagoReportado?: number;
   divipola: string;
