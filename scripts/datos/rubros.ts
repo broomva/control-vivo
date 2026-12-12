@@ -32,45 +32,27 @@ export const PERFIL = [
 
 type Destino = Exclude<(typeof PERFIL)[number][0], "RESERVA">;
 
-// Primero la clase o familia cuando el segmento agrupa destinos distintos.
+// Solo destinos con actividades compatibles en AFINIDADES. LOGISTICA cubre
+// transporte, almacenamiento y correo, no consultoría ni gestión general.
+// El CIIU del proveedor nunca decide el rubro contra el cual se lo evalúa.
 const POR_PREFIJO: Record<string, Destino> = {
   "831015": "AGUA",
   "931316": "ALIMENTACION",
   "9010": "ALIMENTACION",
   "9011": "ALOJAMIENTO",
   "721110": "ALOJAMIENTO",
-  "721214": "EDUCACION",
   "721410": "VIAS",
   "721411": "VIAS",
   "721415": "ESCOMBROS",
-  "721417": "ESCOMBROS",
-  "15": "LOGISTICA",
-  "22": "ESCOMBROS",
-  "26": "SERVICIOS",
-  "27": "LOGISTICA",
-  "30": "AYUDA_NO_ALIMENTARIA",
-  "31": "AYUDA_NO_ALIMENTARIA",
-  "39": "SERVICIOS",
   "42": "SALUD",
-  "43": "LOGISTICA",
   "50": "ALIMENTACION",
   "56": "AYUDA_NO_ALIMENTARIA",
   "76": "ESCOMBROS",
-  "78": "VIAS",
-  "80": "LOGISTICA",
-  "81": "LOGISTICA",
-  "82": "LOGISTICA",
+  "78": "LOGISTICA",
   "83": "SERVICIOS",
-  "84": "LOGISTICA",
   "85": "SALUD",
   "86": "EDUCACION",
 };
-
-const POR_TIPO = new Map<string, Destino>([
-  ["Arrendamiento de inmuebles", "ALOJAMIENTO"],
-  ["Arrendamiento de muebles", "LOGISTICA"],
-  ["Consultoría", "LOGISTICA"],
-]);
 
 export function rubroDe({
   unspsc,
@@ -83,5 +65,7 @@ export function rubroDe({
       if (rubro) return rubro;
     }
   }
-  return POR_TIPO.get(tipoContrato) ?? "SIN_MAPEO";
+  return tipoContrato === "Arrendamiento de inmuebles"
+    ? "ALOJAMIENTO"
+    : "SIN_MAPEO";
 }

@@ -119,21 +119,9 @@ export async function reproducir(
   });
 
   const actores = new Map<string, string>();
-  const registros = new Map(entrada.proveedores.map((p) => [p.nit, p]));
-  const inscritos = new Map<string, ResultadoAccion>();
-  const anteriores = new Map<string, number>();
-  const filas: { contrato: Contrato; evaluacion: Evaluacion }[] = [];
-  for (const contrato of ordenados) {
-    const { id, entidad, proveedor, valorCop } = contrato;
-    const rubro = rubroDe(contrato);
-    const registro =
-      proveedor.tipo === "juridica" ? registros.get(proveedor.id) : undefined;
-    const senalesRegistro = registro?.senales.map((s) => s.codigo) ?? [];
-    const base = { id, rubro, senalesRegistro } as const;
-    // SECOP puede mostrar un mismo NIT con o sin dígito de verificación.
-    const nit = registro?.nit.slice(0, 9);
-    const previos = nit ? (anteriores.get(nit) ?? 0) : 0;
-    if (nit) anteriores.set(nit, previos + 1);
+  // Primero se financia el corte completo, incluso los contratos sin
+  // asignación evaluable. Ambas fases conservan el orden de firma e ID.
+  for (const { id, entidad, valorCop } of ordenados) {
     let actorId = actores.get(entidad.nit);
     if (!actorId) {
       const r = await accion(
@@ -149,6 +137,34 @@ export async function reproducir(
       actores.set(entidad.nit, actorId);
     }
 
+    if (copDesdeTexto(valorCop) > 0n) {
+      await accion(
+        "presupuesto.comprometer",
+        {
+          actorId,
+          montoCop: valorCop,
+          soporte: id,
+        },
+        id,
+      );
+    }
+  }
+
+  const registros = new Map(entrada.proveedores.map((p) => [p.nit, p]));
+  const inscritos = new Map<string, ResultadoAccion>();
+  const anteriores = new Map<string, number>();
+  const filas: { contrato: Contrato; evaluacion: Evaluacion }[] = [];
+  for (const contrato of ordenados) {
+    const { id, entidad, proveedor, valorCop } = contrato;
+    const rubro = rubroDe(contrato);
+    const registro =
+      proveedor.tipo === "juridica" ? registros.get(proveedor.id) : undefined;
+    const senalesRegistro = registro?.senales.map((s) => s.codigo) ?? [];
+    const base = { id, rubro, senalesRegistro } as const;
+    // SECOP puede mostrar un mismo NIT con o sin dígito de verificación.
+    const nit = registro?.nit.slice(0, 9);
+    const previos = nit ? (anteriores.get(nit) ?? 0) : 0;
+    if (nit) anteriores.set(nit, previos + 1);
     const monto = copDesdeTexto(valorCop);
     const completo =
       registro?.ruesMatriculadoEn &&
@@ -182,18 +198,6 @@ export async function reproducir(
       inscritos.set(nitConDv, inscripcion);
     }
 
-    // Todos los montos positivos amplían la base, incluso sin asignación.
-    if (monto > 0n) {
-      await accion(
-        "presupuesto.comprometer",
-        {
-          actorId,
-          montoCop: valorCop,
-          soporte: id,
-        },
-        id,
-      );
-    }
     if (!inscripcion || rubro === "SIN_MAPEO" || monto === 0n) {
       const motivo =
         monto === 0n
@@ -221,7 +225,7 @@ export async function reproducir(
         : await accion(
             "asignacion.crear",
             {
-              actorId,
+              actorId: actores.get(entidad.nit),
               proveedorId: identificador(inscripcion, "proveedorId"),
               rubroId: rubros.get(rubro),
               concepto: contrato.objeto ?? id,
@@ -242,16 +246,31 @@ export async function reproducir(
   return resumir(filas, entrada.corteDatos, entrada.motorCommit);
 }
 
+export function ultimoCommitMotor() {
+  const sha = execFileSync(
+    "git",
+    [
+      "log",
+      "-1",
+      "--format=%H",
+      "--",
+      "packages/kernel",
+      "packages/ontology",
+      "scripts/datos/rubros.ts",
+    ],
+    { encoding: "utf8", cwd: join(import.meta.dir, "../..") },
+  ).trim();
+  if (!/^[a-f0-9]{40}$/.test(sha))
+    throw new Error("No se pudo identificar el commit del motor.");
+  return sha;
+}
+
 if (import.meta.main) {
   const hospedada = process.argv.slice(2).includes("--hospedada");
   validarDestino(process.env.DATABASE_URL, hospedada);
   const directorio = join(import.meta.dir, "../../public/datos/sismo");
   const leer = (nombre: string) => Bun.file(join(directorio, nombre)).json();
-  const motorCommit = execFileSync(
-    "git",
-    ["log", "-1", "--format=%H", "--", "packages/kernel", "packages/ontology"],
-    { encoding: "utf8" },
-  ).trim();
+  const motorCommit = ultimoCommitMotor();
   const workspaceId = randomUUID();
   try {
     const resumen = await reproducir(

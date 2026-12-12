@@ -11,7 +11,7 @@ import {
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../../packages/kernel/src/pruebas";
-import { reproducir, validarDestino } from "./reproducir";
+import { reproducir, ultimoCommitMotor, validarDestino } from "./reproducir";
 import { type Contrato, origen, resumir } from "./reproducir-resumen";
 import { PERFIL, rubroDe } from "./rubros";
 import type { ProveedorInstantanea } from "./transformar";
@@ -39,27 +39,73 @@ test("rechaza antes de conectar una base remota, ambigua o sin host", () => {
   validarDestino("postgres://remota.invalid/db", true);
 });
 
+test("el perfil de reproducción coincide con la semilla en el esquema desechable", async () => {
+  expect(process.env.CONTROL_VIVO_SCHEMA).toBe(base.esquema);
+  const { WORKSPACE_DEMO } = await import("../../packages/kernel/scripts/seed");
+  const semilla = await conLectura(
+    async (tx) =>
+      (
+        await tx.query(
+          "select codigo, nombre, frente, urgencia, piso_bps, tope_bps, es_reserva from rubros where workspace_id=$1 order by codigo",
+          [WORKSPACE_DEMO],
+        )
+      ).rows,
+  );
+  expect(semilla).toEqual(
+    PERFIL.map(([codigo, nombre, frente, urgencia, piso_bps, tope_bps]) => ({
+      codigo,
+      nombre,
+      frente,
+      urgencia,
+      piso_bps,
+      tope_bps,
+      es_reserva: codigo === "RESERVA",
+    })).sort((a, b) =>
+      a.codigo < b.codigo ? -1 : a.codigo > b.codigo ? 1 : 0,
+    ),
+  );
+  expect((await leerTablero(WORKSPACE_DEMO))?.perfil).toBe("fondo_milagro");
+});
+
 test("clasifica por prefijo más específico, luego tipo, sin enviar sobrantes a reserva", () => {
   for (const [unspsc, esperado] of [
     ["V1.83101500", "AGUA"],
     ["83112506", "SERVICIOS"],
     ["V1.72141510", "ESCOMBROS"],
     ["72141003", "VIAS"],
-    ["72121406", "EDUCACION"],
+    ["86100000", "EDUCACION"],
     ["V1.50100000", "ALIMENTACION"],
     ["V1.90111500", "ALOJAMIENTO"],
-    ["30100000", "AYUDA_NO_ALIMENTARIA"],
+    ["56100000", "AYUDA_NO_ALIMENTARIA"],
     ["85100000", "SALUD"],
-    ["80111604", "LOGISTICA"],
+    ["78100000", "LOGISTICA"],
     ["99100000", "SIN_MAPEO"],
   ])
     expect(rubroDe({ unspsc, tipoContrato: "Otro" })).toBe(esperado);
   expect(
     rubroDe({ unspsc: "", tipoContrato: "Arrendamiento de inmuebles" }),
   ).toBe("ALOJAMIENTO");
-  expect(rubroDe({ unspsc: "V1.99100000", tipoContrato: "Consultoría" })).toBe(
-    "LOGISTICA",
-  );
+  for (const prefijo of [
+    "15",
+    "22",
+    "26",
+    "27",
+    "30",
+    "31",
+    "39",
+    "43",
+    "721214",
+    "721417",
+    "80",
+    "81",
+    "82",
+    "84",
+    "99",
+  ]) {
+    expect(
+      rubroDe({ unspsc: prefijo.padEnd(8, "0"), tipoContrato: "Consultoría" }),
+    ).toBe("SIN_MAPEO");
+  }
 });
 
 test("separa alertas de datos ausentes de las reglas de asignación", () => {
@@ -184,7 +230,31 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
   const r = await reproducir(entrada, ws);
   comprobarTotales(r.totales);
   expect(r.contratos.map((c) => c.id).join("")).toBe("ZBCDEFGHIJKL");
-  expect(r.contratos[0].alertas).toEqual(["CUPO_EXCEDIDO"]);
+  expect(r.contratos[0].alertas).toEqual(["PROVEEDOR_EN_REVISION"]);
+  const orden = await conLectura(
+    async (tx) =>
+      (
+        await tx.query(
+          `select action_id, payload->>'soporte' as soporte from spine_events
+     where workspace_id=$1 and action_id in ('presupuesto.comprometer','asignacion.crear') order by seq`,
+          [ws],
+        )
+      ).rows,
+  );
+  expect(
+    orden
+      .slice(0, 11)
+      .map((f) => f.soporte)
+      .join(""),
+  ).toBe("ZBCDEFGHIKL");
+  expect(orden.slice(11).every((f) => f.action_id === "asignacion.crear")).toBe(
+    true,
+  );
+  expect(
+    r.limites.some((l) =>
+      l.includes("bloqueó 1 contrato por $500.000.001 COP"),
+    ),
+  ).toBe(true);
   expect(r.contratos.at(-1)?.alertas).toEqual(["PROVEEDOR_SOBRE_MAXIMO"]);
   expect(r.contratos[1]).toMatchObject({
     decision: "no_evaluado",
@@ -215,9 +285,9 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
     senalesRegistro: ["SIN_REGISTRO_ABIERTO"],
   });
   expect(r.totales.revision).toEqual({
-    n: 5,
-    valorCop: "500",
-    soloPorDatoNoPublico: { n: 4, valorCop: "400" },
+    n: 6,
+    valorCop: "600",
+    soloPorDatoNoPublico: { n: 5, valorCop: "500" },
     porRegla: { n: 1, valorCop: "100" },
   });
   expect(r.porAlerta).toContainEqual({
@@ -227,14 +297,14 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
     valorCop: "100",
   });
   expect(r.porEntidad).toHaveLength(2);
-  expect(r.porSemana.map((s) => s.bloqueados)).toEqual([1, 1]);
+  expect(r.porSemana.map((s) => s.bloqueados)).toEqual([0, 1]);
   const tablero = await leerTablero(ws);
   expect(tablero?.totalComprometidoCop).toBe(
     entrada.contratos.reduce((v, c) => v + BigInt(c.valorCop), 0n).toString(),
   );
   expect(
     tablero?.rubros.find((r) => r.codigo === "ALIMENTACION"),
-  ).toMatchObject({ topeBps: 1500, apartadaCop: "500" });
+  ).toMatchObject({ topeBps: 1500, apartadaCop: "600" });
   const espina = await conLectura((tx) => verificarEspina(tx, ws));
   expect(espina).toMatchObject({
     integra: true,
@@ -359,6 +429,16 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
   );
   const porId = new Map(contratos.map((c) => [c.id, c]));
   expect(r.corteDatos).toBe(meta.corteDatos);
+  expect(r.motorCommit).toMatch(/^[a-f0-9]{40}$/);
+  expect(r.motorCommit).toBe(ultimoCommitMotor());
+  expect(r.totales.permitidos).toEqual({ n: 0, valorCop: "0" });
+  expect(
+    r.limites.some((l) =>
+      l.includes(
+        "Por eso ningún contrato puede resultar permitido en esta reproducción.",
+      ),
+    ),
+  ).toBe(true);
   expect(r.totales.contratos).toBe(meta.totales.contratos);
   expect(r.totales.valorCop).toBe(meta.totales.valorCop);
   expect(r.porEntidad).toHaveLength(meta.totales.entidades);
