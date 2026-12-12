@@ -1,26 +1,30 @@
 {
   "advertencias": [
+    "SECOP II aporta 979 contratos desde datos.gov.co. Para sismo y terremoto, Croma devuelve 947 contratos distintos de SECOP II (930 IDs en común). Socrata busca subcadenas en objeto y descripción del proceso. Croma busca texto en objeto y partes. Se usa solo Socrata para SECOP II.",
+    "SECOP I aporta 309 contratos de Croma. La unión de ambas plataformas consultadas solo por Croma suma 1256. Son candidatos textuales, no una certificación del destino del gasto.",
+    "En SECOP I hay 7 contratos sin NIT de la entidad. No se completan NIT, fuentes, orden ni UNSPSC con supuestos. Se omite el objeto libre por privacidad.",
+    "Los totales de pagos y facturas suman solo valores informados. Cuando pagoDisponible o facturacionDisponible es falso, el cero es un aporte neutro al agregado y no indica falta de ejecución.",
     "UNGRD Emergencias V2 (2343-nuqp) solo contiene eventos de 2025; el sismo del 10 de agosto de 2026 no figura allí y el conjunto no se mezcla en esta instantánea.",
     "SECOP II Rubros Presupuestales (cwhv-7fnp) no arrojó cruces para los contratos 2026 del conjunto (su histórico abierto cubre hasta 2022).",
     "Se observaron 287 registros de adiciones/modificaciones en cb9c-h8sn para los contratos del conjunto.",
     "43 contratos llegaron de SECOP II con ciudad o departamento \"No Definido\" y se resolvieron al municipio oficial DIVIPOLA según el nombre o sede de la entidad contratante.",
-    "4 contratos marcados en SECOP II como NIT corresponden a persona natural comerciante (identificación no societaria o RUES PERSONA NATURAL) y se anonimizaron como persona natural (Ley 1581 de 2012).",
+    "4 contratos marcados en SECOP como NIT se anonimizaron por identificación no societaria o RUES PERSONA NATURAL (Ley 1581 de 2012).",
     "4 contratos con tipodocproveedor distinto de NIT y de Cédula de Ciudadanía se anonimizaron como persona natural (Ley 1581 de 2012).",
-    "El campo objeto se omite (null) por defecto en todos los 769 contratos de persona natural (Ley 1581 de 2012)."
+    "El campo objeto se omite (null) por defecto en todos los 901 contratos de persona natural (Ley 1581 de 2012)."
   ],
   "corteDatos": "2026-12-12",
   "extraidoEn": "2026-12-12T19:04:30.000Z",
-  "filtro": "fecha_de_firma >= '2026-08-10T00:00:00' AND (upper(objeto_del_contrato) like '%TERREMOTO%' OR upper(objeto_del_contrato) like '%SISMO%' OR upper(descripcion_del_proceso) like '%TERREMOTO%' OR upper(descripcion_del_proceso) like '%SISMO%')",
+  "filtro": "SECOP II (datos.gov.co) · fecha_de_firma >= '2026-08-10T00:00:00' AND (upper(objeto_del_contrato) like '%TERREMOTO%' OR upper(objeto_del_contrato) like '%SISMO%' OR upper(descripcion_del_proceso) like '%TERREMOTO%' OR upper(descripcion_del_proceso) like '%SISMO%'). SECOP I (Croma) · platform=secop_i, query=sismo o terremoto, sign_date entre 2026-08-10 y 2026-12-12 inclusive, una fila por id.",
   "fuentes": [
     {
-      "filas": 0,
+      "filas": 1,
       "id": "4n4q-k399",
       "nombre": "Multas y Sanciones SECOP I",
       "publicador": "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente, Bogotá D.C.",
       "url": "https://www.datos.gov.co/resource/4n4q-k399.json"
     },
     {
-      "filas": 171,
+      "filas": 262,
       "id": "c82u-588k",
       "nombre": "Personas Naturales, Personas Jurídicas y Entidades Sin Animo de Lucro",
       "publicador": "Confecámaras, Bogotá D.C.",
@@ -55,11 +59,18 @@
       "url": "https://www.datos.gov.co/resource/jbjy-vk9h.json"
     },
     {
-      "filas": 182,
+      "filas": 246,
       "id": "qmzu-gj57",
       "nombre": "SECOP II - Proveedores Registrados",
       "publicador": "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente, Bogotá D.C.",
       "url": "https://www.datos.gov.co/resource/qmzu-gj57.json"
+    },
+    {
+      "filas": 309,
+      "id": "secop_i",
+      "nombre": "SECOP I · contratos vía Croma",
+      "publicador": "Colombia Compra Eficiente",
+      "url": "https://api.croma.run/co/secop/contracts-search/v1"
     },
     {
       "filas": 409,
@@ -70,13 +81,13 @@
     }
   ],
   "totales": {
-    "contratos": 979,
-    "contratosPersonaNatural": 769,
-    "entidades": 123,
+    "contratos": 1288,
+    "contratosPersonaNatural": 901,
+    "entidades": 165,
     "facturadoCop": "27443916214",
-    "municipios": 74,
+    "municipios": 106,
     "pagadoCop": "20177191226",
-    "proveedoresJuridicos": 176,
-    "valorCop": "237978857557"
+    "proveedoresJuridicos": 264,
+    "valorCop": "267212083400"
   }
 }

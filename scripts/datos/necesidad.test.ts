@@ -105,3 +105,18 @@ test("el límite cuenta intentos y detiene la siguiente llamada antes del envío
   expect(envios).toBe(80);
   expect(cliente.llamadas).toBe(80);
 });
+
+test("cada municipio del corte tiene una ficha DIVIPOLA con año y unidad del IPM", async () => {
+  const territorio: { divipola: string }[] = await Bun.file(
+    "public/datos/sismo/territorio.json",
+  ).json();
+  const necesidad = await Bun.file("public/datos/sismo/necesidad.json").json();
+  const codigos = new Set(
+    necesidad.municipios.map((m: { codigo: string }) => m.codigo),
+  );
+  expect(codigos.size).toBe(necesidad.municipios.length);
+  for (const { divipola } of territorio)
+    expect(codigos.has(divipola)).toBe(true);
+  expect(necesidad.fuente.anoIpm).toBe(2018);
+  expect(necesidad.limites.join(" ")).toContain("0 a 100");
+});

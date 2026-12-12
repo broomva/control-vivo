@@ -47,6 +47,14 @@ type Entrada = {
   motorCommit: string;
 };
 
+// actor.registrar exige una clave no vacía. Este marcador solo existe en
+// el espacio local de reproducción, nunca se publica como un NIT.
+export function claveActor(
+  entidad: Pick<Contrato["entidad"], "nit" | "nombre">,
+) {
+  return entidad.nit || `Sin NIT informado · ${entidad.nombre}`;
+}
+
 export async function reproducir(
   entrada: Entrada,
   workspaceId: string = randomUUID(),
@@ -122,19 +130,19 @@ export async function reproducir(
   // Primero se financia el corte completo, incluso los contratos sin
   // asignación evaluable. Ambas fases conservan el orden de firma e ID.
   for (const { id, entidad, valorCop } of ordenados) {
-    let actorId = actores.get(entidad.nit);
+    let actorId = actores.get(claveActor(entidad));
     if (!actorId) {
       const r = await accion(
         "actor.registrar",
         {
           nombre: entidad.nombre,
-          nit: entidad.nit,
+          nit: claveActor(entidad),
           tipo: "publico",
         },
         id,
       );
       actorId = identificador(r, "actorId");
-      actores.set(entidad.nit, actorId);
+      actores.set(claveActor(entidad), actorId);
     }
 
     if (copDesdeTexto(valorCop) > 0n) {
@@ -225,7 +233,7 @@ export async function reproducir(
         : await accion(
             "asignacion.crear",
             {
-              actorId: actores.get(entidad.nit),
+              actorId: actores.get(claveActor(entidad)),
               proveedorId: identificador(inscripcion, "proveedorId"),
               rubroId: rubros.get(rubro),
               concepto: contrato.objeto ?? id,

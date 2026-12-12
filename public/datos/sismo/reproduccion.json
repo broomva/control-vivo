@@ -1,10 +1,10 @@
 {
   "corteDatos": "2026-12-12",
-  "motorCommit": "7c3a151f579d06fd9698322ee9c363be755d70f8",
+  "motorCommit": "e107dba1849640597cf368b7f5ab67733203ec62",
   "rubrosHuella": "ba7114fb9271d318e9b5cc9b007473d7408c6a48",
   "totales": {
-    "contratos": 979,
-    "valorCop": "237978857557",
+    "contratos": 1288,
+    "valorCop": "267212083400",
     "permitidos": { "n": 0, "valorCop": "0" },
     "revision": {
       "n": 32,
@@ -14,13 +14,13 @@
     },
     "bloqueados": { "n": 13, "valorCop": "17849164830" },
     "noEvaluados": {
-      "n": 934,
-      "valorCop": "215743062509",
+      "n": 1243,
+      "valorCop": "244976288352",
       "porMotivo": {
-        "PERSONA_NATURAL": { "n": 769, "valorCop": "55156852559" },
-        "SIN_MAPEO": { "n": 127, "valorCop": "134952818580" },
-        "REGISTRO_INCOMPLETO": { "n": 25, "valorCop": "25633391370" },
-        "MONTO_CERO": { "n": 13, "valorCop": "0" }
+        "PERSONA_NATURAL": { "n": 900, "valorCop": "59855325991" },
+        "SIN_MAPEO": { "n": 281, "valorCop": "158588340689" },
+        "REGISTRO_INCOMPLETO": { "n": 48, "valorCop": "26532621672" },
+        "MONTO_CERO": { "n": 14, "valorCop": "0" }
       }
     }
   },
@@ -78,6 +78,46 @@
       "bloqueados": 0
     },
     {
+      "nit": "",
+      "nombre": "CHOCÓ - ALCALDÍA MUNICIPIO DE UNION PANAMERICANA",
+      "n": 5,
+      "valorCop": "542271374",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "891900945",
+      "nombre": "VALLE DEL CAUCA - ALCALDÍA MUNICIPIO DE BOLÍVAR",
+      "n": 29,
+      "valorCop": "567965593",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "891900300",
+      "nombre": "VALLE DEL CAUCA - CAMARA DE COMERCIO DE TULUA",
+      "n": 17,
+      "valorCop": "46668519",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "818000395",
+      "nombre": "CHOCÓ - ALCALDÍA MUNICIPIO DE ATRATO",
+      "n": 4,
+      "valorCop": "393376000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "890801042",
+      "nombre": "CALDAS - CÁMARA DE COMERCIO DE MANIZALES POR CALDAS",
+      "n": 7,
+      "valorCop": "44752305",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "899999294",
       "nombre": "SERVICIO GEOLOGICO COLOMBIANO**",
       "n": 19,
@@ -90,6 +130,14 @@
       "nombre": "ALCALDIA DE CIUDAD BOLIVAR",
       "n": 1,
       "valorCop": "30000000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "891580011",
+      "nombre": "CAUCA - CÁMARA DE COMERCIO DEL CAUCA",
+      "n": 2,
+      "valorCop": "2197250",
       "revision": 0,
       "bloqueados": 0
     },
@@ -150,6 +198,14 @@
       "bloqueados": 1
     },
     {
+      "nit": "800096766",
+      "nombre": "RISARALDA - ALCALDÍA MUNICIPIO DE PUEBLO RICO",
+      "n": 6,
+      "valorCop": "945953226",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "891900985",
       "nombre": "MUNICIPIO DE TORO",
       "n": 11,
@@ -179,6 +235,30 @@
       "n": 12,
       "valorCop": "545867615",
       "revision": 1,
+      "bloqueados": 0
+    },
+    {
+      "nit": "800095983",
+      "nombre": "TOLIMA - ALCALDÍA MUNICIPIO DE ROVIRA",
+      "n": 1,
+      "valorCop": "250000000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "891400669",
+      "nombre": "RISARALDA - CÁMARA DE COMERCIO DE PEREIRA",
+      "n": 150,
+      "valorCop": "1305690669",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "890700642",
+      "nombre": "TOLIMA - CÁMARA DE COMERCIO DE HONDA",
+      "n": 1,
+      "valorCop": "1368000",
+      "revision": 0,
       "bloqueados": 0
     },
     {
@@ -214,6 +294,14 @@
       "bloqueados": 0
     },
     {
+      "nit": "891901019",
+      "nombre": "VALLE DEL CAUCA - ALCALDÍA MUNICIPIO DE ARGELIA",
+      "n": 4,
+      "valorCop": "482402345",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "800099310",
       "nombre": "ALCALDIA MUNICIPIO DE DOSQUEBRADAS",
       "n": 21,
@@ -238,6 +326,30 @@
       "bloqueados": 0
     },
     {
+      "nit": "800015551",
+      "nombre": "ANTIOQUIA - CAMARA DE COMERCIO DEL ORIENTE ANTIOQUEÑO",
+      "n": 1,
+      "valorCop": "773500",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "891400792",
+      "nombre": "RISARALDA - CÁMARA DE COMERCIO DE SANTA ROSA DE CABAL",
+      "n": 2,
+      "valorCop": "2451950",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "890801258",
+      "nombre": "CALDAS - CAMARA DE COMERCIO DE CHINCHINA",
+      "n": 8,
+      "valorCop": "32828000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "899999328",
       "nombre": "ALCALDIA MUNICIPAL DE FACATATIVA",
       "n": 1,
@@ -258,6 +370,14 @@
       "nombre": "MUNICIPIO DE QUIMBAYA",
       "n": 7,
       "valorCop": "422563641",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "800100515",
+      "nombre": "VALLE DEL CAUCA - ALCALDÍA MUNICIPIO DE EL CAIRO",
+      "n": 15,
+      "valorCop": "2072539687",
       "revision": 0,
       "bloqueados": 0
     },
@@ -310,6 +430,38 @@
       "bloqueados": 0
     },
     {
+      "nit": "891500841",
+      "nombre": "RISARALDA - ALCALDÍA MUNICIPIO DE MISTRATÓ",
+      "n": 3,
+      "valorCop": "591814917",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "800101632",
+      "nombre": "RISARALDA - CÁMARA DE COMERCIO DE DOSQUEBRADAS",
+      "n": 3,
+      "valorCop": "14160000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "890983664",
+      "nombre": "VALLE DEL CAUCA - ALCALDÍA MUNICIPIO DE EL ÁGUILA",
+      "n": 4,
+      "valorCop": "494485043",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "890801142",
+      "nombre": "CALDAS - ALCALDÍA MUNICIPIO DE ARANZAZU",
+      "n": 2,
+      "valorCop": "355068200",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "891480030",
       "nombre": "MUNICIPIO DE PEREIRA- OFICIAL",
       "n": 169,
@@ -334,11 +486,35 @@
       "bloqueados": 0
     },
     {
+      "nit": "800095978",
+      "nombre": "CAUCA - ALCALDÍA MUNICIPIO DE PADILLA",
+      "n": 2,
+      "valorCop": "14400000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "800004220",
+      "nombre": "RISARALDA - INSTITUCIÓN EDUCATIVA SANTA ANA - GUATICA",
+      "n": 2,
+      "valorCop": "19500000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "890801138",
       "nombre": "ALCALDIA MUNICIPIO DE RIOSUCIO CALDAS",
       "n": 8,
       "valorCop": "676309523",
       "revision": 1,
+      "bloqueados": 0
+    },
+    {
+      "nit": "891780160",
+      "nombre": "MAGDALENA - CAMARA DE COMERCIO DE SANTA MARTA ¿ SANTA MARTA",
+      "n": 1,
+      "valorCop": "1547000",
+      "revision": 0,
       "bloqueados": 0
     },
     {
@@ -362,6 +538,14 @@
       "nombre": "MUNICIPIO DE BARBOSA",
       "n": 1,
       "valorCop": "39999470",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "890000613",
+      "nombre": "RISARALDA - ALCALDÍA MUNICIPIO DE QUINCHIA",
+      "n": 5,
+      "valorCop": "1072399208",
       "revision": 0,
       "bloqueados": 0
     },
@@ -390,6 +574,22 @@
       "bloqueados": 0
     },
     {
+      "nit": "800099317",
+      "nombre": "CALDAS - ALCALDÍA MUNICIPIO DE MARULANDA",
+      "n": 2,
+      "valorCop": "174797708",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "891380012",
+      "nombre": "VALLE DEL CAUCA - CÁMARA DE COMERCIO DE PALMIRA",
+      "n": 8,
+      "valorCop": "74889285",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "800100531",
       "nombre": "ALCALDIA MUNICIPAL DE YOTOCO",
       "n": 2,
@@ -404,6 +604,14 @@
       "valorCop": "700000000",
       "revision": 0,
       "bloqueados": 1
+    },
+    {
+      "nit": "891900357",
+      "nombre": "VALLE DEL CAUCA - ALCALDÍA MUNICIPIO DE RIOFRÍO",
+      "n": 2,
+      "valorCop": "16222500",
+      "revision": 0,
+      "bloqueados": 0
     },
     {
       "nit": "890801135",
@@ -526,10 +734,34 @@
       "bloqueados": 0
     },
     {
+      "nit": "830000167",
+      "nombre": "INSTITUTO NACIONAL DE VIGILANCIA DE MEDICAMENTOS Y ALIMENTOS (INVIMA)",
+      "n": 1,
+      "valorCop": "0",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "901829766",
       "nombre": "EDU ANTIOQUIA",
       "n": 1,
       "valorCop": "482765279",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "890399001",
+      "nombre": "VALLE DEL CAUCA - CÁMARA DE COMERCIO DE CALI",
+      "n": 3,
+      "valorCop": "18087802256",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "",
+      "nombre": "CHOCÓ - ALCALDÍA MUNICIPIO DE SAN JOSÉ DEL PALMAR",
+      "n": 2,
+      "valorCop": "120000000",
       "revision": 0,
       "bloqueados": 0
     },
@@ -554,6 +786,14 @@
       "nombre": "LOTERÍA DEL RISARALDA",
       "n": 1,
       "valorCop": "26283000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "890705453",
+      "nombre": "TOLIMA - CÁMARA DE COMERCIO DEL SUR Y ORIENTE DEL TOLIMA - EL ESPINAL",
+      "n": 1,
+      "valorCop": "1428000",
       "revision": 0,
       "bloqueados": 0
     },
@@ -646,6 +886,30 @@
       "bloqueados": 4
     },
     {
+      "nit": "891900764",
+      "nombre": "VALLE DEL CAUCA - ALCALDÍA MUNICIPIO DE TRUJILLO",
+      "n": 5,
+      "valorCop": "429295961",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "890001879",
+      "nombre": "CAUCA - ALCALDÍA MUNICIPIO DE BUENOS AIRES",
+      "n": 1,
+      "valorCop": "9900000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "800095965",
+      "nombre": "CAUCA - ALCALDÍA MUNICIPIO DE CALDONO",
+      "n": 1,
+      "valorCop": "31450998",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "8903990295",
       "nombre": "GOBERNACION DEL VALLE DEL CAUCA - DADI",
       "n": 1,
@@ -678,6 +942,14 @@
       "bloqueados": 0
     },
     {
+      "nit": "800020665",
+      "nombre": "ANTIOQUIA - ALCALDÍA MUNICIPIO DE VIGÍA DEL FUERTE",
+      "n": 1,
+      "valorCop": "289095625",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "891900660",
       "nombre": "ALCALDIA DE CAICEDONIA",
       "n": 4,
@@ -702,10 +974,34 @@
       "bloqueados": 0
     },
     {
+      "nit": "800124023",
+      "nombre": "UNIDAD TÉCNICA PARA EL DESARROLLO PROFESIONAL - UTEDÉ",
+      "n": 1,
+      "valorCop": "150659181",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "899999034",
       "nombre": "SENA REGIONAL VALLE Grupo de Apoyo Administrativo Mixto",
       "n": 2,
       "valorCop": "42000000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "818000941",
+      "nombre": "CHOCÓ - ALCALDÍA MUNICIPIO DE MEDIO ATRATO",
+      "n": 1,
+      "valorCop": "199275189",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "892000102",
+      "nombre": "META - CÁMARA DE COMERCIO DE VILLAVICENCIO",
+      "n": 1,
+      "valorCop": "3000000",
       "revision": 0,
       "bloqueados": 0
     },
@@ -726,6 +1022,22 @@
       "bloqueados": 0
     },
     {
+      "nit": "891800238",
+      "nombre": "BOYACÁ - CÁMARA DE COMERCIO - TUNJA",
+      "n": 1,
+      "valorCop": "6812750",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "900104353",
+      "nombre": "RISARALDA - ASOCIACIÓN DE MUNICIPIOS DE RISARALDA (ASOMUR)",
+      "n": 1,
+      "valorCop": "10650000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "890983763",
       "nombre": "MUNICIPIO DE ARMENIA",
       "n": 1,
@@ -738,6 +1050,14 @@
       "nombre": "MUNICIPIO DE HELICONIA",
       "n": 1,
       "valorCop": "12000000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "890984161",
+      "nombre": "NARIÑO - ALCALDÍA MUNICIPIO DE OLAYA HERRERA",
+      "n": 1,
+      "valorCop": "269983604",
       "revision": 0,
       "bloqueados": 0
     },
@@ -870,10 +1190,26 @@
       "bloqueados": 1
     },
     {
+      "nit": "890983718",
+      "nombre": "ANTIOQUIA - ALCALDÍA MUNICIPIO DE CONCORDIA",
+      "n": 1,
+      "valorCop": "7650000",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
       "nit": "830039670",
       "nombre": "DISPENSARIO MEDICO DE CALI",
       "n": 1,
       "valorCop": "21253400",
+      "revision": 0,
+      "bloqueados": 0
+    },
+    {
+      "nit": "805001868",
+      "nombre": "ESCUELA NACIONAL DEL DEPORTE",
+      "n": 1,
+      "valorCop": "95700000",
       "revision": 0,
       "bloqueados": 0
     },
@@ -1036,119 +1372,126 @@
       "permitidos": 0,
       "revision": 1,
       "bloqueados": 0,
-      "noEvaluados": 20
+      "noEvaluados": 33
     },
     {
       "semana": "2026-W34",
       "permitidos": 0,
       "revision": 8,
       "bloqueados": 1,
-      "noEvaluados": 28
+      "noEvaluados": 51
     },
     {
       "semana": "2026-W35",
       "permitidos": 0,
       "revision": 2,
       "bloqueados": 0,
-      "noEvaluados": 28
+      "noEvaluados": 52
     },
     {
       "semana": "2026-W36",
       "permitidos": 0,
       "revision": 2,
       "bloqueados": 1,
-      "noEvaluados": 24
+      "noEvaluados": 40
     },
     {
       "semana": "2026-W37",
       "permitidos": 0,
       "revision": 2,
       "bloqueados": 1,
-      "noEvaluados": 44
+      "noEvaluados": 63
     },
     {
       "semana": "2026-W38",
       "permitidos": 0,
       "revision": 2,
       "bloqueados": 0,
-      "noEvaluados": 77
+      "noEvaluados": 90
     },
     {
       "semana": "2026-W39",
       "permitidos": 0,
       "revision": 2,
       "bloqueados": 0,
-      "noEvaluados": 50
+      "noEvaluados": 64
     },
     {
       "semana": "2026-W40",
       "permitidos": 0,
       "revision": 2,
       "bloqueados": 0,
-      "noEvaluados": 45
+      "noEvaluados": 64
     },
     {
       "semana": "2026-W41",
       "permitidos": 0,
       "revision": 1,
       "bloqueados": 3,
-      "noEvaluados": 28
+      "noEvaluados": 41
     },
     {
       "semana": "2026-W42",
       "permitidos": 0,
       "revision": 0,
       "bloqueados": 0,
-      "noEvaluados": 33
+      "noEvaluados": 46
     },
     {
       "semana": "2026-W43",
       "permitidos": 0,
       "revision": 4,
       "bloqueados": 1,
-      "noEvaluados": 24
+      "noEvaluados": 48
     },
     {
       "semana": "2026-W44",
       "permitidos": 0,
       "revision": 2,
       "bloqueados": 0,
-      "noEvaluados": 29
+      "noEvaluados": 43
     },
     {
       "semana": "2026-W45",
       "permitidos": 0,
       "revision": 0,
       "bloqueados": 2,
-      "noEvaluados": 84
+      "noEvaluados": 110
     },
     {
       "semana": "2026-W46",
       "permitidos": 0,
       "revision": 0,
       "bloqueados": 2,
-      "noEvaluados": 112
+      "noEvaluados": 126
     },
     {
       "semana": "2026-W47",
       "permitidos": 0,
       "revision": 1,
       "bloqueados": 1,
-      "noEvaluados": 49
+      "noEvaluados": 62
     },
     {
       "semana": "2026-W48",
       "permitidos": 0,
       "revision": 2,
       "bloqueados": 1,
-      "noEvaluados": 220
+      "noEvaluados": 234
     },
     {
       "semana": "2026-W49",
       "permitidos": 0,
       "revision": 1,
       "bloqueados": 0,
-      "noEvaluados": 39
+      "noEvaluados": 66
+    },
+    {
+      "semana": "2026-W50",
+      "permitidos": 0,
+      "revision": 0,
+      "bloqueados": 0,
+      "noEvaluados": 10
     }
   ],
   "contratos": [
@@ -1196,12 +1539,120 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14820126-13744011",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "31500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14821209-13745830",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "261697250",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9798912",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "25566667",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14776590-13701647",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "30000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14820094-13743829",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "45394124",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14821017-13744813",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "161400000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14780334-13705332",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "11979064",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14808570-13733377",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["EMPRESA_RECIENTE"],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "70000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14808607-13733404",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "181676000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14808677-13733478",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "90000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14811191-13735834",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "51700000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14777416-13702349",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2224000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14782327-13707428",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "270000",
       "alertas": []
     },
     {
@@ -1229,6 +1680,15 @@
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "30000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14774958-13700879",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1197250",
       "alertas": []
     },
     {
@@ -1485,6 +1945,42 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14778154-13703111",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "460953226",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14778189-13703037",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "400000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14779896-13704916",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "7000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14822323-13746034",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "42280000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9825810",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -1539,6 +2035,15 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14784810-13710066",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "40000000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9827656",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -1574,6 +2079,141 @@
       "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
+    },
+    {
+      "id": "secop_i:26-12-14780605-13705671",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["EMPRESA_RECIENTE"],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "250000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14778178-13703032",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "7600000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14778259-13703126",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "11400000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14778461-13703373",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "28500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14778475-13703383",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "20900000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14778537-13703433",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["MATRICULA_NO_ACTIVA"],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4917000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14778654-13703568",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "20900000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14778688-13703647",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "5700000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14779291-13704327",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2975000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14779641-13704638",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "23800000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14779864-13704849",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2085000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14779877-13704863",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3440000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14779897-13704873",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "8300000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14781286-13706375",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1368000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14781615-13706736",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "500000",
+      "alertas": []
     },
     {
       "id": "CO1.PCCNTR.9836212",
@@ -1650,12 +2290,39 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14782502-13707617",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4200000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14780236-13705224",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "163506000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9833279",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "1300000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14783760-13708926",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2023000",
       "alertas": []
     },
     {
@@ -1749,6 +2416,60 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14781241-13706343",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "85905000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14781361-13706469",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1175720",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14782712-13707808",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "773500",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14783401-13708494",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "6880000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14787120-13712260",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "2138750",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14787160-13712277",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "258000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9836077",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -1821,12 +2542,84 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14782031-13707092",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["MATRICULA_NO_ACTIVA"],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "432600",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14782788-13707876",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "618800",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14783355-13708446",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "9500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14783390-13708473",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "10432756",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9839715",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "6198000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14784045-13709328",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "720000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14784138-13709410",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "2500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14783988-13709203",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "493500",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14790023-13714858",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "500000",
       "alertas": []
     },
     {
@@ -1863,6 +2656,15 @@
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "6976838150",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14790011-13714843",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "310000",
       "alertas": []
     },
     {
@@ -1916,12 +2718,93 @@
       "alertas": ["PROVEEDOR_EN_REVISION"]
     },
     {
+      "id": "secop_i:26-12-14789260-13714149",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "345274867",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14785957-13711272",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "2349060",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14788319-13713235",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1194000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14789860-13714695",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1740000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9862986",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "8730000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14789962-13714810",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "16400000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14789986-13714828",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "16400000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14790004-13714840",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "16400000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14790039-13714886",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "445285043",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14790974-13715810",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "53000000",
       "alertas": []
     },
     {
@@ -1979,6 +2862,78 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14811459-13740145",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "7200000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14789187-13714064",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "450000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14789282-13714167",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1805000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14789318-13714198",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "180000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14789373-13714247",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "180000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14792144-13717023",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3570000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14846811-13770823",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "12000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14849373-13773221",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "12000000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9888936",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -2012,6 +2967,15 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "225000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14798736-13723284",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "14000000",
       "alertas": []
     },
     {
@@ -2063,6 +3027,42 @@
       "senalesRegistro": ["MATRICULA_NO_ACTIVA"],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION"]
+    },
+    {
+      "id": "secop_i:26-4-14791317-13716106",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "1547000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14792988-13717870",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "180000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14793234-13718146",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "10864700",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14794716-13719482",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "313200",
+      "alertas": []
     },
     {
       "id": "CO1.PCCNTR.9883100",
@@ -2159,6 +3159,33 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "4600000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14792997-13717885",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "34386000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14793018-13717911",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "43375500",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14793273-13718354",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "7600000",
       "alertas": []
     },
     {
@@ -2270,6 +3297,24 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14794326-13719082",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "240000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14794353-13719110",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "226100",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9912626",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -2285,6 +3330,33 @@
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "39999470",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14795007-13720387",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "2500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14797494-13721908",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "193765800",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14794675-13719402",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6000000",
       "alertas": []
     },
     {
@@ -2348,6 +3420,60 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "18333334",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14796016-13720885",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "380000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14796398-13721053",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "2500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14796410-13721266",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "2500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14796869-13721396",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "16500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14795518-13720152",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "497745",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14797927-13722414",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "285600",
       "alertas": []
     },
     {
@@ -2475,6 +3601,60 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14796847-13721807",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "132052041",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14797990-13722515",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "50000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14798752-13723313",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "52774250",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14811481-13740555",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "7200000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14800024-13724612",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "8850000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14800024-13724944",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "8850000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9931354",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -2542,6 +3722,24 @@
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "229075000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14801117-13725731",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "11025000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14797989-13722491",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2153305",
       "alertas": []
     },
     {
@@ -2757,6 +3955,51 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14798849-13723396",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "6298975",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14798988-13723550",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4855200",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14799574-13724227",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "595000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14799822-13724440",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "161686",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14799857-13724475",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "377739",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9941323",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -2946,6 +4189,24 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14799610-13724267",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "90000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14800444-13725039",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "45000000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9938401",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -3015,6 +4276,42 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "5800000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14801174-13726114",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14803731-13728552",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "32650000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14803755-13728574",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "7840000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14801609-13726229",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "1500000",
       "alertas": []
     },
     {
@@ -3180,6 +4477,15 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14813390-13737872",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "170000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9946346",
       "rubro": "ALIMENTACION",
       "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "EMPRESA_RECIENTE"],
@@ -3274,6 +4580,15 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "2000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14804484-13729362",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1200000",
       "alertas": []
     },
     {
@@ -3385,6 +4700,33 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14805162-13730263",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "18000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14803394-13728164",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "52062500",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14804289-13729110",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "381975",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9947737",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
@@ -3490,6 +4832,15 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "245316235",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14805038-13729893",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2499906",
       "alertas": []
     },
     {
@@ -3617,6 +4968,33 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14805992-13730880",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "714000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14806302-13731156",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "158210",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14806331-13731184",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "1086405",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9953731",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "ACTIVIDAD_DISTINTA"],
@@ -3696,6 +5074,51 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-22-126685-13736215",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "MONTO_CERO",
+      "valorCop": "0",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14806122-13730970",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "16486596",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14807282-13732199",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4488475",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14807305-13732221",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "30000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14809149-13733929",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1062480",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.9986276",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -3747,6 +5170,24 @@
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "345984946",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14807961-13732847",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "14000000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14810815-13735490",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "29450000",
       "alertas": []
     },
     {
@@ -3828,6 +5269,51 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "11400000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14811049-13735718",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "5197500",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14808550-13733344",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "6481187",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14808566-13733385",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1324651",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14808640-13733431",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "432078",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14808673-13733460",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "295519",
       "alertas": []
     },
     {
@@ -3930,6 +5416,42 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14811724-13736385",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "80000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14809115-13733901",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "12507336",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14809407-13734118",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "743750",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14809547-13734272",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6240000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10001711",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
@@ -4006,6 +5528,33 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "10766667",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-13-14804008-13736169",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "20000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14809929-13734690",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "321329",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14810849-13735506",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1428000",
       "alertas": []
     },
     {
@@ -4169,6 +5718,69 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14813956-13738414",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4440000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14813642-13738084",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "145826",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14813775-13738224",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "10400",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14813792-13738239",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "204953",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14814567-13738866",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "487802256",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14814671-13738974",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR"],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3600000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14813772-13738335",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "9750000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10024915",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -4248,6 +5860,69 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14813038-13737617",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4264000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14813068-13737623",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4264000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14813750-13738194",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "255120",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14845863-13770073",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1800000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14845910-13770099",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "3000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14846018-13770173",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1200000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14846021-13770177",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "2400000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10035956",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -4284,6 +5959,15 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14816562-13740689",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "15000000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10037520",
       "rubro": "ESCOMBROS",
       "senalesRegistro": [],
@@ -4315,6 +5999,24 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "8633333",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14835875-13761546",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "9900000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-22-126967-13759184",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "31450998",
       "alertas": []
     },
     {
@@ -4357,6 +6059,15 @@
       "senalesRegistro": [],
       "decision": "bloqueado",
       "alertas": ["PROVEEDOR_SOBRE_MAXIMO"]
+    },
+    {
+      "id": "secop_i:26-4-14818207-13742109",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "12000000",
+      "alertas": []
     },
     {
       "id": "CO1.PCCNTR.10049431",
@@ -4440,12 +6151,30 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14819951-13743693",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "289095625",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10054799",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "8400000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14817477-13741723",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "2500000",
       "alertas": []
     },
     {
@@ -4575,6 +6304,24 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14819887-13743762",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "2500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14827494-13750859",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "34000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10055884",
       "rubro": "ALOJAMIENTO",
       "senalesRegistro": [],
@@ -4644,6 +6391,87 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "4800000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14820227-13744893",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "150659181",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14820785-13744830",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["MATRICULA_NO_ACTIVA"],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "42745667",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14820968-13744752",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "290000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14821314-13745087",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "114907435",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14821350-13745124",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "18000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14821693-13745556",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "9849305",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14820290-13744125",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "367348",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14820319-13744154",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "759999",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14823793-13747386",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "5000000",
       "alertas": []
     },
     {
@@ -4725,6 +6553,24 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "41013000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14844690-13775179",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "199275189",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14824371-13747872",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "3000000",
       "alertas": []
     },
     {
@@ -4820,6 +6666,33 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14824227-13747755",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "6812750",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14825173-13748502",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2970000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14827505-13750868",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "79000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10056340",
       "rubro": "ESCOMBROS",
       "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
@@ -4899,6 +6772,15 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14825847-13749247",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "18000000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10087612",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -4923,6 +6805,15 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "73047757",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14827892-13751185",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "10650000",
       "alertas": []
     },
     {
@@ -4969,6 +6860,15 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14828806-13752519",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "8850000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10104962",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
@@ -4993,6 +6893,168 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "5898000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14829122-13754553",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4350000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14830094-13754786",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14830272-13754818",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14830309-13754886",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14830344-13755223",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14830527-13755281",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14830826-13755819",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "9990000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14831027-13755989",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "93138204",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14831719-13757195",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "11655000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14831729-13757212",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "7500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14831737-13757631",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14832128-13757678",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14832165-13757738",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14832184-13757756",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14832197-13757771",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14832324-13757936",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "6660000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14833883-13759724",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "8325000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14833897-13759739",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "8325000",
       "alertas": []
     },
     {
@@ -5047,6 +7109,15 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "6713333",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14830027-13754844",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "430500",
       "alertas": []
     },
     {
@@ -5113,6 +7184,33 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-11-14801993-13755818",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "269983604",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14829629-13753625",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "575287135",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14833917-13759755",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "28732389",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10112550",
       "rubro": "ALIMENTACION",
       "senalesRegistro": [],
@@ -5165,6 +7263,15 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14831972-13757478",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "11900000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10079055",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
@@ -5189,6 +7296,51 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "12000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14832097-13757642",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "5500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14832455-13758040",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14832479-13758069",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14832512-13758139",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3865228",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835886-13761562",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "795000",
       "alertas": []
     },
     {
@@ -5268,6 +7420,42 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "81312693",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14833485-13759377",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "65508000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14833602-13759451",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3899999",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14833637-13759489",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3880690",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14836269-13761981",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "800000",
       "alertas": []
     },
     {
@@ -5448,6 +7636,168 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "21864500",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835272-13760941",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3144745",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835288-13760951",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835304-13760968",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3999900",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835332-13760981",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3928330",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835374-13761010",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835394-13761027",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835754-13761380",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835761-13761403",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3899900",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835777-13761419",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14835790-13761433",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14836021-13761699",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14836027-13761704",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14836379-13762098",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14836400-13762122",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3998000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14836644-13762319",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "3800000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14836650-13762325",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4264000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14836655-13762333",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4264000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14836763-13762476",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
       "alertas": []
     },
     {
@@ -5780,6 +8130,51 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14837335-13763092",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "227000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14838293-13763596",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2575290",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14838667-13763817",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1465840",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14838863-13764013",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1035927",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14839004-13764138",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2459800",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10146085",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -5960,6 +8355,24 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14837361-13763364",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "12000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14839675-13764695",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "12000000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10155753",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -6047,6 +8460,15 @@
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "384365168",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14839556-13764681",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "15000000",
       "alertas": []
     },
     {
@@ -6200,6 +8622,33 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "3600000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14841526-13766376",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4440000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14841083-13765986",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3998126",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14850876-13774332",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1000000",
       "alertas": []
     },
     {
@@ -6423,6 +8872,15 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-4-14841220-13766064",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3240000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10132331",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -6628,6 +9086,51 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14842089-13766717",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "7650000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14844858-13769330",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4440000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14841346-13766180",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "800000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14842125-13766749",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2207866",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14845886-13770124",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "36333285",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10171122",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -6787,6 +9290,15 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "64637737",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14843817-13768328",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "20667000",
       "alertas": []
     },
     {
@@ -7015,6 +9527,33 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14846477-13770556",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4440000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14847103-13771142",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "95700000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14844527-13769006",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3150000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10183046",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -7076,6 +9615,15 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14843989-13769837",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "839432382",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10192889",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -7109,6 +9657,33 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "11326000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14846140-13770301",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "11900000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14846801-13770806",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3987904",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14848404-13772369",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "5500000",
       "alertas": []
     },
     {
@@ -7181,6 +9756,15 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "7200000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14848095-13772051",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4440000",
       "alertas": []
     },
     {
@@ -7267,6 +9851,24 @@
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "260967000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14851319-13774740",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "50000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14847187-13771230",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "240000000",
       "alertas": []
     },
     {
@@ -7384,6 +9986,69 @@
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "6300000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14849269-13773151",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "226100",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14849276-13773159",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SANCION_PREVIA"],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "97568",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14849293-13773165",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14849315-13773181",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3699000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14849329-13773189",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14849593-13773389",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2200000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14851719-13775106",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SANCION_PREVIA"],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "97568",
       "alertas": []
     },
     {
@@ -9003,6 +11668,42 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14853324-13776648",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "263388526",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14851595-13774980",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "3980000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14851604-13774992",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14851654-13775041",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3493000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10212241",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -9282,6 +11983,33 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-12-14854030-13777546",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SIN_REGISTRO_ABIERTO"],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "221752345",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14851662-13775045",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["SANCION_PREVIA"],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "487842",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14852987-13776306",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1298460",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10180626",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
@@ -9523,6 +12251,60 @@
       "alertas": ["PROVEEDOR_SOBRE_MAXIMO"]
     },
     {
+      "id": "secop_i:26-12-14854289-13777738",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "140612073",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-13-14848088-13779221",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "40000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14854691-13778009",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "3000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14854706-13778019",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "3897000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14854715-13778033",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "3981800",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14854728-13778051",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10237424",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": ["MATRICULA_NO_ACTIVA"],
@@ -9532,12 +12314,57 @@
       "alertas": []
     },
     {
+      "id": "secop_i:26-9-512136-13784152",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": ["MATRICULA_NO_ACTIVA"],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "302068200",
+      "alertas": []
+    },
+    {
       "id": "CO1.PCCNTR.10232429",
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "PERSONA_NATURAL",
       "valorCop": "4200000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14857618-13780186",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "540000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14857633-13780194",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2630000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14857667-13780224",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14857689-13780237",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3631000",
       "alertas": []
     },
     {
@@ -9689,6 +12516,159 @@
       "decision": "no_evaluado",
       "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "490294280",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14858683-13781112",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1906666",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14858696-13781123",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3868000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14858707-13781128",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14858717-13781146",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14858742-13781161",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3990000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14858757-13781181",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3999998",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859167-13781580",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859178-13781590",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859189-13781599",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2189623",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859196-13781609",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3711858",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859208-13781618",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1440000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859215-13781638",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1360000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859226-13781660",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "1200000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859232-13781668",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3852000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859240-13781677",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "210000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859252-13781695",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14859273-13781704",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3868000",
       "alertas": []
     },
     {
@@ -9888,6 +12868,150 @@
       "motivo": "SIN_MAPEO",
       "valorCop": "28769615",
       "alertas": []
+    },
+    {
+      "id": "secop_i:26-12-14862854-13784464",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "PERSONA_NATURAL",
+      "valorCop": "180000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14861940-13783658",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "17500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14861177-13783033",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14861184-13783044",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1500000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14861201-13783052",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14861207-13783061",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14862015-13783721",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "759000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14862026-13783724",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3412596",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14862042-13783737",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3022830",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14862060-13783759",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1440000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14862078-13783768",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1417050",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14862091-13783783",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "1150000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14862099-13783802",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "3549000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14862111-13783814",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14862121-13783825",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "4000000",
+      "alertas": []
+    },
+    {
+      "id": "secop_i:26-4-14862134-13783838",
+      "rubro": "SIN_MAPEO",
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "SIN_MAPEO",
+      "valorCop": "2609396",
+      "alertas": []
     }
   ],
   "limites": [
@@ -9895,11 +13019,12 @@
     "La base de los topes es el valor total contratado en el corte, incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro son valores de demostración.",
     "El máximo acumulado por proveedor de $500.000.000 COP es un parámetro de demostración. Su aplicación bloqueó 13 contratos por $17.849.164.830 COP.",
     "El rubro es una aproximación por prefijo UNSPSC o tipo de contrato. PROVEEDOR_ACTIVIDAD_AJENA compara el CIIU del proveedor con las actividades asociadas a ese rubro.",
+    "SECOP I no aporta UNSPSC en esta selección. Solo se asigna rubro cuando el tipo de contrato basta. Cuando falta el NIT de una entidad, se usa su nombre con la marca Sin NIT informado para distinguir actores en la reproducción.",
     "Precio de referencia no evaluable. Los contratos no desglosan cantidades ni precios unitarios.",
     "Validación de personas naturales no evaluable. La fuente anonimizada no aporta identificadores.",
     "La fuente pública omite representantes y beneficiarios finales. La experiencia solo incluye contratos anteriores de esta instantánea. La inscripción simulada queda en revisión por falta de beneficiarios publicados. Por eso ningún contrato puede resultar permitido en esta reproducción.",
     "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
     "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
-    "El motor evaluó 45 de 979 contratos y dejó 934 sin evaluar (769 por anonimización de personas naturales, 127 por falta de un rubro compatible, 25 por datos de registro incompletos y 13 por valor cero)."
+    "El motor evaluó 45 de 1288 contratos y dejó 1243 sin evaluar (900 por anonimización de personas naturales, 281 por falta de un rubro compatible, 48 por datos de registro incompletos y 14 por valor cero)."
   ]
 }

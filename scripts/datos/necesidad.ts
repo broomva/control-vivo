@@ -144,10 +144,12 @@ export async function construirNecesidad(
       via: "Croma",
       censo: CENSO,
       ipm: IPM,
+      anoIpm: 2018,
       extraidoEn: new Date().toISOString(),
     },
     municipios,
     limites: [
+      "ipm e ipmRural expresan porcentajes de 0 a 100 del censo de 2018.",
       "El censo de 2018 describe las condiciones previas al sismo. No mide los daños ni las necesidades actuales.",
       "El municipio del contrato es el de la entidad contratante. La obra o la entrega puede ocurrir en otro lugar.",
       "Los valores nulos indican que la fuente no aporta el dato para ese código DIVIPOLA.",

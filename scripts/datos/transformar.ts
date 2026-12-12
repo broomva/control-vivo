@@ -16,6 +16,7 @@ export const FILTRO_CORE =
   "upper(descripcion_del_proceso) like '%TERREMOTO%' OR upper(descripcion_del_proceso) like '%SISMO%')";
 
 export interface ContratoCrudo {
+  plataforma?: "secop_i" | "secop_ii";
   id_contrato: string;
   urlproceso?: string | { url?: string } | null;
   fecha_de_firma?: string | null;
@@ -85,6 +86,9 @@ export interface FuenteMeta {
 }
 
 export interface ContratoInstantanea {
+  plataforma: "secop_i" | "secop_ii";
+  facturacionDisponible: boolean;
+  pagoDisponible: boolean;
   id: string;
   url: string | null;
   firmadoEn: string;
@@ -280,6 +284,7 @@ const ALIAS_MPIO: Record<string, string> = {
   BOGOTA: "BOGOTA D C",
   "BOGOTA D C": "BOGOTA D C",
   CALI: "SANTIAGO DE CALI",
+  "EL ESPINAL": "ESPINAL",
   "SANTAFE DE ANTIOQUIA": "SANTA FE DE ANTIOQUIA",
   PIENDAMO: "PIENDAMO TUNIA",
 };
@@ -869,8 +874,14 @@ export function construirFlujo(
         monto: facturadoSinPagar,
       },
       {
-        id: "estado:sin_facturar",
-        etiqueta: "sin facturar",
+        id:
+          c.facturacionDisponible && c.pagoDisponible
+            ? "estado:sin_facturar"
+            : "estado:sin_informacion",
+        etiqueta:
+          c.facturacionDisponible && c.pagoDisponible
+            ? "sin facturar"
+            : "sin información de ejecución",
         monto: sinFacturar,
       },
     ];
@@ -1004,7 +1015,11 @@ export function construirInstantanea(
 
     if (tipoDoc === "NIT" && !esNitJuridico) {
       nitPersonaNatural += 1;
-    } else if (tipoDoc !== "NIT" && tipoDoc !== "Cédula de Ciudadanía") {
+    } else if (
+      tipoDoc !== "NIT" &&
+      tipoDoc !== "Cédula de Ciudadanía" &&
+      tipoDoc !== "Anonimizado"
+    ) {
       noNitNoCc += 1;
     }
 
@@ -1053,6 +1068,9 @@ export function construirInstantanea(
 
     contratos.push({
       id,
+      plataforma: r.plataforma ?? "secop_ii",
+      facturacionDisponible: r.valor_facturado != null,
+      pagoDisponible: r.valor_pagado != null,
       url: extraerUrlProceso(r.urlproceso),
       firmadoEn,
       entidad: {
@@ -1416,7 +1434,7 @@ export function construirInstantanea(
   }
   if (nitPersonaNatural > 0) {
     advertencias.push(
-      `${nitPersonaNatural} contratos marcados en SECOP II como NIT corresponden a persona natural comerciante (identificación no societaria o RUES PERSONA NATURAL) y se anonimizaron como persona natural (Ley 1581 de 2012).`,
+      `${nitPersonaNatural} contratos marcados en SECOP como NIT se anonimizaron por identificación no societaria o RUES PERSONA NATURAL (Ley 1581 de 2012).`,
     );
   }
   if (noNitNoCc > 0) {

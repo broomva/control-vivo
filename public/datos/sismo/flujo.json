@@ -20,24 +20,6 @@
       "valorCop": "4637514903"
     },
     {
-      "contratos": 4,
-      "destino": "modalidad:contratacion_directa",
-      "origen": "entidad:gobernacion_de_caldas",
-      "valorCop": "446475776"
-    },
-    {
-      "contratos": 1,
-      "destino": "modalidad:contratacion_directa_con_ofertas",
-      "origen": "entidad:gobernacion_de_caldas",
-      "valorCop": "1325000000"
-    },
-    {
-      "contratos": 1,
-      "destino": "modalidad:contratacion_regimen_especial",
-      "origen": "entidad:gobernacion_de_caldas",
-      "valorCop": "985617920"
-    },
-    {
       "contratos": 19,
       "destino": "modalidad:contratacion_directa",
       "origen": "entidad:gobernacion_de_risaralda",
@@ -86,22 +68,34 @@
       "valorCop": "87722281163"
     },
     {
-      "contratos": 598,
+      "contratos": 602,
       "destino": "modalidad:contratacion_directa",
       "origen": "entidad:otras_entidades",
-      "valorCop": "29201761839"
+      "valorCop": "29648237615"
     },
     {
-      "contratos": 8,
+      "contratos": 9,
       "destino": "modalidad:contratacion_directa_con_ofertas",
       "origen": "entidad:otras_entidades",
-      "valorCop": "2924826257"
+      "valorCop": "4249826257"
     },
     {
-      "contratos": 20,
+      "contratos": 95,
+      "destino": "modalidad:contratacion_directa_ley_1150_de_2007",
+      "origen": "entidad:otras_entidades",
+      "valorCop": "8923853557"
+    },
+    {
+      "contratos": 2,
+      "destino": "modalidad:contratacion_minima_cuantia",
+      "origen": "entidad:otras_entidades",
+      "valorCop": "60000000"
+    },
+    {
+      "contratos": 21,
       "destino": "modalidad:contratacion_regimen_especial",
       "origen": "entidad:otras_entidades",
-      "valorCop": "2960391171"
+      "valorCop": "3946009091"
     },
     {
       "contratos": 3,
@@ -110,16 +104,40 @@
       "valorCop": "1144027500"
     },
     {
+      "contratos": 1,
+      "destino": "modalidad:contratos_y_convenios_con_mas_de_dos_partes",
+      "origen": "entidad:otras_entidades",
+      "valorCop": "31450998"
+    },
+    {
       "contratos": 14,
       "destino": "modalidad:minima_cuantia",
       "origen": "entidad:otras_entidades",
       "valorCop": "464377144"
     },
     {
+      "contratos": 205,
+      "destino": "modalidad:regimen_especial",
+      "origen": "entidad:otras_entidades",
+      "valorCop": "1558067228"
+    },
+    {
       "contratos": 1,
       "destino": "modalidad:seleccion_abreviada_de_menor_cuantia",
       "origen": "entidad:otras_entidades",
       "valorCop": "175301698"
+    },
+    {
+      "contratos": 1,
+      "destino": "modalidad:seleccion_abreviada_de_menor_cuantia_ley_1150_de_2007",
+      "origen": "entidad:otras_entidades",
+      "valorCop": "269983604"
+    },
+    {
+      "contratos": 1,
+      "destino": "modalidad:subasta",
+      "origen": "entidad:otras_entidades",
+      "valorCop": "302068200"
     },
     {
       "contratos": 1,
@@ -150,6 +168,12 @@
       "destino": "modalidad:contratacion_directa",
       "origen": "entidad:uniajc",
       "valorCop": "6976838150"
+    },
+    {
+      "contratos": 3,
+      "destino": "modalidad:regimen_especial",
+      "origen": "entidad:valle_del_cauca_camara_de_comercio_de_cali",
+      "valorCop": "18087802256"
     },
     {
       "contratos": 18,
@@ -224,6 +248,12 @@
       "valorCop": "183333"
     },
     {
+      "contratos": 308,
+      "destino": "orden:sin_orden",
+      "origen": "fuente:sin_desagregar",
+      "valorCop": "29233225843"
+    },
+    {
       "contratos": 3,
       "destino": "orden:territorial",
       "origen": "fuente:sin_desagregar",
@@ -284,6 +314,48 @@
       "valorCop": "1325000000"
     },
     {
+      "contratos": 4,
+      "destino": "tipo:arrendamiento",
+      "origen": "modalidad:contratacion_directa_ley_1150_de_2007",
+      "valorCop": "205937500"
+    },
+    {
+      "contratos": 5,
+      "destino": "tipo:compraventa",
+      "origen": "modalidad:contratacion_directa_ley_1150_de_2007",
+      "valorCop": "1239650000"
+    },
+    {
+      "contratos": 1,
+      "destino": "tipo:obra",
+      "origen": "modalidad:contratacion_directa_ley_1150_de_2007",
+      "valorCop": "132052041"
+    },
+    {
+      "contratos": 3,
+      "destino": "tipo:otro_tipo_de_contrato",
+      "origen": "modalidad:contratacion_directa_ley_1150_de_2007",
+      "valorCop": "1324573253"
+    },
+    {
+      "contratos": 63,
+      "destino": "tipo:prestacion_de_servicios",
+      "origen": "modalidad:contratacion_directa_ley_1150_de_2007",
+      "valorCop": "1549480514"
+    },
+    {
+      "contratos": 19,
+      "destino": "tipo:suministro",
+      "origen": "modalidad:contratacion_directa_ley_1150_de_2007",
+      "valorCop": "4472160249"
+    },
+    {
+      "contratos": 2,
+      "destino": "tipo:prestacion_de_servicios",
+      "origen": "modalidad:contratacion_minima_cuantia",
+      "valorCop": "60000000"
+    },
+    {
       "contratos": 1,
       "destino": "tipo:arrendamiento_de_muebles",
       "origen": "modalidad:contratacion_regimen_especial",
@@ -333,6 +405,12 @@
     },
     {
       "contratos": 1,
+      "destino": "tipo:otro_tipo_de_contrato",
+      "origen": "modalidad:contratos_y_convenios_con_mas_de_dos_partes",
+      "valorCop": "31450998"
+    },
+    {
+      "contratos": 1,
       "destino": "tipo:consultoria",
       "origen": "modalidad:minima_cuantia",
       "valorCop": "42250950"
@@ -356,10 +434,46 @@
       "valorCop": "289905342"
     },
     {
+      "contratos": 6,
+      "destino": "tipo:compraventa",
+      "origen": "modalidad:regimen_especial",
+      "valorCop": "15606494"
+    },
+    {
+      "contratos": 27,
+      "destino": "tipo:otro_tipo_de_contrato",
+      "origen": "modalidad:regimen_especial",
+      "valorCop": "18427654811"
+    },
+    {
+      "contratos": 173,
+      "destino": "tipo:prestacion_de_servicios",
+      "origen": "modalidad:regimen_especial",
+      "valorCop": "1183108179"
+    },
+    {
+      "contratos": 2,
+      "destino": "tipo:suministro",
+      "origen": "modalidad:regimen_especial",
+      "valorCop": "19500000"
+    },
+    {
       "contratos": 1,
       "destino": "tipo:obra",
       "origen": "modalidad:seleccion_abreviada_de_menor_cuantia",
       "valorCop": "175301698"
+    },
+    {
+      "contratos": 1,
+      "destino": "tipo:obra",
+      "origen": "modalidad:seleccion_abreviada_de_menor_cuantia_ley_1150_de_2007",
+      "valorCop": "269983604"
+    },
+    {
+      "contratos": 1,
+      "destino": "tipo:suministro",
+      "origen": "modalidad:subasta",
+      "valorCop": "302068200"
     },
     {
       "contratos": 1,
@@ -374,6 +488,18 @@
       "valorCop": "4863837564"
     },
     {
+      "contratos": 305,
+      "destino": "entidad:otras_entidades",
+      "origen": "orden:sin_orden",
+      "valorCop": "11145423587"
+    },
+    {
+      "contratos": 3,
+      "destino": "entidad:valle_del_cauca_camara_de_comercio_de_cali",
+      "origen": "orden:sin_orden",
+      "valorCop": "18087802256"
+    },
+    {
       "contratos": 21,
       "destino": "entidad:alcaldia_municipio_de_dosquebradas",
       "origen": "orden:territorial",
@@ -384,12 +510,6 @@
       "destino": "entidad:departamento_administrativo_de_planeacion_alcaldia_de_tulua",
       "origen": "orden:territorial",
       "valorCop": "4637514903"
-    },
-    {
-      "contratos": 6,
-      "destino": "entidad:gobernacion_de_caldas",
-      "origen": "orden:territorial",
-      "valorCop": "2757093696"
     },
     {
       "contratos": 19,
@@ -434,10 +554,10 @@
       "valorCop": "87722281163"
     },
     {
-      "contratos": 587,
+      "contratos": 593,
       "destino": "entidad:otras_entidades",
       "origen": "orden:territorial",
-      "valorCop": "31906848045"
+      "valorCop": "34663941741"
     },
     {
       "contratos": 2,
@@ -462,6 +582,12 @@
       "destino": "entidad:uniajc",
       "origen": "orden:territorial",
       "valorCop": "6976838150"
+    },
+    {
+      "contratos": 4,
+      "destino": "estado:sin_informacion",
+      "origen": "tipo:arrendamiento",
+      "valorCop": "205937500"
     },
     {
       "contratos": 1,
@@ -500,6 +626,12 @@
       "valorCop": "8976912700"
     },
     {
+      "contratos": 11,
+      "destino": "estado:sin_informacion",
+      "origen": "tipo:compraventa",
+      "valorCop": "1255256494"
+    },
+    {
       "contratos": 1,
       "destino": "estado:sin_facturar",
       "origen": "tipo:consultoria",
@@ -530,6 +662,12 @@
       "valorCop": "65931661263"
     },
     {
+      "contratos": 2,
+      "destino": "estado:sin_informacion",
+      "origen": "tipo:obra",
+      "valorCop": "402035645"
+    },
+    {
       "contratos": 14,
       "destino": "estado:facturado_sin_pagar",
       "origen": "tipo:otro",
@@ -548,6 +686,12 @@
       "valorCop": "58763341468"
     },
     {
+      "contratos": 31,
+      "destino": "estado:sin_informacion",
+      "origen": "tipo:otro_tipo_de_contrato",
+      "valorCop": "19783679062"
+    },
+    {
       "contratos": 77,
       "destino": "estado:facturado_sin_pagar",
       "origen": "tipo:prestacion_de_servicios",
@@ -564,6 +708,18 @@
       "destino": "estado:sin_facturar",
       "origen": "tipo:prestacion_de_servicios",
       "valorCop": "26318950636"
+    },
+    {
+      "contratos": 238,
+      "destino": "estado:sin_informacion",
+      "origen": "tipo:prestacion_de_servicios",
+      "valorCop": "2792588693"
+    },
+    {
+      "contratos": 22,
+      "destino": "estado:sin_informacion",
+      "origen": "tipo:suministro",
+      "valorCop": "4793728449"
     },
     {
       "contratos": 13,
@@ -605,6 +761,12 @@
     },
     {
       "capa": "fuente",
+      "etiqueta": "Sin desagregar",
+      "id": "fuente:sin_desagregar",
+      "valorCop": "29254409176"
+    },
+    {
+      "capa": "fuente",
       "etiqueta": "SGP",
       "id": "fuente:sgp",
       "valorCop": "7829042948"
@@ -622,16 +784,16 @@
       "valorCop": "559101750"
     },
     {
-      "capa": "fuente",
-      "etiqueta": "Sin desagregar",
-      "id": "fuente:sin_desagregar",
-      "valorCop": "21183333"
-    },
-    {
       "capa": "orden",
       "etiqueta": "Territorial",
       "id": "orden:territorial",
       "valorCop": "233015019993"
+    },
+    {
+      "capa": "orden",
+      "etiqueta": "Sin orden",
+      "id": "orden:sin_orden",
+      "valorCop": "29233225843"
     },
     {
       "capa": "orden",
@@ -655,7 +817,7 @@
       "capa": "entidad",
       "etiqueta": "Otras entidades",
       "id": "entidad:otras_entidades",
-      "valorCop": "36870685609"
+      "valorCop": "50773202892"
     },
     {
       "capa": "entidad",
@@ -668,6 +830,12 @@
       "etiqueta": "SANTIAGO DE CALI DISTRITO ESPECIAL - SECRETARIA DE BIENESTAR SOCIAL",
       "id": "entidad:santiago_de_cali_distrito_especial_secretaria_de_bienestar_social",
       "valorCop": "21751062426"
+    },
+    {
+      "capa": "entidad",
+      "etiqueta": "VALLE DEL CAUCA - CÁMARA DE COMERCIO DE CALI",
+      "id": "entidad:valle_del_cauca_camara_de_comercio_de_cali",
+      "valorCop": "18087802256"
     },
     {
       "capa": "entidad",
@@ -730,12 +898,6 @@
       "valorCop": "3046774881"
     },
     {
-      "capa": "entidad",
-      "etiqueta": "GOBERNACION DE CALDAS",
-      "id": "entidad:gobernacion_de_caldas",
-      "valorCop": "2757093696"
-    },
-    {
       "capa": "modalidad",
       "etiqueta": "Contratación directa",
       "id": "modalidad:contratacion_directa",
@@ -749,9 +911,21 @@
     },
     {
       "capa": "modalidad",
+      "etiqueta": "Régimen Especial",
+      "id": "modalidad:regimen_especial",
+      "valorCop": "19645869484"
+    },
+    {
+      "capa": "modalidad",
       "etiqueta": "Contratación Directa (con ofertas)",
       "id": "modalidad:contratacion_directa_con_ofertas",
       "valorCop": "10658804319"
+    },
+    {
+      "capa": "modalidad",
+      "etiqueta": "Contratación Directa (Ley 1150 de 2007)",
+      "id": "modalidad:contratacion_directa_ley_1150_de_2007",
+      "valorCop": "8923853557"
     },
     {
       "capa": "modalidad",
@@ -767,15 +941,39 @@
     },
     {
       "capa": "modalidad",
+      "etiqueta": "Subasta",
+      "id": "modalidad:subasta",
+      "valorCop": "302068200"
+    },
+    {
+      "capa": "modalidad",
+      "etiqueta": "Selección Abreviada de Menor Cuantía (Ley 1150 de 2007)",
+      "id": "modalidad:seleccion_abreviada_de_menor_cuantia_ley_1150_de_2007",
+      "valorCop": "269983604"
+    },
+    {
+      "capa": "modalidad",
       "etiqueta": "Selección Abreviada de Menor Cuantía",
       "id": "modalidad:seleccion_abreviada_de_menor_cuantia",
       "valorCop": "175301698"
     },
     {
+      "capa": "modalidad",
+      "etiqueta": "Contratación Mínima Cuantía",
+      "id": "modalidad:contratacion_minima_cuantia",
+      "valorCop": "60000000"
+    },
+    {
+      "capa": "modalidad",
+      "etiqueta": "Contratos y convenios con más de dos partes",
+      "id": "modalidad:contratos_y_convenios_con_mas_de_dos_partes",
+      "valorCop": "31450998"
+    },
+    {
       "capa": "tipo",
       "etiqueta": "Obra",
       "id": "tipo:obra",
-      "valorCop": "69431100911"
+      "valorCop": "69833136556"
     },
     {
       "capa": "tipo",
@@ -793,7 +991,7 @@
       "capa": "tipo",
       "etiqueta": "Prestación de servicios",
       "id": "tipo:prestacion_de_servicios",
-      "valorCop": "31217465921"
+      "valorCop": "34010054614"
     },
     {
       "capa": "tipo",
@@ -803,9 +1001,27 @@
     },
     {
       "capa": "tipo",
+      "etiqueta": "Otro Tipo de Contrato",
+      "id": "tipo:otro_tipo_de_contrato",
+      "valorCop": "19783679062"
+    },
+    {
+      "capa": "tipo",
       "etiqueta": "Compraventa",
       "id": "tipo:compraventa",
-      "valorCop": "9066944200"
+      "valorCop": "10322200694"
+    },
+    {
+      "capa": "tipo",
+      "etiqueta": "Suministro",
+      "id": "tipo:suministro",
+      "valorCop": "4793728449"
+    },
+    {
+      "capa": "tipo",
+      "etiqueta": "Arrendamiento",
+      "id": "tipo:arrendamiento",
+      "valorCop": "205937500"
     },
     {
       "capa": "tipo",
@@ -830,6 +1046,12 @@
       "etiqueta": "sin facturar",
       "id": "estado:sin_facturar",
       "valorCop": "210534941343"
+    },
+    {
+      "capa": "estado",
+      "etiqueta": "sin información de ejecución",
+      "id": "estado:sin_informacion",
+      "valorCop": "29233225843"
     },
     {
       "capa": "estado",

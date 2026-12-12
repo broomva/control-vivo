@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { DIVIPOLA } from "@control-vivo/ontology";
+import { consultarCroma, URL_CROMA } from "./croma-sismo";
 import {
   consultarConteo,
   consultarPaginado,
@@ -132,10 +133,18 @@ async function main() {
 
   const idsContrato = contratosCrudos.map((c) => String(c.id_contrato).trim());
 
+  const extraidoEn = metaContratos.actualizadoEn ?? new Date().toISOString();
+  const corteDatos = extraidoEn.slice(0, 10);
+  const croma = await consultarCroma(corteDatos);
+  const comunes = idsContrato.filter((id) => croma.segunda.has(id)).length;
+  const secopII = contratosCrudos;
+  const combinados = [...secopII, ...croma.contratos];
+  if (new Set(combinados.map((c) => c.id_contrato)).size !== combinados.length)
+    throw new Error("Colisión de identificadores de contratos.");
   // Solo enriquecemos NIT societarios válidos (dígito de verificación verificado).
   const nitsJuridicos = [
     ...new Set(
-      contratosCrudos
+      combinados
         .filter((c) => String(c.tipodocproveedor ?? "").trim() === "NIT")
         .map((c) => String(c.documento_proveedor ?? "").trim())
         .filter((doc) => canonicalizarNitJuridico(doc) !== null),
@@ -256,10 +265,14 @@ async function main() {
     verificarConteo: false,
   });
 
-  const extraidoEn = metaContratos.actualizadoEn ?? new Date().toISOString();
-  const corteDatos = extraidoEn.slice(0, 10);
-
   const fuentes: FuenteMeta[] = [
+    {
+      id: "secop_i",
+      nombre: "SECOP I · contratos vía Croma",
+      publicador: "Colombia Compra Eficiente",
+      url: URL_CROMA,
+      filas: croma.contratos.length,
+    },
     {
       id: metaContratos.id,
       nombre: metaContratos.nombre,
@@ -318,7 +331,12 @@ async function main() {
     },
   ];
 
+  const sinNit = croma.contratos.filter((c) => !c.nit_entidad).length;
   const advertenciasExtra: string[] = [
+    `SECOP II aporta ${secopII.length} contratos desde datos.gov.co. Para sismo y terremoto, Croma devuelve ${croma.segunda.size} contratos distintos de SECOP II (${comunes} IDs en común). Socrata busca subcadenas en objeto y descripción del proceso. Croma busca texto en objeto y partes. Se usa solo Socrata para SECOP II.`,
+    `SECOP I aporta ${croma.contratos.length} contratos de Croma. La unión de ambas plataformas consultadas solo por Croma suma ${croma.segunda.size + croma.contratos.length}. Son candidatos textuales, no una certificación del destino del gasto.`,
+    `En SECOP I hay ${sinNit} contratos sin NIT de la entidad. No se completan NIT, fuentes, orden ni UNSPSC con supuestos. Se omite el objeto libre por privacidad.`,
+    "Los totales de pagos y facturas suman solo valores informados. Cuando pagoDisponible o facturacionDisponible es falso, el cero es un aporte neutro al agregado y no indica falta de ejecución.",
     "UNGRD Emergencias V2 (2343-nuqp) solo contiene eventos de 2025; el sismo del 10 de agosto de 2026 no figura allí y el conjunto no se mezcla en esta instantánea.",
   ];
   if (rubros.length === 0) {
@@ -337,7 +355,8 @@ async function main() {
     extraidoEn,
     corteDatos,
     fuentes,
-    contratosCrudos,
+    contratosCrudos: combinados,
+    filtro: `SECOP II (datos.gov.co) · ${FILTRO_CORE}. SECOP I (Croma) · platform=secop_i, query=sismo o terremoto, sign_date entre 2026-08-10 y ${corteDatos} inclusive, una fila por id.`,
     proveedoresSecop: [...secopUnicos.values()],
     registrosRues,
     sanciones,

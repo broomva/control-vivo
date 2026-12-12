@@ -39,6 +39,19 @@
     "valorCop": "14997215907"
   },
   {
+    "ciiu": "6423",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "800149923",
+    "nombre": "BANCOLDEX - PATRIMONIOS AUTONOMOS",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1992-05-22",
+    "secopRegistradoEn": "2020-01-30",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "14000000000"
+  },
+  {
     "ciiu": "4669",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -169,7 +182,7 @@
   },
   {
     "ciiu": "4719",
-    "contratos": 1,
+    "contratos": 13,
     "estadoMatricula": "ACTIVA",
     "nit": "800242106",
     "nombre": "SODIMAC COLOMBIA S.A",
@@ -178,7 +191,7 @@
     "secopRegistradoEn": null,
     "senales": [],
     "ultimoAnoRenovado": 2026,
-    "valorCop": "4000000000"
+    "valorCop": "4036827808"
   },
   {
     "ciiu": "9499",
@@ -210,6 +223,24 @@
     ],
     "ultimoAnoRenovado": null,
     "valorCop": "3699262000"
+  },
+  {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "890321989",
+    "nombre": "FUNDACION WWB COLOMBIA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1997-04-02",
+    "secopRegistradoEn": "2026-08-19",
+    "senales": [
+      {
+        "codigo": "REGISTRO_SECOP_POSTERIOR",
+        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-08-19, en o después de la fecha del sismo (2026-08-10)."
+      }
+    ],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "3600000000"
   },
   {
     "ciiu": "9999",
@@ -535,7 +566,7 @@
   },
   {
     "ciiu": "4752",
-    "contratos": 2,
+    "contratos": 5,
     "estadoMatricula": "ACTIVA",
     "nit": "900124929",
     "nombre": "FERRIOBRAS S.A.",
@@ -544,7 +575,7 @@
     "secopRegistradoEn": "2016-05-02",
     "senales": [],
     "ultimoAnoRenovado": 2026,
-    "valorCop": "1146749750"
+    "valorCop": "1152330705"
   },
   {
     "ciiu": "9008",
@@ -679,6 +710,19 @@
     "valorCop": "856978061"
   },
   {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901726012",
+    "nombre": "FONDO MIXTO DE CULTURA, DEPORTE Y TURISMO DEL MUNICIPIO DE CARTAGO VALLE DEL CAUCA  FONDEC",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2023-06-22",
+    "secopRegistradoEn": "2023-10-23",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "839432382"
+  },
+  {
     "ciiu": "3312",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -752,6 +796,19 @@
     ],
     "ultimoAnoRenovado": null,
     "valorCop": "766099102"
+  },
+  {
+    "ciiu": "4659",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900251438",
+    "nombre": "SALUDCAR OPERACIoN COLOMBIA S.A.  SIGLA: SALUDCAR COLOMBIA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2008-11-11",
+    "secopRegistradoEn": "2017-08-17",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "720000000"
   },
   {
     "ciiu": "4290",
@@ -903,6 +960,19 @@
     "valorCop": "490000000"
   },
   {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "800123546",
+    "nombre": "ASOCIACIoN HOTELERA Y TURiSTICA DE COLOMBIA COTELCO CAPiTULO VALLE DEL CAUCA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1997-04-09",
+    "secopRegistradoEn": "2017-06-02",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "487802256"
+  },
+  {
     "ciiu": "4663",
     "contratos": 2,
     "estadoMatricula": "ACTIVA",
@@ -932,6 +1002,24 @@
     ],
     "ultimoAnoRenovado": null,
     "valorCop": "485766569"
+  },
+  {
+    "ciiu": null,
+    "contratos": 2,
+    "estadoMatricula": null,
+    "nit": "800083548",
+    "nombre": "EMPRESA CARTAGUEÑA DE DESARROLLO EMCADE",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": null,
+    "secopRegistradoEn": "2021-04-07",
+    "senales": [
+      {
+        "codigo": "SIN_REGISTRO_ABIERTO",
+        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
+      }
+    ],
+    "ultimoAnoRenovado": null,
+    "valorCop": "485140871"
   },
   {
     "ciiu": "7710",
@@ -992,6 +1080,19 @@
     "valorCop": "450000000"
   },
   {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "836000662",
+    "nombre": "CORPORACION PARA LA PROMOCION Y DESARROLLO DE PROYECTOS SOCIALES Y AMBIENTALES COPRODESA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2003-02-03",
+    "secopRegistradoEn": "2025-06-27",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "380000000"
+  },
+  {
     "ciiu": "3290",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -1034,6 +1135,24 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "345984946"
+  },
+  {
+    "ciiu": "4752",
+    "contratos": 2,
+    "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
+    "nit": "901874983",
+    "nombre": "FERREQUIPOS Y MATERIALES S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2024-09-27",
+    "secopRegistradoEn": "2019-12-12",
+    "senales": [
+      {
+        "codigo": "MATRICULA_NO_ACTIVA",
+        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
+      }
+    ],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "344813867"
   },
   {
     "ciiu": "9499",
@@ -1132,6 +1251,19 @@
     "valorCop": "300000000"
   },
   {
+    "ciiu": "9999",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901439975",
+    "nombre": "CONSTRUCCIONES Y SUMINISTROS WILMAR S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2020-12-16",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "289095625"
+  },
+  {
     "ciiu": "9499",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -1203,6 +1335,19 @@
     "valorCop": "265000000"
   },
   {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900821987",
+    "nombre": "FUNDACION AFROCOLOMBIANA PASO A PASO",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2015-02-16",
+    "secopRegistradoEn": "2021-02-17",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "261697250"
+  },
+  {
     "ciiu": "7320",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -1232,6 +1377,55 @@
     ],
     "ultimoAnoRenovado": 2026,
     "valorCop": "260000000"
+  },
+  {
+    "ciiu": "4290",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "902029357",
+    "nombre": "LAMARQ ING S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2026-01-26",
+    "secopRegistradoEn": null,
+    "senales": [
+      {
+        "codigo": "EMPRESA_RECIENTE",
+        "detalle": "Matrícula en RUES abierto del 2026-01-26, menos de 12 meses antes de su primer contrato en el conjunto (2026-08-20)."
+      }
+    ],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "250000000"
+  },
+  {
+    "ciiu": null,
+    "contratos": 1,
+    "estadoMatricula": null,
+    "nit": "891080019",
+    "nombre": "CaMARA DE COMERCIO DE MONTERiA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": null,
+    "secopRegistradoEn": "2024-09-05",
+    "senales": [
+      {
+        "codigo": "SIN_REGISTRO_ABIERTO",
+        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
+      }
+    ],
+    "ultimoAnoRenovado": null,
+    "valorCop": "240000000"
+  },
+  {
+    "ciiu": "9499",
+    "contratos": 2,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901839521",
+    "nombre": "FUNDACION ESPERANZA DE VIDA Y PAZ DIOS CON NOSOTROS",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2024-06-06",
+    "secopRegistradoEn": "2024-07-23",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "233376000"
   },
   {
     "ciiu": "9999",
@@ -1389,6 +1583,19 @@
     "valorCop": "200000000"
   },
   {
+    "ciiu": "5621",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901406091",
+    "nombre": "FUNDACION MANOS JOVENES",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2020-08-27",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "199275189"
+  },
+  {
     "ciiu": null,
     "contratos": 1,
     "estadoMatricula": null,
@@ -1473,6 +1680,32 @@
     "valorCop": "180063000"
   },
   {
+    "ciiu": "8230",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900496946",
+    "nombre": "EXPOPANEL COLOMBIA S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2012-02-02",
+    "secopRegistradoEn": "2025-03-10",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "163506000"
+  },
+  {
+    "ciiu": "9999",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901807911",
+    "nombre": "INYENIER CONSTRUCCIONES S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2024-03-01",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "161400000"
+  },
+  {
     "ciiu": "6202",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -1497,6 +1730,19 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "157891147"
+  },
+  {
+    "ciiu": "4663",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901346194",
+    "nombre": "AFERCON COLOMBIA S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2019-12-05",
+    "secopRegistradoEn": "2021-07-23",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "150659181"
   },
   {
     "ciiu": "4659",
@@ -1528,6 +1774,19 @@
     ],
     "ultimoAnoRenovado": null,
     "valorCop": "145185714"
+  },
+  {
+    "ciiu": "4663",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901889405",
+    "nombre": "DISTRICENTER Y COMERCIALIZADORA VAB S.A.S. -  DICOVAB S.A.S.,",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2024-11-14",
+    "secopRegistradoEn": "2024-11-25",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "132052041"
   },
   {
     "ciiu": "9499",
@@ -1569,6 +1828,37 @@
     "valorCop": "129107345"
   },
   {
+    "ciiu": null,
+    "contratos": 2,
+    "estadoMatricula": null,
+    "nit": "901331373",
+    "nombre": "SINDICATO NACIONAL DE TRABAJADORES Y ASESORES DE SERVICIOS JURIDICOS Y ADMINISTRATIVOS DE COLOMBIA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": null,
+    "secopRegistradoEn": "2025-01-21",
+    "senales": [
+      {
+        "codigo": "SIN_REGISTRO_ABIERTO",
+        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
+      }
+    ],
+    "ultimoAnoRenovado": null,
+    "valorCop": "121870593"
+  },
+  {
+    "ciiu": "5621",
+    "contratos": 3,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901934264",
+    "nombre": "PIURA RESTAURANTE Y PARRILLA S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2025-04-03",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "121050999"
+  },
+  {
     "ciiu": "4290",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -1598,6 +1888,19 @@
     ],
     "ultimoAnoRenovado": 2026,
     "valorCop": "119890000"
+  },
+  {
+    "ciiu": "4312",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901383718",
+    "nombre": "TERRA MOVE S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2020-05-21",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "114907435"
   },
   {
     "ciiu": "4799",
@@ -1795,6 +2098,32 @@
     "valorCop": "90000000"
   },
   {
+    "ciiu": "4290",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900791256",
+    "nombre": "M&M MULTISOLUCIONES S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2014-11-14",
+    "secopRegistradoEn": "2021-02-19",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "90000000"
+  },
+  {
+    "ciiu": "8559",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901961689",
+    "nombre": "VEINTITReS S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2025-07-02",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "90000000"
+  },
+  {
     "ciiu": null,
     "contratos": 1,
     "estadoMatricula": null,
@@ -1821,6 +2150,19 @@
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2021-09-09",
     "secopRegistradoEn": "2023-07-12",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "80000000"
+  },
+  {
+    "ciiu": "4290",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901980740",
+    "nombre": "CONSTRUCCIONES Y CONSULTORiAS N&G S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2025-08-22",
+    "secopRegistradoEn": "2026-02-06",
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "80000000"
@@ -1857,6 +2199,19 @@
     "valorCop": "75000000"
   },
   {
+    "ciiu": "4741",
+    "contratos": 22,
+    "estadoMatricula": "ACTIVA",
+    "nit": "890900943",
+    "nombre": "COLOMBIANA DE COMERCIO S.A - ALKOSTO",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1989-03-14",
+    "secopRegistradoEn": "2015-10-13",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "73268800"
+  },
+  {
     "ciiu": "4390",
     "contratos": 2,
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
@@ -1873,6 +2228,19 @@
     ],
     "ultimoAnoRenovado": 2026,
     "valorCop": "71253904"
+  },
+  {
+    "ciiu": "8230",
+    "contratos": 6,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901670457",
+    "nombre": "TASMANIA GROUP S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2023-01-12",
+    "secopRegistradoEn": "2024-04-22",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "71108886"
   },
   {
     "ciiu": "4754",
@@ -1963,6 +2331,37 @@
     "valorCop": "70000000"
   },
   {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "902061862",
+    "nombre": "ASOCIACION COMUNITARIA PARA LA GESTION DEL DESARROLLO TERRITORIAL DEL PACIFICO",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2026-04-27",
+    "secopRegistradoEn": null,
+    "senales": [
+      {
+        "codigo": "EMPRESA_RECIENTE",
+        "detalle": "Matrícula en RUES abierto del 2026-04-27, menos de 12 meses antes de su primer contrato en el conjunto (2026-08-13)."
+      }
+    ],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "70000000"
+  },
+  {
+    "ciiu": "8010",
+    "contratos": 5,
+    "estadoMatricula": "ACTIVA",
+    "nit": "891408256",
+    "nombre": "SEGURIDAD NACIONAL LTDA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1976-04-22",
+    "secopRegistradoEn": "2017-12-11",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "68551153"
+  },
+  {
     "ciiu": "4741",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -1997,6 +2396,19 @@
     ],
     "ultimoAnoRenovado": 2026,
     "valorCop": "67000000"
+  },
+  {
+    "ciiu": "8413",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901974106",
+    "nombre": "EMPRESA DE SERVICIOS PuBLICOS Y GESTIoN AMBIENTAL SERRANiA S.A.S. E.S.P.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2025-08-04",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "65508000"
   },
   {
     "ciiu": "4290",
@@ -2087,6 +2499,19 @@
     "valorCop": "51652210"
   },
   {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "800209223",
+    "nombre": "CORPORACION PARA LA RECREACIoN POPULAR DE BOLIVAR",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1998-05-07",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "50000000"
+  },
+  {
     "ciiu": null,
     "contratos": 1,
     "estadoMatricula": null,
@@ -2171,6 +2596,19 @@
     "valorCop": "44479371"
   },
   {
+    "ciiu": "7730",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901619902",
+    "nombre": "DAD EVENTOS SAS",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2022-08-04",
+    "secopRegistradoEn": "2024-07-19",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "43375500"
+  },
+  {
     "ciiu": "3312",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -2182,6 +2620,32 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "43040813"
+  },
+  {
+    "ciiu": "4741",
+    "contratos": 12,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900487693",
+    "nombre": "MUNDOTINTAS S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2011-12-22",
+    "secopRegistradoEn": "2017-12-14",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "40239000"
+  },
+  {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901738612",
+    "nombre": "FUNDACIoN SOCIAL, CULTURAL Y CORPORATIVA SINERGIA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2023-07-31",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "40000000"
   },
   {
     "ciiu": "4111",
@@ -2264,6 +2728,19 @@
     "valorCop": "37086400"
   },
   {
+    "ciiu": "7010",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901598623",
+    "nombre": "PALMUS VENTURES SAS",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2022-05-26",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "36333285"
+  },
+  {
     "ciiu": "4290",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -2299,6 +2776,24 @@
     "valorCop": "33040000"
   },
   {
+    "ciiu": null,
+    "contratos": 1,
+    "estadoMatricula": null,
+    "nit": "900306860",
+    "nombre": "JUNTA DE ACCION COMUNAL DE LA VEREDA DE MONTERILLA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": null,
+    "secopRegistradoEn": null,
+    "senales": [
+      {
+        "codigo": "SIN_REGISTRO_ABIERTO",
+        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
+      }
+    ],
+    "ultimoAnoRenovado": null,
+    "valorCop": "31450998"
+  },
+  {
     "ciiu": "4752",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -2310,6 +2805,32 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "30000000"
+  },
+  {
+    "ciiu": "4731",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901435148",
+    "nombre": "INVERSIONES BOLIVAR ESCOBAR S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2020-11-30",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "30000000"
+  },
+  {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900226329",
+    "nombre": "FUNDACIoN NUTRIENDO CORAZONES",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2008-06-27",
+    "secopRegistradoEn": "2021-07-30",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "29450000"
   },
   {
     "ciiu": "4290",
@@ -2405,6 +2926,32 @@
     "valorCop": "23903173"
   },
   {
+    "ciiu": "5511",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900729995",
+    "nombre": "HOTELES DEL OTUN S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2014-05-12",
+    "secopRegistradoEn": "2017-04-20",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "23800000"
+  },
+  {
+    "ciiu": "7020",
+    "contratos": 2,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901139615",
+    "nombre": "ARAUJO IBARRA CONSULTORES",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2017-12-15",
+    "secopRegistradoEn": "2019-09-10",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "23800000"
+  },
+  {
     "ciiu": "4290",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -2456,6 +3003,19 @@
       }
     ],
     "ultimoAnoRenovado": null,
+    "valorCop": "20000000"
+  },
+  {
+    "ciiu": "4921",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901498567",
+    "nombre": "ARCALIA GROUP S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2021-07-01",
+    "secopRegistradoEn": "2021-11-29",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
     "valorCop": "20000000"
   },
   {
@@ -2512,6 +3072,19 @@
     "valorCop": "19380000"
   },
   {
+    "ciiu": "5514",
+    "contratos": 2,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901652388",
+    "nombre": "INVERSIONES Y SERVICIOS RENACER S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2022-11-09",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "19164700"
+  },
+  {
     "ciiu": "7112",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -2523,6 +3096,19 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "17678681"
+  },
+  {
+    "ciiu": "9002",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900323637",
+    "nombre": "SEBASTIAN YEPES MUSIC SOCIEDAD POR ACCIONES SIMPLIFICADA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2009-11-11",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "17500000"
   },
   {
     "ciiu": "6810",
@@ -2556,6 +3142,50 @@
     "valorCop": "15000000"
   },
   {
+    "ciiu": "4711",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "805028041",
+    "nombre": "SUPERTIENDAS CAÑAVERAL SA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2003-09-09",
+    "secopRegistradoEn": "2017-04-12",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "11979064"
+  },
+  {
+    "ciiu": null,
+    "contratos": 15,
+    "estadoMatricula": null,
+    "nit": "901266653",
+    "nombre": "META PLATFORMS IRELAND LIMITED",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": null,
+    "secopRegistradoEn": null,
+    "senales": [
+      {
+        "codigo": "SIN_REGISTRO_ABIERTO",
+        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
+      }
+    ],
+    "ultimoAnoRenovado": null,
+    "valorCop": "11620840"
+  },
+  {
+    "ciiu": "1630",
+    "contratos": 2,
+    "estadoMatricula": "ACTIVA",
+    "nit": "830014382",
+    "nombre": "ACUSTICA EDEMFOLD SAS",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1996-02-26",
+    "secopRegistradoEn": "2019-09-06",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "11305000"
+  },
+  {
     "ciiu": "6910",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -2569,6 +3199,45 @@
     "valorCop": "10908333"
   },
   {
+    "ciiu": "4799",
+    "contratos": 2,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901969003",
+    "nombre": "EN FAMILIA S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2025-07-21",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "10800104"
+  },
+  {
+    "ciiu": "5511",
+    "contratos": 2,
+    "estadoMatricula": "ACTIVA",
+    "nit": "860046192",
+    "nombre": "HOTELES BOGOTA PLAZA S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1989-05-19",
+    "secopRegistradoEn": "2016-11-17",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "10320000"
+  },
+  {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901239423",
+    "nombre": "CORPORACIoN PARA EL DESARROLLO SOCIAL Y CULTURAL DE LAS COMUNIDADES EN COLOMBIA  CORPCULTURA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2018-12-18",
+    "secopRegistradoEn": "2026-04-24",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "9849305"
+  },
+  {
     "ciiu": "4290",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -2580,6 +3249,50 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "9734096"
+  },
+  {
+    "ciiu": "4631",
+    "contratos": 2,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900847050",
+    "nombre": "DISTRIBUCIONES GMA S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2015-05-08",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "8000000"
+  },
+  {
+    "ciiu": null,
+    "contratos": 1,
+    "estadoMatricula": null,
+    "nit": "891190012",
+    "nombre": "CaMARA DE COMERCIO DE FLORENCIA PARA EL CAQUETa,",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": null,
+    "secopRegistradoEn": "2020-12-28",
+    "senales": [
+      {
+        "codigo": "SIN_REGISTRO_ABIERTO",
+        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
+      }
+    ],
+    "ultimoAnoRenovado": null,
+    "valorCop": "7600000"
+  },
+  {
+    "ciiu": "6522",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901915256",
+    "nombre": "PROTECCION INTEGRAL SISO S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2025-02-10",
+    "secopRegistradoEn": "2026-06-25",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "6812750"
   },
   {
     "ciiu": "9499",
@@ -2600,6 +3313,219 @@
     "valorCop": "6500000"
   },
   {
+    "ciiu": "8110",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "816001215",
+    "nombre": "ASSERVI S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1996-03-01",
+    "secopRegistradoEn": "2016-08-08",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "6481187"
+  },
+  {
+    "ciiu": "4731",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901392223",
+    "nombre": "EDS SAN JERONIMO PEREIRA S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2020-07-06",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "6298975"
+  },
+  {
+    "ciiu": "4711",
+    "contratos": 2,
+    "estadoMatricula": "ACTIVA",
+    "nit": "890900608",
+    "nombre": "ALMACENES EXITO S.A.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1992-09-17",
+    "secopRegistradoEn": "2015-09-14",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "5035927"
+  },
+  {
+    "ciiu": "4330",
+    "contratos": 1,
+    "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
+    "nit": "900630530",
+    "nombre": "10D SOLUCIONES S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2013-06-28",
+    "secopRegistradoEn": null,
+    "senales": [
+      {
+        "codigo": "MATRICULA_NO_ACTIVA",
+        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
+      }
+    ],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "4917000"
+  },
+  {
+    "ciiu": "4754",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "816001695",
+    "nombre": "CAIMAN COCINA S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1997-04-18",
+    "secopRegistradoEn": "2023-05-15",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "4000000"
+  },
+  {
+    "ciiu": "4755",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "891408379",
+    "nombre": "PRODUCTOS PARA LA COSTURA PROCOSER LTDA.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1976-09-22",
+    "secopRegistradoEn": "2019-08-20",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "4000000"
+  },
+  {
+    "ciiu": "4690",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900994679",
+    "nombre": "INSUMOS Y SUMINISTROS LEM S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2016-08-01",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "4000000"
+  },
+  {
+    "ciiu": "4111",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901112928",
+    "nombre": "INNSOLUTIONS S & M S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2017-09-08",
+    "secopRegistradoEn": "2020-05-05",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "4000000"
+  },
+  {
+    "ciiu": "4711",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901988195",
+    "nombre": "BORAI S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2025-09-12",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "4000000"
+  },
+  {
+    "ciiu": "3120",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "816005532",
+    "nombre": "COLCHONES ARMONIA S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2001-06-22",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "3999998"
+  },
+  {
+    "ciiu": "4541",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900153867",
+    "nombre": "IMPORTADORA OKLA S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2007-06-01",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "3998126"
+  },
+  {
+    "ciiu": "4663",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "800224617",
+    "nombre": "FERREINOX SAS BIC",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1994-03-14",
+    "secopRegistradoEn": "2020-10-24",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "3987904"
+  },
+  {
+    "ciiu": "4741",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901545964",
+    "nombre": "ALTA GAMA TECNOLOGIA Y SUMINISTROS S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2021-12-03",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "3899999"
+  },
+  {
+    "ciiu": "5611",
+    "contratos": 4,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901511839",
+    "nombre": "RESTAURANTE CGTL SAS BIC",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2021-08-17",
+    "secopRegistradoEn": "2021-08-12",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "3780000"
+  },
+  {
+    "ciiu": "4741",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900277370",
+    "nombre": "I SHOP COLOMBIA S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2009-04-13",
+    "secopRegistradoEn": "2017-10-18",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "3699000"
+  },
+  {
+    "ciiu": "7730",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900928879",
+    "nombre": "FERIAS Y EVENTOS CORPORATIVOS S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2016-01-25",
+    "secopRegistradoEn": "2019-02-08",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "3570000"
+  },
+  {
     "ciiu": "9499",
     "contratos": 2,
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
@@ -2616,6 +3542,294 @@
     ],
     "ultimoAnoRenovado": 2026,
     "valorCop": "3500000"
+  },
+  {
+    "ciiu": "6201",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900593248",
+    "nombre": "CINNCO S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2013-02-15",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "2975000"
+  },
+  {
+    "ciiu": "5611",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901651998",
+    "nombre": "BUFFET & GOURMET S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2022-11-08",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "2224000"
+  },
+  {
+    "ciiu": "7310",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900789411",
+    "nombre": "THINK MARKETING ESTRATEGICO S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2014-11-11",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "2153305"
+  },
+  {
+    "ciiu": "5511",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900230701",
+    "nombre": "A RAMIREZ Y COMPAÑIA HOTEL PINARES",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2008-07-22",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "2085000"
+  },
+  {
+    "ciiu": "4290",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900721763",
+    "nombre": "PECC INGENIERIA SAS",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2014-04-10",
+    "secopRegistradoEn": "2019-11-27",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "2023000"
+  },
+  {
+    "ciiu": null,
+    "contratos": 1,
+    "estadoMatricula": null,
+    "nit": "901187714",
+    "nombre": "FUNDACION PARA EL DESARROLLO, GESTIoN INTEGRAL DEL RIESGO Y CAMBIO CLIMATICO",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": null,
+    "secopRegistradoEn": null,
+    "senales": [
+      {
+        "codigo": "SIN_REGISTRO_ABIERTO",
+        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
+      }
+    ],
+    "ultimoAnoRenovado": null,
+    "valorCop": "1547000"
+  },
+  {
+    "ciiu": "4751",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901547424",
+    "nombre": "TEXTILES MEDELLIN & MODA S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2021-12-09",
+    "secopRegistradoEn": "2018-04-18",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "1500000"
+  },
+  {
+    "ciiu": "7911",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "800201756",
+    "nombre": "ACTIVIDADES TURISTICAS RECREACIONALES Y SOCIALES A",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1993-07-29",
+    "secopRegistradoEn": "2016-01-28",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "1298460"
+  },
+  {
+    "ciiu": "5111",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "890100577",
+    "nombre": "AEROVIAS DEL CONTINENTE AMERICANO S.A. AVIANCA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1931-07-08",
+    "secopRegistradoEn": "2017-08-29",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "1197250"
+  },
+  {
+    "ciiu": "4690",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "816007826",
+    "nombre": "ASEQUIN S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2003-09-04",
+    "secopRegistradoEn": "2017-09-13",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "1175720"
+  },
+  {
+    "ciiu": "4741",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901463776",
+    "nombre": "NEOTECHNOLOGY PEREIRA S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2021-03-05",
+    "secopRegistradoEn": "2022-02-18",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "1150000"
+  },
+  {
+    "ciiu": "7112",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "900684478",
+    "nombre": "INGENIERIA ACUSTICA Y SOLUCIONES SAS",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2013-12-18",
+    "secopRegistradoEn": "2015-11-04",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "773500"
+  },
+  {
+    "ciiu": "6511",
+    "contratos": 3,
+    "estadoMatricula": "ACTIVA",
+    "nit": "890903407",
+    "nombre": "SEGUROS GENERALES SURAMERICANA S.A.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "1983-03-15",
+    "secopRegistradoEn": "2015-09-22",
+    "senales": [
+      {
+        "codigo": "SANCION_PREVIA",
+        "detalle": "Registra 1 sanción(es) en Multas y Sanciones SECOP I (4n4q-k399)."
+      }
+    ],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "682978"
+  },
+  {
+    "ciiu": "4322",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "816006040",
+    "nombre": "INGENIERIA SERVICIOS REPUESTOS Y",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2002-01-19",
+    "secopRegistradoEn": "2018-03-10",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "618800"
+  },
+  {
+    "ciiu": "7310",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901270229",
+    "nombre": "PLANNEO ESTRATEGIA Y PUBLICIDAD SAS.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2019-04-01",
+    "secopRegistradoEn": "2020-09-17",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "595000"
+  },
+  {
+    "ciiu": "7310",
+    "contratos": 2,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901808192",
+    "nombre": "ALZA PUBLICIDAD S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2024-03-04",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "525600"
+  },
+  {
+    "ciiu": "9499",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901473803",
+    "nombre": "ASOCIACION DE COMERCIANTES DE TULUA",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2021-03-31",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "500000"
+  },
+  {
+    "ciiu": "8010",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "816004965",
+    "nombre": "ESTATAL DE SEGURIDAD LTDA.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2000-11-28",
+    "secopRegistradoEn": "2015-06-19",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "497745"
+  },
+  {
+    "ciiu": "5612",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "816005306",
+    "nombre": "SAYONARA S.A.S.",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2001-03-28",
+    "secopRegistradoEn": "2021-06-10",
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "493500"
+  },
+  {
+    "ciiu": "5612",
+    "contratos": 1,
+    "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
+    "nit": "900407915",
+    "nombre": "CONSOLIDANDO SUEÑOS S.A.S",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2016-06-07",
+    "secopRegistradoEn": null,
+    "senales": [
+      {
+        "codigo": "MATRICULA_NO_ACTIVA",
+        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
+      }
+    ],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "432600"
+  },
+  {
+    "ciiu": "1081",
+    "contratos": 1,
+    "estadoMatricula": "ACTIVA",
+    "nit": "901084440",
+    "nombre": "BRAHAM SAS",
+    "pagadoCop": "0",
+    "ruesMatriculadoEn": "2017-05-26",
+    "secopRegistradoEn": null,
+    "senales": [],
+    "ultimoAnoRenovado": 2026,
+    "valorCop": "310000"
   },
   {
     "ciiu": "9200",

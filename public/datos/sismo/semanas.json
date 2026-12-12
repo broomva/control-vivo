@@ -1,155 +1,164 @@
 [
   {
-    "contratos": 21,
+    "contratos": 34,
     "facturadoCop": "705613883",
     "fin": "2026-08-16",
     "inicio": "2026-08-10",
     "pagadoCop": "531109163",
     "semana": "2026-W33",
-    "valorCop": "2094049765"
+    "valorCop": "3033087453"
   },
   {
-    "contratos": 37,
+    "contratos": 60,
     "facturadoCop": "4657052842",
     "fin": "2026-08-23",
     "inicio": "2026-08-17",
     "pagadoCop": "801110999",
     "semana": "2026-W34",
-    "valorCop": "6374807137"
+    "valorCop": "7887154363"
   },
   {
-    "contratos": 30,
+    "contratos": 54,
     "facturadoCop": "571122260",
     "fin": "2026-08-30",
     "inicio": "2026-08-24",
     "pagadoCop": "86560000",
     "semana": "2026-W35",
-    "valorCop": "8296662763"
+    "valorCop": "10036624359"
   },
   {
-    "contratos": 27,
+    "contratos": 43,
     "facturadoCop": "3923487070",
     "fin": "2026-09-06",
     "inicio": "2026-08-31",
     "pagadoCop": "3531795126",
     "semana": "2026-W36",
-    "valorCop": "7338873656"
+    "valorCop": "7488525056"
   },
   {
-    "contratos": 47,
+    "contratos": 66,
     "facturadoCop": "291986821",
     "fin": "2026-09-13",
     "inicio": "2026-09-07",
     "pagadoCop": "159018738",
     "semana": "2026-W37",
-    "valorCop": "8233525954"
+    "valorCop": "9111445795"
   },
   {
-    "contratos": 79,
+    "contratos": 92,
     "facturadoCop": "10045739730",
     "fin": "2026-09-20",
     "inicio": "2026-09-14",
     "pagadoCop": "8846800437",
     "semana": "2026-W38",
-    "valorCop": "42922815332"
+    "valorCop": "43119463932"
   },
   {
-    "contratos": 52,
+    "contratos": 66,
     "facturadoCop": "2070271019",
     "fin": "2026-09-27",
     "inicio": "2026-09-21",
     "pagadoCop": "1617428410",
     "semana": "2026-W39",
-    "valorCop": "7672536151"
+    "valorCop": "21798956698"
   },
   {
-    "contratos": 47,
+    "contratos": 66,
     "facturadoCop": "263349667",
     "fin": "2026-10-04",
     "inicio": "2026-09-28",
     "pagadoCop": "205783000",
     "semana": "2026-W40",
-    "valorCop": "5221253381"
+    "valorCop": "9458578166"
   },
   {
-    "contratos": 32,
+    "contratos": 45,
     "facturadoCop": "137159166",
     "fin": "2026-10-11",
     "inicio": "2026-10-05",
     "pagadoCop": "20197640",
     "semana": "2026-W41",
-    "valorCop": "5714304548"
+    "valorCop": "6091434291"
   },
   {
-    "contratos": 33,
+    "contratos": 46,
     "facturadoCop": "4369862326",
     "fin": "2026-10-18",
     "inicio": "2026-10-12",
     "pagadoCop": "4246893860",
     "semana": "2026-W42",
-    "valorCop": "23209721292"
+    "valorCop": "24046819416"
   },
   {
-    "contratos": 29,
+    "contratos": 53,
     "facturadoCop": "145875811",
     "fin": "2026-10-25",
     "inicio": "2026-10-19",
     "pagadoCop": "5800000",
     "semana": "2026-W43",
-    "valorCop": "3067646135"
+    "valorCop": "3331551089"
   },
   {
-    "contratos": 31,
+    "contratos": 45,
     "facturadoCop": "141725169",
     "fin": "2026-11-01",
     "inicio": "2026-10-26",
     "pagadoCop": "118193853",
     "semana": "2026-W44",
-    "valorCop": "8825070928"
+    "valorCop": "9803653473"
   },
   {
-    "contratos": 86,
+    "contratos": 112,
     "facturadoCop": "19670890",
     "fin": "2026-11-08",
     "inicio": "2026-11-02",
     "pagadoCop": "2000000",
     "semana": "2026-W45",
-    "valorCop": "4769684461"
+    "valorCop": "5114520193"
   },
   {
-    "contratos": 114,
+    "contratos": 128,
     "facturadoCop": "14100000",
     "fin": "2026-11-15",
     "inicio": "2026-11-09",
     "pagadoCop": "4500000",
     "semana": "2026-W46",
-    "valorCop": "30159566217"
+    "valorCop": "31187064876"
   },
   {
-    "contratos": 51,
+    "contratos": 64,
     "facturadoCop": "0",
     "fin": "2026-11-22",
     "inicio": "2026-11-16",
     "pagadoCop": "0",
     "semana": "2026-W47",
-    "valorCop": "40072943234"
+    "valorCop": "40403091374"
   },
   {
-    "contratos": 223,
+    "contratos": 237,
     "facturadoCop": "86899560",
     "fin": "2026-11-29",
     "inicio": "2026-11-23",
     "pagadoCop": "0",
     "semana": "2026-W48",
-    "valorCop": "18826616654"
+    "valorCop": "19822575900"
   },
   {
-    "contratos": 40,
+    "contratos": 67,
     "facturadoCop": "0",
     "fin": "2026-12-06",
     "inicio": "2026-11-30",
     "pagadoCop": "0",
     "semana": "2026-W49",
-    "valorCop": "15178779949"
+    "valorCop": "15452177094"
+  },
+  {
+    "contratos": 10,
+    "facturadoCop": "0",
+    "fin": "2026-12-13",
+    "inicio": "2026-12-07",
+    "pagadoCop": "0",
+    "semana": "2026-W50",
+    "valorCop": "25359872"
   }
 ]

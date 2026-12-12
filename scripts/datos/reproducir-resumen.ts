@@ -188,6 +188,7 @@ export function resumir(
       "La base de los topes es el valor total contratado en el corte, incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro son valores de demostración.",
       `El máximo acumulado por proveedor de ${formatearCop(MAXIMO_ORDINARIO_COP)} COP es un parámetro de demostración. Su aplicación bloqueó ${sobreMaximo.n} ${sobreMaximo.n === 1 ? "contrato" : "contratos"} por ${formatearCop(BigInt(sobreMaximo.valorCop))} COP.`,
       "El rubro es una aproximación por prefijo UNSPSC o tipo de contrato. PROVEEDOR_ACTIVIDAD_AJENA compara el CIIU del proveedor con las actividades asociadas a ese rubro.",
+      "SECOP I no aporta UNSPSC en esta selección. Solo se asigna rubro cuando el tipo de contrato basta. Cuando falta el NIT de una entidad, se usa su nombre con la marca Sin NIT informado para distinguir actores en la reproducción.",
       "Precio de referencia no evaluable. Los contratos no desglosan cantidades ni precios unitarios.",
       "Validación de personas naturales no evaluable. La fuente anonimizada no aporta identificadores.",
       "La fuente pública omite representantes y beneficiarios finales. La experiencia solo incluye contratos anteriores de esta instantánea. La inscripción simulada queda en revisión por falta de beneficiarios publicados. Por eso ningún contrato puede resultar permitido en esta reproducción.",
