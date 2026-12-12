@@ -323,7 +323,7 @@
     const d = document.createElement("div");
     d.className = `n t-${nd.t}`;
     d.dataset.id = nd.id;
-    d.style.cssText = `left:${nd.x}px;top:${nd.y}px;width:${nd.w}px`;
+    d.style.left = `${nd.x}px`; d.style.top = `${nd.y}px`; d.style.width = `${nd.w}px`;
     const b = document.createElement("b"); b.textContent = nd.titulo || ""; if (!nd.titulo) b.hidden = true;
     const c = document.createElement("div"); c.className = "c"; c.textContent = nd.txt || ""; if (!nd.txt) c.hidden = true;
     d.append(b, c);
@@ -379,7 +379,7 @@
     for (const m of estado.marcos) {
       const d = document.createElement("div");
       d.className = "marco"; d.dataset.marco = m.id;
-      d.style.cssText = `left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px`;
+      d.style.left = `${m.x}px`; d.style.top = `${m.y}px`; d.style.width = `${m.w}px`; d.style.height = `${m.h}px`;
       const h = document.createElement("h2"); h.textContent = m.titulo; d.appendChild(h);
       mundo.appendChild(d); el.set(m.id, d);
     }
@@ -451,11 +451,48 @@
   let pendiente = 0, revision = REVISION;
   function guardar() {
     clearTimeout(pendiente);
-    pendiente = setTimeout(() => { try { localStorage.setItem(CLAVE, JSON.stringify({ v: 1, rev: revision, ...estado })); } catch { /* sin almacenamiento: la pizarra sigue en memoria */ } }, 300);
+    pendiente = setTimeout(() => { try { localStorage.setItem(CLAVE, JSON.stringify({ v: 1, rev: revision, ...estado })); } catch { avisar("exportar", "No se guardó: exporta", "Exportar"); } }, 300);
   }
-  function valido(d) { return d && Array.isArray(d.nodos) && Array.isArray(d.marcos) && Array.isArray(d.flechas); }
+  function avisar(id, texto, normal) { const b = $(id); b.textContent = texto; setTimeout(() => { b.textContent = normal; }, 4000); }
+  const TIPOS_VALIDOS = [...Object.keys(TIPOS), "carril"];
+  /* parsearEstado:inicio · tests/pizarra.test.ts extrae y prueba este bloque; no depende de nada de fuera */
+  const TOPE = { bytes: 1000000, nodos: 600, marcos: 60, flechas: 1500, texto: 4000, id: 80, coord: 1000000, ancho: 2000, lado: 100000 };
+  // Devuelve una copia limpia del tablero o null. Todo lo que entra por archivo o por almacenamiento pasa por aquí.
+  function parsearEstado(d, tipos) {
+    const esObjeto = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+    if (!esObjeto(d) || !Array.isArray(d.nodos) || !Array.isArray(d.marcos) || !Array.isArray(d.flechas)) return null;
+    if (d.nodos.length > TOPE.nodos || d.marcos.length > TOPE.marcos || d.flechas.length > TOPE.flechas) return null;
+    const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+    const texto = (v) => typeof v === "string" && v.length <= TOPE.texto;
+    const clave = (v) => typeof v === "string" && v.length > 0 && v.length <= TOPE.id;
+    const coord = (v) => num(v, -TOPE.coord, TOPE.coord);
+    const ids = new Set(), deNodo = new Set(), nodos = [], marcos = [], flechas = [];
+    for (const n of d.nodos) {
+      if (!esObjeto(n) || !clave(n.id) || ids.has(n.id) || typeof n.t !== "string" || !tipos.includes(n.t)) return null;
+      const titulo = n.titulo ?? "", txt = n.txt ?? "";
+      if (!texto(titulo) || !texto(txt) || !coord(n.x) || !coord(n.y) || !num(n.w, 40, TOPE.ancho)) return null;
+      ids.add(n.id); deNodo.add(n.id); nodos.push({ id: n.id, t: n.t, titulo, txt, x: n.x, y: n.y, w: n.w });
+    }
+    for (const m of d.marcos) {
+      if (!esObjeto(m) || !clave(m.id) || ids.has(m.id) || !texto(m.titulo)) return null;
+      if (!coord(m.x) || !coord(m.y) || !num(m.w, 40, TOPE.lado) || !num(m.h, 40, TOPE.lado)) return null;
+      ids.add(m.id); marcos.push({ id: m.id, titulo: m.titulo, x: m.x, y: m.y, w: m.w, h: m.h });
+    }
+    for (const f of d.flechas) {
+      if (!esObjeto(f) || !clave(f.de) || !clave(f.a)) return null;
+      const etiqueta = f.etiqueta ?? "";
+      if (!texto(etiqueta)) return null;
+      if (!deNodo.has(f.de) || !deNodo.has(f.a) || f.de === f.a) continue; // una flecha sin sus dos notas no se pinta
+      flechas.push(etiqueta ? { de: f.de, a: f.a, etiqueta } : { de: f.de, a: f.a });
+    }
+    return { nodos, marcos, flechas };
+  }
+  /* parsearEstado:fin */
   function cargar() {
-    try { const d = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (valido(d)) { revision = d.rev || 1; return { nodos: d.nodos, marcos: d.marcos, flechas: d.flechas }; } } catch { /* se usa el borrador */ }
+    try {
+      const d = JSON.parse(localStorage.getItem(CLAVE) || "null"), limpio = parsearEstado(d, TIPOS_VALIDOS);
+      if (limpio) { revision = Number.isInteger(d.rev) && d.rev > 0 ? d.rev : 1; return limpio; }
+    } catch { /* se usa el borrador */ }
     return null;
   }
 
@@ -529,7 +566,9 @@
     dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (gesto.tipo === "pellizco" && dedos.size === 2) {
       const [a, b] = [...dedos.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = pz.getBoundingClientRect();
-      zoom(d / gesto.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); gesto.d = d; return;
+      if (d > 0 && gesto.d > 0) zoom(d / gesto.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      if (d > 0) gesto.d = d;
+      return;
     }
     if (gesto.tipo === "pan") { vista.x = gesto.vx + e.clientX - gesto.px; vista.y = gesto.vy + e.clientY - gesto.py; aplicar(); return; }
     const p = aMundo(e), dx = p.x - gesto.x, dy = p.y - gesto.y;
@@ -592,8 +631,16 @@
   $("importar").onclick = () => $("archivo").click();
   $("archivo").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { const d = JSON.parse(await f.text()); if (!valido(d)) throw new Error("formato"); estado = { nodos: d.nodos, marcos: d.marcos, flechas: d.flechas }; sel = null; pintar(); ajustar(); guardar(); }
-    catch { $("importar").textContent = "Archivo no válido"; setTimeout(() => { $("importar").textContent = "Importar"; }, 2500); }
+    const previo = estado;
+    try {
+      if (f.size > TOPE.bytes) throw new Error("tamaño");
+      const limpio = parsearEstado(JSON.parse(await f.text()), TIPOS_VALIDOS);
+      if (!limpio) throw new Error("formato");
+      estado = limpio; sel = null; origen = null; pintar(); ajustar(); guardar();
+    } catch {
+      if (estado !== previo) { estado = previo; sel = null; origen = null; pintar(); ajustar(); }
+      avisar("importar", "Archivo no válido", "Importar");
+    }
     e.target.value = "";
   };
   let armado = 0;
