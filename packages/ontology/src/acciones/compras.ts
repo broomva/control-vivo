@@ -17,11 +17,17 @@ export const proveedorInscribir = definirAccion({
   id: "proveedor.inscribir",
   titulo: "Inscribir proveedor",
   descripcion:
-    "Verifica el NIT, la antigüedad, los beneficiarios y la experiencia. RUES y lista restrictiva simulados.",
+    "Verifica el NIT, la antigüedad, los beneficiarios y la experiencia. Consulta RUES al confirmar la inscripción de una persona jurídica si Croma está habilitado.",
   pieza: 3,
   roles: ["ordenador", "coordinador", "service_agent"],
   entrada: z.object({
     nit: z.string().trim(),
+    tipoPersona: z
+      .enum(["natural", "juridica"])
+      .optional()
+      .describe(
+        "Solo las personas jurídicas identificadas explícitamente se consultan en Croma.",
+      ),
     razonSocial: texto,
     fechaConstitucion: fecha,
     actividadCiiu: z
@@ -31,6 +37,19 @@ export const proveedorInscribir = definirAccion({
     representanteLegal: texto,
     beneficiariosFinales: z.array(texto),
     contratosPrevios: z.int().nonnegative(),
+  }),
+});
+
+export const proveedorVerificar = definirAccion({
+  id: "proveedor.verificar",
+  titulo: "Verificar proveedor por fuente",
+  descripcion:
+    "Seleccione una sola fuente. Se reutiliza su resultado durante 24 horas.",
+  pieza: 3,
+  roles: ["ordenador", "coordinador", "aprobador"],
+  entrada: z.object({
+    proveedorId: identificador,
+    fuente: z.enum(["rues", "procuraduria", "contraloria", "secop_sanciones"]),
   }),
 });
 
@@ -52,7 +71,7 @@ export const facturaRegistrar = definirAccion({
   id: "factura.registrar",
   titulo: "Registrar factura",
   descripcion:
-    "Verifica el CUFE (DIAN simulada), el emisor, posibles duplicados y el saldo asignado.",
+    "Verifica el CUFE ante la DIAN cuando Croma está habilitado, el emisor, posibles duplicados y el saldo asignado.",
   pieza: 5,
   roles: ["ordenador", "service_agent"],
   entrada: z.object({
@@ -95,7 +114,7 @@ export const recibidoRegistrar = definirAccion({
   descripcion:
     "Registra la cantidad de esta entrega frente al total esperado de la asignación.",
   pieza: 5,
-  roles: ["receptor", "service_agent"],
+  roles: ["receptor"],
   entrada: z.object({
     asignacionId: identificador,
     cantidadEsperada: cantidad.refine((valor) => /[1-9]/.test(valor)),
@@ -118,6 +137,7 @@ export const pagoGirar = definirAccion({
 
 export const ACCIONES_COMPRAS = [
   proveedorInscribir,
+  proveedorVerificar,
   proveedorResolver,
   facturaRegistrar,
   facturaResolver,

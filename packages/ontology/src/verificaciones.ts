@@ -25,7 +25,9 @@ export function nitValido(nit: string): boolean {
 }
 
 // Único NIT ficticio de la lista de demostración. El solicitante no decide el resultado.
-const NIT_RESTRINGIDO_SIMULADO = "999999999999999-2";
+export function enListaRestrictivaSimulada(nit: string): boolean {
+  return nit === "999999999999999-2";
+}
 
 export const HALLAZGOS_PROVEEDOR = {
   NIT_INVALIDO: "El NIT o su dígito de verificación es inválido.",
@@ -36,27 +38,58 @@ export const HALLAZGOS_PROVEEDOR = {
   SIN_EXPERIENCIA: "El proveedor no reportó contratos previos.",
 };
 
-/** Fechas civiles de Colombia en formato AAAA-MM-DD. La inscripción ocurre hoy. */
-export function verificarProveedorSimulado(
-  input: {
-    nit: string;
-    fechaConstitucion: string;
-    beneficiariosFinales: readonly string[];
-    contratosPrevios: number;
-    fechaCreacionWorkspace: string;
-  },
-  hoy: string,
-) {
-  const hallazgos: (keyof typeof HALLAZGOS_PROVEEDOR)[] = [];
-  if (!nitValido(input.nit)) hallazgos.push("NIT_INVALIDO");
-  const enListaRestrictiva = input.nit === NIT_RESTRINGIDO_SIMULADO;
-  if (enListaRestrictiva) hallazgos.push("PROVEEDOR_LISTA_RESTRICTIVA");
+/** La precalificación habilita el contrato, la validación de la factura y el giro. */
+export function bloqueoPorEstadoProveedor(
+  estado: string | null | undefined,
+): Alerta | null {
+  if (estado === "precalificado") return null;
+  return {
+    nivel: "bloqueo",
+    codigo: "PROVEEDOR_SIN_PRECALIFICAR",
+    mensaje:
+      estado === "nuevo_en_revision"
+        ? "Resuelva primero la revisión del proveedor. Solo se puede contratar o pagar a un proveedor precalificado."
+        : "El proveedor no está habilitado. Solo se puede contratar o pagar a un proveedor precalificado.",
+  };
+}
+
+export function empresaReciente(fechaConstitucion: string, hoy: string) {
   const limite = new Date(hoy);
   limite.setUTCFullYear(limite.getUTCFullYear() - 1);
   // El 29 de febrero, el límite del año anterior es el 28, no el 1 de marzo.
   if (limite.getUTCMonth() !== new Date(hoy).getUTCMonth())
     limite.setUTCDate(0);
-  if (Date.parse(input.fechaConstitucion) > limite.getTime())
+  return Date.parse(fechaConstitucion) > limite.getTime();
+}
+
+interface DatosInscripcion {
+  nit: string;
+  fechaConstitucion: string;
+  beneficiariosFinales: readonly string[];
+  contratosPrevios: number;
+  fechaCreacionWorkspace: string;
+}
+
+export function verificarProveedorSimulado(
+  input: DatosInscripcion,
+  hoy: string,
+) {
+  return {
+    simulada: true,
+    ...evaluarInscripcion(input, hoy, enListaRestrictivaSimulada(input.nit)),
+  } as const;
+}
+
+/** Fechas civiles de Colombia en formato AAAA-MM-DD. La inscripción ocurre hoy. */
+export function evaluarInscripcion(
+  input: DatosInscripcion,
+  hoy: string,
+  enListaRestrictiva: boolean,
+) {
+  const hallazgos: (keyof typeof HALLAZGOS_PROVEEDOR)[] = [];
+  if (!nitValido(input.nit)) hallazgos.push("NIT_INVALIDO");
+  if (enListaRestrictiva) hallazgos.push("PROVEEDOR_LISTA_RESTRICTIVA");
+  if (empresaReciente(input.fechaConstitucion, hoy))
     hallazgos.push("EMPRESA_RECIENTE");
   if (!input.beneficiariosFinales.length)
     hallazgos.push("SIN_BENEFICIARIOS_FINALES");
@@ -66,7 +99,6 @@ export function verificarProveedorSimulado(
     Date.parse(hoy) - Date.parse(input.fechaCreacionWorkspace) >
     DIAS_INSCRIPCION_ORDINARIA * DIA_MS;
   return {
-    simulada: true,
     enListaRestrictiva,
     hallazgos,
     estado:

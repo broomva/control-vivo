@@ -5,6 +5,7 @@ import {
   asignacionAnular,
   asignacionAprobar,
   asignacionCrear,
+  bloqueoPorEstadoProveedor,
   estadoCupo,
   evaluarAsignacion,
   evaluarPrecio,
@@ -13,6 +14,7 @@ import {
 import { type ContextoAccion, registrarHandler } from "../../ejecutor";
 import { normalizarItem, normalizarUnidad } from "../../precios/catalogo";
 import { buscarBanda } from "../../precios/lecturas";
+import { alertaCapacidadFinanciera } from "../../verificaciones/capacidad";
 import { bloqueo, existeActor, leerRubros, resultado } from "./comun";
 
 function milesimas(cantidad: string) {
@@ -153,8 +155,11 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     actividad_ciiu: string;
     monto_maximo_cop: string;
     asignado: string;
+    ingresos: string | null;
+    activos: string | null;
   }>(
     `select p.estado, p.actividad_ciiu, p.monto_maximo_cop,
+            p.verificacion->>'ingresosCop' as ingresos, p.verificacion->>'activosCop' as activos,
             (select coalesce(sum(a.monto_cop),0)::text from asignaciones a
               where a.workspace_id = p.workspace_id and a.proveedor_id = p.id and a.estado <> 'anulada') as asignado
        from proveedores p where p.workspace_id = $1 and p.id = $2`,
@@ -219,6 +224,16 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
   );
   const asignacionId = asignacion.rows[0].id;
   const alertas: Alerta[] = [];
+  const capacidad = alertaCapacidadFinanciera(
+    monto,
+    proveedor.ingresos,
+    proveedor.activos,
+  );
+  if (capacidad)
+    alertas.push({
+      ...capacidad,
+      datos: { ...capacidad.datos, proveedorId, asignacionId },
+    });
   if (proveedor.estado === "nuevo_en_revision") {
     alertas.push({
       nivel: "revision",
@@ -254,13 +269,17 @@ async function bloquearAsignacion(
 ) {
   const filas = await tx.query<{
     rubro_id: string;
+    proveedor_id: string;
+    estado_proveedor: string | null;
     estado: string;
     solicitada_por: string;
     monto_cop: string;
     pagado_cop: string;
   }>(
-    `select a.rubro_id, a.estado, a.solicitada_por, a.monto_cop, a.pagado_cop
+    `select a.rubro_id, a.estado, a.solicitada_por, a.monto_cop, a.pagado_cop,
+            a.proveedor_id, p.estado as estado_proveedor
        from asignaciones a join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
+       left join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
       where a.workspace_id = $1 and a.id = $2 for update of a,r`,
     [workspace.id, asignacionId],
   );
@@ -280,6 +299,12 @@ registrarHandler(asignacionAprobar, async (ctx, { asignacionId }) => {
       "SEGREGACION_DE_FUNCIONES",
       "Quien solicita la asignación no puede aprobarla.",
     );
+  const alerta = bloqueoPorEstadoProveedor(a.estado_proveedor);
+  if (alerta)
+    return bloqueo(alerta.codigo, alerta.mensaje, {
+      asignacionId,
+      proveedorId: a.proveedor_id,
+    });
   // La reserva de cupo se hizo al apartar, incluso si el total bajó después.
   await tx.query(
     "update asignaciones set estado = 'contratada', aprobada_por = $3 where workspace_id = $1 and id = $2",

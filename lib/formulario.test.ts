@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { identificador, montoCop } from "@control-vivo/ontology";
+import {
+  identificador,
+  montoCop,
+  proveedorInscribir,
+} from "@control-vivo/ontology";
 import { z } from "zod";
 import {
   armarPayload,
@@ -140,6 +144,36 @@ describe("de los valores escritos al payload", () => {
         "rubroId",
         "topeBps",
       ]);
+    }
+  });
+
+  test("beneficiarios finales admite nombres separados por comas y arreglos JSON", () => {
+    const lista = campos(
+      proveedorInscribir.entrada.pick({ beneficiariosFinales: true }),
+    );
+    for (const [valor, nombres] of [
+      ["Sol del Río,  Luz de Luna ", ["Sol del Río", "Luz de Luna"]],
+      ["Sol del Río", ["Sol del Río"]],
+      ['["Del Río, Sol"]', ["Del Río, Sol"]],
+      ["[Ana]", ["[Ana]"]],
+      ["[Socio] Ana", ["[Socio] Ana"]],
+    ] as const) {
+      expect(armarPayload(lista, { beneficiariosFinales: valor })).toEqual({
+        ok: true,
+        payload: { beneficiariosFinales: nombres },
+      });
+    }
+    expect(armarPayload(lista, { beneficiariosFinales: "[]" })).toEqual({
+      ok: false,
+      errores: { beneficiariosFinales: "Requerido." },
+    });
+    for (const valor of ["Sol,", "Sol, , Luz", '[" "]', "[123]"]) {
+      expect(armarPayload(lista, { beneficiariosFinales: valor })).toEqual({
+        ok: false,
+        errores: {
+          beneficiariosFinales: "Escriba un nombre por beneficiario.",
+        },
+      });
     }
   });
 

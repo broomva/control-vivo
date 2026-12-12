@@ -8,6 +8,8 @@ import type { Decision, NivelAlerta } from "@control-vivo/ontology";
 import { formatearCop } from "./formato";
 import type { Fuente, Opcion } from "./formulario";
 
+import { etiquetaRues } from "./verificacion-proveedor";
+
 export interface AlertaFila {
   id: string;
   nivel: NivelAlerta;
@@ -153,10 +155,21 @@ export async function leerOpciones(
         `select id::text as valor, nombre || ' (' || tipo || ')' as etiqueta
            from actores where workspace_id = $1 order by nombre`,
       ),
-      proveedores: await consulta(
-        `select id::text as valor, razon_social || ' · ' || estado as etiqueta
+      proveedores: (
+        await tx.query<{
+          valor: string;
+          etiqueta: string;
+          verificacion: unknown;
+        }>(
+          `select id as valor, razon_social || ' · ' || estado as etiqueta,
+           jsonb_build_object('resultadoRues',verificacion->>'resultadoRues','verificadoEn',verificacion->>'verificadoEn') as verificacion
            from proveedores where workspace_id = $1 order by razon_social`,
-      ),
+          [workspaceId],
+        )
+      ).rows.map(({ valor, etiqueta, verificacion }) => ({
+        valor,
+        etiqueta: `${etiqueta} · ${etiquetaRues(verificacion)}`,
+      })),
       asignaciones: await consulta(
         `select id::text as valor,
                 concepto || ' · ' || municipio || ' · ' || estado as etiqueta,

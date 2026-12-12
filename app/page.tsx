@@ -1,9 +1,11 @@
 import { leerTablero } from "@control-vivo/kernel";
 import Link from "next/link";
 import { connection } from "next/server";
+import { Ciudadana } from "@/components/atlas/ciudadana";
 import { Etiqueta } from "@/components/nivel";
 import { Refrescar } from "@/components/refrescar";
 import { agruparPorFrente, BarraCupo, usadoDe } from "@/components/tablero";
+import { leerAportantes } from "@/lib/constancia";
 import {
   formatearCop,
   formatearFecha,
@@ -18,27 +20,13 @@ import { WORKSPACE_DEMO } from "@/lib/sesion";
  */
 export default async function VistaCiudadana() {
   await connection();
-  const [tablero, resumen] = await Promise.all([
+  const [tablero, resumen, aportantes] = await Promise.all([
     leerTablero(WORKSPACE_DEMO),
     leerResumenPublico(WORKSPACE_DEMO),
+    leerAportantes(WORKSPACE_DEMO),
   ]);
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-6 py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="text-[17px] font-bold tracking-tight">
-            Control Vivo
-          </span>
-          <span className="text-[14px] text-tinta-suave">Vista ciudadana</span>
-        </div>
-        <Link
-          href="/entrar"
-          className="inline-flex h-9 items-center rounded-full border border-linea bg-superficie px-4 text-[14px] font-medium hover:bg-tenue"
-        >
-          Mesa de Control →
-        </Link>
-      </header>
-
+    <Ciudadana>
       {!tablero ? (
         <p className="text-tinta-suave">Aún no hay una emergencia publicada.</p>
       ) : (
@@ -147,12 +135,52 @@ export default async function VistaCiudadana() {
               </div>
             ))}
           </section>
+          {aportantes.length ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-[13px] font-semibold uppercase tracking-wide text-tinta-suave">
+                Aportantes
+              </h2>
+              <ul className="flex flex-col divide-y divide-linea border-y border-linea">
+                {aportantes.map((aportante) => (
+                  <li
+                    key={aportante.actorId}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
+                    <span className="text-[15px] font-semibold">
+                      {aportante.nombre}
+                    </span>
+                    <span className="flex items-center gap-4">
+                      <span className="cifra text-[14px] text-tinta-suave">
+                        {aportante.hayConstancia
+                          ? `${formatearCop(aportante.comprometidoCop)} comprometidos`
+                          : "Sin compromiso vigente"}
+                      </span>
+                      {aportante.hayConstancia ? (
+                        <Link
+                          href={`/constancia/${aportante.actorId}`}
+                          className="text-[14px] font-medium underline underline-offset-2"
+                        >
+                          Constancia de aporte →
+                        </Link>
+                      ) : null}
+                      <Link
+                        href={`/constancia/${aportante.actorId}/seguimiento`}
+                        className="text-[14px] font-medium underline underline-offset-2"
+                      >
+                        Seguimiento →
+                      </Link>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <footer className="border-t border-linea pt-6 text-[13px] text-tinta-suave">
             Usado = apartado + contratado + pagado. Las verificaciones DIAN y
             RUES de este prototipo son simuladas. GovTech Hackathon 2026.
           </footer>
         </>
       )}
-    </main>
+    </Ciudadana>
   );
 }

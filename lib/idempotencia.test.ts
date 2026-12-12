@@ -450,4 +450,31 @@ describe("llave de idempotencia persistente", () => {
     ).llavePara(accion, datos);
     expect(despues).toEqual({ llave: antes.llave, persistente: true });
   });
+
+  test("(m) con localStorage, el aviso dice que tras recargar depende de la llave guardada", async () => {
+    const respuestas: Respuesta[] = [];
+    await enviarAccion(
+      {
+        accionId: accion,
+        payload: { ...datos, soporte: "Prueba m" },
+        modo: "commit",
+        ambito: yo,
+      },
+      {
+        setEnCurso: () => undefined,
+        setRespuesta: (r) => respuestas.push(r),
+        alConfirmar: () => undefined,
+      },
+      {
+        almacen: () => almacenEnMemoria(),
+        enviarHttp: async () => {
+          throw new TypeError("Failed to fetch");
+        },
+      },
+    );
+    expect(respuestas).toHaveLength(1);
+    expect(JSON.stringify(respuestas[0])).toContain(
+      "Si recargas la página, eso depende de que la llave siga guardada en este navegador.",
+    );
+  });
 });
