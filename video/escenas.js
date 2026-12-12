@@ -167,10 +167,10 @@ function frame(section, source) {
   meta(source, 1792, 59, "right");
 }
 function sismo(t) {
-  frame("Colombia", "Emergencia · Reconstrucción");
+  frame("Control Vivo", "Colombia · Reconstrucción");
   label("Sismo", 155, 255, 58, 550, muted);
   label(film.fecha, 145, 400, 141, 700);
-  const end = mix(510, 1760, move(t / 6));
+  const end = mix(510, 1760, move(t / 4));
   for (let x = 160; x <= 1760; x += 16)
     rule(x, 598, x, 598 + (x % 80 ? 10 : 25));
   const pulse = new Path2D();
@@ -183,77 +183,61 @@ function sismo(t) {
   }
   stroke(pulse, ink, 4);
   dot(end, tip, 9);
-  if (t > 4.8) {
-    const lag = mix(220, 1210, move((t - 4.8) / 3.6));
-    dot(lag, 737, 8, amber);
-    meta("Control", lag + 20, 738);
-    meta("Ayuda", 1760, 706, "right");
-  }
 }
 function contratos(t) {
-  frame("SECOP II · Datos abiertos", `Corte · ${film.corte}`);
-  label(film.contratos, 145, 355, 239, 700);
-  label("contratos en la búsqueda", 160, 515, 55);
-  meta("Filtro de texto · SISMO / TERREMOTO", 162, 601);
-  const n = film.cantidad;
-  const cols = Math.ceil(Math.sqrt(n * 1.2));
-  const step = 620 / cols;
+  label(film.contratos, 145, 300, 192, 700);
+  label("contratos en la búsqueda", 160, 429, 52);
+  meta("Filtro de texto · SISMO / TERREMOTO", 162, 506);
+  const n = film.cantidad,
+    cols = Math.ceil(Math.sqrt(n * 1.2));
+  const step = 602 / cols;
   for (let i = 0; i < n; i++) {
-    const x = 1090 + (i % cols) * step,
-      y = 203 + Math.floor(i / cols) * step;
+    const x = 1130 + (i % cols) * step,
+      y = 205 + Math.floor(i / cols) * step;
     dot(x, y, step * 0.265, i / n < ease(t / 3) ? ink : line);
   }
-  if (t > 4) {
-    meta("Las señales orientan la revisión humana.", 1090, 783);
-    rule(160, 666, 924, 666);
-    meta("Valor contratado · COP", 160, 715);
-    label(`$${film.valor}`, 157, 783, 60, 650);
-  }
-}
-function brecha(t) {
-  frame("SECOP II · Fideicomiso", "Registros públicos");
-  label("Fondo Milagro", 155, 281, 116, 700);
-  meta("Valor reportado", 165, 440);
-  meta("Giros posteriores", 1260, 440);
-  label("Registros en cero", 160, 530, 66, 600);
-  label("Sin detalle abierto", 1255, 530, 54, 550, muted);
-  rule(166, 652, 940, 652, ink, 4);
-  dot(166 + 774 * move(t / 3), 652, 11);
-  for (let x = 970; x < 1750; x += 28) rule(x, 652, x + 11, 652, line, 3);
-  rule(940, 610, 940, 694, ink, 4);
-  dot(940, 652, 10, amber);
-}
-function motor(t) {
-  frame("Control Vivo", "Motor de control");
-  label("Antes de asignar", 155, 245, 103, 700);
-  grid(160, 365, 1600, 400);
-  for (const [i, name] of [
-    "Sector público",
-    "Cooperación",
-    "Sector privado",
+  rule(160, 567, 1010, 567);
+  for (const [i, [title, value]] of [
+    ["Contratado", film.valor],
+    ["Pagado al corte", film.pagado],
   ].entries()) {
-    const y = 440 + i * 130;
-    box(145, y - 37, 330, 74, paper);
-    label(name, 160, y, 36);
-    ribbon(465, y, 865, 570, t, 12, ink, i * 0.32);
+    const y = 631 + i * 94;
+    meta(title, 160, y);
+    label(`$${value}`, 1005, y, 48, 650, ink, "right", 550);
   }
-  rule(1250, 570, 1575, 570, muted, 3);
-  if (t > 3.9) dot(1250 + 325 * move((t - 3.9) / 2.5), 570, 9, green);
-  lens("Control Vivo", 840, 513, 420, t);
-  label("Asignación", 1600, 570, 36, 600);
+  meta(`COP · Corte del ${film.corte}`, 1128, 773);
+}
+function privacidad(t) {
+  label("Identidad protegida", 150, 237, 92, 700);
+  label(film.naturales, 155, 464, 141, 700);
+  label("contratos con personas naturales", 160, 593, 43, 540);
+  meta(`Corte · ${film.corte}`, 160, 680);
+  grid(978, 346, 783, 380);
+  for (const [i, name] of ["Nombre", "Documento"].entries()) {
+    const y = 417 + i * 190;
+    label(name, 965, y, 32, 550);
+    ribbon(1175, y, 1335, 512, t, 7, muted, i / 2);
+  }
+  lens("Persona natural", 1328, 455, 430, t);
+  if (t >= 5.8) status("Señales para revisión humana", 980, 755, amber);
 }
 function cupo(t) {
-  frame("Mesa de Control · Cupo dinámico", "Esquema · Demostración");
-  const p = move((t - 5) / 1.5);
-  label(p < 0.5 ? "Entra un aporte" : "Se retira un aporte", 155, 241, 91, 700);
-  const total = mix(900, 1230, move(t / 2.2)) - 525 * p;
+  const p = move((t - 5) / 1.8);
+  label(
+    p < 0.5 ? "Educación · Cupo vigente" : "Educación · Retiro de un aporte",
+    155,
+    231,
+    84,
+    700,
+  );
+  const total = 1230 - 525 * p;
   const tope = total * 0.76;
   const left = 480,
     used = 605;
   for (const [i, [name, w]] of [
     ["Fondo", total],
     ["Tope del rubro", tope],
-    ["Usado", used],
+    ["Contratado", used],
   ].entries()) {
     const y = 401 + i * 132;
     label(name, 158, y, 39, 550);
@@ -265,118 +249,119 @@ function cupo(t) {
   if (used > tope) {
     box(left + tope, 643, used - tope, 44, red, 3);
     status(
-      "Sin respaldo · Se congelan las nuevas asignaciones",
+      t < 10
+        ? "Sin respaldo · Rubro congelado"
+        : "Compra de kits escolares bloqueada · Rubro congelado",
       left + 10,
       786,
       red,
     );
   } else meta("Mismo porcentaje · el tope cambia con el total", left, 786);
 }
-function bloqueo(t) {
-  label("Apartar cupo", 150, 243, 94, 700);
-  meta("Alimentación", 158, 364);
-  const p = move(t / 2.5);
-  box(160, 459, 1560, 76, tint, 12);
-  box(160, 459, 750, 76, ink, 12);
-  box(910, 459, 785 * p, 76, "#a59f97", 8);
-  if (p > 0.7) box(1460, 459, Math.max(0, 785 * p - 550), 76, red, 8);
-  rule(1460, 376, 1460, 584, ink, 3);
-  meta("Tope", 1458, 341, "center");
-  meta("Usado", 160, 587);
-  meta("Nueva solicitud", 913, 587);
-  if (t >= 2.5) status("Asignación bloqueada · Cupo excedido", 170, 736, red);
-  if (t >= 6.7) pill("Reasignar porcentaje", 1260, 736);
-}
-function controles(t) {
-  frame("Control Vivo · Verificaciones", "Demostración");
-  label("¿Qué se revisa?", 150, 239, 91, 700);
-  for (const [i, [subject, check, tag]] of [
-    ["Precio unitario", "Compras públicas comparables", "Referencia"],
-    ["Proveedor", "Registro mercantil · RUES", "Simulación"],
-    ["Factura", "Formato del CUFE · DIAN", "Simulación"],
-  ].entries()) {
-    const y = 415 + i * 142;
-    rule(155, y - 70, 1765, y - 70);
-    label(subject, 160, y, 46, 620);
-    label(check, 645, y, 40, 450, muted);
-    pill(tag, 1460, y, i === 0);
-    if (t >= [0, 1.9, 4][i]) dot(1420, y, 7, i === 0 ? ink : muted);
+function rescate(t) {
+  label("Recuperar el cupo", 155, 238, 86, 700);
+  grid(170, 354, 1595, 345);
+  const p = move((t - 0.7) / 2.1);
+  for (const [i, name] of ["Reserva", "Educación"].entries()) {
+    const x = 160 + i * 1000;
+    label(name, x, 421, 51, 620);
+    box(x, 513, 570, 52, tint, 8);
+    const w = i ? 330 + 167 * p : 475 - 167 * p;
+    box(x, 513, w, 52, i ? ink : muted, 8);
+    if (i) {
+      rule(x + 407, 485, x + 407, 604, ink, 3);
+      meta("Contratado", x + 407, 638, "center");
+    }
   }
+  rule(755, 539, 1120, 539, muted, 2);
+  dot(755 + 365 * p, 539, 10);
+  if (t < 4) pill("Reasignar porcentaje", 160, 746);
+  else
+    status(
+      "Transporte de kits escolares · Asignación permitida",
+      170,
+      746,
+      green,
+    );
 }
-function alerta(t) {
-  label("Revisión de factura", 150, 235, 90, 700);
+function factura(t, confirmada) {
+  label("Registrar factura", 155, 230, 88, 700);
+  pill("Simular", 160, 362, !confirmada);
+  pill("Confirmar", 375, 362, confirmada);
   for (let i = 0; i < 2; i++) {
-    const x = 170 + i * 370;
-    box(x, 379, 300, 335, tint, 14);
-    meta(i ? "Recibida" : "Registrada", x + 30, 436);
+    const x = 165 + i * 368;
+    box(x, 454, 304, 318, tint, 14);
+    meta(i ? "Repetida" : "Registrada", x + 30, 509);
     for (let j = 0; j < 4; j++)
       rule(
         x + 32,
-        504 + j * 33,
+        568 + j * 33,
         x + (j === 1 ? 180 : 255),
-        504 + j * 33,
+        568 + j * 33,
         line,
         6,
       );
-    box(x + 31, 645, 170, 13, muted, 5);
+    box(x + 31, 710, 170, 13, muted, 5);
   }
-  ribbon(840, 536, 1100, 536, t, 4, amber);
-  status("Revisión humana", 1120, 400, amber);
-  label("Mismo emisor", 1110, 494, 56, 640);
-  label("Mismo valor", 1110, 565, 56, 640);
-  if (t >= 3.7) {
-    rule(1110, 635, 1730, 635);
-    meta("Aprobador · Registrar motivo", 1110, 691);
+  ribbon(840, 607, 1092, 607, t, 6, ink);
+  const result = t >= (confirmada ? 0.65 : 3.4);
+  if (!result) {
+    label("Validando factura…", 1114, 608, 50);
+    return;
   }
+  status("Factura duplicada", 1120, 496, red);
+  label("Bloqueada", 1106, 593, 79, 670);
+  rule(1110, 655, 1730, 655);
+  meta(
+    confirmada
+      ? "Intento registrado en la espina"
+      : "Simulación · Sin cambios guardados",
+    1110,
+    714,
+  );
 }
 function espina(t) {
-  frame("Auditoría · Espina de eventos", "Separación de funciones");
-  label("¿Quién tomó la decisión?", 152, 243, 93, 700);
+  label("El bloqueo queda registrado", 152, 234, 85, 700);
   label(
-    "Quien solicita no puede aprobar su propia asignación.",
+    "Espina de eventos · Cada huella digital incluye la anterior",
     160,
-    338,
-    38,
+    341,
+    39,
     500,
     muted,
   );
-  grid(160, 360, 1580, 402);
-  const nodes = ["Solicitud", "Revisión", "Decisión"];
-  for (const [i, name] of nodes.entries()) {
+  grid(160, 402, 1590, 328);
+  for (const [i, [name, state]] of [
+    ["Asignación", "Aprobada"],
+    ["Factura", "Registrada"],
+    ["Duplicado", "Bloqueado"],
+  ].entries()) {
     const x = 350 + i * 593;
     if (i) ribbon(x - 425, 545, x - 170, 545, t, 5, ink, i / 3);
-    box(x - 170, 464, 340, 162, tint, 14);
-    label(name, x, 521, 43, 650, ink, "center");
-    meta(["Ordenador", "Aprobador", "Registro"][i], x, 581, "center");
+    box(x - 170, 461, 340, 168, tint, 14);
+    label(name, x, 519, 43, 650, ink, "center");
+    meta(state, x, 582, "center", i === 2 ? red : muted);
     if (i && t > i * 0.85) meta("hash", x - 297, 485, "center");
   }
+  if (t >= 3) status("Cadena verificada", 170, 767, green);
 }
-function flujo(t) {
-  label("Flujo del fondo", 150, 225, 88, 700);
-  grid(167, 333, 1600, 445);
-  const nodes = [
-    [145, ["Público", "Privado", "Cooperante"]],
-    [580, ["Fondo"]],
-    [1040, ["Agua", "Alimentación"]],
-    [1490, ["Proveedor"]],
-  ];
-  for (const [j, [x, names]] of nodes.entries()) {
-    const y = (i) => 548 + (i - (names.length - 1) / 2) * 163;
-    for (const [i, name] of names.entries()) {
-      if (j === 0) ribbon(x + 256, y(i), 580, 548, t, 14, ink, i / 3);
-      if (j === 2) {
-        ribbon(836, 548, x, y(i), t, 16, ink, i / 2);
-        ribbon(x + 256, y(i), 1490, 548, t, 13, ink, i / 2);
-      }
-      box(x, y(i) - 45, 256, 90, j === 1 ? ink : tint, 14);
-      label(name, x + 128, y(i), 34, 610, j === 1 ? paper : ink, "center", 235);
-    }
+function controles(t) {
+  frame("Control Vivo · Verificaciones", "Capacidad del producto");
+  label("Proveedor y factura", 155, 235, 88, 700);
+  const demo = t < 5;
+  for (const [i, [source, item]] of [
+    ["RUES", "Registro mercantil"],
+    ["DIAN", "Factura electrónica"],
+  ].entries()) {
+    const y = 445 + i * 150;
+    rule(155, y - 75, 1765, y - 75);
+    label(source, 160, y, 52, 660);
+    label(item, 560, y, 45, 500, muted);
+    meta("Simulado en la demo", 1740, y, "right");
   }
-  meta("Fondo común · Montos por etapa", 160, 785);
-  if (t >= 3.8) {
-    rule(1618, 593, 1618, 676, green, 3);
-    status("Pagado", 1540, 709, green);
-  }
+  rule(155, 670, 1765, 670);
+  if (!demo) pill("Consulta en vivo disponible", 160, 755);
+  else meta("Escenario de demostración", 160, 755);
 }
 function territorio(t) {
   label("Territorio", 150, 257, 90, 700);
@@ -405,28 +390,6 @@ function territorio(t) {
   }
   ctx.restore();
 }
-function cobertura(t) {
-  label("Cobertura municipal", 155, 240, 92, 700);
-  meta("Necesidad registrada", 165, 400);
-  label("Agua y saneamiento", 160, 489, 59, 650);
-  rule(166, 574, 1720, 574);
-  ribbon(520, 705, 1040, 705, t, 8);
-  label("Solicitado", 160, 704, 49, 600);
-  lens("Falta por cubrir", 1030, 648, 590, t);
-}
-function ciudadana() {
-  label("Vista ciudadana", 155, 264, 105, 700);
-  for (const [i, name] of [
-    "Agua y saneamiento",
-    "Alimentación",
-    "Salud",
-  ].entries()) {
-    const y = 448 + i * 115;
-    label(name, 162, y, 46, 550);
-    meta("Tope   /   Usado   /   Disponible", 1690, y, "right");
-    rule(160, y + 55, 1700, y + 55);
-  }
-}
 function certificado(t) {
   label("Aporte privado", 155, 322, 83, 700);
   meta("Seguimiento del aporte", 161, 436);
@@ -448,24 +411,25 @@ function cierre(t) {
   label("Equipo J&C   ·   Reconstrucción   ·   PNUD", 632, 628, 46, 550, muted);
 }
 const product = {
-  bloqueo: ["Mesa de Control", "Demostración", bloqueo],
-  alerta: ["Mesa de Control", "Demostración", alerta],
-  flujo: ["Atlas · Flujo del fondo", "Demostración", flujo],
-  territorio: ["Atlas · Contratos por municipio", "SECOP II", territorio],
-  cobertura: ["Mesa de Control · Necesidades", "Demostración", cobertura],
-  ciudadana: ["Control Vivo · Acceso público", "Demostración", ciudadana],
+  contratos: ["Atlas ciudadano · Datos abiertos", film.fuente, contratos],
+  territorio: ["Atlas · Contratos por municipio", film.fuente, territorio],
+  privacidad: ["Atlas · Datos abiertos", film.fuente, privacidad],
+  cupo: ["Mesa de Control · Cupo dinámico", "Demostración", cupo],
+  rescate: ["Mesa de Control · Reasignación", "Demostración", rescate],
+  simular: [
+    "Mesa de Control · Simular",
+    "Demostración",
+    (t) => factura(t, false),
+  ],
+  confirmar: [
+    "Mesa de Control · Confirmar",
+    "Demostración",
+    (t) => factura(t, true),
+  ],
+  espina: ["Auditoría · Espina de eventos", "Demostración", espina],
   certificado: ["Control Vivo · Aportes", "Demostración", certificado],
 };
-const graphics = {
-  sismo,
-  contratos,
-  brecha,
-  motor,
-  cupo,
-  controles,
-  espina,
-  cierre,
-};
+const graphics = { sismo, controles, cierre };
 window.renderAt = (seconds) => {
   const { id, copy, time } = film.cues.findLast((c) => c.start <= seconds);
   const t = seconds - film.shots[id];

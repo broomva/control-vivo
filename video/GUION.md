@@ -1,63 +1,57 @@
 # Control Vivo · Guion de grabación
 
-Corte de 01:52 a 24 fps, 1920 × 1080. El punto que recorre el plano representa el dinero. Se detiene cuando falta cupo y vuelve a moverse al explicar una operación permitida. Los cortes siguen las decisiones. Dejar que el público lea cada resultado antes de pasar al siguiente.
+Corte de 01:29 a 24 fps, 1920 × 1080. El recorrido empieza con una pregunta ciudadana. Después seguimos los kits escolares y una factura repetida en el escenario de demostración. Cada cambio de plano deja tiempo para leer el resultado.
 
 ## Locución y planos
 
-Grabar en español de Colombia, con voz conversada. Entrar en cada marca y respirar al final de la frase. La tercera columna alimenta tanto los subtítulos como la hoja de grabación. Leer **locucion.txt** después de preparar el corte. El montaje sustituye {fecha} y {contratos} con el filtro y el total de la instantánea pública. No leer rótulos ni acotaciones.
+Grabar en español de Colombia. Entrar en cada marca y respirar al final de la frase. La tercera columna alimenta los subtítulos y la hoja de grabación. Leer **locucion.txt** después de preparar el corte. El montaje toma el total y la fecha de la instantánea publicada. No leer los rótulos.
 
 | Entrada | Plano | Locución | Acción de cámara o captura |
 | --- | --- | --- | --- |
-| 00:00 | sismo | El {fecha} tembló en Colombia. | El pulso cruza la fecha y deja una línea horizontal. |
-| 00:05 | sismo | La ayuda urge. El control suele llegar tarde. | El pulso se adelanta a la marca de control. |
-| 00:09 | contratos | La búsqueda del sismo en SECOP II arroja {contratos} contratos. | La línea se abre en una trama de contratos. Sostener el total. |
-| 00:15 | contratos | ¿Podemos seguir también la plata del fondo de reconstrucción? | Abrir el plano al valor contratado y al corte de los datos. |
-| 00:19 | brecha | Para el fideicomiso del Fondo Milagro solo aparecen registros de valor cero. | Interrumpir el recorrido en la publicación de SECOP II. |
-| 00:24 | brecha | Con esos registros no podemos rastrear sus giros. | Mantener visible el tramo sin información. |
-| 00:28 | motor | Control Vivo revisa cada peso antes de moverlo. | La misma línea llega al motor y espera. |
-| 00:32 | motor | Todas las entidades pasan por el mismo control. | Convergen los aportes en una sola compuerta. |
-| 00:36 | cupo | El tope de cada rubro es un porcentaje del fondo. | La marca de tope sigue al total. |
-| 00:41 | cupo | Si se retira un aporte, el tope baja de inmediato. | Encoger el fondo y el tope. Mantener fijo lo usado. |
-| 00:46 | bloqueo | Esta compra supera el cupo disponible. | Mesa de Control. Encuadrar la solicitud y el cupo. |
-| 00:49 | bloqueo | El sistema la bloquea antes de apartar la plata. | Sostener el motivo y el saldo intacto. |
-| 00:53 | bloqueo | Para atender la urgencia, el equipo puede reasignar porcentajes. | Mostrar la opción de reasignar sin confirmar. |
-| 00:57 | controles | Comparamos precios con compras públicas y revisamos al proveedor. | Acercamiento a referencia y registro mercantil. |
-| 01:01 | controles | Simulamos las consultas al RUES y a la DIAN. | Distinguir proveedor y CUFE de la factura. |
-| 01:05 | alerta | Una factura parecida a otra genera una alerta. | Abrir el motivo de revisión en la Mesa. |
-| 01:09 | alerta | Otra persona revisa el caso y registra su decisión. | Sostener la bandeja del aprobador y el campo de motivo. |
-| 01:13 | espina | Cada decisión queda enlazada a la anterior con una huella digital. | Encadenar los eventos por hash. |
-| 01:18 | flujo | ¿Quién aportó y quién recibió los recursos? | Atlas de la Mesa. Abrir el flujo del fondo. |
-| 01:22 | flujo | El fondo reúne los aportes y muestra los pagos por etapa. | Resaltar el rubro y el receptor. Conservar la nota sobre el fondo común. |
-| 01:26 | territorio | El mapa ubica a las entidades que contrataron. | Atlas público. Seleccionar un municipio. |
-| 01:30 | cobertura | En la Mesa vemos qué necesidades faltan por cubrir en cada municipio. | Corte a cobertura municipal del fondo de demostración. |
-| 01:35 | ciudadana | Cualquier persona puede consultar la Vista ciudadana sin iniciar sesión. | Mostrar cabecera y rubros de la portada pública. |
-| 01:40 | certificado | El donante privado puede verificar su constancia de aporte. | Acercamiento a la verificación de la constancia. |
-| 01:45 | cierre | Control Vivo. Equipo J&C. Reconstrucción, PNUD. | Firma del equipo. Dejar respirar la última imagen. |
-| 01:52 | fin | | Fin exclusivo. |
+| 00:00 | sismo | Tras el sismo, ¿cómo saber qué se pagó? | El pulso cruza la fecha. Presentar Control Vivo. |
+| 00:05 | contratos | Al buscar el sismo en SECOP encontramos {contratos} contratos. | Distinguir el valor contratado del pagado al corte. |
+| 00:11 | territorio | En el Atlas público vemos dónde están las entidades contratantes. | Acercarse al mapa de sedes por municipio. |
+| 00:16 | privacidad | Cualquiera puede consultar los pagos sin ver nombres de personas naturales. | Seleccionar un contrato anonimizado en el flujo observado. |
+| 00:22 | privacidad | Las señales orientan la revisión humana. | Mantener el foco en los datos protegidos. |
+| 00:26 | cupo | En Control Vivo, cada rubro tiene un porcentaje del fondo. | Pasar de datos abiertos al escenario de demostración. Fijar la marca de Educación. |
+| 00:31 | cupo | Al retirar un aporte, baja el tope de Educación. | El tope se desplaza. Lo contratado permanece fijo. |
+| 00:36 | cupo | El rubro queda sin respaldo suficiente y bloquea nuevas compras. | Mostrar el faltante y el intento bloqueado de comprar kits. |
+| 00:41 | rescate | La coordinación pasa parte de la reserva a Educación. | Mostrar origen y destino de la reasignación. |
+| 00:45 | rescate | Ya hay cupo para transportar los kits escolares. | Sostener la asignación permitida. |
+| 00:49 | simular | Simulemos el registro de una factura repetida. | Seleccionar Simular en Registrar factura. |
+| 00:53 | simular | Vemos el bloqueo sin guardar cambios. | La simulación no agrega eventos. |
+| 00:57 | confirmar | Al confirmar, el sistema bloquea la factura y registra el intento. | Misma factura. Confirmar. Sostener el bloqueo. |
+| 01:03 | espina | La cadena enlaza cada decisión, incluso los intentos bloqueados. | Destacar el intento en la espina y la verificación de la cadena. |
+| 01:09 | controles | Este escenario simula las consultas al RUES y a la DIAN. | Identificar las verificaciones simuladas del proveedor y la factura. |
+| 01:14 | controles | El producto también puede consultar ambas fuentes en vivo. | Identificar la capacidad disponible sin atribuirla al escenario. |
+| 01:19 | certificado | El donante privado puede verificar su constancia de aporte. | Mostrar el acceso de verificación de la constancia. |
+| 01:24 | cierre | Control Vivo. Equipo J&C. Reconstrucción, PNUD. | Firma del equipo y pausa final. |
+| 01:29 | fin | | Fin exclusivo. |
 
-Dos posibles remates para discutir con el equipo, fuera del montaje y sin aprobar como lema. Si eligen uno, sustituir la última locución y conservar los créditos en pantalla.
+Posibles remates para discutir con el equipo, fuera del corte. Si eligen uno, sustituir la última locución y conservar los créditos.
 
 - A. «Antes de asignar, revisamos. Después, cualquiera puede seguir el gasto».
-- B. «¿Qué pasó con el fondo? Consultemos los pagos por etapa..
+- B. «¿Qué se pagó tras el sismo? El Atlas está abierto».
 
 ## Capturas del domingo · 08:00–10:00 COT
 
-Usar el sitio desplegado en https://control-vivo.vercel.app. Preparar recortes horizontales legibles. Una captura PNG por nombre, sin barras del navegador. Para una acción, guardar el resultado estable. El encuadre conserva la imagen completa dentro de 1680 × 740. Las tomas sin archivo llevan la marca «Esquema». Las capturas sustituyen el esquema automáticamente.
+Solo en esa ventana, usar https://control-vivo.vercel.app. Para la Mesa, solicitar las capturas al responsable de la sesión de demostración. Usar los resultados ya registrados en el escenario cuando sea posible. No alterar el fondo público para grabar. Las tomas sin archivo llevan la marca «Esquema». El montaje conserva cada PNG dentro de 1680 × 740.
 
 | Archivo | Tiempo | Qué dejar visible |
 | --- | --- | --- |
-| bloqueo.png | 00:46–00:57 | Apartar cupo, respuesta de cupo excedido, disponible y alternativa de reasignación. |
-| alerta.png | 01:05–01:13 | Factura parecida en revisión, rol aprobador y motivo. Una duplicada exacta se bloquea y corresponde a otro caso. |
-| flujo.png | 01:18–01:26 | /mesa/atlas?vista=fondo con recorrido seleccionado, aportante, rubro, receptor y pago. |
-| territorio.png | 01:26–01:30 | /atlas?vista=territorio con mapa, municipio y fuente SECOP II. |
-| cobertura.png | 01:30–01:35 | /mesa/atlas?vista=cobertura con necesidad, cobertura y faltante. |
-| ciudadana.png | 01:35–01:40 | / sin sesión. Renovar la cabecera provisional con rubros y saldos respaldados por la semilla. |
-| certificado.png | 01:40–01:45 | /constancia/[actorId] con el título y la opción de verificar. Ocultar el aportante y los códigos. |
+| contratos.png | 00:05–00:11 | /atlas?vista=flujo en modo observado, con la fuente, el corte, el valor contratado y el pagado. |
+| territorio.png | 00:11–00:16 | /atlas?vista=territorio con mapa y sedes. |
+| privacidad.png | 00:16–00:26 | Atlas ciudadano con una fila «Persona natural» y el pago. Evitar las señales específicas de proveedores hasta validar la corrección. |
+| cupo.png | 00:26–00:41 | Educación antes del retiro. Incluir también cupo-0031.png tras el retiro y cupo-0036.png con el rubro congelado. |
+| rescate.png | 00:41–00:49 | Traslado de Reserva a Educación y rescate-0045.png con el transporte permitido. |
+| simular.png | 00:49–00:57 | /mesa/acciones, Registrar factura. Incluir simular-0053.png con el resultado de Simular. |
+| confirmar.png | 00:57–01:03 | Resultado de Confirmar la misma factura duplicada. |
+| espina.png | 01:03–01:09 | /mesa/espina, evento bloqueado y comprobación de la cadena. |
+| certificado.png | 01:19–01:24 | /constancia/[actorId] con el título y la opción de verificar. |
 
-Usar únicamente el espacio de demostración para la Mesa. Recortar u ocultar con máscara opaca personas, empresas, identificadores, correos y valores que no provengan de los datos del repositorio. Mantener los avisos de simulación. Si hace falta iniciar sesión, pedir la captura al responsable. Distinguir siempre señales para revisión humana de decisiones de la plataforma. El mapa muestra la sede de quien contrata. Los aportes entran a una bolsa común. El flujo muestra montos por etapa sin atribuir un pago concreto a una donación. La constancia documenta el aporte y su registro. La entidad receptora autorizada expide el certificado tributario.
+Recortar u ocultar personas, empresas, identificadores, correos y cifras ajenas a la instantánea. Conservar avisos de simulación. El mapa muestra la sede de quien contrata. La constancia documenta el aporte sin atribuirle un pago particular.
 
-La cifra de contratos corresponde a la búsqueda por palabras en SECOP II desde la fecha del sismo. El valor contratado no es el valor del Fondo Milagro. La observación sobre el fideicomiso está documentada en [Fuentes de datos](../docs/fuentes-de-datos.md). No implica ausencia de gasto.
-
+Antes de grabar, actualizar la copia de trabajo con la instantánea publicada de `public/datos/sismo/`. Verificar la fecha de corte y los totales del Atlas contra la hoja y las previas. El filtro textual puede incluir coincidencias incidentales. Ninguna señal implica una conclusión sobre un proveedor.
 
 ## Preparar, revisar y exportar
 
@@ -70,12 +64,12 @@ bun install --frozen-lockfile
 bun run preparar
 ```
 
-El comando crea `~/.local/state/govtech-2026/video/capturas/` y muestra la carpeta única del corte. En ella quedan `locucion.txt`, el HTML autónomo en `escena/index.html` y un PNG por frase. Para inspeccionar un instante, abrir el HTML con `?t=49`. El mapa provisional lee la geometría del Atlas desde el árbol local o desde `origin/feat/atlas-visual`. Si ambas fuentes faltan, el plano muestra solo los totales. Geometría de Natural Earth y cabeceras de DIVIPOLA, DANE, adaptadas por el Atlas bajo [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
+El comando crea `~/.local/state/govtech-2026/video/capturas/` y muestra la carpeta única del corte. En ella quedan `locucion.txt`, el HTML autónomo en `escena/index.html` y un PNG por frase. Para inspeccionar un instante, abrir el HTML con `?t=49`. El mapa provisional lee la geometría del Atlas desde el árbol local o desde `origin/main`. Si ambas fuentes faltan, el plano muestra solo los totales. Geometría de Natural Earth y cabeceras de DIVIPOLA, DANE, adaptadas por el Atlas bajo [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
 
-Guardar los PNG aprobados en `capturas/`. Para mostrar cambios dentro de un plano, añadir opcionalmente una captura por frase con su marca de entrada. Por ejemplo, `bloqueo-0046.png` para la solicitud, `bloqueo.png` para la respuesta y `bloqueo-0053.png` para la reasignación. Cada variante solo reemplaza su frase. Ejecutar `bun run preparar` de nuevo, revisar las previas y confirmar que la hoja coincide con el audio humano antes de mezclar.
+Guardar los PNG aprobados en `capturas/`. Incluir las variantes con marca de entrada indicadas en la tabla. Se pueden agregar otras por frase. Por ejemplo, `rescate.png` muestra el traslado de porcentaje y `rescate-0045.png` la compra que ya cabe. Cada variante solo reemplaza su frase. Ejecutar `bun run preparar` de nuevo, revisar las previas y confirmar que la hoja coincide con el audio humano antes de mezclar.
 
 - `bun run render` permite esquemas para el ensayo.
-- `bun run render --final` exige las capturas base. Revisar a mano la procedencia y los datos visibles. El control automático solo comprueba presencia y decodificación.
+- `bun run render --final` exige las capturas base y las variantes indicadas en la tabla. Revisar a mano la procedencia y los datos visibles. El control automático solo comprueba presencia y decodificación.
 - El render usa un trabajador y deja `anim.mp4` mudo con subtítulos integrados, cuadros extraídos por plano, `manifest.json` y `filmcraft.json`. Cada ejecución usa otra carpeta. Conservar estos archivos fuera de Git.
 
 Para la voz del equipo, grabar una pista completa desde el inicio, incluida la pausa final. Desde la carpeta del corte, con la pista ya sincronizada, usar el siguiente comando y revisar el resultado con audífonos.

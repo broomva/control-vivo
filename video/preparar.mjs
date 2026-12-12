@@ -18,7 +18,7 @@ const out = mkdtempSync(join(base, "corte-"));
 console.log(out);
 const read = (path) => readFileSync(path, "utf8");
 const data = (name) => JSON.parse(read(`../public/datos/sismo/${name}.json`));
-const { filtro, totales, corteDatos } = data("meta");
+const { filtro, totales, corteDatos, fuentes } = data("meta");
 const inicio = filtro.match(/fecha_de_firma\s*>=\s*'(\d{4}-\d{2}-\d{2})/)?.[1];
 const date = (iso) =>
   new Intl.DateTimeFormat("es-CO", {
@@ -26,6 +26,14 @@ const date = (iso) =>
     timeZone: "UTC",
   }).format(new Date(iso));
 const fecha = date(inicio);
+// El conjunto del Atlas puede crecer. No atribuir un total combinado a una sola fuente.
+const sistemas = new Set(
+  fuentes
+    .filter((f) => /contratos|procesos/i.test(f.nombre) && f.filas > 0)
+    .map((f) => f.nombre.match(/SECOP I{1,2}\b/i)?.[0])
+    .filter(Boolean),
+);
+const fuente = sistemas.size === 1 ? [...sistemas][0] : "SECOP";
 const numero = (n) => BigInt(n).toLocaleString("es-CO");
 const contratos = numero(totales.contratos);
 const script = read("GUION.md");
@@ -34,19 +42,20 @@ const cues = script
   .filter((line) => /^\| \d\d:\d\d /.test(line))
   .map((line) => {
     const [, time, id, copy] = line.split("|").map((x) => x.trim());
+    if (/\d/.test(copy)) throw Error(`Cifra fija en la locución de ${time}`);
     const [m, s] = time.split(":").map(Number);
     return {
       time,
       start: m * 60 + s,
       id,
-      copy: copy.replace("{fecha}", fecha).replace("{contratos}", contratos),
+      copy: copy.replace("{contratos}", contratos),
     };
   });
 const duration = cues.at(-1).start;
 if (
   cues[0].start !== 0 ||
-  duration < 110 ||
-  duration > 115 ||
+  duration <= 0 ||
+  duration > 90 ||
   cues.at(-1).id !== "fin"
 )
   throw Error("Revisar duración del guion");
@@ -64,7 +73,7 @@ writeFileSync(
 const base64 = (path) => readFileSync(path).toString("base64");
 const images = {};
 const missing = [];
-for (const [, id] of script.matchAll(/^\| (\w+)\.png /gm)) {
+for (const [row, id] of script.matchAll(/^\| (\w+)\.png .*$/gm)) {
   if (!(id in shots)) throw Error(id);
   const variants = cues
     .filter((c) => c.id === id)
@@ -74,17 +83,21 @@ for (const [, id] of script.matchAll(/^\| (\w+)\.png /gm)) {
     if (existsSync(file)) images[key] = `data:image/png;base64,${base64(file)}`;
   }
   if (!images[id]) missing.push(id);
+  for (const variant of variants) {
+    if (row.includes(`${variant}.png`) && !images[variant])
+      missing.push(variant);
+  }
 }
 console.log("Esquemas pendientes de captura", missing);
 if (process.argv.includes("--final") && missing.length)
   throw Error("Faltan capturas");
-// Hasta la integración del Atlas, leer su geometría sin cambiar de rama.
+// En una rama anterior a la integración del Atlas, leer su geometría desde main.
 function geo(name) {
   const file = `public/geo/${name}.json`;
   if (existsSync(`../${file}`)) return JSON.parse(read(`../${file}`));
   try {
     return JSON.parse(
-      execFileSync("git", ["show", `origin/feat/atlas-visual:${file}`], {
+      execFileSync("git", ["show", `origin/main:${file}`], {
         stdio: ["ignore", "pipe", "ignore"],
       }),
     );
@@ -105,7 +118,10 @@ const info = {
   images,
   fecha,
   contratos,
+  fuente,
+  pagado: numero(totales.pagadoCop),
   cantidad: totales.contratos,
+  naturales: numero(totales.contratosPersonaNatural),
   valor: numero(totales.valorCop),
   municipios: numero(totales.municipios),
   entidades: numero(totales.entidades),
