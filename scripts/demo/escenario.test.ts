@@ -316,14 +316,6 @@ describe("escenario de demostración, corrida limpia", () => {
     expect(await resumen()).toEqual(despuesDePrimera);
   });
 
-  test("principal() devuelve 0 sobre una semilla limpia", async () => {
-    await conEspacio(async () => {
-      const { codigo, salida } = await correr();
-      expect(salida).toContain("Espina: 46 eventos, íntegra.");
-      expect(codigo).toBe(SALIDA.completa);
-    });
-  });
-
   test("se niega a correr sobre otro espacio", async () => {
     const otro = await base.crearWorkspace();
     const { codigo, salida } = await correr({ workspaceId: otro });
@@ -350,6 +342,18 @@ describe("escenario de demostración, corrida limpia", () => {
     ]) {
       expect(tablas).toContain(tabla);
     }
+  });
+});
+
+// Fuera de "corrida limpia": conEspacio cambia CONTROL_VIVO_SCHEMA y borra
+// su esquema al final, lo que dejaría sin esquema a las pruebas siguientes.
+describe("principal()", () => {
+  test("principal() devuelve 0 sobre una semilla limpia", async () => {
+    await conEspacio(async () => {
+      const { codigo, salida } = await correr();
+      expect(salida).toContain("Espina: 46 eventos, íntegra.");
+      expect(codigo).toBe(SALIDA.completa);
+    });
   });
 });
 
