@@ -22,7 +22,7 @@ export type Respuesta =
 
 const REINTENTO = {
   recarga:
-    "Si reintentas sin cambiar los datos se usa la misma llave: no se duplica.",
+    "Si reintentas sin cambiar los datos se usa la misma llave: no se duplica. Si recargas la página, eso depende de que la llave siga guardada en este navegador.",
   pagina:
     "Si reintentas en esta página sin cambiar los datos se usa la misma llave: no se duplica. Si recargas la página, esa llave se pierde.",
 };
