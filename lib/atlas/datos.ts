@@ -1,23 +1,51 @@
 import * as kernel from "@control-vivo/kernel";
+import {
+  ETIQUETA_PERSONAS_NATURALES,
+  nombrePublicable,
+} from "@control-vivo/ontology";
 import { leerAlertas } from "@/lib/lecturas";
 
-// Mismo criterio conservador de identificación que la lectura del fondo.
+// Mismo clasificador que el flujo del fondo (`nombrePublicable`, ontología):
+// primero lo que el proveedor declaró, después la forma del documento.
 // Los identificadores internos se conservan para asociar alertas a su compra.
 export function proveedorMesa({
   nit,
   proveedorId,
   razonSocial,
+  verificacion,
 }: {
   nit: string;
   proveedorId: string;
   razonSocial: string;
+  verificacion?: Record<string, unknown>;
 }) {
-  const base = nit.split("-")[0].replace(/\D/g, "");
-  const natural = !/^[89]\d{8}$/.test(base);
+  const tipoPersona = verificacion?.tipoPersona;
+  const natural = !nombrePublicable({
+    documento: nit,
+    tipoPersona: typeof tipoPersona === "string" ? tipoPersona : null,
+  });
   return {
     proveedorId,
     natural,
-    nombre: natural ? "Personas naturales" : razonSocial,
+    nombre: natural ? ETIQUETA_PERSONAS_NATURALES : razonSocial,
+  };
+}
+
+/** Un aportante con nombre solo si se puede publicar; si no, agrupado. */
+export function actorMesa({
+  actorId,
+  nombre,
+  nit,
+}: {
+  actorId: string;
+  nombre: string;
+  nit: string;
+}) {
+  return {
+    actorId,
+    nombre: nombrePublicable({ documento: nit })
+      ? nombre
+      : ETIQUETA_PERSONAS_NATURALES,
   };
 }
 export async function leerDetalle(id: string, territorio = false) {
@@ -38,7 +66,7 @@ export async function leerDetalle(id: string, territorio = false) {
     leerAlertas(id, { soloAbiertas: false }),
     territorio ? kernel.coberturaPorMunicipio(id) : undefined,
   ]);
-  const actores = entidades.map(({ actorId, nombre }) => ({ actorId, nombre }));
+  const actores = entidades.map(actorMesa);
   const proveedores = empresas.map(proveedorMesa);
   const compromisos = aportes
     .filter((c) => c.estado === "vigente")

@@ -11,6 +11,7 @@ import {
   type ResultadoAccion,
   type Rol,
 } from "@control-vivo/ontology";
+import { usarPausaDeInstantaneaEnPruebas } from "../db";
 import { conLectura, ejecutar } from "../index";
 import {
   type BaseDePrueba,
@@ -18,6 +19,7 @@ import {
   prepararBaseDePrueba,
 } from "../pruebas";
 import { leerTablero } from "../tablero";
+import { facturaEnRevision } from "./facturado";
 import { flujoDelFondo } from "./flujo";
 
 let base: BaseDePrueba;
@@ -290,6 +292,23 @@ describe("facturado en el tablero", () => {
         "aprobador",
       );
 
+      // Una factura retenida sobre una asignación que luego se anula: no
+      // cuenta en revisión, aunque la factura siga en_revision.
+      const anulable = await contrato(
+        alojamiento,
+        "Muebles del Puente S.A.S.",
+        "900700804",
+        "3110",
+        "10000000",
+      );
+      const huerfana = await anulable.facturar("4000000");
+      expect(huerfana.estado).toBe("en_revision");
+      await hacer(
+        "asignacion.anular",
+        { asignacionId: anulable.asignacionId, motivo: "Compra cancelada" },
+        "coordinador",
+      );
+
       const t = await tablero(ws);
       const e = await etapas(ws);
       // Sin recibidos ni pagos: el tramo facturado del flujo es el facturado.
@@ -308,12 +327,15 @@ describe("facturado en el tablero", () => {
       const emitidas = bitacora.reduce((n, r) => n + r.alertas.length, 0);
       expect(t.alertasAbiertas).toBe(emitidas);
 
-      // Y el dinero en revisión es el de las facturas con alerta abierta
-      // que siguen en revisión: la rechazada no cuenta.
+      // Y el dinero en revisión es el de las facturas con alerta abierta que
+      // cumplen el mismo predicado compartido: ni la rechazada ni la de la
+      // asignación anulada cuentan. La cifra literal hace fallar esta prueba
+      // si alguien cambia el predicado.
       const conAlerta = await conLectura(async (tx) => {
         const { rows } = await tx.query<{ total: string }>(
           `select coalesce(sum(f.monto_cop), 0)::text as total from facturas f
-            where f.workspace_id = $1 and f.estado = 'en_revision'
+             join asignaciones a on a.id = f.asignacion_id and a.workspace_id = f.workspace_id
+            where f.workspace_id = $1 and ${facturaEnRevision()}
               and exists (select 1 from alertas al
                            where al.workspace_id = f.workspace_id and al.estado = 'abierta'
                              and al.datos->>'facturaId' = f.id::text)`,
@@ -321,7 +343,93 @@ describe("facturado en el tablero", () => {
         );
         return rows[0].total;
       });
+      expect(conAlerta).toBe("7000000");
       expect(conAlerta).toBe(t.facturadoEnRevisionCop);
+    },
+    espera,
+  );
+
+  test(
+    "un recibido completo no esconde una factura retenida",
+    async () => {
+      const { ws, hacer, alojamiento, contrato } =
+        await espacio("Valle Recibido");
+      const muebles = await contrato(
+        alojamiento,
+        "Muebles del Recibo S.A.S.",
+        "900700805",
+        "3110",
+        "14000000",
+      );
+      const retenida = await muebles.facturar("7000000");
+      expect(retenida.estado).toBe("en_revision");
+      await hacer(
+        "recibido.registrar",
+        {
+          asignacionId: muebles.asignacionId,
+          cantidadEsperada: "30",
+          cantidadRecibida: "30",
+          receptor: "Mar del Río",
+          canal: "web",
+          evidencia: { acta: "Recibí todo" },
+        },
+        "receptor",
+      );
+      const t = await tablero(ws);
+      const e = await etapas(ws);
+      expect(t.facturadoEnRevisionCop).toBe("7000000");
+      expect(e).toEqual({
+        "etapa:disponible": 86000000n,
+        "etapa:asignado": 7000000n,
+        "etapa:en-revision": 7000000n,
+      });
+    },
+    espera,
+  );
+
+  test(
+    "el tablero ve un solo momento aunque otra conexión escriba a mitad de la lectura",
+    async () => {
+      const { ws, hacer, agua, contrato } = await espacio("Valle Instante");
+      const aguas = await contrato(
+        agua,
+        "Aguas del Instante S.A.S.",
+        "900700806",
+        "3600",
+        "6000000",
+      );
+      expect((await aguas.facturar("6000000")).estado).toBe("registrada");
+
+      let anulada = false;
+      // Después de la segunda consulta (los rubros), otra conexión anula.
+      usarPausaDeInstantaneaEnPruebas(async (consultas) => {
+        if (consultas !== 2 || anulada) return;
+        anulada = true;
+        await hacer(
+          "asignacion.anular",
+          { asignacionId: aguas.asignacionId, motivo: "Compra cancelada" },
+          "coordinador",
+        );
+      });
+      let t: Awaited<ReturnType<typeof tablero>>;
+      try {
+        t = await tablero(ws);
+      } finally {
+        usarPausaDeInstantaneaEnPruebas(undefined);
+      }
+      expect(anulada).toBe(true);
+      const rubroAgua = t.rubros.find((r) => r.rubroId === agua);
+      // Todo de antes de la anulación: contratado y facturado juntos.
+      expect([rubroAgua?.contratadaCop, t.facturadoCop]).toEqual([
+        "6000000",
+        "6000000",
+      ]);
+      // Y una lectura nueva ve todo de después.
+      const despues = await tablero(ws);
+      expect([
+        despues.rubros.find((r) => r.rubroId === agua)?.contratadaCop,
+        despues.facturadoCop,
+      ]).toEqual(["0", "0"]);
     },
     espera,
   );

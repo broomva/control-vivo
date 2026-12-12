@@ -143,12 +143,14 @@ async function inscribir(
   numero: string,
   actividadCiiu: string,
   fechaConstitucion = "2015-05-02",
+  tipoPersona?: "natural" | "juridica",
 ) {
   const r = await accion(
     ws,
     "proveedor.inscribir",
     {
       nit: nit(numero),
+      ...(tipoPersona ? { tipoPersona } : {}),
       razonSocial,
       actividadCiiu,
       fechaConstitucion,
@@ -574,6 +576,12 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
         "900888999",
         "5510",
       );
+      const tercero = await inscribir(
+        ws,
+        "Suministros Gemelos S.A.S.",
+        "900111444",
+        "5510",
+      );
       const delPrimero = await asignar(
         ws,
         actorId,
@@ -584,6 +592,7 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
       await asignar(ws, actorId, alojamiento, segundo.proveedorId, "8000000");
       await asignar(ws, actorId, alojamiento, natural.proveedorId, "6000000");
       await asignar(ws, actorId, alojamiento, grupo.proveedorId, "4000000");
+      await asignar(ws, actorId, alojamiento, tercero.proveedorId, "3000000");
       const flujo = await leer(ws);
       cuadra(flujo, "100000000");
       expect(valores(flujo, "proveedor")).toEqual({
@@ -591,7 +600,8 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
         "proveedor:suministros-gemelos-s-a-s-2": "8000000",
         "proveedor:personas-naturales-s-a-s": "6000000",
         "proveedor:personas-naturales-2": "4000000",
-        "proveedor:_disponible": "72000000",
+        "proveedor:suministros-gemelos-s-a-s-3": "3000000",
+        "proveedor:_disponible": "69000000",
       });
       const ids = flujo.nodos.map((n) => n.id).join(" ");
       for (const numero of [
@@ -599,6 +609,7 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
         "900444555",
         "900666777",
         "900888999",
+        "900111444",
         "800100200",
       ]) {
         expect([numero, ids.includes(numero)]).toEqual([numero, false]);
@@ -615,10 +626,108 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
       cuadra(despues, "100000000");
       expect(valores(despues, "proveedor")).toMatchObject({
         "proveedor:suministros-gemelos-s-a-s-2": "8000000",
+        "proveedor:suministros-gemelos-s-a-s-3": "3000000",
       });
       expect(
         valores(despues, "proveedor")["proveedor:suministros-gemelos-s-a-s"],
       ).toBeUndefined();
+    },
+    espera,
+  );
+
+  test(
+    "persona natural con documento en forma de NIT: sin nombre, en el nodo agrupado",
+    async () => {
+      const { ws, actorId, agua, alojamiento } =
+        await espacioConPresupuesto("Fondo Privacidad");
+      // Declarada natural, aunque su documento parece un NIT de empresa.
+      const declarada = await inscribir(
+        ws,
+        "Nombre Persona Sintetica",
+        "900700817",
+        "3600",
+        "2015-05-02",
+        "natural",
+      );
+      const cedula = await inscribir(
+        ws,
+        "Otra Persona Sintetica",
+        "79333444",
+        "5510",
+      );
+      await asignar(ws, actorId, agua, declarada.proveedorId, "9000000");
+      await asignar(ws, actorId, alojamiento, cedula.proveedorId, "5000000");
+      const flujo = await leer(ws);
+      cuadra(flujo, "100000000");
+      expect(valores(flujo, "proveedor")).toEqual({
+        "proveedor:personas-naturales": "14000000",
+        "proveedor:_disponible": "86000000",
+      });
+      const texto = JSON.stringify(flujo);
+      for (const privado of [
+        "Nombre Persona Sintetica",
+        "nombre-persona-sintetica",
+        "Otra Persona Sintetica",
+        "900700817",
+        "79333444",
+      ]) {
+        expect([privado, texto.includes(privado)]).toEqual([privado, false]);
+      }
+    },
+    espera,
+  );
+
+  test(
+    "dos actores registrados con el mismo NIT escrito distinto son dos nodos",
+    async () => {
+      const ws = await base.crearWorkspace("Fondo Mismo NIT");
+      const numero = "900555111";
+      const uno = await accion(
+        ws,
+        "actor.registrar",
+        {
+          nombre: "Actor Uno",
+          tipo: "publico",
+          nit: `${numero.slice(0, 3)}.${numero.slice(3, 6)}.${numero.slice(6)}-${digitoVerificacionNit(numero)}`,
+        },
+        "coordinador",
+      );
+      const dos = await accion(
+        ws,
+        "actor.registrar",
+        { nombre: "Actor Dos", tipo: "publico", nit: nit(numero) },
+        "coordinador",
+      );
+      expect(uno.datos.actorId).not.toBe(dos.datos.actorId);
+      for (const [actor, montoCop] of [
+        [uno, "3000000"],
+        [dos, "6000000"],
+      ] as const) {
+        await accion(
+          ws,
+          "presupuesto.comprometer",
+          { actorId: actor.datos.actorId, montoCop, soporte: "Aporte" },
+          "coordinador",
+        );
+      }
+      const flujo = await leer(ws);
+      cuadra(flujo, "9000000");
+      expect(
+        flujo.nodos
+          .filter((n) => n.capa === "aportante")
+          .map(({ id, etiqueta, valorCop }) => ({ id, etiqueta, valorCop })),
+      ).toEqual([
+        {
+          id: "aportante:actor-dos",
+          etiqueta: "Actor Dos",
+          valorCop: "6000000",
+        },
+        {
+          id: "aportante:actor-uno",
+          etiqueta: "Actor Uno",
+          valorCop: "3000000",
+        },
+      ]);
     },
     espera,
   );
@@ -736,6 +845,54 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
 });
 
 describe("reglas puras", () => {
+  test("etapas en una rejilla de montos: suman el monto, sin negativos, cadena respetada", () => {
+    const montos = [1n, 7n, 1000n, 14000000n];
+    let casos = 0;
+    for (const monto of montos) {
+      const partes = [0n, monto / 3n, monto / 2n, monto];
+      for (const validado of partes)
+        for (const enRevision of partes) {
+          if (validado + enRevision > monto) continue;
+          for (const pagado of [0n, validado / 2n, validado])
+            for (const recibida of [null, 0n, 500n, 1000n, 2000n])
+              for (const bloqueado of [false, true]) {
+                casos += 1;
+                const etapas = etapasDeAsignacion({
+                  montoCop: monto,
+                  pagadoCop: pagado,
+                  esperada: recibida === null ? null : 1000n,
+                  recibida,
+                  facturadoCop: validado,
+                  facturaEnRevisionCop: enRevision,
+                  apartadaEnRevision: false,
+                  proveedorBloqueado: bloqueado,
+                });
+                const v = (e: string) => etapas.get(e as never) ?? 0n;
+                const caso = { monto, validado, enRevision, pagado, recibida };
+                let suma = 0n;
+                for (const valor of etapas.values()) {
+                  expect([caso, valor >= 0n]).toEqual([caso, true]);
+                  suma += valor;
+                }
+                expect([caso, suma]).toEqual([caso, monto]);
+                // pagado ⊆ recibido ⊆ facturado validado.
+                expect([caso, v("pagado")]).toEqual([caso, pagado]);
+                expect([
+                  caso,
+                  v("pagado") + v("recibido") + v("facturado"),
+                ]).toEqual([caso, validado > pagado ? validado : pagado]);
+                // Lo retenido en revisión es exactamente lo de las facturas
+                // en revisión (el tablero), salvo un proveedor bloqueado.
+                expect([caso, v("en-revision")]).toEqual([
+                  caso,
+                  bloqueado ? 0n : enRevision,
+                ]);
+              }
+        }
+    }
+    expect(casos).toBeGreaterThan(500);
+  });
+
   test("persona jurídica: nueve dígitos que empiezan por 8 o 9", () => {
     expect(esPersonaJuridica("900123456-8")).toBe(true);
     expect(esPersonaJuridica("800.100.200-5")).toBe(true);

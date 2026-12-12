@@ -4,14 +4,15 @@ import {
   type Tablero,
   type TableroRubro,
 } from "@control-vivo/ontology";
-import { conLectura } from "./db";
+import { conInstantanea } from "./db";
 import { totalesFacturados } from "./lecturas/facturado";
 
 /** El cuadre por rubro, recalculado desde el total vigente en cada lectura. */
 export async function leerTablero(
   workspaceId: string,
 ): Promise<Tablero | undefined> {
-  return conLectura(async (tx) => {
+  // Una sola instantánea: el cuadre por rubro y lo facturado son del mismo momento.
+  return conInstantanea(async (tx) => {
     const ws = await tx.query<{
       id: string;
       nombre: string;

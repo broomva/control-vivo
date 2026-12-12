@@ -4,5 +4,6 @@ export * from "./cupo";
 export * from "./datos/divipola";
 export * from "./dinero";
 export * from "./precios";
+export * from "./privacidad";
 export * from "./tablero";
 export * from "./verificaciones";

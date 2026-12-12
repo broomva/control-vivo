@@ -69,3 +69,47 @@ export async function conLectura<T>(
     valor: await trabajo(tx),
   }));
 }
+
+type PausaDeInstantanea = (consultasHechas: number) => Promise<void> | void;
+let pausaEnPruebas: PausaDeInstantanea | undefined;
+
+/**
+ * Solo pruebas: se llama después de cada consulta de una lectura con
+ * `conInstantanea`, para escribir desde otra conexión a mitad de la lectura.
+ */
+export function usarPausaDeInstantaneaEnPruebas(pausa?: PausaDeInstantanea) {
+  pausaEnPruebas = pausa;
+}
+
+/**
+ * Lectura de varias consultas que deben ver el mismo momento: todas corren en
+ * una instantánea `repeatable read, read only`. Úsela en todo modelo de
+ * lectura que arme una respuesta con más de una consulta.
+ */
+export async function conInstantanea<T>(
+  trabajo: (tx: Tx) => Promise<T>,
+): Promise<T> {
+  return conLectura(async (tx) => {
+    await tx.query(
+      "set transaction isolation level repeatable read, read only",
+    );
+    const pausa = pausaEnPruebas;
+    if (!pausa) return trabajo(tx);
+    let consultas = 0;
+    const consultar = tx.query.bind(tx) as (
+      ...a: unknown[]
+    ) => Promise<unknown>;
+    const espiada = new Proxy(tx, {
+      get(objetivo, clave, receptor) {
+        if (clave !== "query") return Reflect.get(objetivo, clave, receptor);
+        return async (...argumentos: unknown[]) => {
+          const resultado = await consultar(...argumentos);
+          consultas += 1;
+          await pausa(consultas);
+          return resultado;
+        };
+      },
+    });
+    return trabajo(espiada);
+  });
+}
