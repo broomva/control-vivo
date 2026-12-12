@@ -13,6 +13,7 @@ import {
 import { type ContextoAccion, registrarHandler } from "../../ejecutor";
 import { normalizarItem, normalizarUnidad } from "../../precios/catalogo";
 import { buscarBanda } from "../../precios/lecturas";
+import { alertaCapacidadFinanciera } from "../../verificaciones/capacidad";
 import { bloqueo, existeActor, leerRubros, resultado } from "./comun";
 
 function milesimas(cantidad: string) {
@@ -153,8 +154,11 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     actividad_ciiu: string;
     monto_maximo_cop: string;
     asignado: string;
+    ingresos: string | null;
+    activos: string | null;
   }>(
     `select p.estado, p.actividad_ciiu, p.monto_maximo_cop,
+            p.verificacion->>'ingresosCop' as ingresos, p.verificacion->>'activosCop' as activos,
             (select coalesce(sum(a.monto_cop),0)::text from asignaciones a
               where a.workspace_id = p.workspace_id and a.proveedor_id = p.id and a.estado <> 'anulada') as asignado
        from proveedores p where p.workspace_id = $1 and p.id = $2`,
@@ -219,6 +223,16 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
   );
   const asignacionId = asignacion.rows[0].id;
   const alertas: Alerta[] = [];
+  const capacidad = alertaCapacidadFinanciera(
+    monto,
+    proveedor.ingresos,
+    proveedor.activos,
+  );
+  if (capacidad)
+    alertas.push({
+      ...capacidad,
+      datos: { ...capacidad.datos, proveedorId, asignacionId },
+    });
   if (proveedor.estado === "nuevo_en_revision") {
     alertas.push({
       nivel: "revision",
