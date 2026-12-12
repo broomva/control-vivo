@@ -25,3 +25,11 @@ export function registrar(
     datos,
   };
 }
+
+export function alertaNoDisponible(fuente: string): Alerta {
+  return {
+    nivel: "revision",
+    codigo: "VERIFICACION_NO_DISPONIBLE",
+    mensaje: `La consulta de ${fuente} no pudo verificarse. Requiere revisión.`,
+  };
+}
