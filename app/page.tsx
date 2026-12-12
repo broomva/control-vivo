@@ -1,6 +1,6 @@
 import { leerTablero } from "@control-vivo/kernel";
-import Link from "next/link";
 import { connection } from "next/server";
+import { Ciudadana } from "@/components/atlas/ciudadana";
 import { Etiqueta } from "@/components/nivel";
 import { Refrescar } from "@/components/refrescar";
 import { agruparPorFrente, BarraCupo, usadoDe } from "@/components/tablero";
@@ -23,25 +23,7 @@ export default async function VistaCiudadana() {
     leerResumenPublico(WORKSPACE_DEMO),
   ]);
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-6 py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="text-[17px] font-bold tracking-tight">
-            Control Vivo
-          </span>
-          <span className="text-[14px] text-tinta-suave">Vista ciudadana</span>
-          <Link className="text-sm font-semibold underline" href="/atlas">
-            Atlas
-          </Link>
-        </div>
-        <Link
-          href="/entrar"
-          className="inline-flex h-9 items-center rounded-full border border-linea bg-superficie px-4 text-[14px] font-medium hover:bg-tenue"
-        >
-          Mesa de Control →
-        </Link>
-      </header>
-
+    <Ciudadana>
       {!tablero ? (
         <p className="text-tinta-suave">Aún no hay una emergencia publicada.</p>
       ) : (
@@ -156,6 +138,6 @@ export default async function VistaCiudadana() {
           </footer>
         </>
       )}
-    </main>
+    </Ciudadana>
   );
 }

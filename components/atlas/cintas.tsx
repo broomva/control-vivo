@@ -11,15 +11,13 @@ import { usePausa } from "./base";
 export function Cintas({
   pasos,
   total,
-  seleccion,
-  ids,
+  rutas: resaltadas,
   pagado,
 }: {
   pasos: Paso[];
   total: string;
-  seleccion: string;
-  ids?: Set<string>;
-  pagado: string;
+  rutas?: Set<Paso>;
+  pagado?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const pausa = usePausa();
@@ -30,6 +28,9 @@ export function Cintas({
     const caja = canvas?.parentElement;
     if (!ctx || !canvas || !caja) return;
     let frame = 0;
+    const estilo = getComputedStyle(canvas);
+    const token = (nombre: string) => estilo.getPropertyValue(nombre).trim();
+    const tinta = token("--tinta");
     const nodos = new Map(
       [...caja.querySelectorAll<HTMLElement>("[data-fondo]")].map((n) => [
         n.dataset.fondo,
@@ -68,25 +69,16 @@ export function Cintas({
           );
           const velocidad =
             proporcionBps(paso.pagadoCop, paso.valorCop) / 10000;
-          const activo =
-            !seleccion ||
-            paso.origen === seleccion ||
-            paso.destino === seleccion ||
-            (![paso.origen, paso.destino].some(
-              (id) =>
-                nodos.get(id)?.parentElement ===
-                nodos.get(seleccion)?.parentElement,
-            ) &&
-              [...paso.ids].some((id) => ids?.has(id)));
+          const activo = !resaltadas || resaltadas.has(paso);
           const color =
             paso.destino === pagado
-              ? "#4de3b4"
+              ? token("--tinta")
               : velocidad
-                ? "#52aeff"
-                : "#80a6c2";
+                ? token("--tinta-suave")
+                : token("--tinta-tenue");
           const grad = ctx.createLinearGradient(x, y, u, v);
           grad.addColorStop(0, color);
-          grad.addColorStop(0.48, "#b4e8ff");
+          grad.addColorStop(0.48, token("--croma-border-strong"));
           grad.addColorStop(1, color);
           return [
             {
@@ -123,12 +115,19 @@ export function Cintas({
           ctx.lineWidth = 1;
           ctx.globalAlpha = 0.85;
           ctx.stroke(r.linea);
-          ctx.fillStyle = "#f5fdff";
+          if (
+            r.paso.cambio !== undefined &&
+            (!r.paso.cambio || pausa || t - inicio >= 1450)
+          )
+            continue;
+          ctx.fillStyle = tinta;
           const n = Math.ceil(r.ancho / 7);
           for (let i = 0; i < n; i++) {
-            const f = r.velocidad
-              ? ((i + 0.25) / n + ((t - inicio) * r.velocidad) / 1450) % 1
-              : Math.min(0.82, (t - inicio) / 900);
+            const f = r.paso.cambio
+              ? (t - inicio) / 1450
+              : r.velocidad
+                ? ((i + 0.25) / n + ((t - inicio) * r.velocidad) / 1450) % 1
+                : Math.min(0.82, (t - inicio) / 900);
             const h = 1 - f;
             const pos = (a: number, b: number, c: number, d: number) =>
               h ** 3 * a + 3 * h * h * f * b + 3 * h * f * f * c + f ** 3 * d;
@@ -146,7 +145,13 @@ export function Cintas({
         }
         if (
           !pausa &&
-          (t - inicio < 900 || trazos.some((r) => r.velocidad && r.activo))
+          trazos.some(
+            (r) =>
+              r.activo &&
+              (r.paso.cambio === undefined
+                ? r.velocidad || t - inicio < 900
+                : r.paso.cambio && t - inicio < 1450),
+          )
         )
           frame = requestAnimationFrame(pintar);
       };
@@ -185,7 +190,7 @@ export function Cintas({
       canvas.removeEventListener("pointermove", mover);
       canvas.removeEventListener("pointerleave", ocultar);
     };
-  }, [pasos, pausa, total, seleccion, ids, pagado]);
+  }, [pasos, pausa, total, resaltadas, pagado]);
   return (
     <>
       <canvas ref={ref} />
@@ -193,8 +198,12 @@ export function Cintas({
         <div className="glosa" style={{ top: info.y, left: info.x }}>
           <strong>{formatearCop(info.paso.valorCop)}</strong>
           <br />
-          {info.paso.contratos}{" "}
-          {info.paso.contratos === 1 ? "contrato" : "contratos"} ·{" "}
+          {info.paso.cambio === undefined && (
+            <>
+              {info.paso.contratos}{" "}
+              {info.paso.contratos === 1 ? "contrato" : "contratos"} ·{" "}
+            </>
+          )}
           {formatearPorcentaje(proporcionBps(info.paso.valorCop, total))}
         </div>
       )}

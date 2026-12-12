@@ -1,33 +1,75 @@
 @import "tailwindcss";
 
-/*
- * Control Vivo: tokens propios. Dirección: sobria, legible a distancia de
- * proyector, radios contenidos, sin tarjetas con borde dentro de tarjetas.
- * Los tres niveles de alerta se distinguen también sin color (forma, glifo
- * y texto), ver components/nivel.tsx.
- */
+/* Control Vivo · Croma, tema claro. Véase DESIGN.md. */
 :root {
-  --fondo: #fbfaf8;
-  --superficie: #ffffff;
-  --tenue: #f3f1ee;
-  --linea: #e6e2dd;
-  --tinta: #141210;
-  --tinta-suave: #5b5650;
-  --tinta-tenue: #8a847d;
+  --croma-bg: #fdfcfc;
+  --croma-bg-subtle: #faf8f8;
+  --croma-bg-raised: #f5f3f1;
+  --croma-card: #ffffff;
+  --croma-panel: #ffffff;
 
-  --pagada: #1c1a17;
-  --contratada: #5b5650;
-  --apartada: #a8a29b;
-  --libre: #eceae6;
+  --croma-fg: #09090b;
+  --croma-muted: #59544f;
+  --croma-muted-2: #a59f97;
 
-  --bloqueo: #b42318;
-  --bloqueo-tenue: #fdecea;
-  --revision: #9a5b00;
-  --revision-tenue: #fff4de;
-  --aviso: #2f4fb5;
-  --aviso-tenue: #eef1fb;
-  --ok: #17703a;
-  --ok-tenue: #e8f5ec;
+  --croma-line: #ebe8e4;
+  --croma-line-soft: #f0edea;
+  --croma-border-strong: #d7d2cc;
+  --croma-lp-line: rgba(0, 0, 0, 0.05);
+  --croma-dot: rgba(11, 18, 38, 0.1);
+
+  /* Monochrome inverted primary controls */
+  --croma-accent: #09090b;
+  --croma-accent-dim: #292524;
+  --croma-accent-fg: #fdfcfc;
+
+  /* Surgical semantic signals (used as 6px dots / micro-labels, never heavy borders) */
+  --croma-agent: #5967e8;
+  --croma-code-key: #1c5bd8;
+  --croma-danger: #dc2626;
+  --croma-warning: #b45309;
+  --croma-success: #15803d;
+
+  /* Croma optical bevels & elevation */
+  --croma-bevel: rgba(255, 255, 255, 0.7);
+  --croma-ring-sm: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 2px rgba(0, 0, 0, 0.04);
+  --croma-elevation-card:
+    0 0 1px rgba(0, 0, 0, 0.14), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --croma-shadow-sm:
+    0 4px 16px -4px rgba(9, 9, 11, 0.08), 0 1px 2px rgba(9, 9, 11, 0.04);
+
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-card: 14px;
+  --r-panel: 16px;
+  --r-glass: 24px;
+  --r-pill: 9999px;
+
+  --fondo: var(--croma-bg);
+  --superficie: var(--croma-card);
+  --tenue: var(--croma-bg-raised);
+  --linea: var(--croma-line);
+  --tinta: var(--croma-fg);
+  --tinta-suave: var(--croma-muted);
+  --tinta-tenue: var(--croma-muted-2);
+  --pagada: var(--croma-accent-dim);
+  --contratada: var(--croma-muted);
+  --apartada: var(--croma-muted-2);
+  --libre: var(--croma-line);
+  --bloqueo: var(--croma-danger);
+  --revision: var(--croma-warning);
+  --aviso: var(--croma-code-key);
+  --ok: var(--croma-success);
+  --bloqueo-tenue: color-mix(in oklab, var(--bloqueo) 7%, var(--superficie));
+  --revision-tenue: color-mix(in oklab, var(--revision) 7%, var(--superficie));
+  --aviso-tenue: color-mix(in oklab, var(--aviso) 7%, var(--superficie));
+  --ok-tenue: color-mix(in oklab, var(--ok) 7%, var(--superficie));
+}
+
+.riel {
+  margin-inline: auto;
+  max-width: 1240px;
+  border-inline: 1px solid var(--croma-lp-line);
 }
 
 @theme inline {
@@ -52,8 +94,8 @@
   --color-ok-tenue: var(--ok-tenue);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --radius-ficha: 14px;
-  --radius-hoja: 16px;
+  --radius-ficha: var(--r-card);
+  --radius-hoja: var(--r-panel);
 }
 
 body {
@@ -63,7 +105,7 @@ body {
 
 .cifra {
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 /* Rayado para lo apartado y para lo que quedó sin respaldo. */

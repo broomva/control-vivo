@@ -81,7 +81,13 @@ export type Capa =
   | "entidad"
   | "modalidad"
   | "tipo"
-  | "estado";
+  | "estado"
+  | "decision"
+  | "aportante"
+  | "fondo"
+  | "rubro"
+  | "proveedor"
+  | "etapa";
 export interface NodoFondo {
   id: string;
   capa: Capa;
@@ -104,7 +110,24 @@ export interface Semana {
   valorCop: string;
   pagadoCop: string;
 }
+export interface LecturaFondo extends RedFondos {
+  actualizadoEn: string;
+  ultimoEvento: number | string | null;
+}
+export interface Evaluacion {
+  id: string;
+  decision: string;
+  alertas: string[];
+  rubro: string | null;
+}
+export interface Reproduccion {
+  corteDatos: string;
+  motorCommit: string;
+  contratos: Evaluacion[];
+  limites: string[];
+}
 export interface Sismo {
+  reproduccion?: Reproduccion;
   meta: Meta;
   contratos: ContratoSecop[];
   territorio: Lugar[];

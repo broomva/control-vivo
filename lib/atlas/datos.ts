@@ -1,22 +1,7 @@
 import * as kernel from "@control-vivo/kernel";
 import { leerAlertas } from "@/lib/lecturas";
 
-interface Necesidad {
-  municipio: string;
-  concepto: string;
-  unidad: string;
-  cantidadNecesaria: string;
-  cantidadCubierta: string;
-  actores: { nombre: string }[];
-}
-
 export async function leerDetalle(id: string, territorio = false) {
-  const cobertura:
-    | undefined
-    | ((id: string) => Promise<{ necesidades: Necesidad[] }>) = Reflect.get(
-    kernel,
-    "coberturaPorMunicipio",
-  );
   const [
     entidades,
     aportes,
@@ -32,7 +17,7 @@ export async function leerDetalle(id: string, territorio = false) {
     kernel.listarProveedores(id),
     kernel.listarFacturas(id),
     leerAlertas(id, { soloAbiertas: false }),
-    territorio && cobertura ? cobertura(id) : undefined,
+    territorio ? kernel.coberturaPorMunicipio(id) : undefined,
   ]);
   const actores = entidades.map(({ actorId, nombre }) => ({ actorId, nombre }));
   const proveedores = empresas.map(({ proveedorId, razonSocial }) => ({

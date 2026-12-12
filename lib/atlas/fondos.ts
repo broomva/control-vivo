@@ -14,6 +14,12 @@ export const titulos: Record<Capa, string> = {
   modalidad: "Modalidad",
   tipo: "Tipo de contrato",
   estado: "Estado",
+  decision: "Con Control Vivo",
+  aportante: "Aportante",
+  fondo: "Fondo",
+  rubro: "Rubro",
+  proveedor: "Proveedor",
+  etapa: "Etapa",
 };
 const normal = (s: string) =>
   s
@@ -91,7 +97,11 @@ function claveFuente(n: NodoFondo) {
   if (nombre.includes("nacion") || clave.endsWith("pgn")) return "pgn";
   return "propios";
 }
-export type Paso = Enlace & { pagadoCop: string; ids: Set<string> };
+export type Paso = Enlace & {
+  pagadoCop: string;
+  ids: Set<string>;
+  cambio?: boolean;
+};
 // Las capas agregadas no identifican un contrato individual. Reconstruimos
 // sus recorridos para filtrar por semana, resaltar conexiones y abrir la ficha.
 export function recorridos(red: RedFondos, contratos: ContratoSecop[]) {
@@ -217,7 +227,7 @@ export function compactar(
             ? 1
             : 0,
       );
-    if (todos.length <= maximo || capa === "estado") return todos;
+    if (todos.length <= maximo || capa === capas.at(-1)) return todos;
     const pos = todos.findIndex((n) => n.id === seleccion);
     if (pos >= maximo - 1) todos.splice(maximo - 2, 0, ...todos.splice(pos, 1));
     const resto = todos.splice(maximo - 1);
@@ -246,7 +256,8 @@ export function compactar(
       previo.valorCop = sumarCop(previo.valorCop, tramo.valorCop);
       previo.pagadoCop = sumarCop(previo.pagadoCop, tramo.pagadoCop);
       for (const id of tramo.ids) previo.ids.add(id);
-      previo.contratos = previo.ids.size;
+      previo.contratos = previo.ids.size || previo.contratos + tramo.contratos;
+      previo.cambio ||= tramo.cambio;
     }
     for (const n of [origen, destino])
       if (n.startsWith("grupo:")) {

@@ -70,7 +70,11 @@ function Red({
   const marcados = grafo.aristas.filter((a) => a.id === seleccion);
   return (
     <div className="red trama">
-      <svg viewBox="0 0 680 520" aria-label="Relaciones entre objetos">
+      <svg
+        preserveAspectRatio="none"
+        viewBox="0 0 680 520"
+        aria-label="Relaciones entre objetos"
+      >
         {grafo.aristas.map((a, i) => {
           const p = puntos.get(a.origen),
             q = puntos.get(a.destino);
@@ -105,7 +109,7 @@ function Red({
               }}
               key={a.id + a.origen}
               d={`M${p.x} ${p.y} Q${mx} ${my} ${q.x} ${q.y}`}
-              stroke={activa ? "#80dfff" : "#456b88"}
+              stroke={activa ? "var(--tinta)" : "var(--croma-border-strong)"}
               fill="none"
               strokeWidth={activa ? 4 : 1.7}
             >

@@ -7,13 +7,21 @@ import { proveedor } from "./sismo";
 import { fuenteSenal, puntoMunicipio } from "./territorio";
 
 test("la instantánea conserva los montos de cada capa y permite seguir los contratos", async () => {
-  const { datos } = await instantanea();
+  const datos = (await instantanea()) ?? muestra;
   const { contratos, flujo, meta, territorio } = datos;
   expect(sumarCop(...contratos.map((c) => c.valorCop))).toBe(
     meta.totales.valorCop,
   );
   expect(contratos.length).toBe(meta.totales.contratos);
   const red = fondos(flujo, contratos, false);
+  expect(red.pasos.length).toBe(flujo.enlaces.length);
+  for (const enlace of flujo.enlaces) {
+    const paso = red.pasos.find(
+      (p) => p.origen === enlace.origen && p.destino === enlace.destino,
+    );
+    expect(paso?.valorCop).toBe(enlace.valorCop);
+    expect(paso?.ids.size).toBe(enlace.contratos);
+  }
   for (const capa of flujo.capas) {
     const deCapa = red.nodos.filter((n) => n.capa === capa);
     expect(sumarCop(...deCapa.map((n) => n.valorCop))).toBe(

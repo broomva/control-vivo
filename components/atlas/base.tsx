@@ -62,7 +62,10 @@ export function Movimiento({ children }: { children: ReactNode }) {
           className="pausa"
           onClick={() => pausar(!manual)}
         >
-          {reducir ? "Sin movimiento" : manual ? "▷ Animar" : "Ⅱ Pausar"}
+          <span aria-hidden="true">{pausa ? "▷" : "Ⅱ"}</span>
+          <span className="max-sm:sr-only">
+            {reducir ? " Sin movimiento" : manual ? " Animar" : " Pausar"}
+          </span>
         </button>
         {children}
       </div>

@@ -87,7 +87,7 @@ export function Flujo({
           <span>
             ▰ Asignado <strong>{cop(asignado)}</strong>
           </span>
-          <span className="ok">● Pagado</span>
+          <span className="ok">Pagado</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {!!actores?.length && (
@@ -151,7 +151,7 @@ export function Flujo({
                 cy="50"
                 r="47"
                 fill="none"
-                stroke="#294762"
+                stroke="var(--linea)"
                 strokeWidth="3"
               />
               <circle
@@ -248,7 +248,7 @@ export function Flujo({
         </section>
         <section>
           <h2>Pagado</h2>
-          <div className="vidrio destino" data-nodo="pagado">
+          <div className="destino" data-nodo="pagado">
             <Icono tipo="pago" />
             <strong>{cop(pagado)}</strong>
             <small>de {cop(tablero.facturadoCop)} facturados</small>
@@ -259,7 +259,7 @@ export function Flujo({
         La marca vertical indica el tope de cada rubro. Se recalcula sobre el
         total común cuando entra o sale un aporte.
       </p>
-      <div className="vidrio incidentes">
+      <div className="incidentes">
         <div>
           <strong className="bloqueo">
             <Icono tipo="bloqueo" /> {resumen.intentosBloqueados} intentos

@@ -52,7 +52,7 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
         <div className="mapa trama">
           <svg viewBox="-8 0 510 574" aria-label="Colombia por departamento">
             {lugares.map(([d, path]) => (
-              <path key={d} d={path} fill="#142d41" />
+              <path key={d} d={path} fill="var(--tenue)" />
             ))}
             {puntos.map((m) => {
               const punto = ubicacion(m);

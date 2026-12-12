@@ -18,6 +18,8 @@ export function Canales({ canales }: { canales: Canal[] }) {
     const caja = lienzo?.parentElement;
     if (!lienzo || !ctx || !caja) return;
     let cuadro = 0;
+    const estilo = getComputedStyle(lienzo);
+    const token = (nombre: string) => estilo.getPropertyValue(nombre).trim();
     const nodos = new Map(
       [...caja.querySelectorAll<HTMLElement>("[data-nodo]")].map((n) => [
         n.dataset.nodo,
@@ -53,13 +55,13 @@ export function Canales({ canales }: { canales: Canal[] }) {
         curva.bezierCurveTo(...puntos, u, v);
         const color =
           tipo === "bloqueo"
-            ? "#ff897d"
+            ? token("--bloqueo")
             : tipo === "pago"
-              ? "#5befbc"
-              : "#4bbaff";
+              ? token("--tinta")
+              : token("--tinta-suave");
         const grad = c.createLinearGradient(x, y, u, v);
         grad.addColorStop(0, color);
-        grad.addColorStop(0.48, "#e5f8ff");
+        grad.addColorStop(0.48, token("--tinta-tenue"));
         grad.addColorStop(1, color);
         return [{ x, y, u, v, puntos, curva, color, grad, peso, tipo }];
       });
@@ -95,12 +97,12 @@ export function Canales({ canales }: { canales: Canal[] }) {
             const h = 1 - f;
             const pos = (a: number, b: number, d: number, e: number) =>
               a * h ** 3 + 3 * b * h * h * f + 3 * d * h * f * f + e * f ** 3;
-            c.fillStyle = tipo === "bloqueo" ? color : "#e5faff";
+            c.fillStyle = tipo === "bloqueo" ? color : token("--tinta");
             if (i === 0 && tipo !== "bloqueo" && t < 2000) {
               const brillo = c.createLinearGradient(x, y, u, v);
               const posicion = t / 2000;
               brillo.addColorStop(Math.max(0, posicion - 0.2), "transparent");
-              brillo.addColorStop(posicion, "white");
+              brillo.addColorStop(posicion, token("--superficie"));
               brillo.addColorStop(Math.min(1, posicion + 0.2), "transparent");
               c.strokeStyle = brillo;
               c.lineWidth = 2;

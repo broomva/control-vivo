@@ -1,15 +1,24 @@
 "use client";
-import { useState } from "react";
-import { type ContratoSecop, proveedor } from "@/lib/atlas/sismo";
+import { useMemo, useState } from "react";
+import { descripcion } from "@/lib/atlas/reproduccion";
+import {
+  type ContratoSecop,
+  proveedor,
+  type Reproduccion,
+} from "@/lib/atlas/sismo";
 import { formatearCop as cop } from "@/lib/formato";
 
 export function Registros({
   filas,
-  real,
+  reproduccion,
 }: {
   filas: ContratoSecop[];
-  real: boolean;
+  reproduccion?: Reproduccion;
 }) {
+  const evaluaciones = useMemo(
+    () => new Map(reproduccion?.contratos.map((e) => [e.id, e])),
+    [reproduccion],
+  );
   const [texto, buscar] = useState("");
   const [limite, ampliar] = useState(10);
   const visibles = filas.filter((c) =>
@@ -31,34 +40,46 @@ export function Registros({
         {visibles.length} {visibles.length === 1 ? "contrato" : "contratos"}
       </p>
       <ul className="lista registros">
-        {visibles.slice(0, limite).map((c) => (
-          <li key={c.id}>
-            <strong>
-              {c.entidad.municipio} · {c.entidad.departamento}
-            </strong>
-            <p>
-              {c.entidad.nombre} → {proveedor(c)}
-            </p>
-            <small>
-              {c.tipoContrato} · {c.firmadoEn.slice(0, 10)}
-            </small>
-            <p>{cop(c.valorCop)} contratados</p>
-            <p className="ok">{cop(c.pagadoCop)} pagados</p>
-            {c.objeto && c.proveedor.tipo === "juridica" && (
-              <details>
-                <summary>Objeto del contrato</summary>
-                {c.objeto}
-              </details>
-            )}
-            {real && /^https:\/\//.test(c.url) ? (
-              <a href={c.url} rel="noopener noreferrer" target="_blank">
-                {c.id} · Ver en SECOP II ↗
-              </a>
-            ) : (
-              <small>{real ? c.id : "Contrato ficticio"}</small>
-            )}
-          </li>
-        ))}
+        {visibles.slice(0, limite).map((c) => {
+          const e = evaluaciones.get(c.id);
+          return (
+            <li key={c.id}>
+              <strong>
+                {c.entidad.municipio} · {c.entidad.departamento}
+              </strong>
+              <p>
+                {c.entidad.nombre} → {proveedor(c)}
+              </p>
+              <small>
+                {c.tipoContrato} · {c.firmadoEn.slice(0, 10)}
+              </small>
+              <p>{cop(c.valorCop)} contratados</p>
+              <p className="ok">{cop(c.pagadoCop)} pagados</p>
+              {c.objeto && c.proveedor.tipo === "juridica" && (
+                <details>
+                  <summary>Objeto del contrato</summary>
+                  {c.objeto}
+                </details>
+              )}
+              {e && (
+                <p>
+                  Simulación de Control Vivo · {descripcion(e)}
+                  {e.rubro && <> · {e.rubro}</>}
+                  {e.alertas.length > 0 && (
+                    <small className="block">{e.alertas.join(" · ")}</small>
+                  )}
+                </p>
+              )}
+              {/^https:\/\//.test(c.url) ? (
+                <a href={c.url} rel="noopener noreferrer" target="_blank">
+                  {c.id} · Ver en SECOP II ↗
+                </a>
+              ) : (
+                <small>{c.id}</small>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {limite < visibles.length && (
         <button type="button" onClick={() => ampliar(limite + 20)}>

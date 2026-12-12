@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { formatearFecha } from "@/lib/formato";
-import type { Espina as Cadena, ResumenPublico } from "@/lib/lecturas";
+import type { Espina as Cadena } from "@/lib/lecturas";
 import { Icono } from "./base";
 
 function verificacion(cadena: Cadena, seq: string) {
@@ -14,27 +14,12 @@ function verificacion(cadena: Cadena, seq: string) {
 }
 export function Espina({
   cadena,
-  resumen,
   avisos,
 }: {
-  cadena?: Cadena;
-  resumen: ResumenPublico;
+  cadena: Cadena;
   avisos: { actionId: string | null; creadoEn: string; codigo: string }[];
 }) {
   const [seq, seleccionar] = useState("");
-  if (!cadena)
-    return (
-      <section className="vidrio panel">
-        <div className="ceja">Vista agregada</div>
-        <h2>{resumen.accionesRegistradas} acciones registradas</h2>
-        <p className="bloqueo">
-          {resumen.intentosBloqueados} intentos bloqueados
-        </p>
-        <p className="nota">
-          Ingresa a la Mesa para verificar la cadena y recorrer cada evento.
-        </p>
-      </section>
-    );
   const eventos = cadena.eventos.slice().reverse();
   const actual = eventos.find((e) => e.seq === seq) ?? eventos.at(-1);
   if (!actual) return <p>Aún no hay eventos en este espacio.</p>;
@@ -135,7 +120,7 @@ export function Espina({
           ))}
         </div>
       </div>
-      <section className="vidrio panel ficha">
+      <section className="panel ficha">
         <div className="entrada" key={actual.seq}>
           <div className="ceja">
             Evento #{actual.seq} · {verificacion(cadena, actual.seq)}

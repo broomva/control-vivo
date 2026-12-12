@@ -1,6 +1,6 @@
 import { sumarCop } from "@/lib/formato";
-import { fondos, semanaIso, titulos } from "../fondos";
-import type { Capa, ContratoSecop, RedFondos, Sismo } from "../sismo";
+import { fondos, semanaIso } from "../fondos";
+import type { ContratoSecop, RedFondos, Sismo } from "../sismo";
 
 const sedes = [
   ["76001", "Cali", "Valle del Cauca", "Fondo Río Claro", "Territorial"],
@@ -76,7 +76,7 @@ function totales(filas: ContratoSecop[]) {
     facturadoCop: sumarCop(...filas.map((c) => c.facturadoCop)),
   };
 }
-const datos: Record<Capa, string[]> = {
+const datos = {
   fuente: nombres,
   orden: [...new Set(sedes.map((s) => s[4]))],
   entidad: sedes.map((s) => s[3]),
@@ -84,7 +84,7 @@ const datos: Record<Capa, string[]> = {
   tipo: tipos,
   estado: ["Pagado", "Facturado sin pagar", "Sin facturar"],
 };
-const capas = Object.keys(titulos) as Capa[];
+const capas = Object.keys(datos) as (keyof typeof datos)[];
 const red: RedFondos = {
   capas,
   nodos: capas.flatMap((capa) =>
