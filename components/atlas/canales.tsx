@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { usePausa } from "./base";
+import { coloresLienzo, observarTema, usePausa } from "./base";
 
 export interface Canal {
   desde: string;
@@ -18,8 +18,6 @@ export function Canales({ canales }: { canales: Canal[] }) {
     const caja = lienzo?.parentElement;
     if (!lienzo || !ctx || !caja) return;
     let cuadro = 0;
-    const estilo = getComputedStyle(lienzo);
-    const token = (nombre: string) => estilo.getPropertyValue(nombre).trim();
     const nodos = new Map(
       [...caja.querySelectorAll<HTMLElement>("[data-nodo]")].map((n) => [
         n.dataset.nodo,
@@ -27,6 +25,7 @@ export function Canales({ canales }: { canales: Canal[] }) {
       ]),
     );
     function trazar(canvas: HTMLCanvasElement, c: CanvasRenderingContext2D) {
+      const token = coloresLienzo(canvas);
       cancelAnimationFrame(cuadro);
       const r = canvas.getBoundingClientRect();
       const dpr = Math.min(devicePixelRatio, 2);
@@ -134,10 +133,12 @@ export function Canales({ canales }: { canales: Canal[] }) {
       recorrido.current = inicio;
       pintar(pausa ? 1300 : performance.now() - inicio);
     }
+    const dejarTema = observarTema(() => trazar(lienzo, ctx));
     const observador = new ResizeObserver(() => trazar(lienzo, ctx));
     observador.observe(caja);
     for (const nodo of nodos.values()) observador.observe(nodo);
     return () => {
+      dejarTema();
       observador.disconnect();
       cancelAnimationFrame(cuadro);
     };

@@ -19,7 +19,8 @@ const tipos = ["Obra", "Prestación de servicios", "Suministro"];
 const origenes = ["pgn", "sgp", "propiosTerritoriales", "sin_desagregar"];
 const nombres = ["PGN", "SGP", "Recursos territoriales", "Sin desagregar"];
 const url = "https://www.datos.gov.co/d/jbjy-vk9h";
-const contratos: ContratoSecop[] = [
+type Completo = ContratoSecop & { pagadoCop: string; facturadoCop: string };
+const contratos: Completo[] = [
   [0, 0, 0, 0, 0, 740, 190, 130],
   [1, 1, 0, 0, 0, 540, 480, 310],
   [2, 2, 1, 1, 1, 230, 50, 0],
@@ -68,7 +69,7 @@ const contratos: ContratoSecop[] = [
     },
   };
 });
-function totales(filas: ContratoSecop[]) {
+function totales(filas: Completo[]) {
   return {
     contratos: filas.length,
     valorCop: sumarCop(...filas.map((c) => c.valorCop)),

@@ -15,24 +15,55 @@ import {
 import type { Ambito } from "@/lib/idempotencia";
 import { presentarResultado } from "@/lib/resultado";
 import { etiquetaRues } from "@/lib/verificacion-proveedor";
+import { ITEMS_REFERENCIA } from "@/packages/kernel/src/precios/catalogo";
+import { DESCRIPCIONES_POR_ITEM } from "@/packages/kernel/src/precios/descripciones";
 import { ListaDatos } from "./datos";
 import { InsigniaDecision, InsigniaNivel } from "./nivel";
 
 const ENTRADA =
   "h-10 w-full rounded-lg border border-linea bg-superficie px-3 text-[15px] outline-none focus:border-tinta";
 
+const sugerencias = ITEMS_REFERENCIA.flatMap(({ clave, nombre }) =>
+  DESCRIPCIONES_POR_ITEM[clave].map((descripcion) => ({ nombre, descripcion })),
+);
+
 function Control({
+  catalogo,
   campo,
   valor,
   opciones,
   cambiar,
 }: {
+  catalogo: boolean;
   campo: Campo;
   valor: string | boolean | undefined;
   opciones: Record<Fuente, Opcion[]>;
   cambiar: (valor: string | boolean) => void;
 }) {
   const id = `campo-${campo.nombre || "entrada"}`;
+  if (catalogo)
+    return (
+      <>
+        <input
+          id={id}
+          type="text"
+          list="opciones-concepto"
+          aria-describedby="ayuda-catalogo"
+          className={ENTRADA}
+          value={typeof valor === "string" ? valor : ""}
+          onChange={(e) => cambiar(e.target.value)}
+        />
+        <datalist id="opciones-concepto">
+          {sugerencias.map(({ nombre, descripcion }) => (
+            <option key={descripcion} label={nombre} value={descripcion} />
+          ))}
+        </datalist>
+        <span id="ayuda-catalogo" className="text-[13px] text-tinta-suave">
+          Elige una descripción del catálogo para consultar el precio de
+          referencia. También puedes escribir otro concepto.
+        </span>
+      </>
+    );
   switch (campo.tipo) {
     case "booleano":
       return (
@@ -245,6 +276,10 @@ function Formulario({
                 )}
               </label>
               <Control
+                catalogo={
+                  accion.id === "asignacion.crear" &&
+                  campo.nombre === "concepto"
+                }
                 campo={campo}
                 valor={valores[campo.nombre]}
                 opciones={opciones}

@@ -1,6 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { esquemaNecesidad, validarReproduccion } from "./opcionales";
+import {
+  esquemaNecesidad,
+  validarProveedores,
+  validarReproduccion,
+} from "./opcionales";
 import type { Sismo } from "./sismo";
 
 async function leer<K extends keyof Sismo>(archivo: K): Promise<Sismo[K]> {
@@ -56,7 +60,7 @@ export async function instantanea(): Promise<Sismo | null> {
       contratos,
       flujo,
       semanas,
-      proveedores,
+      proveedores: validarProveedores(proveedores, meta.fuentes),
       territorio,
       reproduccion,
       necesidad,
