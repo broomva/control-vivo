@@ -104,11 +104,15 @@ export const ITEMS_REFERENCIA: readonly ItemReferencia[] = [
 /**
  * Separadores de catálogo: se vuelven un espacio. Todo otro signo (+, ×, ½,
  * ², %, °…) dice algo del bien, y volverlo espacio juntaría dos descripciones
- * distintas en una misma clave: el texto queda sin referencia. Los controles
- * C1 (U+0080 a U+009F) son restos de codificación de la fuente (un guion "–"
- * leído como Latin-1 trae "â" más dos de ellos) y cuentan como separador.
+ * distintas en una misma clave: el texto queda sin referencia.
  */
-const SIGNO_CON_SENTIDO = /[^a-z0-9\s\-\u2010-\u2015\u0080-\u009f_.,:;/*()"'#]/;
+const SIGNO_CON_SENTIDO = /[^a-z0-9\s\-\u2010-\u2015_.,:;/*()"'#]/;
+/**
+ * La única secuencia rota que se vio en la fuente: un "–" en UTF-8 leído como
+ * Latin-1 ("â" + U+0080 + U+0093). Sus dos controles se vuelven separador y la
+ * "â" queda, como en la tabla. Ningún otro control C1 se acepta.
+ */
+const GUION_ROTO = /\u00e2\u0080\u0093/g;
 /** Coma o punto decimal, o fracción: "9,5", "1.500", "1/2" no son "9 5". */
 const NUMERO_PARTIDO = /\d[.,/]\d/;
 
@@ -118,6 +122,7 @@ const NUMERO_PARTIDO = /\d[.,/]\d/;
  */
 export function normalizarDescripcion(texto: string): string | null {
   const minusculas = texto
+    .replace(GUION_ROTO, "\u00e2 ")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
@@ -176,6 +181,9 @@ export function normalizarItem(texto: string): string | null {
 
 const SINONIMOS_UNIDAD: ReadonlyMap<string, string> = new Map([
   ["und", "unidad"],
+  ["unds", "unidad"],
+  ["ud", "unidad"],
+  ["uds", "unidad"],
   ["un", "unidad"],
   ["u", "unidad"],
   ["unidad", "unidad"],

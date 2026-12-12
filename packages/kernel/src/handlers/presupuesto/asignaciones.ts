@@ -20,6 +20,73 @@ function milesimas(cantidad: string) {
   return BigInt(entera + decimal.padEnd(3, "0"));
 }
 
+/**
+ * Precio de referencia, leído en la transacción de la acción y sin red.
+ * Regla: si el concepto está en la tabla curada, la asignación se compara con
+ * su banda o lleva PRECIO_SIN_COMPARAR diciendo por qué no se pudo. Dejar un
+ * campo en blanco nunca apaga el control para un ítem listado. Un concepto
+ * fuera de la tabla no se juzga por precio.
+ */
+async function controlarPrecio(
+  tx: ContextoAccion["tx"],
+  entrada: {
+    concepto: string;
+    unidad?: string;
+    cantidad?: string;
+    monto: bigint;
+    precioUnitarioCop?: string;
+  },
+): Promise<Alerta | null> {
+  const itemClave = normalizarItem(entrada.concepto);
+  if (!itemClave) return null;
+  const unidadBanda =
+    entrada.unidad === undefined ? null : normalizarUnidad(entrada.unidad);
+  let precio: bigint | null = null;
+  let precioDerivado = false;
+  if (entrada.precioUnitarioCop !== undefined) {
+    precio = BigInt(entrada.precioUnitarioCop);
+  } else if (entrada.cantidad !== undefined) {
+    const cantidadMilesimas = milesimas(entrada.cantidad);
+    if (cantidadMilesimas > 0n) {
+      // Monto / cantidad en milésimas, entero y hacia abajo: sin flotantes.
+      precio = (entrada.monto * 1000n) / cantidadMilesimas;
+      precioDerivado = true;
+    }
+  }
+  const faltan: string[] = [];
+  if (entrada.unidad === undefined) faltan.push("la unidad");
+  else if (!unidadBanda)
+    faltan.push(`una unidad conocida («${entrada.unidad}»)`);
+  if (precio === null) faltan.push("el precio unitario o la cantidad");
+  const banda =
+    unidadBanda && precio !== null
+      ? await buscarBanda(tx, itemClave, unidadBanda)
+      : null;
+  const resultado =
+    unidadBanda && precio !== null
+      ? evaluarPrecio({ precioUnitarioCop: precio, banda })
+      : null;
+  if (!resultado || resultado.nivel === "sin_referencia") {
+    const motivo = resultado
+      ? `no hay una referencia con suficientes compras para ese ítem en ${unidadBanda}`
+      : `falta ${faltan.join(" y ")}`;
+    return {
+      nivel: "revision",
+      codigo: "PRECIO_SIN_COMPARAR",
+      mensaje: `El precio no se comparó con la referencia: ${motivo}.`,
+      datos: {
+        itemClave,
+        unidad: unidadBanda,
+        precioUnitarioCop: precio?.toString() ?? null,
+        precioDerivado,
+        motivo: resultado ? resultado.motivo : "FALTAN_DATOS",
+      },
+    };
+  }
+  const alerta = alertaDePrecio(resultado);
+  return alerta && { ...alerta, datos: { ...alerta.datos, precioDerivado } };
+}
+
 registrarHandler(asignacionCrear, async (ctx, entrada) => {
   const { tx, workspace, usuario } = ctx;
   const {
@@ -113,26 +180,19 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     proveedor.actividad_ciiu,
     rubro.codigo,
   );
-  // Precio de referencia: se lee en esta transacción, sin red. Sin banda o
-  // sin concepto en la tabla curada no hay comparación, y eso no es alarma.
-  let alertaPrecio: Alerta | null = null;
-  if (precioUnitarioCop !== undefined && unidad !== undefined) {
-    const itemClave = normalizarItem(concepto);
-    const unidadBanda = normalizarUnidad(unidad);
-    const banda =
-      itemClave && unidadBanda
-        ? await buscarBanda(tx, itemClave, unidadBanda)
-        : null;
-    alertaPrecio = alertaDePrecio(
-      evaluarPrecio({ precioUnitarioCop: BigInt(precioUnitarioCop), banda }),
-    );
-    if (alertaPrecio?.nivel === "bloqueo") {
-      return bloqueo(alertaPrecio.codigo, alertaPrecio.mensaje, {
-        ...alertaPrecio.datos,
-        rubroId,
-        proveedorId,
-      });
-    }
+  const alertaPrecio = await controlarPrecio(tx, {
+    concepto,
+    unidad,
+    cantidad,
+    monto,
+    precioUnitarioCop,
+  });
+  if (alertaPrecio?.nivel === "bloqueo") {
+    return bloqueo(alertaPrecio.codigo, alertaPrecio.mensaje, {
+      ...alertaPrecio.datos,
+      rubroId,
+      proveedorId,
+    });
   }
   const asignacion = await tx.query<{ id: string }>(
     `insert into asignaciones (workspace_id,rubro_id,actor_id,proveedor_id,concepto,municipio,

@@ -95,12 +95,19 @@ function accion(
   });
 }
 
-function asignar(
+interface Campos {
+  concepto: string;
+  montoCop: string;
+  cantidad?: string;
+  unidad?: string;
+  precioUnitarioCop?: string;
+}
+
+/** Campos en blanco = ausentes del payload, como los omite el formulario. */
+function crear(
   espacio: Espacio,
-  concepto: string,
-  precioUnitarioCop: string,
+  campos: Campos,
   mode: "commit" | "simulate" = "commit",
-  unidad: string | null = "Unidad",
 ) {
   return accion(
     espacio,
@@ -109,8 +116,24 @@ function asignar(
       rubroId: espacio.rubroId,
       actorId: espacio.actorId,
       proveedorId: espacio.proveedorId,
-      concepto,
       municipio: "La Colina",
+      ...campos,
+    },
+    mode,
+  );
+}
+
+function asignar(
+  espacio: Espacio,
+  concepto: string,
+  precioUnitarioCop: string,
+  mode: "commit" | "simulate" = "commit",
+  unidad: string | null = "Unidad",
+) {
+  return crear(
+    espacio,
+    {
+      concepto,
       montoCop: precioUnitarioCop,
       cantidad: "1",
       unidad: unidad ?? undefined,
@@ -118,6 +141,30 @@ function asignar(
     },
     mode,
   );
+}
+
+/** Códigos del evento confirmado en la espina y de sus filas en `alertas`. */
+async function codigosConfirmados(workspaceId: string, eventoId: string) {
+  return conLectura(async (tx) => {
+    const evento = await tx.query<{
+      decision: string;
+      codigos: string[];
+    }>(
+      `select decision, coalesce((select array_agg(a->>'codigo' order by a->>'codigo')
+                from jsonb_array_elements(resultado->'alertas') a), '{}') as codigos
+         from spine_events where workspace_id = $1 and id = $2`,
+      [workspaceId, eventoId],
+    );
+    const filas = await tx.query<{ codigo: string }>(
+      "select codigo from alertas where workspace_id = $1 and evento_id = $2 order by codigo",
+      [workspaceId, eventoId],
+    );
+    return {
+      decision: evento.rows[0]?.decision,
+      enEspina: evento.rows[0]?.codigos ?? [],
+      enAlertas: filas.rows.map((f) => f.codigo),
+    };
+  });
 }
 
 const codigos = (r: { alertas: { codigo: string }[] }) =>
@@ -163,11 +210,12 @@ describe("asignacion.crear con precio de referencia", () => {
   );
 
   test(
-    "sin_referencia: un ítem de la tabla sin banda no es alarma",
+    "un ítem de la tabla sin banda no se bloquea, pero lleva PRECIO_SIN_COMPARAR",
     async () => {
       const r = await asignar(espacio, BOTIQUIN_B, "900000");
-      expect(r.decision).toBe("permitido");
-      expect(r.alertas).toEqual([]);
+      expect(r.decision).toBe("revision");
+      expect(codigos(r)).toEqual(["PRECIO_SIN_COMPARAR"]);
+      expect(r.alertas[0].datos?.motivo).toBe("SIN_BANDA");
     },
     espera,
   );
@@ -183,21 +231,12 @@ describe("asignacion.crear con precio de referencia", () => {
   );
 
   test(
-    "sin_referencia: una banda con menos de 30 compras no compara",
+    "una banda con menos de 30 compras no compara y lo dice con PRECIO_SIN_COMPARAR",
     async () => {
       const r = await asignar(espacio, BOTIQUIN_A, "900000");
-      expect(r.decision).toBe("permitido");
-      expect(r.alertas).toEqual([]);
-    },
-    espera,
-  );
-
-  test(
-    "sin unidad no hay comparación",
-    async () => {
-      const r = await asignar(espacio, KIT, "900000", "commit", null);
-      expect(r.decision).toBe("permitido");
-      expect(r.alertas).toEqual([]);
+      expect(r.decision).toBe("revision");
+      expect(codigos(r)).toEqual(["PRECIO_SIN_COMPARAR"]);
+      expect(r.alertas[0].datos?.motivo).toBe("POCAS_FILAS");
     },
     espera,
   );
@@ -220,17 +259,45 @@ describe("asignacion.crear con precio de referencia", () => {
   );
 
   test(
-    "la simulación muestra las mismas alertas que la confirmación",
+    "simulación y confirmación dan las alertas esperadas, y la confirmación las guarda",
     async () => {
-      for (const precio of ["25000", "15000"]) {
-        const simulada = await asignar(espacio, KIT, precio, "simulate");
-        const confirmada = await asignar(espacio, KIT, precio, "commit");
-        expect(simulada.decision).toBe(confirmada.decision);
-        expect(
-          simulada.alertas.map((a) => [a.nivel, a.codigo, a.mensaje]),
-        ).toEqual(
-          confirmada.alertas.map((a) => [a.nivel, a.codigo, a.mensaje]),
+      const casos: [Campos, string, string][] = [
+        [
+          { concepto: KIT, montoCop: "25000", cantidad: "1", unidad: "Unidad" },
+          "bloqueado",
+          "SOBRECOSTO",
+        ],
+        [
+          { concepto: KIT, montoCop: "15000", cantidad: "1", unidad: "Unidad" },
+          "revision",
+          "PRECIO_SOBRE_REFERENCIA",
+        ],
+        [
+          { concepto: KIT, montoCop: "15000", cantidad: "1" },
+          "revision",
+          "PRECIO_SIN_COMPARAR",
+        ],
+      ];
+      for (const [campos, decision, codigo] of casos) {
+        const simulada = await crear(espacio, campos, "simulate");
+        const confirmada = await crear(espacio, campos, "commit");
+        for (const r of [simulada, confirmada]) {
+          expect([codigo, r.decision, codigos(r)]).toEqual([
+            codigo,
+            decision,
+            [codigo],
+          ]);
+        }
+        expect(simulada.alertas.map((a) => a.mensaje)).toEqual(
+          confirmada.alertas.map((a) => a.mensaje),
         );
+        expect(confirmada.eventoId).toBeString();
+        expect(
+          await codigosConfirmados(
+            espacio.workspaceId,
+            confirmada.eventoId as string,
+          ),
+        ).toEqual({ decision, enEspina: [codigo], enAlertas: [codigo] });
       }
     },
     espera,
@@ -254,6 +321,151 @@ describe("asignacion.crear con precio de referencia", () => {
       expect(r.decision).toBe("bloqueado");
       expect(await leer()).toEqual(antes);
       expect(antes).toEqual({ n: "0", apartada: "0" });
+    },
+    espera,
+  );
+});
+
+describe("regla: un ítem listado siempre se compara o dice por qué no", () => {
+  test(
+    "caso de la revisión: precio en blanco, se deriva del monto y la cantidad, y se bloquea",
+    async () => {
+      const r = await crear(espacio, {
+        concepto: "GSF01 - KIT DE ASEO HOMBRE",
+        cantidad: "1",
+        unidad: "Unidad",
+        montoCop: "25000",
+      });
+      expect(r.decision).toBe("bloqueado");
+      expect(codigos(r)).toEqual(["SOBRECOSTO"]);
+      expect(r.alertas[0].datos).toMatchObject({
+        precioUnitarioCop: "25000",
+        precioDerivado: true,
+      });
+    },
+    espera,
+  );
+
+  test(
+    "precio derivado en cada umbral, con piso entero: monto / cantidad",
+    async () => {
+      const casos: [string, string, string, string][] = [
+        // [monto, cantidad, precio derivado, decisión]
+        ["13200", "1", "13200", "permitido"],
+        ["13201", "1", "13201", "revision"],
+        ["20000", "1", "20000", "revision"],
+        ["20001", "1", "20001", "bloqueado"],
+        ["39602", "3", "13200", "permitido"],
+        ["39603", "3", "13201", "revision"],
+        ["60003", "3", "20001", "bloqueado"],
+      ];
+      for (const [montoCop, cantidad, precio, decision] of casos) {
+        const r = await crear(
+          espacio,
+          { concepto: KIT, montoCop, cantidad, unidad: "Unidad" },
+          "simulate",
+        );
+        expect([montoCop, cantidad, r.decision]).toEqual([
+          montoCop,
+          cantidad,
+          decision,
+        ]);
+        if (r.alertas.length > 0) {
+          expect(r.alertas[0].datos).toMatchObject({
+            precioUnitarioCop: precio,
+            precioDerivado: true,
+          });
+        }
+      }
+    },
+    espera,
+  );
+
+  test(
+    "una cantidad no entera deriva bien: 37.500 / 2,5 = 15.000",
+    async () => {
+      const r = await crear(
+        espacio,
+        { concepto: KIT, montoCop: "37500", cantidad: "2.5", unidad: "Unidad" },
+        "simulate",
+      );
+      expect(r.decision).toBe("revision");
+      expect(codigos(r)).toEqual(["PRECIO_SOBRE_REFERENCIA"]);
+      expect(r.alertas[0].datos).toMatchObject({
+        precioUnitarioCop: "15000",
+        precioDerivado: true,
+      });
+      const piso = await crear(
+        espacio,
+        { concepto: KIT, montoCop: "33001", cantidad: "2.5", unidad: "Unidad" },
+        "simulate",
+      );
+      // 33.001 / 2,5 = 13.200,4 → 13.200: dentro.
+      expect(piso.decision).toBe("permitido");
+      expect(piso.alertas).toEqual([]);
+    },
+    espera,
+  );
+
+  test(
+    "ítem listado con la unidad en blanco: no se bloquea y queda PRECIO_SIN_COMPARAR",
+    async () => {
+      const r = await crear(espacio, {
+        concepto: KIT,
+        montoCop: "90000",
+        cantidad: "1",
+        precioUnitarioCop: "90000",
+      });
+      expect(r.decision).toBe("revision");
+      expect(codigos(r)).toEqual(["PRECIO_SIN_COMPARAR"]);
+      expect(r.alertas[0].mensaje).toContain("falta la unidad");
+      expect(r.datos.asignacionId).toBeString();
+    },
+    espera,
+  );
+
+  test(
+    "ítem listado con una unidad desconocida: igual",
+    async () => {
+      const r = await crear(espacio, {
+        concepto: KIT,
+        montoCop: "90000",
+        cantidad: "1",
+        unidad: "galón",
+      });
+      expect(r.decision).toBe("revision");
+      expect(codigos(r)).toEqual(["PRECIO_SIN_COMPARAR"]);
+      expect(r.alertas[0].mensaje).toContain("«galón»");
+    },
+    espera,
+  );
+
+  test(
+    "ítem listado sin precio ni cantidad: igual",
+    async () => {
+      const r = await crear(espacio, {
+        concepto: KIT,
+        montoCop: "90000",
+        unidad: "Unidad",
+      });
+      expect(r.decision).toBe("revision");
+      expect(codigos(r)).toEqual(["PRECIO_SIN_COMPARAR"]);
+      expect(r.alertas[0].mensaje).toContain(
+        "falta el precio unitario o la cantidad",
+      );
+    },
+    espera,
+  );
+
+  test(
+    "un concepto fuera de la tabla con todo en blanco no lleva alerta",
+    async () => {
+      const r = await crear(espacio, {
+        concepto: "Kit de aseo personal",
+        montoCop: "90000",
+      });
+      expect(r.decision).toBe("permitido");
+      expect(r.alertas).toEqual([]);
     },
     espera,
   );

@@ -342,3 +342,30 @@ describe("revisión 2 de PR #4 (B): una carga vacía no borra referencias", () =
     expect(await listarBandas()).toEqual(antes);
   });
 });
+
+describe("revisión de PR #17: unidades abreviadas y controles C1", () => {
+  test("ud, uds, und, unds, con o sin punto final, son unidad", () => {
+    for (const texto of [
+      "ud",
+      "Ud.",
+      "uds",
+      "UDS.",
+      "und",
+      "Und.",
+      "unds",
+      "UNDS.",
+    ]) {
+      expect([texto, normalizarUnidad(texto)]).toEqual([texto, "unidad"]);
+    }
+  });
+
+  test("un control C1 suelto no es un separador: KIT\\u0085DE no es KIT DE", () => {
+    expect(normalizarDescripcion("KIT\u0085DE ASEO")).toBeNull();
+    expect(normalizarDescripcion("KIT\u0085DE ASEO")).not.toBe("kit de aseo");
+    expect(normalizarItem("GSF01 KIT\u0085DE ASEO HOMBRE")).toBeNull();
+    // Los dos controles del guion roto, sin la "â" delante, tampoco.
+    expect(
+      normalizarDescripcion("TIPO A \u0080\u0093 REGLAMENTARIO"),
+    ).toBeNull();
+  });
+});

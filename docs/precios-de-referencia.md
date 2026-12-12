@@ -158,7 +158,7 @@ transacción; mientras ClickHouse recarga, PostgreSQL sigue con las anteriores.
 
 | Resultado | Cuándo |
 |---|---|
-| `sin_referencia` | No hay banda o tiene menos de `MIN_FILAS_REFERENCIA` (30) filas. Nunca es alarma. |
+| `sin_referencia` | No hay banda o tiene menos de `MIN_FILAS_REFERENCIA` (30) filas. No es bloqueo; en `asignacion.crear`, un ítem de la tabla lleva `PRECIO_SIN_COMPARAR` (ver abajo). |
 | `bloqueo`, código `SOBRECOSTO` | Precio mayor que la mediana × `MULTIPLO_SOBRECOSTO_BPS` (20 000 pb = 2×). |
 | `revision`, código `PRECIO_SOBRE_REFERENCIA` | Precio mayor que el p75 × (1 + `TOLERANCIA_SOBRE_P75_BPS`) (1 000 pb = 10 %). |
 | `dentro` | Lo demás. |
@@ -186,20 +186,35 @@ En el kernel (`packages/kernel/src/precios/`):
 - `buscarBanda(tx, itemClave, unidad)` lee la banda dentro de la transacción.
 - `listarBandas()` lista todas para la interfaz.
 
-En `asignacion.crear` (`packages/kernel/src/handlers/presupuesto/asignaciones.ts`):
-si la asignación trae `precioUnitarioCop` y `unidad`, el handler hace
-`normalizarItem(concepto)` + `normalizarUnidad(unidad)` + `buscarBanda(tx, …)`
-+ `evaluarPrecio` + `alertaDePrecio`, dentro de la transacción de la acción y
-sin red, después de los controles de cupo y proveedor y antes de escribir:
+En `asignacion.crear` (`packages/kernel/src/handlers/presupuesto/asignaciones.ts`)
+el control corre dentro de la transacción de la acción, sin red, después de
+los controles de cupo y proveedor y antes de escribir.
+
+**La regla:** si `normalizarItem(concepto)` reconoce el concepto (está en la
+tabla curada), la asignación se compara con su banda o lleva una alerta que
+dice por qué no se pudo comparar. Dejar un campo en blanco nunca apaga el
+control para un ítem listado. Un concepto que no está en la tabla no se juzga
+por precio: sin referencia y sin alarma.
+
+1. **Precio unitario.** Se usa `precioUnitarioCop` si viene; `MONTO_NO_CUADRA`
+   sigue exigiendo que cuadre con monto y cantidad. Si viene en blanco y hay
+   `cantidad`, se deriva: monto × 1 000 / cantidad en milésimas (la cantidad
+   tiene hasta tres decimales), entero y hacia abajo, sin flotantes. La alerta
+   lo dice con `precioDerivado: true`.
+2. **Unidad.** `normalizarUnidad(unidad)`: "UND", "Und.", "ud", "uds",
+   "unds", "Unidades"… son `unidad`.
+3. **Comparación.** `buscarBanda(tx, ítem, unidad)` + `evaluarPrecio` +
+   `alertaDePrecio`.
 
 | Resultado | Efecto |
 |---|---|
-| `bloqueo` | `decision: "bloqueado"` con la alerta `SOBRECOSTO`. No se escribe la asignación ni cambia el cupo apartado. |
-| `revision` | La asignación se aparta y el resultado trae `PRECIO_SOBRE_REFERENCIA` (`decision: "revision"`). |
-| `dentro`, `sin_referencia` | Nada cambia. Nunca es alarma. |
+| `bloqueo` | `decision: "bloqueado"` con `SOBRECOSTO`. No se escribe la asignación ni cambia el cupo apartado; el intento queda en la espina. |
+| `revision` | La asignación se aparta con `PRECIO_SOBRE_REFERENCIA` (`decision: "revision"`). |
+| `dentro` | Nada cambia. |
+| No se pudo comparar: falta la unidad o no se reconoce, falta el precio y no se puede derivar, no hay banda en esa unidad o tiene menos de 30 compras | No se bloquea (una compra urgente no se detiene por un detalle del formulario). La asignación se aparta con `PRECIO_SIN_COMPARAR`, nivel revisión, con un mensaje que nombra lo que falta. Se guarda como las demás alertas. |
 
 En simulación corre el mismo código en una transacción que se revierte, así
-que muestra la misma alerta que la confirmación.
+que muestra las mismas alertas que la confirmación.
 
 ## Límites
 
