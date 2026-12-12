@@ -430,6 +430,38 @@ test("valida reserva, cantidad exacta, actor, habilitación y máximo acumulado 
   expect((await asignar("900", precio)).ok).toBe(true);
 }, 60000);
 
+test("conserva ambas alertas del proveedor y solo aparta cupo al confirmar", async () => {
+  const { workspaceId, rubroId, proveedorId, asignar, saldo } =
+    await escenario();
+  await conTransaccion(async (tx) => {
+    await tx.query("update rubros set codigo = 'AGUA' where id = $1", [
+      rubroId,
+    ]);
+    await tx.query(
+      "update proveedores set actividad_ciiu = '3110', estado = 'nuevo_en_revision' where id = $1",
+      [proveedorId],
+    );
+    return { confirmar: true, valor: null };
+  });
+  const antes = await instantanea(workspaceId);
+  const simulada = await asignar("100", {}, "simulate");
+  expect(simulada.decision).toBe("revision");
+  expect(simulada.alertas.map((a) => a.codigo).sort()).toEqual([
+    "PROVEEDOR_ACTIVIDAD_AJENA",
+    "PROVEEDOR_EN_REVISION",
+  ]);
+  expect(await instantanea(workspaceId)).toEqual(antes);
+  const confirmada = await asignar("100");
+  expect(confirmada.decision).toBe("revision");
+  expect(
+    confirmada.alertas.find((a) => a.codigo === "PROVEEDOR_ACTIVIDAD_AJENA"),
+  ).toMatchObject({
+    nivel: "revision",
+    datos: { actividadCiiu: "3110", rubroCodigo: "AGUA" },
+  });
+  expect(await saldo()).toMatchObject({ apartadaCop: "100" });
+});
+
 test("separa funciones, conserva saldos por estado y verifica la espina tras una secuencia mixta", async () => {
   const { workspaceId, asignar, ejecutarAccion, saldo } = await escenario();
   const { asignacionId } = (await asignar("3000")).datos;

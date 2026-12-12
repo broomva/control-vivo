@@ -1,4 +1,5 @@
 import {
+  type Alerta,
   asignacionAnular,
   asignacionAprobar,
   asignacionCrear,
@@ -7,6 +8,7 @@ import {
   proponerRescate,
 } from "@control-vivo/ontology";
 import { type ContextoAccion, registrarHandler } from "../../ejecutor";
+import { alertaActividadProveedor } from "./actividad";
 import { bloqueo, existeActor, leerRubros, resultado } from "./comun";
 
 function milesimas(cantidad: string) {
@@ -75,10 +77,11 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     );
   const consulta = await tx.query<{
     estado: string;
+    actividad_ciiu: string;
     monto_maximo_cop: string;
     asignado: string;
   }>(
-    `select p.estado, p.monto_maximo_cop,
+    `select p.estado, p.actividad_ciiu, p.monto_maximo_cop,
             (select coalesce(sum(a.monto_cop),0)::text from asignaciones a
               where a.workspace_id = p.workspace_id and a.proveedor_id = p.id and a.estado <> 'anulada') as asignado
        from proveedores p where p.workspace_id = $1 and p.id = $2`,
@@ -102,6 +105,10 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
       },
     );
   }
+  const actividad = alertaActividadProveedor(
+    proveedor.actividad_ciiu,
+    rubro.codigo,
+  );
   const asignacion = await tx.query<{ id: string }>(
     `insert into asignaciones (workspace_id,rubro_id,actor_id,proveedor_id,concepto,municipio,
           monto_cop,cantidad,unidad,precio_unitario_cop,solicitada_por,estado)
@@ -125,21 +132,27 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     [workspace.id, rubroId, montoCop],
   );
   const asignacionId = asignacion.rows[0].id;
+  const alertas: Alerta[] = [];
+  if (proveedor.estado === "nuevo_en_revision") {
+    alertas.push({
+      nivel: "revision",
+      codigo: "PROVEEDOR_EN_REVISION",
+      mensaje: "Se apartó el cupo. El proveedor sigue en revisión.",
+      datos: { proveedorId, asignacionId },
+    });
+  }
+  if (actividad) {
+    alertas.push({
+      ...actividad,
+      datos: { ...actividad.datos, proveedorId, asignacionId, rubroId },
+    });
+  }
   return resultado(
     {
       asignacionId,
       disponibleDespuesCop: cupo.disponibleDespuesCop.toString(),
     },
-    proveedor.estado === "nuevo_en_revision"
-      ? [
-          {
-            nivel: "revision",
-            codigo: "PROVEEDOR_EN_REVISION",
-            mensaje: "Se apartó el cupo. El proveedor sigue en revisión.",
-            datos: { proveedorId, asignacionId },
-          },
-        ]
-      : [],
+    alertas,
   );
 });
 

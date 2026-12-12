@@ -3,8 +3,6 @@
  * validar al proveedor ANTES de asignar. Un proveedor cuya actividad CIIU no
  * corresponde al rubro (3110, muebles, en ALOJAMIENTO) debe quedar en revisión
  * con PROVEEDOR_ACTIVIDAD_AJENA en `asignacion.crear`, no al facturar.
- * `test.failing` marca la brecha: cuando `asignacion.crear` la valide, la
- * prueba falla y se cambia por un `test` normal.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { conTransaccion, ejecutar } from "../../index";
@@ -74,8 +72,8 @@ async function asignarConActividad(actividadCiiu: string) {
   });
 }
 
-test.failing(
-  "T9 (brecha): un proveedor de muebles (CIIU 3110) en Alojamiento queda en revisión al asignar",
+test(
+  "T9: un proveedor de muebles (CIIU 3110) en Alojamiento queda en revisión al asignar",
   async () => {
     const resultado = await asignarConActividad("3110");
     expect(resultado.decision).toBe("revision");

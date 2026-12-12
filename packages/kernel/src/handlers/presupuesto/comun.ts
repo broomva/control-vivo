@@ -40,9 +40,10 @@ export async function existeActor(
 export async function leerRubros(
   { tx, workspace }: ContextoAccion,
   bloquear = false,
-): Promise<RubroCascada[]> {
+): Promise<(RubroCascada & { codigo: string })[]> {
   const filas = await tx.query<{
     id: string;
+    codigo: string;
     es_reserva: boolean;
     urgencia: number;
     piso_bps: number;
@@ -51,12 +52,13 @@ export async function leerRubros(
     contratada_cop: string;
     pagada_cop: string;
   }>(
-    `select id, es_reserva, urgencia, piso_bps, tope_bps, apartada_cop, contratada_cop, pagada_cop
+    `select id, codigo, es_reserva, urgencia, piso_bps, tope_bps, apartada_cop, contratada_cop, pagada_cop
        from rubros where workspace_id = $1 order by codigo ${bloquear ? "for update" : ""}`,
     [workspace.id],
   );
   return filas.rows.map((r) => ({
     rubroId: r.id,
+    codigo: r.codigo,
     esReserva: r.es_reserva,
     urgencia: r.urgencia,
     pisoBps: r.piso_bps,
