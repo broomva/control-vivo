@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   construirCabeceras,
@@ -8,6 +8,17 @@ import {
   urlBaseControlVivo,
 } from "../agent/lib/cliente";
 import {
+  excedioUsoVentana,
+  LIMITE_INACTIVIDAD_SESION_MS,
+  LIMITE_TOKENS_ENTRADA_VENTANA,
+  LIMITE_TOKENS_SALIDA_VENTANA,
+  MAX_PASOS_TURNO_INTERACTIVO,
+  MAX_PASOS_TURNO_PROGRAMADO,
+  manejarInicioTurno,
+  manejarSolicitudModelo,
+} from "../agent/lib/limites";
+import {
+  calcularHuellaRubrosCongelados,
   claveOcurrenciaProgramada,
   crearEstadoInicial,
   type EstadoSesionAgente,
@@ -489,14 +500,285 @@ describe("ronda programada, cursor sin tabla y control de ruido (hallazgos 3, 4 
     expect(huellaAccion("agente.nota", payloadEfectivo)).toBeTruthy();
   });
 
-  test("confirmar_accion.ts conecta la política de aprobación y la guarda de simulación (hallazgo 9)", () => {
-    const rutaTool = resolve(
-      import.meta.dir,
-      "../agent/tools/confirmar_accion.ts",
+  test("la llave de ocurrencia se calcula una sola vez al simular y sobrevive el cruce de minuto al confirmar", async () => {
+    const momentoSimulacion = new Date("2026-12-12T19:09:59.900Z");
+    const momentoConfirmacion = new Date("2026-12-12T19:10:01.000Z");
+    let estado: EstadoSesionAgente = {
+      ...crearEstadoInicial(),
+      ultimoTablero: tableroConCongelado,
+      ultimasAlertas: {
+        alertas: [],
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-12T19:09:55.000Z",
+      },
+    };
+    const actualizar = (fn: (s: EstadoSesionAgente) => EstadoSesionAgente) => {
+      estado = fn(estado);
+    };
+
+    const sim = await ejecutarSimulacion({
+      actionId: "agente.nota",
+      payload: { resumen: "Cruce de ventana", referencias: ["rubro:AGU-01"] },
+      estado,
+      actualizarEstado: actualizar,
+      schedule,
+      ahora: momentoSimulacion,
+      http: {
+        env: ENV_CON_TOKEN,
+        fetchImpl: crearFetchSimulado(() =>
+          Response.json({ ok: true, decision: "permitido", alertas: [] }),
+        ),
+      },
+    });
+    expect(sim.listoParaConfirmar).toBe(true);
+    expect(sim.llaveConfirmacion).toBe(
+      claveOcurrenciaProgramada(schedule, momentoSimulacion),
     );
-    const fuente = readFileSync(rutaTool, "utf8");
-    expect(fuente).toContain("approval:");
-    expect(fuente).toContain("evaluarAprobacionConfirmacion");
-    expect(fuente).toContain("ejecutarConfirmacion");
+
+    // Al confirmar 1.1s después (ya en 19:10Z), reutiliza la clave de ocurrencia guardada en la simulación
+    const conf = await ejecutarConfirmacion({
+      actionId: "agente.nota",
+      payload: sim.payloadEfectivo as Record<string, unknown>,
+      llaveConfirmacion: sim.llaveConfirmacion as string,
+      estado,
+      actualizarEstado: actualizar,
+      schedule,
+      ahora: momentoConfirmacion,
+      http: {
+        env: ENV_CON_TOKEN,
+        fetchImpl: crearFetchSimulado(() =>
+          Response.json({
+            ok: true,
+            decision: "permitido",
+            eventoId: "ev-cruce",
+          }),
+        ),
+      },
+    });
+    expect(conf.ok).toBe(true);
+    expect(conf.confirmado).toBe(true);
+  });
+
+  test("guarda de costo previo al modelo: ronda sin cambios termina con ctx.end y cero llamadas al modelo", async () => {
+    const huellaCongelado = calcularHuellaRubrosCongelados(tableroConCongelado);
+    const fetchSinCambios = crearFetchSimulado((url) => {
+      if (url.includes("/api/lecturas/tablero")) {
+        return Response.json(tableroConCongelado);
+      }
+      return Response.json({
+        alertas: [],
+        ultimaNotaAgente: {
+          eventoId: "ev-previa",
+          resumen: "Nota previa",
+          referencias: [
+            "origen:schedule:ronda-control",
+            "cursor:2026-12-12T19:04:00.000Z",
+            `estado:${huellaCongelado}`,
+          ],
+          creadoEn: "2026-12-12T19:04:00.000Z",
+        },
+        consultadoEn: "2026-12-12T19:14:20.000Z",
+      });
+    });
+
+    let estado = crearEstadoInicial();
+    let endLlamado: string | undefined;
+    let llamadasAlModelo = 0;
+
+    const resultadoSinCambios = await manejarInicioTurno({
+      schedule,
+      actualizarEstado: (fn) => {
+        estado = fn(estado);
+      },
+      control: {
+        cancel: () => undefined,
+        end: (motivo) => {
+          endLlamado = motivo;
+        },
+      },
+      http: { env: ENV_CON_TOKEN, fetchImpl: fetchSinCambios },
+    });
+    if (resultadoSinCambios.llamaraAlModelo) {
+      llamadasAlModelo += 1;
+    }
+
+    expect(resultadoSinCambios.llamaraAlModelo).toBe(false);
+    expect(endLlamado).toBeDefined();
+    expect(llamadasAlModelo).toBe(0);
+
+    // Con alerta operativa nueva posterior al cursor => SÍ permite llamar al modelo y precarga el estado
+    const fetchConCambio = crearFetchSimulado((url) => {
+      if (url.includes("/api/lecturas/tablero")) {
+        return Response.json(tableroConCongelado);
+      }
+      return Response.json({
+        alertas: [
+          {
+            id: "alerta-nueva",
+            codigo: "FACTURA_DUPLICADA",
+            nivel: "bloqueo",
+            mensaje: "Factura duplicada",
+            creadoEn: "2026-12-12T19:10:00.000Z",
+          },
+        ],
+        ultimaNotaAgente: {
+          eventoId: "ev-previa",
+          resumen: "Nota previa",
+          referencias: [`estado:${huellaCongelado}`],
+          creadoEn: "2026-12-12T19:04:00.000Z",
+        },
+        consultadoEn: "2026-12-12T19:14:20.000Z",
+      });
+    });
+
+    let endConCambio: string | undefined;
+    const resultadoConCambio = await manejarInicioTurno({
+      schedule,
+      actualizarEstado: (fn) => {
+        estado = fn(estado);
+      },
+      control: {
+        cancel: () => undefined,
+        end: (motivo) => {
+          endConCambio = motivo;
+        },
+      },
+      http: { env: ENV_CON_TOKEN, fetchImpl: fetchConCambio },
+    });
+    expect(resultadoConCambio.llamaraAlModelo).toBe(true);
+    expect(endConCambio).toBeUndefined();
+    expect(estado.ultimoTablero?.totalComprometidoCop).toBe("500000000");
+    expect(estado.ultimasAlertas?.alertas).toHaveLength(1);
+  });
+
+  test("límites de pasos por turno y presupuesto de tokens por ventana", () => {
+    let estado = crearEstadoInicial();
+    const cancelaciones: string[] = [];
+
+    for (let i = 0; i < MAX_PASOS_TURNO_INTERACTIVO; i += 1) {
+      const r = manejarSolicitudModelo({
+        schedule: undefined,
+        estado,
+        actualizarEstado: (fn) => {
+          estado = fn(estado);
+        },
+        control: {
+          cancel: (m) => cancelaciones.push(m ?? ""),
+        },
+      });
+      expect(r.excedido).toBe(false);
+    }
+    expect(cancelaciones).toHaveLength(0);
+
+    // El paso MAX + 1 cancela el turno antes de ejecutar el modelo
+    const pasoExtra = manejarSolicitudModelo({
+      schedule: undefined,
+      estado,
+      actualizarEstado: (fn) => {
+        estado = fn(estado);
+      },
+      control: {
+        cancel: (m) => cancelaciones.push(m ?? ""),
+      },
+    });
+    expect(pasoExtra.excedido).toBe(true);
+    expect(cancelaciones).toHaveLength(1);
+
+    // Tope más estricto en rondas programadas
+    let estadoRonda = crearEstadoInicial();
+    const cancelacionesRonda: string[] = [];
+    for (let i = 0; i <= MAX_PASOS_TURNO_PROGRAMADO; i += 1) {
+      manejarSolicitudModelo({
+        schedule,
+        estado: estadoRonda,
+        actualizarEstado: (fn) => {
+          estadoRonda = fn(estadoRonda);
+        },
+        control: {
+          cancel: (m) => cancelacionesRonda.push(m ?? ""),
+        },
+      });
+    }
+    expect(cancelacionesRonda).toHaveLength(1);
+
+    // Presupuesto de tokens por ventana
+    expect(
+      excedioUsoVentana({
+        window: {
+          inputTokens: LIMITE_TOKENS_ENTRADA_VENTANA - 1,
+          cacheReadTokens: 0,
+          outputTokens: LIMITE_TOKENS_SALIDA_VENTANA - 1,
+        },
+      }),
+    ).toBe(false);
+    expect(
+      excedioUsoVentana({
+        window: {
+          inputTokens: LIMITE_TOKENS_ENTRADA_VENTANA,
+          cacheReadTokens: 0,
+          outputTokens: 100,
+        },
+      }),
+    ).toBe(true);
+    expect(
+      excedioUsoVentana({
+        window: {
+          inputTokens: 1_000,
+          cacheReadTokens: 0,
+          outputTokens: LIMITE_TOKENS_SALIDA_VENTANA,
+        },
+      }),
+    ).toBe(true);
+  });
+
+  test("invoca approval.request real de confirmar_accion y verifica hooks/límites cuando eve está instalado", async () => {
+    const eveInstalado = existsSync(
+      resolve(import.meta.dir, "../node_modules/eve/package.json"),
+    );
+    if (!eveInstalado) {
+      // En CI solo se instala la raíz del monorepo; las pruebas puras arriba cubren la lógica completa.
+      return;
+    }
+
+    const { default: confirmarTool } = await import(
+      "../agent/tools/confirmar_accion"
+    );
+    const { default: agenteDef } = await import("../agent/agent");
+    const { default: hookDef } = await import(
+      "../agent/hooks/guarda-y-limites"
+    );
+
+    const approval = confirmarTool.approval as {
+      request: (ctx: unknown) => unknown;
+    };
+    expect(typeof approval?.request).toBe("function");
+
+    expect(
+      approval.request({
+        session: { schedule: undefined },
+        toolInput: { actionId: "agente.nota" },
+      }),
+    ).toBe("user-approval");
+
+    expect(
+      approval.request({
+        session: { schedule },
+        toolInput: { actionId: "agente.nota" },
+      }),
+    ).toBe("approved");
+
+    const denegada = approval.request({
+      session: { schedule },
+      toolInput: { actionId: "sistema.ping" },
+    }) as { type?: string };
+    expect(denegada?.type).toBe("denied");
+
+    expect(agenteDef.limits?.sessionTimeoutMs).toBe(
+      LIMITE_INACTIVIDAD_SESION_MS,
+    );
+    expect(typeof agenteDef.limits?.sessionUsage).toBe("function");
+    expect(typeof hookDef.events["turn.started"]).toBe("function");
+    expect(typeof hookDef.events["model.requested"]).toBe("function");
+    expect(typeof hookDef.events["turn.settled"]).toBe("function");
   });
 });

@@ -2,9 +2,12 @@
  * Cliente HTTP hacia la aplicación Control Vivo.
  *
  * El agente nunca toca la base de datos: solo lee por `/api/lecturas/*` y
- * escribe por `/api/actions/:actionId`. La identidad se envía exclusivamente
- * mediante `Authorization: Bearer <CONTROL_VIVO_AGENTE_TOKEN>`; el servidor
- * asigna el rol `service_agent` y el espacio de trabajo a partir de ese token.
+ * escribe por `/api/actions/:actionId`. Envía únicamente
+ * `Authorization: Bearer <CONTROL_VIVO_AGENTE_TOKEN>` y ninguna cabecera de
+ * rol ni de workspace. La verificación de ese token Bearer en `lib/sesion.ts`
+ * (con `CONTROL_VIVO_AGENTE_TOKEN` y `CONTROL_VIVO_AGENTE_WORKSPACE`) se
+ * incorpora en el PR #2 (`lane/mesa`); por eso el PR #9 debe fusionarse
+ * después del PR #2.
  */
 
 const TIMEOUT_MS = 15_000;

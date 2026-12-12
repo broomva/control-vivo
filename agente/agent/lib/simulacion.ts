@@ -76,6 +76,7 @@ export interface AutorizacionSimulacion {
 export interface EstadoSesionAgente {
   autorizaciones: Record<string, AutorizacionSimulacion>;
   notasProgramadasPorOcurrencia: Record<string, number>;
+  pasosEnTurno: number;
   ultimoTablero?: SnapshotTablero;
   ultimasAlertas?: SnapshotAlertas;
 }
@@ -84,6 +85,7 @@ export function crearEstadoInicial(): EstadoSesionAgente {
   return {
     autorizaciones: {},
     notasProgramadasPorOcurrencia: {},
+    pasosEnTurno: 0,
   };
 }
 
@@ -502,47 +504,17 @@ export interface ParamsConfirmacion {
 
 export async function ejecutarConfirmacion(params: ParamsConfirmacion) {
   const ahora = params.ahora ?? new Date();
-  let claveOcurrencia: string | undefined;
 
-  if (params.schedule !== undefined) {
-    if (params.actionId !== "agente.nota") {
-      return {
-        ok: false,
-        status: 0,
-        confirmado: false,
-        error: {
-          codigo: "ACCION_NO_PERMITIDA_EN_RONDA",
-          mensaje: "Una ronda programada solo puede confirmar 'agente.nota'.",
-        },
-      };
-    }
-    claveOcurrencia = claveOcurrenciaProgramada(params.schedule, ahora);
-    if (
-      (params.estado.notasProgramadasPorOcurrencia[claveOcurrencia] ?? 0) >= 1
-    ) {
-      return {
-        ok: false,
-        status: 0,
-        confirmado: false,
-        error: {
-          codigo: "LIMITE_RONDA_ALCANZADO",
-          mensaje:
-            "Solo se permite una nota por ocurrencia programada; esta ocurrencia ya registró su nota.",
-        },
-      };
-    }
-    if (params.llaveConfirmacion !== claveOcurrencia) {
-      return {
-        ok: false,
-        status: 0,
-        confirmado: false,
-        error: {
-          codigo: "LLAVE_OCURRENCIA_INVALIDA",
-          mensaje:
-            "En una ronda programada la llave de confirmación debe corresponder exactamente a la ocurrencia vigente.",
-        },
-      };
-    }
+  if (params.schedule !== undefined && params.actionId !== "agente.nota") {
+    return {
+      ok: false,
+      status: 0,
+      confirmado: false,
+      error: {
+        codigo: "ACCION_NO_PERMITIDA_EN_RONDA",
+        mensaje: "Una ronda programada solo puede confirmar 'agente.nota'.",
+      },
+    };
   }
 
   const autorizacion = params.estado.autorizaciones[params.llaveConfirmacion];
@@ -557,6 +529,49 @@ export async function ejecutarConfirmacion(params: ParamsConfirmacion) {
           "No existe una simulación válida para esa llaveConfirmacion. Ejecuta simular_accion primero y usa exactamente la llave devuelta.",
       },
     };
+  }
+
+  let claveOcurrencia: string | undefined;
+  if (params.schedule !== undefined) {
+    if (!autorizacion.esProgramada || !autorizacion.claveOcurrencia) {
+      return {
+        ok: false,
+        status: 0,
+        confirmado: false,
+        error: {
+          codigo: "LLAVE_OCURRENCIA_INVALIDA",
+          mensaje:
+            "En una ronda programada solo puede confirmarse una simulación emitida dentro de la misma ronda.",
+        },
+      };
+    }
+    claveOcurrencia = autorizacion.claveOcurrencia;
+    if (params.llaveConfirmacion !== claveOcurrencia) {
+      return {
+        ok: false,
+        status: 0,
+        confirmado: false,
+        error: {
+          codigo: "LLAVE_OCURRENCIA_INVALIDA",
+          mensaje:
+            "En una ronda programada la llave de confirmación debe corresponder exactamente a la ocurrencia simulada.",
+        },
+      };
+    }
+    if (
+      (params.estado.notasProgramadasPorOcurrencia[claveOcurrencia] ?? 0) >= 1
+    ) {
+      return {
+        ok: false,
+        status: 0,
+        confirmado: false,
+        error: {
+          codigo: "LIMITE_RONDA_ALCANZADO",
+          mensaje:
+            "Solo se permite una nota por ocurrencia programada; esta ocurrencia ya registró su nota.",
+        },
+      };
+    }
   }
 
   if (autorizacion.estado === "confirmada") {
