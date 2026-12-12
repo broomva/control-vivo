@@ -136,7 +136,7 @@ const tarde: ProveedorInstantanea = {
     {
       codigo: "REGISTRO_SECOP_POSTERIOR",
       detalle: "Registro posterior",
-      fuente: "SECOP II · Proveedores Registrados",
+      fuente: "qmzu-gj57",
       fechaFuente: "2026-12-12",
     },
   ],
@@ -150,7 +150,7 @@ const reciente: ProveedorInstantanea = {
     {
       codigo: "EMPRESA_RECIENTE",
       detalle: "Matrícula reciente",
-      fuente: "RUES abierto · Confecámaras",
+      fuente: "c82u-588k",
       fechaFuente: "2026-12-12",
     },
   ],
@@ -163,7 +163,7 @@ const inactiva: ProveedorInstantanea = {
     {
       codigo: "ACTIVIDAD_DISTINTA",
       detalle: "Actividad distinta",
-      fuente: "RUES abierto · Confecámaras",
+      fuente: "c82u-588k",
       fechaFuente: "2026-12-12",
     },
   ],
@@ -177,7 +177,7 @@ const sinDatos: ProveedorInstantanea = {
     {
       codigo: "SIN_REGISTRO_ABIERTO",
       detalle: "Sin cruce",
-      fuente: "RUES abierto · Confecámaras",
+      fuente: "c82u-588k",
       fechaFuente: "2026-12-12",
     },
   ],

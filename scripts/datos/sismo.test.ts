@@ -5,6 +5,7 @@ import { esMunicipioValido, municipioPorCodigo } from "@control-vivo/ontology";
 import {
   type ContratoInstantanea,
   canonicalizarNitJuridico,
+  esFechaCalendarioIso,
   type FlujoInstantanea,
   type MetaInstantanea,
   NOTA_SIN_DATO_REGISTRO,
@@ -256,13 +257,14 @@ describe("instantánea real del sismo · conservación del dinero en flujo.json"
 });
 
 describe("instantánea real del sismo · clasificación de señales y texto al visitante", () => {
-  test("toda señal publicada lleva fuente y fechaFuente (YYYY-MM-DD), no existen MATRICULA_NO_ACTIVA ni SIN_RENOVAR y notaRegistro es neutra", () => {
+  test("toda señal publicada lleva fuente resuelta en meta.fuentes y fechaFuente de calendario real (YYYY-MM-DD), sin MATRICULA_NO_ACTIVA ni SIN_RENOVAR", () => {
     const codigosProhibidos = new Set(["MATRICULA_NO_ACTIVA", "SIN_RENOVAR"]);
+    const idsFuentes = new Set(meta.fuentes.map((f) => f.id));
     for (const p of proveedores) {
       for (const s of p.senales) {
         expect(codigosProhibidos.has(s.codigo)).toBe(false);
-        expect(s.fuente.trim().length).toBeGreaterThan(0);
-        expect(s.fechaFuente).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(idsFuentes.has(s.fuente)).toBe(true);
+        expect(esFechaCalendarioIso(s.fechaFuente)).toBe(true);
         expect(s.fechaFuente >= "1950-01-01").toBe(true);
       }
       if (p.notaRegistro != null) {

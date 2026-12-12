@@ -487,37 +487,26 @@ export function variantesNitParaConsulta(nit: string): string[] {
   return [...new Set([identidad.base9, identidad.conDv, identidad.conGuion])];
 }
 
+/** Verifica que una cadena sea una fecha de calendario real en formato `YYYY-MM-DD`. */
+export function esFechaCalendarioIso(valor: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+  const d = new Date(`${valor}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === valor;
+}
+
 export function fechaRuesAIso(fecha: string | null | undefined): string | null {
   if (!fecha) return null;
   const s = fecha.trim();
   let iso: string | null = null;
   if (/^\d{8}$/.test(s)) {
-    const y = s.slice(0, 4);
-    const m = s.slice(4, 6);
-    const d = s.slice(6, 8);
-    if (
-      Number(m) >= 1 &&
-      Number(m) <= 12 &&
-      Number(d) >= 1 &&
-      Number(d) <= 31
-    ) {
-      iso = `${y}-${m}-${d}`;
-    }
+    iso = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
   } else {
     const m = /^(\d{4})[-/](\d{2})[-/](\d{2})/.exec(s);
     if (m) {
-      const [, y, mo, d] = m;
-      if (
-        Number(mo) >= 1 &&
-        Number(mo) <= 12 &&
-        Number(d) >= 1 &&
-        Number(d) <= 31
-      ) {
-        iso = `${y}-${mo}-${d}`;
-      }
+      iso = `${m[1]}-${m[2]}-${m[3]}`;
     }
   }
-  if (!iso || iso < "1950-01-01") return null;
+  if (!iso || iso < "1950-01-01" || !esFechaCalendarioIso(iso)) return null;
   return iso;
 }
 
@@ -1439,7 +1428,7 @@ export function construirInstantanea(
         senales.push({
           codigo: "REGISTRO_SECOP_POSTERIOR",
           detalle: `Registrado en SECOP II el ${secopRegistradoEn}, en o después de la fecha del sismo (${FECHA_SISMO}).`,
-          fuente: "SECOP II · Proveedores Registrados",
+          fuente: "qmzu-gj57",
           fechaFuente: fechaExtraccion,
         });
       }
@@ -1450,7 +1439,7 @@ export function construirInstantanea(
             codigo: "SIN_REGISTRO_ABIERTO",
             detalle:
               "NIT de sociedad mercantil no encontrado en el registro mercantil abierto de Confecámaras; esto no constituye prueba de irregularidad.",
-            fuente: "RUES abierto · Confecámaras",
+            fuente: "c82u-588k",
             fechaFuente: fechaExtraccion,
           });
         } else if (obligacion === "indeterminado") {
@@ -1469,7 +1458,7 @@ export function construirInstantanea(
           senales.push({
             codigo: "EMPRESA_RECIENTE",
             detalle: `Matrícula en RUES abierto del ${ruesMatriculadoEn}, menos de 12 meses antes de su primer contrato en el conjunto (${p.primeraFirma}).`,
-            fuente: "RUES abierto · Confecámaras",
+            fuente: "c82u-588k",
             fechaFuente: fechaFuenteRues,
           });
         }
@@ -1481,7 +1470,7 @@ export function construirInstantanea(
           senales.push({
             codigo: "ACTIVIDAD_DISTINTA",
             detalle: `Actividades CIIU registradas en RUES (${evalAct.ciiusEvaluados.join(", ")}; secciones ${evalAct.seccionesCiiu.join(", ")}) sin correspondencia con el segmento UNSPSC contratado (${evalAct.segmentosAjeno.join(", ")}).`,
-            fuente: "RUES abierto · Confecámaras",
+            fuente: "c82u-588k",
             fechaFuente: fechaFuenteRues,
           });
         }
@@ -1503,7 +1492,7 @@ export function construirInstantanea(
         senales.push({
           codigo: "SANCION_PREVIA",
           detalle: `Registra ${sancionesUnicas.size} sanción(es) en el registro de Multas y Sanciones de SECOP I.`,
-          fuente: "Multas y Sanciones SECOP I",
+          fuente: "4n4q-k399",
           fechaFuente: fechasSancion.at(-1) ?? fechaExtraccion,
         });
       }

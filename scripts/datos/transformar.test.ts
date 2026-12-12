@@ -7,6 +7,7 @@ import {
   type ContratoCrudo,
   canonicalizarNitJuridico,
   construirInstantanea,
+  esFechaCalendarioIso,
   esMenosDe12MesesAntes,
   esNitPersonaJuridica,
   evaluarActividadDistinta,
@@ -618,8 +619,11 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       "ACTIVIDAD_DISTINTA",
     ]);
     expect(pAjena?.senales[0]?.detalle).toContain("7020, 7111, 7310");
-    expect(pAjena?.senales[0]?.fuente).toBe("RUES abierto · Confecámaras");
+    expect(pAjena?.senales[0]?.fuente).toBe("c82u-588k");
     expect(pAjena?.senales[0]?.fechaFuente).toBe("2026-09-03");
+    expect(esFechaCalendarioIso("2026-09-03")).toBe(true);
+    expect(esFechaCalendarioIso("2026-02-30")).toBe(false);
+    expect(fechaRuesAIso("20260230")).toBeNull();
     expect(pAjena?.notaRegistro).toBe(
       "Última renovación visible en el registro abierto: 2024 (actualizado 2026-09-03).",
     );
@@ -810,7 +814,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     expect(pMerc?.senales.map((s) => s.codigo)).toEqual([
       "SIN_REGISTRO_ABIERTO",
     ]);
-    expect(pMerc?.senales[0]?.fuente).toBe("RUES abierto · Confecámaras");
+    expect(pMerc?.senales[0]?.fuente).toBe("c82u-588k");
     expect(pMerc?.senales[0]?.fechaFuente).toBe("2026-12-12");
     expect(pMerc?.notaRegistro).toBeNull();
 
