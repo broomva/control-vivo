@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -780,5 +781,91 @@ describe("ronda programada, cursor sin tabla y control de ruido (hallazgos 3, 4 
     expect(typeof hookDef.events["turn.started"]).toBe("function");
     expect(typeof hookDef.events["model.requested"]).toBe("function");
     expect(typeof hookDef.events["turn.settled"]).toBe("function");
+
+    // Ejercer el handler registrado `turn.started` directamente (no una copia de su lógica)
+    const containerMod = (await import(
+      resolve(
+        import.meta.dir,
+        "../node_modules/eve/dist/src/context/container.js",
+      )
+    )) as {
+      ContextContainer: new () => unknown;
+      contextStorage: { run: <T>(ctx: unknown, fn: () => T) => T };
+    };
+
+    const huellaCongelado = calcularHuellaRubrosCongelados(tableroConCongelado);
+    const fetchOriginal = globalThis.fetch;
+    const tokenAnterior = process.env.CONTROL_VIVO_AGENTE_TOKEN;
+    const urlAnterior = process.env.CONTROL_VIVO_URL;
+    const tokenEfimero = randomBytes(24).toString("hex");
+
+    const endsRegistrados: string[] = [];
+    const cancelsRegistrados: string[] = [];
+
+    try {
+      process.env.CONTROL_VIVO_AGENTE_TOKEN = tokenEfimero;
+      process.env.CONTROL_VIVO_URL = "http://control-vivo.local";
+      globalThis.fetch = crearFetchSimulado((url) => {
+        if (url.includes("/api/lecturas/tablero")) {
+          return Response.json(tableroConCongelado);
+        }
+        return Response.json({
+          alertas: [],
+          ultimaNotaAgente: {
+            eventoId: "ev-hook-previa",
+            resumen: "Nota previa",
+            referencias: [`estado:${huellaCongelado}`],
+            creadoEn: "2026-12-12T19:04:00.000Z",
+          },
+          consultadoEn: "2026-12-12T19:14:20.000Z",
+        });
+      });
+
+      const ctxHook = {
+        session: { schedule },
+        end(motivo?: string) {
+          endsRegistrados.push(motivo ?? "");
+        },
+        cancel(motivo?: string) {
+          cancelsRegistrados.push(motivo ?? "");
+        },
+      };
+
+      const onTurnStarted = hookDef.events["turn.started"] as (
+        event: unknown,
+        ctx: unknown,
+      ) => Promise<void>;
+      const onModelRequested = hookDef.events["model.requested"] as (
+        event: unknown,
+        ctx: unknown,
+      ) => void;
+
+      await containerMod.contextStorage.run(
+        new containerMod.ContextContainer(),
+        async () => {
+          await onTurnStarted({}, ctxHook);
+          expect(endsRegistrados).toHaveLength(1);
+          expect(cancelsRegistrados).toHaveLength(0);
+
+          // Ejercer también el handler registrado `model.requested` hasta superar el tope de pasos
+          for (let i = 0; i <= MAX_PASOS_TURNO_PROGRAMADO; i += 1) {
+            onModelRequested({}, ctxHook);
+          }
+          expect(cancelsRegistrados).toHaveLength(1);
+        },
+      );
+    } finally {
+      globalThis.fetch = fetchOriginal;
+      if (tokenAnterior === undefined) {
+        delete process.env.CONTROL_VIVO_AGENTE_TOKEN;
+      } else {
+        process.env.CONTROL_VIVO_AGENTE_TOKEN = tokenAnterior;
+      }
+      if (urlAnterior === undefined) {
+        delete process.env.CONTROL_VIVO_URL;
+      } else {
+        process.env.CONTROL_VIVO_URL = urlAnterior;
+      }
+    }
   });
 });

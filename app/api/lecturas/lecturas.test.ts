@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { randomBytes } from "node:crypto";
 import {
   conLectura,
   conTransaccion,
@@ -6,6 +7,8 @@ import {
   verificarEspina,
 } from "@control-vivo/kernel";
 import { ROLES } from "@control-vivo/ontology";
+import { resolverSesion } from "@/lib/sesion";
+import { construirCabeceras } from "../../../agente/agent/lib/cliente";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -445,5 +448,89 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     });
     expect(campoExtra.ok).toBe(false);
     expect(campoExtra.error?.codigo).toBe("ENTRADA_INVALIDA");
+  });
+});
+
+describe("integración real cliente del agente → resolverSesion (Bearer)", () => {
+  test("las cabeceras reales de construirCabeceras autentican como service_agent en resolverSesion y rechazan token malo, corto o ausente", async () => {
+    const tokenAnterior = process.env.CONTROL_VIVO_AGENTE_TOKEN;
+    const wsAnterior = process.env.CONTROL_VIVO_AGENTE_WORKSPACE;
+
+    const tokenValido = randomBytes(24).toString("hex"); // 48 chars (>= 32), sin espacios
+    const tokenEquivocado = randomBytes(24).toString("hex");
+    const tokenCorto = randomBytes(10).toString("hex"); // 20 chars (< 32)
+
+    try {
+      process.env.CONTROL_VIVO_AGENTE_TOKEN = tokenValido;
+      process.env.CONTROL_VIVO_AGENTE_WORKSPACE = workspaceId;
+
+      // 1. Token válido construido por el cliente real → resolverSesion real devuelve service_agent + workspace del agente
+      const cabecerasValidas = construirCabeceras(process.env, false);
+      expect(cabecerasValidas.ok).toBe(true);
+      if (!cabecerasValidas.ok) {
+        throw new Error("cabecerasValidas debe ser ok");
+      }
+      const reqValida = new Request("http://localhost/api/lecturas/tablero", {
+        headers: cabecerasValidas.cabeceras,
+      });
+      const sesionValida = await resolverSesion(reqValida);
+      expect(sesionValida).toEqual({
+        usuario: { id: "agente", rol: "service_agent" },
+        workspaceId: workspaceId.toLowerCase(),
+        nombre: "Agente de Control Vivo",
+      });
+
+      // Además, esa misma petición real sirve GET /api/lecturas/tablero con 200
+      const respTablero = await getTablero(reqValida);
+      expect(respTablero.status).toBe(200);
+      const tablero = await respTablero.json();
+      expect(tablero.workspaceId).toBe(workspaceId.toLowerCase());
+
+      // 2. Token equivocado construido por el cliente real → sin sesión
+      const cabecerasMalas = construirCabeceras(
+        { CONTROL_VIVO_AGENTE_TOKEN: tokenEquivocado },
+        false,
+      );
+      expect(cabecerasMalas.ok).toBe(true);
+      if (cabecerasMalas.ok) {
+        const sesionMala = await resolverSesion(
+          new Request("http://localhost/api/lecturas/tablero", {
+            headers: cabecerasMalas.cabeceras,
+          }),
+        );
+        expect(sesionMala).toBeUndefined();
+      }
+
+      // 3. Token corto (< 32 caracteres) en servidor y cliente → sin sesión
+      process.env.CONTROL_VIVO_AGENTE_TOKEN = tokenCorto;
+      const cabecerasCortas = construirCabeceras(process.env, false);
+      expect(cabecerasCortas.ok).toBe(true);
+      if (cabecerasCortas.ok) {
+        const sesionCorta = await resolverSesion(
+          new Request("http://localhost/api/lecturas/tablero", {
+            headers: cabecerasCortas.cabeceras,
+          }),
+        );
+        expect(sesionCorta).toBeUndefined();
+      }
+
+      // 4. Sin cabecera Authorization → sin sesión
+      process.env.CONTROL_VIVO_AGENTE_TOKEN = tokenValido;
+      const sesionSinCabecera = await resolverSesion(
+        new Request("http://localhost/api/lecturas/tablero"),
+      );
+      expect(sesionSinCabecera).toBeUndefined();
+    } finally {
+      if (tokenAnterior === undefined) {
+        delete process.env.CONTROL_VIVO_AGENTE_TOKEN;
+      } else {
+        process.env.CONTROL_VIVO_AGENTE_TOKEN = tokenAnterior;
+      }
+      if (wsAnterior === undefined) {
+        delete process.env.CONTROL_VIVO_AGENTE_WORKSPACE;
+      } else {
+        process.env.CONTROL_VIVO_AGENTE_WORKSPACE = wsAnterior;
+      }
+    }
   });
 });
