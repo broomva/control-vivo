@@ -7,7 +7,7 @@ import {
   verificarEspina,
 } from "@control-vivo/kernel";
 import { ROLES } from "@control-vivo/ontology";
-import { resolverSesion } from "@/lib/sesion";
+import { type LeerSesionReal, sesionDesdeCabeceras } from "@/lib/sesion";
 import { construirCabeceras } from "../../../agente/agent/lib/cliente";
 import {
   type BaseDePrueba,
@@ -16,9 +16,12 @@ import {
 } from "../../../packages/kernel/src/pruebas";
 import { GET as getAcciones } from "./acciones/route";
 import { GET as getAlertas } from "./alertas/route";
+import { usarResolvedorSesionEnPruebas } from "./compartido";
 import { GET as getPendientes } from "./pendientes/route";
 import { GET as getProveedores } from "./proveedores/route";
 import { GET as getTablero } from "./tablero/route";
+
+const sinCookieNavegador: LeerSesionReal = async () => null;
 
 let base: BaseDePrueba;
 let workspaceId: string;
@@ -39,6 +42,9 @@ function solicitudConSesion(
 }
 
 beforeAll(async () => {
+  usarResolvedorSesionEnPruebas((solicitud) =>
+    sesionDesdeCabeceras(solicitud.headers, sinCookieNavegador, process.env),
+  );
   base = await prepararBaseDePrueba();
   workspaceId = await base.crearWorkspace("Emergencia Lecturas Demo");
   otroWorkspaceId = await base.crearWorkspace("Otro Espacio Aislado");
@@ -197,6 +203,7 @@ beforeAll(async () => {
 }, 30_000);
 
 afterAll(async () => {
+  usarResolvedorSesionEnPruebas();
   await base.cerrar();
 }, 30_000);
 
@@ -451,8 +458,8 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
   });
 });
 
-describe("integración real cliente del agente → resolverSesion (Bearer)", () => {
-  test("las cabeceras reales de construirCabeceras autentican como service_agent en resolverSesion y rechazan token malo, corto o ausente", async () => {
+describe("integración real cliente del agente → sesionDesdeCabeceras (Bearer)", () => {
+  test("las cabeceras reales de construirCabeceras autentican como service_agent en lib/sesion.ts y rechazan token malo, corto o ausente", async () => {
     const tokenAnterior = process.env.CONTROL_VIVO_AGENTE_TOKEN;
     const wsAnterior = process.env.CONTROL_VIVO_AGENTE_WORKSPACE;
 
@@ -464,7 +471,7 @@ describe("integración real cliente del agente → resolverSesion (Bearer)", () 
       process.env.CONTROL_VIVO_AGENTE_TOKEN = tokenValido;
       process.env.CONTROL_VIVO_AGENTE_WORKSPACE = workspaceId;
 
-      // 1. Token válido construido por el cliente real → resolverSesion real devuelve service_agent + workspace del agente
+      // 1. Token válido construido por el cliente real → sesionDesdeCabeceras real devuelve service_agent + workspace del agente (incluso con NODE_ENV=production)
       const cabecerasValidas = construirCabeceras(process.env, false);
       expect(cabecerasValidas.ok).toBe(true);
       if (!cabecerasValidas.ok) {
@@ -473,7 +480,15 @@ describe("integración real cliente del agente → resolverSesion (Bearer)", () 
       const reqValida = new Request("http://localhost/api/lecturas/tablero", {
         headers: cabecerasValidas.cabeceras,
       });
-      const sesionValida = await resolverSesion(reqValida);
+      const sesionValida = await sesionDesdeCabeceras(
+        reqValida.headers,
+        sinCookieNavegador,
+        {
+          NODE_ENV: "production",
+          CONTROL_VIVO_AGENTE_TOKEN: tokenValido,
+          CONTROL_VIVO_AGENTE_WORKSPACE: workspaceId,
+        },
+      );
       expect(sesionValida).toEqual({
         usuario: { id: "agente", rol: "service_agent" },
         workspaceId: workspaceId.toLowerCase(),
@@ -493,10 +508,14 @@ describe("integración real cliente del agente → resolverSesion (Bearer)", () 
       );
       expect(cabecerasMalas.ok).toBe(true);
       if (cabecerasMalas.ok) {
-        const sesionMala = await resolverSesion(
-          new Request("http://localhost/api/lecturas/tablero", {
-            headers: cabecerasMalas.cabeceras,
-          }),
+        const sesionMala = await sesionDesdeCabeceras(
+          new Headers(cabecerasMalas.cabeceras),
+          sinCookieNavegador,
+          {
+            NODE_ENV: "production",
+            CONTROL_VIVO_AGENTE_TOKEN: tokenValido,
+            CONTROL_VIVO_AGENTE_WORKSPACE: workspaceId,
+          },
         );
         expect(sesionMala).toBeUndefined();
       }
@@ -506,18 +525,28 @@ describe("integración real cliente del agente → resolverSesion (Bearer)", () 
       const cabecerasCortas = construirCabeceras(process.env, false);
       expect(cabecerasCortas.ok).toBe(true);
       if (cabecerasCortas.ok) {
-        const sesionCorta = await resolverSesion(
-          new Request("http://localhost/api/lecturas/tablero", {
-            headers: cabecerasCortas.cabeceras,
-          }),
+        const sesionCorta = await sesionDesdeCabeceras(
+          new Headers(cabecerasCortas.cabeceras),
+          sinCookieNavegador,
+          {
+            NODE_ENV: "production",
+            CONTROL_VIVO_AGENTE_TOKEN: tokenCorto,
+            CONTROL_VIVO_AGENTE_WORKSPACE: workspaceId,
+          },
         );
         expect(sesionCorta).toBeUndefined();
       }
 
       // 4. Sin cabecera Authorization → sin sesión
       process.env.CONTROL_VIVO_AGENTE_TOKEN = tokenValido;
-      const sesionSinCabecera = await resolverSesion(
-        new Request("http://localhost/api/lecturas/tablero"),
+      const sesionSinCabecera = await sesionDesdeCabeceras(
+        new Headers(),
+        sinCookieNavegador,
+        {
+          NODE_ENV: "production",
+          CONTROL_VIVO_AGENTE_TOKEN: tokenValido,
+          CONTROL_VIVO_AGENTE_WORKSPACE: workspaceId,
+        },
       );
       expect(sesionSinCabecera).toBeUndefined();
     } finally {
