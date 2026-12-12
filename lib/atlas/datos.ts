@@ -12,12 +12,25 @@ export function proveedorMesa({
   proveedorId: string;
   razonSocial: string;
 }) {
-  const base = nit.split("-")[0].replace(/\D/g, "");
-  const natural = !/^[89]\d{8}$/.test(base);
+  const natural = !kernel.esPersonaJuridica(nit);
   return {
     proveedorId,
     natural,
     nombre: natural ? "Personas naturales" : razonSocial,
+  };
+}
+export function actorMesa({
+  actorId,
+  nombre,
+  nit,
+}: {
+  actorId: string;
+  nombre: string;
+  nit: string;
+}) {
+  return {
+    actorId,
+    nombre: kernel.esPersonaJuridica(nit) ? nombre : "Personas naturales",
   };
 }
 export async function leerDetalle(id: string, territorio = false) {
@@ -38,7 +51,8 @@ export async function leerDetalle(id: string, territorio = false) {
     leerAlertas(id, { soloAbiertas: false }),
     territorio ? kernel.coberturaPorMunicipio(id) : undefined,
   ]);
-  const actores = entidades.map(({ actorId, nombre }) => ({ actorId, nombre }));
+  const actores = entidades.map(actorMesa);
+  const nombres = new Map(actores.map((a) => [a.actorId, a.nombre]));
   const proveedores = empresas.map(proveedorMesa);
   const compromisos = aportes
     .filter((c) => c.estado === "vigente")
@@ -106,7 +120,13 @@ export async function leerDetalle(id: string, territorio = false) {
     asignaciones,
     facturas,
     alertas,
-    necesidades: necesidades?.necesidades,
+    necesidades: necesidades?.necesidades.map((n) => ({
+      ...n,
+      actores: n.actores.map((a) => ({
+        ...a,
+        nombre: nombres.get(a.actorId) ?? "Actor",
+      })),
+    })),
   };
 }
 export type Detalle = Awaited<ReturnType<typeof leerDetalle>>;

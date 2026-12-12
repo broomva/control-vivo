@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { cobertura, pagosInformados, textoCobertura } from "@/lib/atlas/fondos";
 import { enlacePublico, type Necesidad, type Sismo } from "@/lib/atlas/sismo";
 import { fuenteSenal, puntoMunicipio } from "@/lib/atlas/territorio";
 import {
@@ -27,6 +28,14 @@ export function Territorio({
   const [pais, ampliar] = useState(false);
 
   const { meta, territorio, proveedores, contratos } = datos;
+  const porMunicipio = useMemo(() => {
+    const grupos = Map.groupBy(contratos, (c) => c.entidad.divipola);
+    return territorio.map((t) => ({
+      ...t,
+      pagos: pagosInformados(grupos.get(t.divipola) ?? []),
+      alcance: cobertura(grupos.get(t.divipola) ?? [], t),
+    }));
+  }, [contratos, territorio]);
   const empresas = proveedores
     .filter((p) => p.senales.length)
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
@@ -39,7 +48,7 @@ export function Territorio({
         (!nit || nit === c.proveedor.id)),
   );
   const ciudades = new Set(publicos.map((c) => c.entidad.divipola));
-  const lista = territorio
+  const lista = porMunicipio
     .filter((t) => ciudades.has(t.divipola))
     .sort((a, b) => (BigInt(b.valorCop) > BigInt(a.valorCop) ? 1 : -1));
   const lugar = lista.find((t) => t.divipola === divipola) ?? lista[0];
@@ -113,8 +122,9 @@ export function Territorio({
                 {general ? "Acercar" : "Ver Colombia"}
               </button>
             </div>
+            {/* biome-ignore lint/a11y/useSemanticElements: Los botones del mapa requieren un grupo SVG, no un fieldset HTML. */}
             <svg
-              role="img"
+              role="group"
               key={general ? "pais" : "region"}
               viewBox={general ? "-8 0 510 574" : "118 193 140 157"}
               aria-label="Municipios de las entidades contratantes"
@@ -130,7 +140,17 @@ export function Territorio({
               {lista.map((t) => {
                 const p = puntoMunicipio(t.divipola);
                 if (!p) return null;
-                const bps = proporcionBps(t.pagadoCop, t.valorCop);
+                const bps = t.pagos.avance;
+                const descripcion = [
+                  t.municipio,
+                  cop(t.valorCop),
+                  bps === null
+                    ? "Pago · Sin información"
+                    : `${porcentaje(bps)} pagado`,
+                  t.alcance && textoCobertura(t.alcance.pagos, t.contratos),
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
                 return (
                   // biome-ignore lint/a11y/useSemanticElements: Controles sobre el mapa vectorial, duplicados en el selector de municipios.
                   <circle
@@ -138,7 +158,7 @@ export function Territorio({
                     aria-pressed={lugar === t}
                     key={t.divipola}
                     tabIndex={0}
-                    aria-label={`${t.municipio} · ${cop(t.valorCop)}`}
+                    aria-label={descripcion}
                     onClick={() => elegir(t.divipola)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -149,15 +169,21 @@ export function Territorio({
                     cx={p.x}
                     cy={p.y}
                     r={radio(t.valorCop)}
-                    fill={`color-mix(in oklab, var(--tinta) ${bps / 100}%, var(--tinta-tenue))`}
+                    fill={
+                      bps === null
+                        ? "var(--superficie)"
+                        : `color-mix(in oklab, var(--tinta) ${bps / 100}%, var(--tinta-tenue))`
+                    }
                     fillOpacity=".8"
                     style={{
                       stroke:
-                        lugar === t ? "var(--tinta)" : "var(--superficie)",
+                        lugar === t || bps === null
+                          ? "var(--tinta)"
+                          : "var(--superficie)",
                       strokeWidth: (lugar === t ? 2.4 : 0.6) * escala,
                     }}
                   >
-                    <title>{`${t.municipio} · ${cop(t.valorCop)} · ${porcentaje(bps)} pagado`}</title>
+                    <title>{descripcion}</title>
                   </circle>
                 );
               })}
@@ -219,6 +245,9 @@ export function Territorio({
               Tamaño · Monto <span>Menor pago</span>
               <i />
               <span>Mayor pago</span>
+              {lista.some((t) => t.pagos.avance === null && t.alcance) && (
+                <span>○ Sin información</span>
+              )}
             </div>
           </div>
           <p className="nota">
@@ -252,10 +281,20 @@ export function Territorio({
               <div className="ceja">{lugar.departamento}</div>
               <h2>{lugar.municipio}</h2>
               <p>{cop(lugar.valorCop)} contratados</p>
-              <p className="ok">
-                {cop(lugar.pagadoCop)} pagados ·{" "}
-                {porcentaje(proporcionBps(lugar.pagadoCop, lugar.valorCop))}
-              </p>
+              {lugar.pagos.pagado === null ? (
+                <p>Pago · Sin información</p>
+              ) : (
+                <p className="ok">
+                  {cop(lugar.pagos.pagado)} pagados
+                  {lugar.pagos.avance !== null &&
+                    ` · ${porcentaje(lugar.pagos.avance)}`}
+                </p>
+              )}
+              {lugar.alcance && (
+                <p className="nota">
+                  {textoCobertura(lugar.alcance.pagos, lugar.contratos)}.
+                </p>
+              )}
               {!senales && datos.necesidad && contexto && (
                 <Contexto
                   lugar={contexto}
@@ -348,6 +387,7 @@ function Contexto({
   datos: Necesidad;
   monto: string;
 }) {
+  const censo = /\bcenso\b[^0-9]*([12]\d{3})\b/i.exec(datos.fuente.nombre)?.[1];
   const poblacion = lugar.poblacion;
   const porPersona = poblacion
     ? cop(String((BigInt(monto) + BigInt(poblacion) / 2n) / BigInt(poblacion)))
@@ -356,7 +396,8 @@ function Contexto({
     <section className="contexto">
       <div className="fila">
         <div>
-          Contratado por persona<strong className="block">{porPersona}</strong>
+          Contratado por habitante{censo && ` (censo ${censo})`}
+          <strong className="block">{porPersona}</strong>
         </div>
         <div>
           Pobreza multidimensional

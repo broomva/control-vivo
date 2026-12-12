@@ -7,12 +7,16 @@ export interface Fuente {
   url: string;
   filas: number;
 }
+export interface Cobertura {
+  contratosConPagoReportado?: number;
+  contratosConFacturacionReportada?: number;
+}
 export interface Meta {
   extraidoEn: string;
   corteDatos: string;
   filtro: string;
   fuentes: Fuente[];
-  totales: {
+  totales: Cobertura & {
     contratos: number;
     valorCop: string;
     pagadoCop: string;
@@ -25,10 +29,14 @@ export interface Meta {
   advertencias: string[];
 }
 export interface ContratoSecop {
+  plataforma?: "secop_i" | "secop_ii";
+  pagoDisponible?: boolean;
+  facturacionDisponible?: boolean;
   id: string;
   url: string;
   firmadoEn: string;
   entidad: {
+    nitDisponible?: boolean;
     nit: string;
     nombre: string;
     orden: string;
@@ -47,14 +55,15 @@ export interface ContratoSecop {
   unspsc: string;
   objeto: string | null;
   valorCop: string;
-  facturadoCop: string;
-  pagadoCop: string;
+  facturadoCop?: string | null;
+  pagadoCop?: string | null;
   fuentes: Record<
     "pgn" | "sgp" | "sgr" | "propiosTerritoriales" | "credito" | "propios",
     string
   >;
 }
 export interface Empresa {
+  contratosConPagoReportado?: number;
   nit: string;
   nombre: string;
   contratos: number;
@@ -68,6 +77,7 @@ export interface Empresa {
   senales: { codigo: string; detalle: string }[];
 }
 export interface Lugar {
+  contratosConPagoReportado?: number;
   divipola: string;
   municipio: string;
   departamento: string;
@@ -107,7 +117,7 @@ export interface RedFondos {
   nodos: NodoFondo[];
   enlaces: Enlace[];
 }
-export interface Semana {
+export interface Semana extends Cobertura {
   semana: string;
   valorCop: string;
   pagadoCop: string;
@@ -128,6 +138,19 @@ export interface Sismo {
   proveedores: Empresa[];
   flujo: RedFondos;
   semanas: Semana[];
+}
+// Los importes de compatibilidad de una fuente sin reporte no son pagos.
+export function conPago(
+  c: ContratoSecop,
+): c is ContratoSecop & { pagadoCop: string } {
+  return c.pagoDisponible !== false && typeof c.pagadoCop === "string";
+}
+export function conFactura(
+  c: ContratoSecop,
+): c is ContratoSecop & { facturadoCop: string } {
+  return (
+    c.facturacionDisponible !== false && typeof c.facturadoCop === "string"
+  );
 }
 export function proveedor(c: ContratoSecop) {
   return c.proveedor.tipo === "natural"

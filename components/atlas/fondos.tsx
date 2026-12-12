@@ -1,9 +1,15 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fondos, semanaIso } from "@/lib/atlas/fondos";
+import {
+  cobertura,
+  fondos,
+  pagosInformados,
+  semanaIso,
+  textoCobertura,
+} from "@/lib/atlas/fondos";
 import { conDecisiones } from "@/lib/atlas/reproduccion";
 import type { Capa, Sismo } from "@/lib/atlas/sismo";
-import { formatearPorcentaje, proporcionBps, sumarCop } from "@/lib/formato";
+import { formatearPorcentaje, sumarCop } from "@/lib/formato";
 import { Pesos, usePausa } from "./base";
 import { Diagrama, Selector, useDiagrama } from "./diagrama";
 import { Registros } from "./registros";
@@ -64,9 +70,11 @@ export function Fondos({ datos }: { datos: Sismo }) {
   const valor = completo
     ? meta.totales.valorCop
     : sumarCop(...filas.map((c) => c.valorCop));
-  const pagado = completo
-    ? meta.totales.pagadoCop
-    : sumarCop(...filas.map((c) => c.pagadoCop));
+  const pagos = useMemo(() => pagosInformados(filas), [filas]);
+  const alcance = useMemo(
+    () => cobertura(filas, completo ? meta.totales : undefined),
+    [filas, completo, meta],
+  );
   const numero = foco
     ? lista.length
     : completo
@@ -117,13 +125,21 @@ export function Fondos({ datos }: { datos: Sismo }) {
         </div>
         <div>
           Pagado al corte{" "}
-          <strong className="ok">
-            <Pesos valor={pagado} />
-          </strong>
+          {pagos.pagado === null ? (
+            <strong>Sin información</strong>
+          ) : (
+            <strong className="ok">
+              <Pesos valor={pagos.pagado} />
+            </strong>
+          )}
         </div>
         <div>
           Avance del pago{" "}
-          <strong>{formatearPorcentaje(proporcionBps(pagado, valor))}</strong>
+          <strong>
+            {pagos.avance === null
+              ? "Sin información"
+              : formatearPorcentaje(pagos.avance)}
+          </strong>
         </div>
         <button
           type="button"
@@ -136,6 +152,14 @@ export function Fondos({ datos }: { datos: Sismo }) {
           ↗
         </button>
       </div>
+      {alcance && (
+        <p className="nota">
+          Pago y avance según {textoCobertura(alcance.pagos, alcance.total)}.
+          Facturación reportada en {alcance.facturas} de {alcance.total}.
+          {alcance.pagos < alcance.total &&
+            " Los tramos con datos incompletos se muestran sin partículas."}
+        </p>
+      )}
       <div className="reloj">
         <button
           type="button"
@@ -164,7 +188,12 @@ export function Fondos({ datos }: { datos: Sismo }) {
       {simulacion && <Alcance motor={simulacion} />}
       <div className={abierto ? "con-lista" : ""}>
         <div>
-          <Diagrama vista={vista} total={valor} elegir={seguir} />
+          <Diagrama
+            vista={vista}
+            total={valor}
+            elegir={seguir}
+            alcance={alcance}
+          />
           <p className="nota">
             El ancho representa el valor en cada tramo. A mayor proporción
             pagada, mayor velocidad. Sin pago, el punto se detiene. Se acumulan

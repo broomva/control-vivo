@@ -73,6 +73,12 @@ describe("porcentajes y proporciones", () => {
 
   test("proporcionBps usa BigInt y se queda entre 0 y 10 000", () => {
     expect(proporcionBps("50", "200")).toBe(2_500);
+    expect(proporcionBps("1", "20000")).toBe(1);
+    expect(proporcionBps("1", "20001")).toBe(0);
+    expect(proporcionBps("2", "3")).toBe(6_667);
+    expect(
+      formatearPorcentaje(proporcionBps("20177191226", "237978857557")),
+    ).toBe("8,48 %");
     expect(proporcionBps("1", "3")).toBe(3_333);
     expect(proporcionBps("300", "200")).toBe(10_000);
     expect(proporcionBps("10", "0")).toBe(0);
