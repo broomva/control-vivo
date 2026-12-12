@@ -115,6 +115,7 @@
 (() => {
   "use strict";
   const CLAVE = "control-vivo-pizarra-v1";
+  const REVISION = 2; // sube cuando cambia el borrador inicial
   const TIPOS = { reto: "El reto", dolor: "Dolor", actor: "Actor", paso: "Paso", regla: "Regla", sistema: "Sistema", idea: "Idea", decision: "Por decidir", estado: "Estado" };
   const COLOR = { reto: "#c98a00", dolor: "#d1453b", actor: "#2f6fd6", paso: "#7f7f86", regla: "#1f9d63", sistema: "#7b55d6", idea: "#b9a100", decision: "#e0741b", estado: "#0e9aa7" };
   const $ = (id) => document.getElementById(id);
@@ -131,6 +132,7 @@
         n("reto", "La pregunta", "¿Cómo poner el gasto de la emergencia de todos los actores en una sola plataforma, con reglas verificadas antes de asignar los recursos y no solo después?"),
         n("reto", "Lo que más pesa", "Resolver bien el cupo dinámico y las alertas sobre facturas. Los formularios son lo de menos."),
         n("reto", "El punto difícil", "El cupo es un porcentaje de un total que cambia con cada compromiso. Hay que definir cómo se recalcula y qué pasa con un rubro que queda por encima de su tope."),
+        n("reto", "El contexto, según el reto", "$58,29 billones en necesidades de financiación. 16 departamentos bajo emergencia económica. 84 % de los contratos del sismo identificados fueron directos. Más de $1 billón en compromisos privados por fuera de los registros del Estado."),
         n("reto", "Cómo califica el jurado", "Impacto público 30 % · Solución técnica 25 % · Innovación 20 % · Viabilidad 15 % · Pitch 10 %.\nDos jurados evalúan el video y el prototipo; nadie presenta en persona.")),
       col(340,
         n("dolor", "Sobreprecio", "Compras por encima de lo que cuestan bienes comparables."),
@@ -175,22 +177,37 @@
       ] },
     ] },
 
-    { titulo: "3 · Cómo se mueve el dinero hoy", bandas: [
-      { cadena: true, cols: [
-        col(250, n("paso", "Fuentes", "Presupuesto público, convenios de cooperación y donaciones privadas."),
-          n("dolor", "", "Tres fuentes con reglas distintas. Lo privado casi no se rastrea.")),
-        col(250, n("paso", "Quien administra", "Unidad de gestión del riesgo o fondo de la emergencia."),
-          n("dolor", "", "Mucho dinero y poco tiempo: sube el riesgo de errores y demoras.")),
-        col(250, n("paso", "Contratación de urgencia", "Se contrata rápido para atender."),
-          n("dolor", "", "Aquí entran el sobreprecio y los proveedores sin trayectoria.")),
-        col(250, n("paso", "Entrega", "El proveedor lleva los bienes al territorio."),
-          n("dolor", "", "No siempre queda constancia de qué llegó y cuánto.")),
-        col(250, n("paso", "Pago", "Se gira contra la factura."),
-          n("dolor", "", "Facturas repetidas y pagos sin soporte.")),
-        col(250, n("paso", "Control posterior", "Auditoría y entes de control."),
-          n("dolor", "", "Llega cuando el dinero ya se giró.")),
+    { titulo: "3 · El proceso hoy y dónde entra la plataforma", bandas: [
+      { etiqueta: "De dónde viene", sub: "Tres fuentes", cols: [
+        col(300, n("actor", "Presupuesto público", "Hacienda transfiere a la unidad de gestión del riesgo o al Fondo Milagro, un patrimonio autónomo que se rige por el derecho privado.")),
+        col(300, n("actor", "Cooperación internacional", "No entra al presupuesto nacional. Va por convenio: cada parte compromete un monto.")),
+        col(300, n("actor", "Aportes privados", "Donaciones y colectas. Hoy quedan por fuera de los registros del Estado.")),
       ] },
-      { cols: [ col(560, n("idea", "El giro que pide el reto", "Validar antes de asignar. Un tablero muestra lo que ya se ejecutó; aquí la regla impide el gasto que no cumple.")) ] },
+      { etiqueta: "El proceso", sub: "Como lo dibujó el equipo", cadena: true, cols: [
+        col(240, n("paso", "1 · Necesidad", "La población afectada identifica daños y necesidades. Reportan alcaldías y gobernaciones."),
+          n("idea", "", "Idea: la voz del territorio, y quién cubre qué y dónde.")),
+        col(240, n("paso", "2 · Reporte", "La necesidad llega a quien coordina la respuesta."),
+          n("sistema", "Aquí entra", "Actores registrados: quién compromete cuánto, a la vista de todos.")),
+        col(240, n("paso", "3 · Coordinación de la asignación", "Se decide cuánto va a cada rubro."),
+          n("dolor", "", "Gasto fuera de prioridad."),
+          n("sistema", "Aquí entra", "Cupos y topes en tiempo real. Reasignar es rápido y queda registrado.")),
+        col(240, n("paso", "4 · Selección y validación del proveedor", "Se contrata rápido para atender."),
+          n("dolor", "", "Sobreprecio y proveedores sin trayectoria."),
+          n("sistema", "Aquí entra", "Validar antes de asignar: existencia legal, actividad afín al rubro, antigüedad, precio frente a la referencia.")),
+        col(240, n("paso", "5 · Recepción y verificación de la factura", "Con la constancia de quien recibió."),
+          n("dolor", "", "Facturas repetidas y pagos sin soporte."),
+          n("sistema", "Aquí entra", "Alertas de factura: repetida, por encima de lo asignado, sin recibido.")),
+        col(240, n("paso", "6 · Autorización del giro", "Se paga."),
+          n("sistema", "Aquí entra", "La regla responde antes del giro: permitido, revisión o bloqueado.")),
+        col(240, n("paso", "7 · Control posterior", "Auditoría y entes de control."),
+          n("dolor", "", "Hoy llega cuando el dinero ya se giró."),
+          n("sistema", "Aquí entra", "Historial encadenado: la auditoría lee, ya no reconstruye.")),
+      ] },
+      { etiqueta: "Ideas de la mesa", cols: [
+        col(380, n("idea", "El giro que pide el reto", "Validar antes de asignar. Un tablero muestra lo que ya se ejecutó; aquí la regla impide el gasto que no cumple.")),
+        col(380, n("idea", "La plataforma no toca el dinero", "Es la caja registradora que clasifica, no la bodega. Para que el control pese, se cuelga de un paso que ya existe: sin el visto bueno del sistema, no se firma.")),
+        col(380, n("idea", "Por qué se sumaría un privado", "Reputación: una iniciativa con validación frente a una que no la tiene.")),
+      ] },
     ] },
 
     { titulo: "4 · La solución: Control Vivo", bandas: [
@@ -431,14 +448,14 @@
   const aMundo = (e) => { const r = pz.getBoundingClientRect(); return { px: e.clientX - r.left, py: e.clientY - r.top, x: (e.clientX - r.left - vista.x) / vista.k, y: (e.clientY - r.top - vista.y) / vista.k }; };
 
   /* ---------- Guardar ---------- */
-  let pendiente = 0;
+  let pendiente = 0, revision = REVISION;
   function guardar() {
     clearTimeout(pendiente);
-    pendiente = setTimeout(() => { try { localStorage.setItem(CLAVE, JSON.stringify({ v: 1, ...estado })); } catch { /* sin almacenamiento: la pizarra sigue en memoria */ } }, 300);
+    pendiente = setTimeout(() => { try { localStorage.setItem(CLAVE, JSON.stringify({ v: 1, rev: revision, ...estado })); } catch { /* sin almacenamiento: la pizarra sigue en memoria */ } }, 300);
   }
   function valido(d) { return d && Array.isArray(d.nodos) && Array.isArray(d.marcos) && Array.isArray(d.flechas); }
   function cargar() {
-    try { const d = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (valido(d)) return { nodos: d.nodos, marcos: d.marcos, flechas: d.flechas }; } catch { /* se usa el borrador */ }
+    try { const d = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (valido(d)) { revision = d.rev || 1; return { nodos: d.nodos, marcos: d.marcos, flechas: d.flechas }; } } catch { /* se usa el borrador */ }
     return null;
   }
 
@@ -582,9 +599,9 @@
   let armado = 0;
   $("reiniciar").onclick = (e) => {
     const b = e.currentTarget;
-    if (!armado) { b.textContent = "¿Seguro? Otro clic"; b.classList.add("activo"); armado = setTimeout(() => { armado = 0; b.textContent = "Restablecer"; b.classList.remove("activo"); }, 3000); return; }
+    if (!armado) { b.textContent = "¿Seguro? Otro clic"; b.classList.add("activo"); armado = setTimeout(() => { armado = 0; b.textContent = revision < REVISION ? "Hay borrador nuevo · Restablecer" : "Restablecer"; b.classList.remove("activo"); }, 3000); return; }
     clearTimeout(armado); armado = 0; b.textContent = "Restablecer"; b.classList.remove("activo");
-    estado = borrador(); sel = null; pintar(); ajustar(); guardar();
+    estado = borrador(); revision = REVISION; sel = null; pintar(); ajustar(); guardar();
   };
 
   /* ---------- Arranque ---------- */
@@ -592,6 +609,7 @@
   medida();
   estado = cargar() || borrador();
   pintar(); ajustar();
+  if (revision < REVISION) { $("reiniciar").textContent = "Hay borrador nuevo · Restablecer"; $("reiniciar").title = "El borrador inicial cambió. Restablecer lo carga y reemplaza tu copia; exporta antes si quieres conservarla."; }
   let visto = pz.clientWidth;
   window.addEventListener("resize", () => { medida(); if (Math.abs(pz.clientWidth - visto) > 40) { visto = pz.clientWidth; ajustar(); } });
 })();
