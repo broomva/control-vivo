@@ -1,0 +1,407 @@
+/**
+ * Flujo de los fondos del espacio de trabajo, en vivo: quién puso el dinero,
+ * a qué rubro fue, qué proveedor lo recibe y hasta dónde llegó cada peso.
+ * Solo lectura, en una instantánea consistente de PostgreSQL.
+ *
+ * Cada capa conserva el total comprometido: el dinero sin asignar pasa por
+ * nodos "disponible" explícitos, así ninguna capa lo pierde. La única excepción
+ * es un espacio cuyo total quedó por debajo de lo ya asignado (un retiro sin
+ * respaldo): ahí las capas desde el rubro suman lo asignado.
+ *
+ * Dinero en pesos enteros (`bigint`), entregado como texto. Las personas
+ * naturales nunca aparecen con nombre ni documento: van juntas en un nodo.
+ */
+import type { Tx } from "../db";
+import { conLectura } from "../db";
+
+export const CAPAS_FLUJO = [
+  "aportante",
+  "fondo",
+  "rubro",
+  "proveedor",
+  "etapa",
+] as const;
+export type CapaFlujo = (typeof CAPAS_FLUJO)[number];
+
+export interface NodoFlujo {
+  /** `<capa>:<slug>`. */
+  id: string;
+  capa: CapaFlujo;
+  etiqueta: string;
+  valorCop: string;
+}
+
+export interface EnlaceFlujo {
+  origen: string;
+  destino: string;
+  valorCop: string;
+  /** Asignaciones detrás del enlace (compromisos en el primer tramo). */
+  contratos: number;
+}
+
+export interface FlujoFondo {
+  capas: CapaFlujo[];
+  nodos: NodoFlujo[];
+  enlaces: EnlaceFlujo[];
+  /** Fecha del último evento de la espina, o la creación del espacio. */
+  actualizadoEn: string;
+  /** `seq` del último evento de la espina del espacio, como texto; null si no hay. */
+  ultimoEvento: string | null;
+}
+
+/** Etapas, de la menos a la más avanzada, y luego el dinero retenido por un control. */
+export const ETAPAS_FLUJO = [
+  ["disponible", "Disponible"],
+  ["asignado", "Asignado"],
+  ["facturado", "Facturado"],
+  ["recibido", "Recibido"],
+  ["pagado", "Pagado"],
+  ["en-revision", "En revisión"],
+  ["bloqueado", "Bloqueado"],
+] as const;
+type Etapa = (typeof ETAPAS_FLUJO)[number][0];
+
+const PERSONAS_NATURALES = "personas-naturales";
+const ETIQUETA_PERSONAS_NATURALES = "Personas naturales";
+const DISPONIBLE = "disponible";
+
+/**
+ * NIT de persona jurídica: nueve dígitos que empiezan por 8 o 9 (sin el
+ * dígito de verificación). Cualquier otro documento se trata como persona
+ * natural: en la duda, no se muestra el nombre.
+ */
+export function esPersonaJuridica(nit: string): boolean {
+  const base = nit.split("-")[0].replace(/\D/g, "");
+  return /^[89]\d{8}$/.test(base);
+}
+
+export function slugFlujo(texto: string): string {
+  const slug = texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug === "" ? "sin-nombre" : slug;
+}
+
+const minimo = (a: bigint, b: bigint) => (a < b ? a : b);
+const maximo = (a: bigint, b: bigint) => (a > b ? a : b);
+
+/** Acumula valor y número de contratos por clave, en orden de llegada. */
+class Acumulado<T> {
+  readonly datos = new Map<string, T & { valor: bigint; contratos: number }>();
+  sumar(clave: string, base: T, valor: bigint, contratos = 1) {
+    if (valor <= 0n) return;
+    const actual = this.datos.get(clave);
+    if (actual) {
+      actual.valor += valor;
+      actual.contratos += contratos;
+    } else {
+      this.datos.set(clave, { ...base, valor, contratos });
+    }
+  }
+}
+
+/** Identidad pública de un actor o proveedor: nombre si es persona jurídica. */
+function identidad(
+  nombre: string,
+  nit: string,
+  usados: Map<string, string>,
+): { slug: string; etiqueta: string } {
+  if (!esPersonaJuridica(nit)) {
+    return { slug: PERSONAS_NATURALES, etiqueta: ETIQUETA_PERSONAS_NATURALES };
+  }
+  let slug = slugFlujo(nombre);
+  const nitBase = nit.split("-")[0].replace(/\D/g, "");
+  const previo = usados.get(slug);
+  if (
+    (previo !== undefined && previo !== nitBase) ||
+    slug === PERSONAS_NATURALES ||
+    slug === DISPONIBLE
+  ) {
+    slug = `${slug}-${nitBase}`;
+  }
+  usados.set(slug, nitBase);
+  return { slug, etiqueta: nombre };
+}
+
+interface FilaAsignacion {
+  id: string;
+  rubro_id: string;
+  estado: "apartada" | "contratada" | "pagada";
+  monto_cop: string;
+  pagado_cop: string;
+  razon_social: string;
+  nit: string;
+  proveedor_bloqueado: boolean;
+  esperada: string | null;
+  recibida: string | null;
+  facturado_cop: string;
+  factura_en_revision_cop: string;
+  alerta_revision: boolean;
+}
+
+/**
+ * Reparte el monto de una asignación entre etapas: cada peso queda en la más
+ * avanzada que alcanzó. Pagado ⊆ recibido ⊆ facturado ⊆ asignado; lo que no
+ * avanzó y está retenido por un control va a "en revisión" o "bloqueado".
+ */
+export function etapasDeAsignacion(a: {
+  montoCop: bigint;
+  pagadoCop: bigint;
+  /** Cantidades en milésimas; null si no hay recibidos. */
+  esperada: bigint | null;
+  recibida: bigint | null;
+  facturadoCop: bigint;
+  facturaEnRevisionCop: bigint;
+  apartadaEnRevision: boolean;
+  proveedorBloqueado: boolean;
+}): Map<Etapa, bigint> {
+  const monto = a.montoCop;
+  const pagado = minimo(a.pagadoCop, monto);
+  const valorRecibido =
+    a.esperada !== null && a.esperada > 0n && a.recibida !== null
+      ? minimo(monto, (monto * a.recibida) / a.esperada)
+      : 0n;
+  const hastaRecibido = maximo(pagado, valorRecibido);
+  const hastaFacturado = maximo(hastaRecibido, minimo(monto, a.facturadoCop));
+  const resto = monto - hastaFacturado;
+  const etapas = new Map<Etapa, bigint>([
+    ["pagado", pagado],
+    ["recibido", hastaRecibido - pagado],
+    ["facturado", hastaFacturado - hastaRecibido],
+  ]);
+  if (a.proveedorBloqueado) {
+    etapas.set("bloqueado", resto);
+  } else if (a.apartadaEnRevision) {
+    etapas.set("en-revision", resto);
+  } else {
+    const enRevision = minimo(resto, a.facturaEnRevisionCop);
+    etapas.set("en-revision", enRevision);
+    etapas.set("asignado", resto - enRevision);
+  }
+  return etapas;
+}
+
+async function leerFlujo(
+  tx: Tx,
+  workspaceId: string,
+): Promise<FlujoFondo | undefined> {
+  // Una sola instantánea para todas las consultas: las capas cuadran entre sí.
+  await tx.query("set transaction isolation level repeatable read, read only");
+  const {
+    rows: [ws],
+  } = await tx.query<{
+    nombre: string;
+    total_comprometido_cop: string;
+    creado_en: Date;
+  }>(
+    "select nombre, total_comprometido_cop::text, creado_en from workspaces where id = $1",
+    [workspaceId],
+  );
+  if (!ws) return undefined;
+
+  const aportes = await tx.query<{
+    nombre: string;
+    nit: string;
+    valor: string;
+    compromisos: number;
+  }>(
+    `select a.nombre, a.nit, sum(c.monto_cop)::text as valor, count(*)::int as compromisos
+       from compromisos_presupuesto c
+       join actores a on a.id = c.actor_id and a.workspace_id = c.workspace_id
+      where c.workspace_id = $1 and c.estado = 'vigente'
+      group by a.id, a.nombre, a.nit
+      order by sum(c.monto_cop) desc, a.nombre`,
+    [workspaceId],
+  );
+  const rubros = await tx.query<{ id: string; codigo: string; nombre: string }>(
+    "select id, codigo, nombre from rubros where workspace_id = $1 order by codigo",
+    [workspaceId],
+  );
+  const asignaciones = await tx.query<FilaAsignacion>(
+    `select a.id, a.rubro_id, a.estado, a.monto_cop::text, a.pagado_cop::text,
+            p.razon_social, p.nit,
+            (p.estado = 'rechazado' or coalesce(p.en_lista_restrictiva, false)) as proveedor_bloqueado,
+            rec.esperada, rec.recibida,
+            coalesce(fac.facturado, 0)::text as facturado_cop,
+            coalesce(fac.en_revision, 0)::text as factura_en_revision_cop,
+            exists (
+              select 1 from alertas al
+               where al.workspace_id = a.workspace_id and al.nivel = 'revision'
+                 and al.estado = 'abierta' and al.datos->>'asignacionId' = a.id::text
+            ) as alerta_revision
+       from asignaciones a
+       join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
+       left join lateral (
+         select (max(r.cantidad_esperada) * 1000)::bigint::text as esperada,
+                (sum(r.cantidad_recibida) * 1000)::bigint::text as recibida
+           from recibidos r
+          where r.workspace_id = a.workspace_id and r.asignacion_id = a.id
+       ) rec on true
+       left join lateral (
+         select sum(f.monto_cop) filter (where f.estado in ('registrada', 'pagada')) as facturado,
+                sum(f.monto_cop) filter (where f.estado = 'en_revision') as en_revision
+           from facturas f
+          where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
+       ) fac on true
+      where a.workspace_id = $1 and a.estado <> 'anulada'
+      order by a.creado_en, a.id`,
+    [workspaceId],
+  );
+  const {
+    rows: [ultimo],
+  } = await tx.query<{ seq: string; creado_en: Date }>(
+    `select seq::text, creado_en from spine_events
+      where workspace_id = $1 order by seq desc limit 1`,
+    [workspaceId],
+  );
+
+  const total = BigInt(ws.total_comprometido_cop);
+  const fondo = `fondo:${slugFlujo(ws.nombre)}`;
+  const nodos = new Map<string, NodoFlujo & { valor: bigint }>();
+  const enlaces = new Acumulado<{ origen: string; destino: string }>();
+  const nodo = (capa: CapaFlujo, slug: string, etiqueta: string) => {
+    const id = `${capa}:${slug}`;
+    if (!nodos.has(id)) {
+      nodos.set(id, { id, capa, etiqueta, valorCop: "0", valor: 0n });
+    }
+    return id;
+  };
+  const enlazar = (
+    origen: string,
+    destino: string,
+    valor: bigint,
+    contratos = 1,
+  ) =>
+    enlaces.sumar(
+      `${origen}→${destino}`,
+      { origen, destino },
+      valor,
+      contratos,
+    );
+
+  // Aportantes → fondo, por sus compromisos vigentes.
+  const usadosActores = new Map<string, string>();
+  for (const aporte of aportes.rows) {
+    const { slug, etiqueta } = identidad(
+      aporte.nombre,
+      aporte.nit,
+      usadosActores,
+    );
+    enlazar(
+      nodo("aportante", slug, etiqueta),
+      fondo,
+      BigInt(aporte.valor),
+      aporte.compromisos,
+    );
+  }
+  nodos.set(fondo, {
+    id: fondo,
+    capa: "fondo",
+    etiqueta: ws.nombre,
+    valorCop: "0",
+    valor: total,
+  });
+
+  // Fondo → rubro → proveedor → etapa, por asignación.
+  const rubroPorId = new Map(rubros.rows.map((r) => [r.id, r]));
+  const usadosProveedores = new Map<string, string>();
+  let asignado = 0n;
+  for (const fila of asignaciones.rows) {
+    const monto = BigInt(fila.monto_cop);
+    asignado += monto;
+    const rubro = rubroPorId.get(fila.rubro_id);
+    const idRubro = nodo(
+      "rubro",
+      slugFlujo(rubro?.codigo ?? fila.rubro_id),
+      rubro?.nombre ?? "Rubro",
+    );
+    const { slug, etiqueta } = identidad(
+      fila.razon_social,
+      fila.nit,
+      usadosProveedores,
+    );
+    const idProveedor = nodo("proveedor", slug, etiqueta);
+    enlazar(fondo, idRubro, monto);
+    enlazar(idRubro, idProveedor, monto);
+    const etapas = etapasDeAsignacion({
+      montoCop: monto,
+      pagadoCop: BigInt(fila.pagado_cop),
+      esperada: fila.esperada === null ? null : BigInt(fila.esperada),
+      recibida: fila.recibida === null ? null : BigInt(fila.recibida),
+      facturadoCop: BigInt(fila.facturado_cop),
+      facturaEnRevisionCop: BigInt(fila.factura_en_revision_cop),
+      apartadaEnRevision: fila.estado === "apartada" && fila.alerta_revision,
+      proveedorBloqueado: fila.proveedor_bloqueado,
+    });
+    for (const [etapa, etiquetaEtapa] of ETAPAS_FLUJO) {
+      const valor = etapas.get(etapa) ?? 0n;
+      if (valor > 0n) {
+        enlazar(idProveedor, nodo("etapa", etapa, etiquetaEtapa), valor);
+      }
+    }
+  }
+
+  // Lo comprometido y sin asignar sigue por nodos "disponible" en cada capa.
+  const disponible = total - asignado;
+  if (disponible > 0n) {
+    const idRubro = nodo("rubro", DISPONIBLE, "Disponible, sin asignar");
+    const idProveedor = nodo("proveedor", DISPONIBLE, "Sin proveedor todavía");
+    const idEtapa = nodo("etapa", DISPONIBLE, "Disponible");
+    enlazar(fondo, idRubro, disponible, 0);
+    enlazar(idRubro, idProveedor, disponible, 0);
+    enlazar(idProveedor, idEtapa, disponible, 0);
+  }
+
+  // Valor de cada nodo: lo que entra (o lo que sale, en la primera capa).
+  const lista = [...enlaces.datos.values()];
+  for (const enlace of lista) {
+    const destino = nodos.get(enlace.destino);
+    if (destino && destino.capa !== "fondo") destino.valor += enlace.valor;
+    const origen = nodos.get(enlace.origen);
+    if (origen?.capa === "aportante") origen.valor += enlace.valor;
+  }
+  const ordenEtapa = new Map<string, number>(
+    ETAPAS_FLUJO.map(([etapa], i) => [`etapa:${etapa}`, i]),
+  );
+  const ordenados = [...nodos.values()]
+    .filter((n) => n.capa === "fondo" || n.valor > 0n)
+    .sort((a, b) => {
+      const capa = CAPAS_FLUJO.indexOf(a.capa) - CAPAS_FLUJO.indexOf(b.capa);
+      if (capa !== 0) return capa;
+      if (a.capa === "etapa") {
+        return (ordenEtapa.get(a.id) ?? 0) - (ordenEtapa.get(b.id) ?? 0);
+      }
+      // Los "disponible" al final de su capa; los demás de mayor a menor valor.
+      const disponibleA = a.id.endsWith(`:${DISPONIBLE}`);
+      const disponibleB = b.id.endsWith(`:${DISPONIBLE}`);
+      if (disponibleA !== disponibleB) return disponibleA ? 1 : -1;
+      if (a.valor !== b.valor) return a.valor > b.valor ? -1 : 1;
+      return a.etiqueta.localeCompare(b.etiqueta, "es");
+    });
+
+  return {
+    capas: [...CAPAS_FLUJO],
+    nodos: ordenados.map(({ valor, ...n }) => ({
+      ...n,
+      valorCop: valor.toString(),
+    })),
+    enlaces: lista.map((e) => ({
+      origen: e.origen,
+      destino: e.destino,
+      valorCop: e.valor.toString(),
+      contratos: e.contratos,
+    })),
+    actualizadoEn: (ultimo?.creado_en ?? ws.creado_en).toISOString(),
+    ultimoEvento: ultimo?.seq ?? null,
+  };
+}
+
+/** Flujo de los fondos del espacio; undefined si el espacio no existe. */
+export async function flujoDelFondo(
+  workspaceId: string,
+): Promise<FlujoFondo | undefined> {
+  return conLectura((tx) => leerFlujo(tx, workspaceId));
+}
