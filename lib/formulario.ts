@@ -156,7 +156,8 @@ function tipoDe(
   if (tipo === "array" && nombre === "beneficiariosFinales") {
     return {
       tipo: "listaNombres",
-      ayuda: "Separe los nombres con comas o escriba una lista en JSON.",
+      ayuda:
+        "Separe los nombres con comas. Si un nombre contiene una coma, use una lista en JSON.",
     };
   }
   switch (tipo) {
@@ -263,19 +264,21 @@ function convertir(campo: Campo, valor: string | boolean): unknown {
       return numero;
     }
     case "listaNombres": {
-      let nombres: unknown;
+      let nombres: unknown[] = texto.split(",");
       if (texto.startsWith("[")) {
         try {
-          nombres = JSON.parse(texto);
+          const lista: unknown = JSON.parse(texto);
+          if (Array.isArray(lista)) nombres = lista;
         } catch {
-          throw new Error("La lista de nombres en JSON es inválida.");
+          // Un nombre como «[Socio] Ana» también es texto válido.
         }
-      } else {
-        nombres = texto.split(",");
       }
+      if (campo.requerido && nombres.length === 0)
+        throw new Error("Requerido.");
       if (
-        !Array.isArray(nombres) ||
-        !nombres.every((n) => typeof n === "string" && n.trim())
+        !nombres.every(
+          (n): n is string => typeof n === "string" && n.trim() !== "",
+        )
       ) {
         throw new Error("Escriba un nombre por beneficiario.");
       }

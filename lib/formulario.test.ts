@@ -155,16 +155,26 @@ describe("de los valores escritos al payload", () => {
       ["Sol del Río,  Luz de Luna ", ["Sol del Río", "Luz de Luna"]],
       ["Sol del Río", ["Sol del Río"]],
       ['["Del Río, Sol"]', ["Del Río, Sol"]],
-      ["[]", []],
+      ["[Ana]", ["[Ana]"]],
+      ["[Socio] Ana", ["[Socio] Ana"]],
     ] as const) {
       expect(armarPayload(lista, { beneficiariosFinales: valor })).toEqual({
         ok: true,
         payload: { beneficiariosFinales: nombres },
       });
     }
-    expect(armarPayload(lista, { beneficiariosFinales: '["Sol",' }).ok).toBe(
-      false,
-    );
+    expect(armarPayload(lista, { beneficiariosFinales: "[]" })).toEqual({
+      ok: false,
+      errores: { beneficiariosFinales: "Requerido." },
+    });
+    for (const valor of ["Sol,", "Sol, , Luz", '[" "]', "[123]"]) {
+      expect(armarPayload(lista, { beneficiariosFinales: valor })).toEqual({
+        ok: false,
+        errores: {
+          beneficiariosFinales: "Escriba un nombre por beneficiario.",
+        },
+      });
+    }
   });
 
   test("el payload armado pasa la validación de la propia acción", () => {

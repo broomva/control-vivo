@@ -139,9 +139,11 @@ async function compra(
   };
 }
 
-test("volver a revisión tras contratar retiene el giro parcial hasta precalificar", async () => {
-  const { workspaceId, proveedorId, facturar, recibir, girar } = await compra();
-  const revision = await ejecutar(
+async function verificarConAntecedentes(
+  workspaceId: string,
+  proveedorId: unknown,
+) {
+  return ejecutar(
     {
       workspaceId,
       actionId: "proveedor.verificar",
@@ -161,9 +163,17 @@ test("volver a revisión tras contratar retiene el giro parcial hasta precalific
       },
     },
   );
-  expect(revision.decision).toBe("revision");
+}
+
+test("volver a revisión tras contratar retiene el giro parcial hasta precalificar", async () => {
+  const { workspaceId, proveedorId, facturar, recibir, girar } = await compra();
   const factura = await facturar();
   expect(factura.decision).toBe("permitido");
+  const revision = await verificarConAntecedentes(workspaceId, proveedorId);
+  expect(revision).toMatchObject({
+    decision: "revision",
+    datos: { estado: "nuevo_en_revision" },
+  });
   expect((await recibir(15)).ok).toBe(true);
   const intento = await girar(factura.datos.facturaId);
   bloqueo(intento, "PROVEEDOR_SIN_PRECALIFICAR");
@@ -199,6 +209,81 @@ test("volver a revisión tras contratar retiene el giro parcial hasta precalific
     decision: "permitido",
     datos: { montoCop: "15000", retenidoCop: "15001" },
   });
+});
+
+test.each([
+  "nuevo_en_revision",
+  "rechazado",
+])("factura de proveedor %s se registra en revisión y solo se libera tras precalificar", async (estado) => {
+  const { workspaceId, proveedorId, facturar } = await compra();
+  const resolverProveedor = (decision: string) =>
+    accion(
+      workspaceId,
+      "proveedor.resolver",
+      {
+        proveedorId,
+        decision,
+        motivo: "Revisión de soportes",
+      },
+      "aprobador",
+    );
+  await verificarConAntecedentes(workspaceId, proveedorId);
+  if (estado === "rechazado")
+    expect((await resolverProveedor("rechazar")).ok).toBe(true);
+  const verificacion = await verificarConAntecedentes(workspaceId, proveedorId);
+  const evento = await conLectura((tx) =>
+    tx.query(
+      "select resultado->'datos'->>'estado' as estado from spine_events where workspace_id=$1 and id=$2",
+      [workspaceId, verificacion.eventoId],
+    ),
+  );
+  expect(evento.rows).toEqual([{ estado }]);
+  const factura = await facturar({ montoCop: "10000" });
+  const facturaId = factura.datos.facturaId;
+  expect(factura).toMatchObject({
+    decision: "revision",
+    datos: { estado: "en_revision" },
+  });
+  expect(factura.alertas).toMatchObject([
+    {
+      nivel: "revision",
+      codigo: "PROVEEDOR_SIN_PRECALIFICAR",
+      mensaje: expect.stringContaining(
+        estado === "rechazado" ? "rechazado" : "proveedor sigue en revisión",
+      ),
+      datos: { estadoProveedor: estado, proveedorId, facturaId },
+    },
+  ]);
+  const resolver = (id: unknown, decision: string) =>
+    accion(
+      workspaceId,
+      "factura.resolver",
+      {
+        facturaId: id,
+        decision,
+        motivo: "Cotejo de soportes",
+      },
+      "aprobador",
+    );
+  bloqueo(await resolver(facturaId, "liberar"), "PROVEEDOR_SIN_PRECALIFICAR");
+  expect(await listarFacturas(workspaceId)).toMatchObject([
+    { estado: "en_revision" },
+  ]);
+  const otra = await facturar({
+    numero: "FV-2",
+    cufe: "b".repeat(96),
+    montoCop: "5000",
+  });
+  expect((await resolver(otra.datos.facturaId, "rechazar")).datos.estado).toBe(
+    "rechazada",
+  );
+  if (estado === "nuevo_en_revision") {
+    expect((await resolverProveedor("precalificar")).ok).toBe(true);
+    expect(await resolver(facturaId, "liberar")).toMatchObject({
+      decision: "permitido",
+      datos: { estado: "registrada" },
+    });
+  }
 });
 
 test("solo un receptor humano puede confirmar el recibido", async () => {

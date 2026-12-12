@@ -198,8 +198,13 @@ registrarHandler(
   async ({ tx, workspace, verificar }, { proveedorId, fuente }) => {
     const {
       rows: [proveedor],
-    } = await tx.query<{ nit: string; juridica: boolean; hoy: string }>(
-      "select nit, verificacion->>'tipoPersona' = 'juridica' as juridica, (now() at time zone 'America/Bogota')::date::text as hoy from proveedores where workspace_id=$1 and id=$2",
+    } = await tx.query<{
+      nit: string;
+      estado: string;
+      juridica: boolean;
+      hoy: string;
+    }>(
+      "select nit, estado, verificacion->>'tipoPersona' = 'juridica' as juridica, (now() at time zone 'America/Bogota')::date::text as hoy from proveedores where workspace_id=$1 and id=$2",
       [workspace.id, proveedorId],
     );
     if (!proveedor)
@@ -258,13 +263,16 @@ registrarHandler(
         mensaje:
           "La fuente reporta antecedentes o sanciones para el proveedor.",
       });
-    if (alertas.length)
-      await tx.query(
-        "update proveedores set estado='nuevo_en_revision' where workspace_id=$1 and id=$2 and estado='precalificado'",
+    let estado = proveedor.estado;
+    if (alertas.length) {
+      const cambio = await tx.query<{ estado: string }>(
+        "update proveedores set estado='nuevo_en_revision' where workspace_id=$1 and id=$2 and estado='precalificado' returning estado",
         [workspace.id, proveedorId],
       );
+      estado = cambio.rows[0]?.estado ?? estado;
+    }
     return registrar(
-      { proveedorId, fuente, simulada: recibo.origen === "simulado" },
+      { proveedorId, fuente, estado, simulada: recibo.origen === "simulado" },
       alertas,
     );
   },

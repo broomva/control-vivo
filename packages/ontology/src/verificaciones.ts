@@ -38,9 +38,9 @@ export const HALLAZGOS_PROVEEDOR = {
   SIN_EXPERIENCIA: "El proveedor no reportó contratos previos.",
 };
 
-/** Solo un proveedor precalificado puede pasar de reserva a contrato o recibir un giro. */
+/** La precalificación habilita el contrato, la validación de la factura y el giro. */
 export function bloqueoPorEstadoProveedor(
-  estado: string | null,
+  estado: string | null | undefined,
 ): Alerta | null {
   if (estado === "precalificado") return null;
   return {
