@@ -66,6 +66,12 @@ describe("del esquema zod a campos", () => {
     expect(etiquetaDe("precioUnitarioCop")).toBe("Precio unitario (COP)");
     expect(etiquetaDe("rubroDestinoId")).toBe("Rubro destino");
     expect(fuenteDe("rubroOrigenId")).toBe("rubros");
+    expect(fuenteDe("desdeRubroId")).toBe("rubros");
+    expect(fuenteDe("haciaRubroId")).toBe("rubros");
+    expect(fuenteDe("compromisoId")).toBe("compromisos");
+    expect(fuenteDe("rubro_id")).toBe("rubros");
+    expect(fuenteDe("rubroIds")).toBe("rubros");
+    expect(fuenteDe("idRubro")).toBeUndefined();
     expect(fuenteDe("rubro")).toBeUndefined();
     expect(fuenteDe("usuarioId")).toBeUndefined();
   });

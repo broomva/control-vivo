@@ -54,3 +54,35 @@ describe("acciones por rol", () => {
     expect(vistaDeAccion(registro[0]).campos[0].tipo).toBe("monto");
   });
 });
+
+describe("acciones de presupuesto del registro", () => {
+  test("las siete acciones de presupuesto aparecen para algún rol", () => {
+    const visibles = new Set(
+      ROLES.flatMap((rol) => accionesParaRol(ACCIONES, rol).map((a) => a.id)),
+    );
+    for (const id of [
+      "rubro.crear",
+      "topes.definir",
+      "topes.reasignar",
+      "presupuesto.comprometer",
+      "presupuesto.retirar",
+      "asignacion.crear",
+      "asignacion.aprobar",
+    ]) {
+      expect(visibles.has(id)).toBe(true);
+    }
+  });
+
+  test("topes.reasignar ofrece los dos rubros como selectores", () => {
+    const accion = ACCIONES.find((a) => a.id === "topes.reasignar");
+    expect(accion).toBeDefined();
+    if (!accion) {
+      return;
+    }
+    const campos = Object.fromEntries(
+      vistaDeAccion(accion).campos.map((c) => [c.nombre, c]),
+    );
+    expect(campos.desdeRubroId?.fuente).toBe("rubros");
+    expect(campos.haciaRubroId?.fuente).toBe("rubros");
+  });
+});

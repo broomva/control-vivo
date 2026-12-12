@@ -95,13 +95,19 @@ export function etiquetaDe(nombre: string): string {
 
 /** La tabla a la que apunta un campo id, si el nombre lo dice. */
 export function fuenteDe(nombre: string): Fuente | undefined {
-  const minuscula = nombre.toLowerCase();
-  if (!/(id|ids)$/.test(minuscula)) {
+  // "desdeRubroId" → ["desde", "rubro", "id"]: la raíz puede ir en cualquier
+  // palabra antes del sufijo Id ("rubroOrigenId", "haciaRubroId").
+  const palabras = nombre
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[\s_]+/);
+  const ultima = palabras.pop();
+  if (ultima !== "id" && ultima !== "ids") {
     return undefined;
   }
-  for (const [raiz, fuente] of Object.entries(RAICES)) {
-    if (minuscula.startsWith(raiz)) {
-      return fuente;
+  for (const palabra of palabras) {
+    if (palabra in RAICES) {
+      return RAICES[palabra];
     }
   }
   return undefined;
