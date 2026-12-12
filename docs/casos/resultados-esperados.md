@@ -1,4 +1,4 @@
-# Resultados esperados · casos T1 a T21
+# Resultados esperados · casos T1 a T22
 
 Contrato de QA del carril `lane/qa`. Cada caso dice qué entra, qué debe responder el sistema y en qué estado está hoy. La autoridad es el reto: <https://hack.usecroma.com/retos/gasto-de-la-emergencia>. Primero se cumple lo que pide y después se suma lo que sube puntaje.
 
@@ -60,6 +60,12 @@ Estado: ✅ cumple · ⚠️ cumple distinto o sin verificar · ❌ falta. Los c
 | **T14** | Factura de un contrato sin anticipo, sin constancia de recibido | `bloqueado` · `SIN_RECIBIDO`. Aparte, un anticipo pactado del 30 % pasa sin constancia, marcado como anticipo (Manual de Contratación del Fondo Milagro, arts. 54 y 55, según el plan de Jc del 11 dic) | ✅ el bloqueo · ❌ el anticipo |
 | **T18** | Factura que hace que lo facturado supere lo asignado | `bloqueado` · `FACTURADO_SUPERA_ASIGNADO`, con la diferencia exacta | ✅ PR #3 |
 | **T21** | Quien solicitó o aprobó una asignación registra el recibido de esa misma asignación | `bloqueado` · `SEGREGACION_DE_FUNCIONES`. Un receptor distinto sí lo registra. El recibido habilita el giro; en la vida real lo firma un supervisor o receptor distinto de quien compra | ✅ en `main` desde el PR #15 (`7aab40a`), con la prueba de QA del PR #14 como `test` |
+
+### Cobertura: quién cubre qué y dónde
+
+| # | Entrada | Resultado esperado | Estado |
+|---|---|---|---|
+| **T22** | Una necesidad registrada en un municipio y dos actores distintos que compran ese mismo bien, en la misma unidad, para ese municipio | `coberturaPorMunicipio` marca `variosActores` y `posibleDuplicado`, con lo que pone cada actor, aunque entre los dos cubran la cantidad exacta. Es una alerta para revisar, no un bloqueo | ⚠️ PR #18 sin unir: lo cubre su prueba «dos actores señalan posible duplicado…» (7/7 en QA, `0aa840c`). Observación: un reparto legítimo sin exceso también queda como «posible duplicado», y conceptos con distinto texto no se cruzan |
 
 ### Ciclo completo
 
