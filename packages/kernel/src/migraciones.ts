@@ -5,22 +5,48 @@ import { esquema } from "./db";
 
 const CARPETA = join(import.meta.dir, "..", "migrations");
 
-const BASE_LOCAL = /@(localhost|127\.0\.0\.1|\[::1\])[:/]/;
+/** El host y la base a los que apunta una URL, o null si no se puede leer. */
+function destino(url: string): { anfitrion: string; base: string } | null {
+  try {
+    const u = new URL(url);
+    const porParametro = u.searchParams.get("host");
+    return {
+      anfitrion: (porParametro || u.hostname).toLowerCase(),
+      base: u.pathname,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** `ep-abc-pooler.region.proveedor` y `ep-abc.region.proveedor` son el mismo servidor. */
+const sinPooler = (anfitrion: string) =>
+  anfitrion.replace(/-pooler(?=\.|$)/, "");
 
 /**
- * La URL para DDL. Se prefiere la conexión directa (sin pooler) de la base
- * alojada, salvo cuando DATABASE_URL apunta a esta máquina: una base local
- * nombrada a propósito nunca se cambia por la alojada que quedó en un
- * `.env.local`.
+ * La URL para DDL. Las consultas van siempre por DATABASE_URL; la conexión
+ * directa (sin pooler) solo se usa cuando se puede comprobar que es la MISMA
+ * base: mismo nombre y mismo host al quitar el sufijo del pooler. En cualquier
+ * otro caso el DDL va a donde van las consultas. Así una base local, escrita
+ * como sea, nunca se cambia por la alojada que quedó en un `.env.local`.
  */
 export function urlDeMigracion(
   entorno: Record<string, string | undefined> = process.env,
 ): string | undefined {
-  const url = entorno.DATABASE_URL;
-  if (url && BASE_LOCAL.test(url)) {
-    return url;
+  const url = entorno.DATABASE_URL || undefined;
+  const directa = entorno.DATABASE_URL_UNPOOLED || undefined;
+  if (!url || !directa) {
+    return url ?? directa;
   }
-  return entorno.DATABASE_URL_UNPOOLED ?? url;
+  const a = destino(url);
+  const b = destino(directa);
+  const mismaBase =
+    a !== null &&
+    b !== null &&
+    a.anfitrion !== "" &&
+    a.base === b.base &&
+    sinPooler(a.anfitrion) === sinPooler(b.anfitrion);
+  return mismaBase ? directa : url;
 }
 
 /**
