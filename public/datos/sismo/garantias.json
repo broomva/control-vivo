@@ -1,6 +1,7 @@
 {
   "fuente": {
     "corteDatos": "2026-12-12",
+    "extraidoEn": "2026-12-12T22:59:37.496Z",
     "plataforma": "SECOP II",
     "conjuntos": [
       {
@@ -11,23 +12,17 @@
     ]
   },
   "limites": [
-    "Solo se incluyen filas enlazadas por contrato. La falta de registros no prueba ausencia de actividad.",
-    "Varias coberturas pueden pertenecer a una misma póliza. Los valores no se suman ni se interpretan como pagos."
+    "Solo se publica detalle de personas jurídicas. Para personas naturales se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+    "Varias coberturas pueden pertenecer a una misma póliza. La suma de filas no equivale a cobertura única ni a pagos."
   ],
-  "contratosConRegistro": 21,
+  "total": { "filas": 72, "contratos": 21 },
+  "personasNaturales": {
+    "filas": 20,
+    "contratos": 6,
+    "sumaFilasCop": "11625323709"
+  },
+  "contratosConRegistro": 15,
   "registros": [
-    {
-      "id": "CO1.PCCNTR.10016331",
-      "estado": "Pendiente",
-      "valorCop": "200000",
-      "finPoliza": "2027-03-01"
-    },
-    {
-      "id": "CO1.PCCNTR.10016331",
-      "estado": "Pendiente",
-      "valorCop": "200000",
-      "finPoliza": "2027-03-01"
-    },
     {
       "id": "CO1.PCCNTR.10099221",
       "estado": "Pendiente",
@@ -51,48 +46,6 @@
       "estado": "Pendiente",
       "valorCop": "350181000",
       "finPoliza": "2026-12-18"
-    },
-    {
-      "id": "CO1.PCCNTR.10105402",
-      "estado": "Aceptada",
-      "valorCop": "100153027",
-      "finPoliza": "2027-04-20"
-    },
-    {
-      "id": "CO1.PCCNTR.10105402",
-      "estado": "Aceptada",
-      "valorCop": "100153027",
-      "finPoliza": "2031-12-20"
-    },
-    {
-      "id": "CO1.PCCNTR.10105402",
-      "estado": "Aceptada",
-      "valorCop": "50076513",
-      "finPoliza": "2029-12-20"
-    },
-    {
-      "id": "CO1.PCCNTR.10163039",
-      "estado": "Pendiente",
-      "valorCop": "1967003874",
-      "finPoliza": "2029-12-31"
-    },
-    {
-      "id": "CO1.PCCNTR.10163039",
-      "estado": "Pendiente",
-      "valorCop": "3934007747",
-      "finPoliza": "2027-06-30"
-    },
-    {
-      "id": "CO1.PCCNTR.10163039",
-      "estado": "Pendiente",
-      "valorCop": "3934007747",
-      "finPoliza": "2027-06-30"
-    },
-    {
-      "id": "CO1.PCCNTR.10163039",
-      "estado": "Pendiente",
-      "valorCop": "983501937",
-      "finPoliza": "2026-12-31"
     },
     {
       "id": "CO1.PCCNTR.10180626",
@@ -245,30 +198,6 @@
       "finPoliza": "2029-10-16"
     },
     {
-      "id": "CO1.PCCNTR.9883808",
-      "estado": "Aceptada",
-      "valorCop": "7986105",
-      "finPoliza": "2027-02-28"
-    },
-    {
-      "id": "CO1.PCCNTR.9883808",
-      "estado": "Aceptada",
-      "valorCop": "7986105",
-      "finPoliza": "2027-02-28"
-    },
-    {
-      "id": "CO1.PCCNTR.9883808",
-      "estado": "Borrador",
-      "valorCop": "7986105",
-      "finPoliza": "2027-02-28"
-    },
-    {
-      "id": "CO1.PCCNTR.9883808",
-      "estado": "Borrador",
-      "valorCop": "7986105",
-      "finPoliza": "2027-02-28"
-    },
-    {
       "id": "CO1.PCCNTR.9888936",
       "estado": "Pendiente",
       "valorCop": "350181000",
@@ -303,30 +232,6 @@
       "estado": "Pendiente",
       "valorCop": "7000000",
       "finPoliza": "2029-12-31"
-    },
-    {
-      "id": "CO1.PCCNTR.9900882",
-      "estado": "Aceptada",
-      "valorCop": "25769920",
-      "finPoliza": "2027-06-30"
-    },
-    {
-      "id": "CO1.PCCNTR.9900882",
-      "estado": "Aceptada",
-      "valorCop": "25769920",
-      "finPoliza": "2027-06-30"
-    },
-    {
-      "id": "CO1.PCCNTR.9900882",
-      "estado": "Aceptada",
-      "valorCop": "25769920",
-      "finPoliza": "2029-12-31"
-    },
-    {
-      "id": "CO1.PCCNTR.9900882",
-      "estado": "Aceptada",
-      "valorCop": "77309760",
-      "finPoliza": "2026-12-31"
     },
     {
       "id": "CO1.PCCNTR.9901294",
@@ -393,24 +298,6 @@
       "estado": "Pendiente",
       "valorCop": "7000000",
       "finPoliza": "2029-12-31"
-    },
-    {
-      "id": "CO1.PCCNTR.9926143",
-      "estado": "Rechazada",
-      "valorCop": "14456173",
-      "finPoliza": "2027-10-10"
-    },
-    {
-      "id": "CO1.PCCNTR.9926143",
-      "estado": "Rechazada",
-      "valorCop": "350181000",
-      "finPoliza": "2026-11-10"
-    },
-    {
-      "id": "CO1.PCCNTR.9926143",
-      "estado": "Rechazada",
-      "valorCop": "4818724",
-      "finPoliza": "2029-03-15"
     },
     {
       "id": "CO1.PCCNTR.9953731",

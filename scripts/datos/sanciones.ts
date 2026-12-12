@@ -168,9 +168,10 @@ if (import.meta.main) {
       plataforma: "SECOP I y II",
     },
     limites: [
+      "Para SECOP I, meta.json cuenta filas por NIT de proveedor del corte general. Aquí se consultan también las entidades contratantes y se limita la selección de contratos a SECOP II.",
       "Historial por NIT jurídico del corte. Las filas de SECOP I no se atribuyen a contratos del sismo ni acreditan una sanción vigente.",
       "La entidad emisora registra la medida. Se distingue de la misma entidad cuando actúa como contratista.",
-      "En SECOP II la referencia es el ID en porContrato y el NIT en los demás cruces. Se conserva el tipo y estado de cada registro. Los comentarios no se cuentan como sanciones.",
+      "En SECOP II la referencia es el ID en porContrato y el NIT en los demás cruces. Se conserva el tipo y estado de cada registro. Los registros de tipo Comentarios positivos no son sanciones.",
       "El cruce como proveedor en SECOP II depende de los códigos disponibles. Un listado vacío no certifica ausencia de sanciones.",
     ],
     cobertura,

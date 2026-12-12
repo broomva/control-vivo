@@ -92,6 +92,12 @@ instantánea. El [catálogo de Socrata](https://api.us.socrata.com/api/catalog/v
 permitió identificar las tablas. Se contrastó cada cruce con la fuente sin
 filtro o con otro conjunto de claves. Una fila puede representar un evento,
 una versión o una partida. Los conteos de las distintas fuentes se superponen.
+Las cifras del inventario son mediciones únicas del 12 de diciembre de 2026.
+Cada sondeo sin integración (modificaciones a procesos, SIRI, responsabilidad
+fiscal, SIC, compromisos, rubros sin cruce, SGR, contratos de proyectos,
+emergencias y Fondo Milagro) se midió una vez el 12 de diciembre de 2026,
+sin script de reproducción del sondeo. Los archivos integrados se regeneran
+con los comandos de esta sección.
 
 | Fuente y aporte | Acceso | Llave | Estado y conteo medido |
 |---|---|---|---|
@@ -109,7 +115,7 @@ una versión o una partida. Los conteos de las distintas fuentes se superponen.
 | [Multas y sanciones II](https://www.datos.gov.co/d/it5q-hg94) · registro de plataforma | Abierto | ID contrato y códigos SECOP de entidad y proveedor | Integrada. 0 por contrato o proveedor. De 590 filas, 15 de 8 entidades creadoras, todas de tipo «Comentarios positivos». No se cuentan como sanciones. |
 | [SIRI](https://www.datos.gov.co/d/iaeu-rcn6) y [Responsabilidad fiscal](https://www.datos.gov.co/d/jr8e-e8tu) | Abierto | NIT jurídico | Sondeadas, vacías para estos NIT. 0 cruces sobre 41.847 y 60 filas respectivamente. La segunda es una fuente parcial de 2022. |
 | [Sanciones SIC](https://www.datos.gov.co/d/73dx-n59j) | Abierto | Sin NIT | Sondeada, sin cruce. 0 llaves de identificación fiscal, solo texto libre. |
-| [Facturas](https://www.datos.gov.co/d/ibyt-yi2f) · valores y confirmación | Abierto | ID contrato | Integrada. 813 de 23.841.759 filas en 529 contratos. 232 con pago confirmado. |
+| [Facturas](https://www.datos.gov.co/d/ibyt-yi2f) · valores y confirmación | Abierto | ID contrato | Integrada. 813 de 23.841.759 filas en 529 contratos. 232 filas con pago confirmado en 160 contratos. |
 | [Plan de pagos](https://www.datos.gov.co/d/uymx-8p3j) · fecha real de pago | Abierto | ID contrato | Integrada. 590 filas en 354 contratos, 186 con fecha real. |
 | [Garantías](https://www.datos.gov.co/d/gjp9-cutm) y [ejecución](https://www.datos.gov.co/d/mfmm-jqmq) · coberturas y entregas | Abierto | ID contrato | Integradas. 72 filas en 21 contratos y 33 en 22 respectivamente. |
 | [Solicitudes CDP](https://www.datos.gov.co/d/a86w-fh92) · respaldo presupuestal | Abierto | ID contrato | Integrada. 953 filas de 917 contratos. |
@@ -133,22 +139,31 @@ cuando la fuente no identifica el aumento en pesos.
 
 Los siguientes comandos consultan exclusivamente las columnas indicadas en
 cada script y generan archivos independientes en `public/datos/sismo/`.
-Las fuentes son dinámicas. `corteDatos` identifica la selección de contratos
+Las fuentes son dinámicas. `fuente.extraidoEn` registra la hora de extracción de cada archivo en UTC. `corteDatos` identifica la selección de contratos
 y cada enlace permite consultar la tabla de origen.
 
 | Comando | Resultado y alcance |
 |---|---|
 | `bun run scripts/datos/competencia.ts` | `competencia.json` agrupa por proceso. Dentro del portafolio se busca contrato, luego aviso y finalmente candidato único. Se deduplican ofertas por identificador. En dos portafolios con varios procesos se dejan sin asignar tres ofertas. Las otras 49 se asocian al proceso. Las invitaciones y las filas de proponentes se cuentan aparte. |
-| `bun run scripts/datos/sanciones.ts` | `sanciones.json` distingue emisor y contratista. Se consultan 176 proveedores jurídicos y 109 NIT de entidad normalizados (111 grafías). En SECOP II, 27 entidades tienen código de proveedor en el registro. Los comentarios se conservan por tipo y estado, sin texto. Los cruces históricos no acreditan sanción vigente ni se atribuyen al sismo. |
-| `bun run scripts/datos/ejecucion.ts` | `facturas.json`, `pagos.json`, `garantias.json`, `entregas.json`, `cdp.json` y `suspensiones.json` conservan las filas por contrato sin sumar estados, versiones ni fuentes superpuestas. El plan de pagos y la confirmación de la factura son registros distintos. |
+| `bun run scripts/datos/sanciones.ts` | `sanciones.json` distingue emisor y contratista. Se consultan 176 proveedores jurídicos y 109 NIT de entidad normalizados (111 grafías). En SECOP II, 27 entidades tienen código de proveedor en el registro. Los comentarios positivos se conservan por tipo y estado, sin texto. Los cruces históricos no acreditan sanción vigente ni se atribuyen al sismo. |
+| `bun run scripts/datos/ejecucion.ts` | `facturas.json`, `pagos.json`, `garantias.json`, `entregas.json`, `cdp.json` y `suspensiones.json` conservan filas solo de personas jurídicas. Las facturas, el plan de pagos y el contrato pueden representar la misma obligación en etapas distintas y no se suman entre sí. |
 | `bun run scripts/datos/inversion.ts` | `inversion.json` enlaza contratos y fichas DNP por BPIN validado. Las cifras financieras corresponden al proyecto entero, no se suman al gasto del sismo. |
+
+En los seis archivos de ejecución, `total` cuenta todas las filas y contratos.
+`registros` y `contratosConRegistro` cubren solo el detalle de personas
+jurídicas. `personasNaturales` conserva por fuente únicamente conteos de filas
+y contratos y la suma en pesos enteros de las filas con importe (nulo si no
+hay importe). Se excluyen identificadores y fechas individuales.
+En multas SECOP I, `meta.json` cuenta cruces con proveedores del corte
+general. `sanciones.json` consulta también entidades por rol y parte solo
+de contratos de SECOP II.
 
 ### Cobertura de Croma
 
 Se consultaron el [OpenAPI público](https://usecroma.com/openapi.json) y la
 [plantilla del organizador](https://github.com/croma-labs/croma-clickhouse/blob/main/src/lib/croma.ts).
 `bun run scripts/datos/sondear-croma.ts` requiere la credencial en el entorno.
-Una consulta por ruta, 21 en total con límite de 80. Los resultados describen
+La tabla se midió una vez el 12 de diciembre de 2026 con el script de sondeo. Se realizó una consulta por ruta, 21 en total con límite de 80. Los resultados describen
 la disponibilidad de las rutas para una muestra jurídica del corte. No
 permiten extrapolar cobertura, certificar antecedentes ni identificar personas.
 Las rutas de la tabla tienen prefijo `/co/` y sufijo `/v1`.

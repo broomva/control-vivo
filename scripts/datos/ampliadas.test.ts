@@ -165,6 +165,7 @@ test("separa roles jurídicos y rechaza NIT ajenos o documentos opacos", () => {
 });
 
 test("conserva pesos exactos, fechas ausentes y confirmaciones negativas en fuentes independientes", () => {
+  const juridica = { id: "C", proveedor: { tipo: "juridica" } };
   const r = {
     id_contrato: "C",
     estado: "Registro",
@@ -172,7 +173,7 @@ test("conserva pesos exactos, fechas ausentes y confirmaciones negativas en fuen
     pago_confirmado: false,
     extra: "omitido",
   };
-  expect(ejecucion("facturas", [r], ["C"], "").registros).toEqual([
+  expect(ejecucion("facturas", [r], [juridica], "").registros).toEqual([
     {
       id: "C",
       estado: "Registro",
@@ -184,11 +185,34 @@ test("conserva pesos exactos, fechas ausentes y confirmaciones negativas en fuen
     ejecucion(
       "pagos",
       [{ id_del_contrato: "C", valor_a_pagar: "0" }],
-      ["C"],
+      [juridica],
       "",
     ).registros[0],
   ).toMatchObject({ fechaReal: null, valorAPagarCop: "0" });
-  expect(() => ejecucion("cdp", [r], ["D"], "")).toThrow("fuera");
+  expect(() => ejecucion("cdp", [r], [], "")).toThrow("fuera");
+});
+
+test("publica solo conteos e importes agregados de personas naturales", () => {
+  const fila = {
+    id_del_contrato: "oculto",
+    valor_a_pagar: "9007199254740993",
+    fecha_real_de_pago: "2026-01-01",
+  };
+  const datos = ejecucion(
+    "pagos",
+    [fila, fila],
+    [{ id: "oculto", proveedor: { tipo: "natural" } }],
+    "",
+  );
+  expect(datos.registros).toEqual([]);
+  expect(datos.personasNaturales).toEqual({
+    filas: 2,
+    contratos: 1,
+    sumaFilasCop: "18014398509481986",
+  });
+  expect(JSON.stringify(datos)).not.toMatch(
+    /oculto|2026-01-01T?00:00:00|fechaReal/,
+  );
 });
 
 test("una ficha por proyecto, sin atribuir su valor a los contratos", () => {
@@ -225,6 +249,9 @@ test("los complementos publicados conservan el corte SECOP II sin datos personal
       /pn-\d+|"proveedor"\s*:|"(?:documento|representante|supervisor|direccion|ordenador|cuenta|banco|correo|objeto)[^"]*"\s*:/i;
     expect(privado.test(archivo)).toBe(false);
     const datos = JSON.parse(archivo);
+    expect(new Date(datos.fuente.extraidoEn).toISOString()).toBe(
+      datos.fuente.extraidoEn,
+    );
     expect(datos.limites.length).toBeGreaterThan(0);
     expect(
       datos.fuente.conjuntos.every((c: { url: string }) =>
@@ -254,6 +281,22 @@ test("los complementos publicados conservan el corte SECOP II sin datos personal
     ...sanciones.secopI.entidadesEmisoras,
   ])
     expect(entidades.has(r.nit)).toBe(true);
+  const roles = {
+    porContrato: permitidos,
+    porProveedor: proveedores,
+    porEntidadComoProveedor: entidades,
+    porEntidadCreadora: entidades,
+  };
+  expect(Object.keys(sanciones.registrosSecopII).sort()).toEqual(
+    Object.keys(roles).sort(),
+  );
+  for (const [rol, validos] of Object.entries(roles)) {
+    for (const fila of sanciones.registrosSecopII[rol])
+      expect(validos.has(fila.referencia)).toBe(true);
+  }
+  const juridicos = new Set(
+    contratos.filter((c) => c.proveedor.tipo === "juridica").map((c) => c.id),
+  );
   for (const nombre of [
     "facturas",
     "pagos",
@@ -264,7 +307,26 @@ test("los complementos publicados conservan el corte SECOP II sin datos personal
   ]) {
     const datos = await leer(nombre);
     const asociados = datos.registros.map((r: { id: string }) => r.id);
-    expect(asociados.every((id: string) => permitidos.has(id))).toBe(true);
+    const idsPublicados =
+      JSON.stringify(datos).match(/CO1\.PCCNTR\.\d+/g) ?? [];
+    expect(idsPublicados.every((id) => juridicos.has(id))).toBe(true);
+    expect(asociados.every((id: string) => juridicos.has(id))).toBe(true);
+    expect(Object.keys(datos.personasNaturales).sort()).toEqual([
+      "contratos",
+      "filas",
+      "sumaFilasCop",
+    ]);
+    expect(datos.total.filas).toBe(
+      asociados.length + datos.personasNaturales.filas,
+    );
+    expect(datos.total.contratos).toBe(
+      datos.contratosConRegistro + datos.personasNaturales.contratos,
+    );
+    if (nombre === "facturas")
+      expect(datos.total.pagoConfirmado).toEqual({
+        filas: 232,
+        contratos: 160,
+      });
     expect(new Set(asociados).size).toBe(datos.contratosConRegistro);
   }
 });

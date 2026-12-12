@@ -92,7 +92,7 @@ export function adiciones(
     limites: [
       "Los días adicionados provienen del contrato. Los días de versiones sucesivas no se suman.",
       "Adiciones en valor cuenta eventos registrados, incluidos trámites que pueden no haberse aprobado.",
-      "valorModificacionCop reproduce el valor de la versión en pesos enteros. Puede coincidir con todo el contrato. El incremento monetario no se publica por separado y valorAdicionadoCop queda nulo.",
+      "valorModificacionCop reproduce el valor de la versión en pesos enteros. A menudo coincide con el valor total del contrato. Nunca se suma al valor contratado. El incremento neto se desconoce y valorAdicionadoCop queda nulo.",
       "Una versión nula indica que la tabla de modificaciones no aporta detalle para ese evento.",
     ],
     contratos,

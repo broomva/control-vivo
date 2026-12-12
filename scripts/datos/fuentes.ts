@@ -22,6 +22,7 @@ export async function corte() {
 export function fuente(corteDatos: string, datos: Record<string, string>) {
   return {
     corteDatos,
+    extraidoEn: new Date().toISOString(),
     plataforma: "SECOP II",
     conjuntos: Object.entries(datos).map(([id, nombre]) => ({
       id,

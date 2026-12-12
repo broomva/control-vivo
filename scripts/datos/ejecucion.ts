@@ -54,7 +54,7 @@ const fuentes = {
     clave: "id_contrato",
     campos: ["estado", "valor", "fechafinpoliza"],
     limite:
-      "Varias coberturas pueden pertenecer a una misma póliza. Los valores no se suman ni se interpretan como pagos.",
+      "Varias coberturas pueden pertenecer a una misma póliza. La suma de filas no equivale a cobertura única ni a pagos.",
     proyectar: (r: Fila) => ({
       estado: r.estado,
       valorCop: dinero(r.valor),
@@ -100,44 +100,98 @@ const fuentes = {
   },
 } as const;
 
+type Contrato = { id: string; proveedor: { tipo: string } };
+
 export function ejecucion(
   nombre: keyof typeof fuentes,
   datos: Fila[],
-  ids: string[],
+  contratos: Contrato[],
   corteDatos: string,
 ) {
   const f = fuentes[nombre];
-  const permitidos = new Set(ids);
-  const registros = datos
-    .map((r) => {
-      const id = r[f.clave];
-      if (!id || !permitidos.has(id))
-        throw new Error("Contrato fuera del corte.");
-      return { id, ...f.proyectar(r) };
-    })
-    .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  const tipos = new Map(contratos.map((c) => [c.id, c.proveedor.tipo]));
+  const anonimos = new Set<string>();
+  const confirmados = new Set<string>();
+  let pagosConfirmados = 0;
+  let filasAnonimas = 0;
+  let suma: bigint | null = null;
+  const registros = [];
+  for (const fila of datos) {
+    const id = fila[f.clave];
+    if (!id || !tipos.has(id)) throw new Error("Contrato fuera del corte.");
+    if (nombre === "facturas" && fila.pago_confirmado === true) {
+      pagosConfirmados++;
+      confirmados.add(id);
+    }
+    if (tipos.get(id) === "juridica") {
+      registros.push({ id, ...f.proyectar(fila) });
+      continue;
+    }
+    // Para todos los demás tipos solo se acumulan cantidades de la fuente.
+    anonimos.add(id);
+    filasAnonimas++;
+    const valor = dinero(
+      nombre === "facturas"
+        ? fila.valor_total
+        : nombre === "pagos"
+          ? fila.valor_a_pagar
+          : nombre === "garantias"
+            ? fila.valor
+            : undefined,
+    );
+    if (valor !== null) suma = (suma ?? 0n) + BigInt(valor);
+  }
+  registros.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  const contratosConRegistro = new Set(registros.map((r) => r.id)).size;
   return {
     fuente: fuente(corteDatos, { [f.id]: f.nombre }),
     limites: [
-      "Solo se incluyen filas enlazadas por contrato. La falta de registros no prueba ausencia de actividad.",
+      "Solo se publica detalle de personas jurídicas. Para personas naturales se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+      ...(nombre === "facturas" || nombre === "pagos"
+        ? [
+            "No se suman facturas, plan de pagos y valor contratado entre sí. Pueden representar la misma obligación en etapas distintas.",
+          ]
+        : []),
       f.limite,
     ],
-    contratosConRegistro: new Set(registros.map((r) => r.id)).size,
+    total: {
+      filas: datos.length,
+      contratos: contratosConRegistro + anonimos.size,
+      ...(nombre === "facturas"
+        ? {
+            pagoConfirmado: {
+              filas: pagosConfirmados,
+              contratos: confirmados.size,
+            },
+          }
+        : {}),
+    },
+    personasNaturales: {
+      filas: filasAnonimas,
+      contratos: anonimos.size,
+      sumaFilasCop: suma?.toString() ?? null,
+    },
+    contratosConRegistro,
     registros,
   };
 }
 
 if (import.meta.main) {
-  const { ids, corteDatos } = await corte();
+  const { ids, contratos, corteDatos } = await corte();
   const nombres = Object.keys(fuentes) as (keyof typeof fuentes)[];
   for (let i = 0; i < nombres.length; i += 2) {
     await Promise.all(
       nombres.slice(i, i + 2).map(async (nombre) => {
         const f = fuentes[nombre];
         const registros = await filas<Fila>(f.id, f.clave, ids, f.campos);
-        const datos = ejecucion(nombre, registros, ids, corteDatos);
+        const datos = ejecucion(nombre, registros, contratos, corteDatos);
         await publicar(nombre, datos);
-        console.log(nombre, registros.length, datos.contratosConRegistro);
+        console.log(
+          nombre,
+          datos.total,
+          datos.registros.length,
+          datos.personasNaturales.filas,
+        );
       }),
     );
   }
