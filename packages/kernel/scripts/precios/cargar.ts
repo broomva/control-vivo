@@ -8,6 +8,10 @@
  *   4. copia las bandas a PostgreSQL (precios_referencia).
  *
  * Requiere la migración 040 aplicada en el esquema de destino.
+ *
+ * bun run db:precios -- --ensayo
+ *   Solo los pasos 0 y 1: descarga y clasifica, sin escribir en ClickHouse
+ *   ni en PostgreSQL.
  */
 import { MIN_FILAS_REFERENCIA } from "@control-vivo/ontology";
 import { cerrarPool, esquema } from "../../src/db";
@@ -26,6 +30,7 @@ import {
 } from "../../src/precios/clickhouse";
 import { completarOrdenes, descargarItems, resumirConjunto } from "./fuente";
 
+const ensayo = process.argv.includes("--ensayo");
 const inicio = Date.now();
 const segundos = () => `${((Date.now() - inicio) / 1000).toFixed(1)} s`;
 
@@ -62,6 +67,16 @@ for (const [clave, filas] of Object.entries(descarga.descargadas)) {
 console.log(
   `   ${descarga.filas.length} filas legibles, ${descarga.ilegibles} descartadas por precio o fecha ilegible (${segundos()})`,
 );
+// Una descarga vacía es una falla de la fuente, no "no hay precios".
+if (descarga.filas.length === 0) {
+  throw new Error(
+    "La descarga no trajo filas: no se toca ClickHouse ni PostgreSQL.",
+  );
+}
+if (ensayo) {
+  console.log("Ensayo: sin escrituras. Fin.");
+  process.exit(0);
+}
 const completadas = await completarOrdenes(descarga.filas);
 console.log(
   `   ${completadas} filas con entidad y departamento del consolidado de órdenes (${segundos()})`,
@@ -77,9 +92,9 @@ for (const conteo of await contarComprasClickHouse()) {
 }
 
 console.log("3. Bandas calculadas en ClickHouse (cercas de Tukey) …");
-const bandas = (await leerBandasClickHouse()).map((fila) =>
-  bandaDesdeClickHouse(fila, FUENTE_TVEC_ITEMS.nombre),
-);
+const bandas = (await leerBandasClickHouse())
+  .filter((fila) => fila.dataset_id === FUENTE_TVEC_ITEMS.dataset)
+  .map((fila) => bandaDesdeClickHouse(fila, FUENTE_TVEC_ITEMS.nombre));
 for (const b of bandas) {
   const aviso =
     b.n < MIN_FILAS_REFERENCIA

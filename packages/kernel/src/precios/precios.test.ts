@@ -133,15 +133,16 @@ describe("cargarBandas", () => {
 
 describe("normalizarItem", () => {
   test("reconoce conceptos libres con tildes, mayúsculas y unidades pegadas", () => {
-    expect(normalizarItem("Kits de aseo para familias damnificadas")).toBe(
-      "kit_aseo",
-    );
+    expect(normalizarItem("Kits de aseo para mujeres")).toBe("kit_aseo");
+    // Vocabulario cerrado: palabras de contexto dejan el concepto sin referencia.
+    expect(
+      normalizarItem("Kits de aseo para familias damnificadas"),
+    ).toBeNull();
     expect(normalizarItem("KIT HIGIENE personal")).toBe("kit_aseo");
     expect(normalizarItem("Agua potable botella 600ml")).toBe("agua_pet_600ml");
     expect(normalizarItem("Arroz blanco x 500 g")).toBe("arroz_500g");
-    expect(normalizarItem("Colchonetas 90x190 para albergue")).toBe(
-      "colchoneta_190cm",
-    );
+    expect(normalizarItem("Colchonetas 90x190")).toBe("colchoneta_190cm");
+    expect(normalizarItem("Colchonetas 90x190 para albergue")).toBeNull();
     expect(normalizarItem("Frazadas de 300 gr")).toBe("cobija_300g");
     expect(normalizarItem("Botiquín tipo A")).toBe("botiquin_tipo_a");
     expect(normalizarItem("botiquines TIPO B")).toBe("botiquin_tipo_b");
@@ -193,7 +194,8 @@ describe("revisión de PR #4: hallazgo 1, normalizarItem exige la presentación"
   test("con la presentación junto a la cantidad sí hay referencia", () => {
     expect(normalizarItem("Arroz blanco bolsa 500 gramos")).toBe("arroz_500g");
     expect(normalizarItem("Arroz x500gr")).toBe("arroz_500g");
-    expect(normalizarItem("Cobija 300 g para albergue")).toBe("cobija_300g");
+    expect(normalizarItem("Cobija 300 g")).toBe("cobija_300g");
+    expect(normalizarItem("Cobija 300 g para albergue")).toBeNull();
     expect(normalizarItem("Colchoneta 80 x 190 cm")).toBe("colchoneta_190cm");
     // Sin medidas no se sabe qué colchoneta o cobija es: sin referencia.
     expect(normalizarItem("Colchonetas para albergue")).toBeNull();
@@ -238,7 +240,11 @@ describe("revisión de PR #4: hallazgo 2, solo unidades comparables y descripcio
   });
 
   test("descripciones reales que sí corresponden", () => {
+    // Una marca no está en el vocabulario cerrado (no se copian nombres de la fuente).
     expect(aceptaDescripcion(item("arroz_500g"), "Arroz DIANA x500gr")).toBe(
+      false,
+    );
+    expect(aceptaDescripcion(item("arroz_500g"), "Arroz blanco x500gr")).toBe(
       true,
     );
     expect(
@@ -320,5 +326,81 @@ describe("revisión de PR #4: filas reales que el LIKE dejaba entrar en las band
     expect(
       aceptaDescripcion(colchoneta, "COLCHONETA 190 CM X 90 CM X 10 CM"),
     ).toBe(true);
+  });
+});
+
+describe("revisión 2 de PR #4 (A): solo palabras conocidas, en los dos caminos", () => {
+  const RECHAZADOS = [
+    "ARROZ 1.500 GR",
+    "ARROZ 500 G X 25 BOLSAS",
+    "Agua oxigenada 600ml",
+    "HARINA DE ARROZ 500 G",
+    "KIT DE ASEO INDUSTRIAL PARA PISOS",
+    "KIT DE ASEO + BOTIQUIN TIPO A",
+  ];
+
+  for (const texto of RECHAZADOS) {
+    test(`"${texto}" no tiene referencia ni entra en ninguna banda`, () => {
+      expect(normalizarItem(texto)).toBeNull();
+      for (const item of ITEMS_REFERENCIA) {
+        expect(aceptaDescripcion(item, texto)).toBe(false);
+      }
+    });
+  }
+
+  // Conceptos y descripciones reales que sí corresponden a una banda.
+  const ACEPTADOS: [string, string][] = [
+    ["Agua potable botella 600ml", "agua_pet_600ml"],
+    ["AGUA SIN GAS PET 600ML", "agua_pet_600ml"],
+    ["Arroz blanco x 500 g", "arroz_500g"],
+    ["ahu01 - 2. Arroz - Bolsa : 500 - Gramos", "arroz_500g"],
+    ["GSF01- ARROZ PREMIUM X 500 GR", "arroz_500g"],
+    ["Colchoneta 80 x 190 cm", "colchoneta_190cm"],
+    [
+      "GSF01 - COLCHONETA VINILICA ORIGINAL D-30 CREMALLERA EN L - 80x190x14cm ZONA 1 PL - 2024 TIPO INPEC",
+      "colchoneta_190cm",
+    ],
+    ["GSF01- COLCHONETA 190 CM X 90 CM X 10 CM", "colchoneta_190cm"],
+    ["Cobija 300 g", "cobija_300g"],
+    ["COBIJA 300gr MICRO FLECCE 150*220cm PL - REF: 150220", "cobija_300g"],
+    ["Kit de aseo personal para mujer", "kit_aseo"],
+    ["ate01C4S4-080KIT DE ASEO PARA HOMBRE", "kit_aseo"],
+    [
+      "GSF01 - KIT DE ASEO HOMBRE BASICO PL - 2025 (14 ELEMENTOS) REF:7281920201",
+      "kit_aseo",
+    ],
+    ["Botiquín tipo A", "botiquin_tipo_a"],
+    ["GSF01-BOTIQUIN PORTATIL TIPO A cod: 900507277", "botiquin_tipo_a"],
+    ["C2_EMER_Z1_4 Botiquin tipo B en maletin", "botiquin_tipo_b"],
+  ];
+
+  for (const [texto, clave] of ACEPTADOS) {
+    test(`"${texto}" es ${clave} en los dos caminos`, () => {
+      expect(normalizarItem(texto)).toBe(clave);
+      for (const item of ITEMS_REFERENCIA) {
+        expect(aceptaDescripcion(item, texto)).toBe(item.clave === clave);
+      }
+    });
+  }
+
+  test("propiedad: una palabra desconocida al final quita la coincidencia", () => {
+    for (const [texto] of ACEPTADOS) {
+      for (const extra of ["zorbex", "industrial", "oxigenada", "25"]) {
+        const conExtra = `${texto} ${extra}`;
+        expect(normalizarItem(conExtra)).toBeNull();
+        for (const item of ITEMS_REFERENCIA) {
+          expect(aceptaDescripcion(item, conExtra)).toBe(false);
+        }
+      }
+    }
+  });
+});
+
+describe("revisión 2 de PR #4 (B): una carga vacía no borra referencias", () => {
+  test("cargarBandas rechaza un conjunto vacío y las bandas siguen ahí", async () => {
+    const antes = await listarBandas();
+    expect(antes.length).toBeGreaterThan(0);
+    await expect(cargarBandas("prueba-1", [])).rejects.toThrow();
+    expect(await listarBandas()).toEqual(antes);
   });
 });

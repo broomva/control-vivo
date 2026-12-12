@@ -177,14 +177,17 @@ export async function cargarCompras(
   if (filas.some((fila) => fila.dataset_id !== datasetId)) {
     throw new Error(`Hay filas que no son del conjunto ${datasetId}`);
   }
+  // Una descarga vacía no reemplaza nada: se rechaza antes de borrar.
+  if (filas.length === 0) {
+    throw new Error(
+      `Descarga vacía de ${datasetId}: no se borran las filas vigentes`,
+    );
+  }
   await consultarClickHouse(
     `ALTER TABLE ${base}.compras_items DELETE WHERE dataset_id = {dataset:String} SETTINGS mutations_sync = 2`,
     undefined,
     { dataset: datasetId },
   );
-  if (filas.length === 0) {
-    return;
-  }
   const cuerpo = filas.map((fila) => JSON.stringify(fila)).join("\n");
   await consultarClickHouse(
     `INSERT INTO ${base}.compras_items FORMAT JSONEachRow`,

@@ -63,6 +63,13 @@ export async function cargarBandas(
       );
     }
   }
+  // Una carga sin bandas no es "no hay precios": es una descarga rota. Se
+  // rechaza antes de borrar, para que las referencias vigentes sigan ahí.
+  if (bandas.length === 0) {
+    throw new Error(
+      `Sin bandas para ${fuenteDataset}: no se reemplazan las referencias vigentes`,
+    );
+  }
   return conTransaccion(async (tx) => {
     await tx.query("delete from precios_referencia where fuente_dataset = $1", [
       fuenteDataset,

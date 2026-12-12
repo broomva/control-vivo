@@ -84,6 +84,17 @@ describe.skipIf(!hayClickHouse)(
     );
 
     test(
+      "una descarga vacía no borra las filas del conjunto",
+      async () => {
+        const antes = await contar("prueba-a");
+        expect(antes).toBeGreaterThan(0);
+        await expect(cargarCompras("prueba-a", [], base)).rejects.toThrow();
+        expect(await contar("prueba-a")).toBe(antes);
+      },
+      PLAZO_MS,
+    );
+
+    test(
       "recargar un conjunto quita las filas que el filtro ya no trae",
       async () => {
         await cargarCompras("prueba-a", conjuntoA.slice(0, 5), base);

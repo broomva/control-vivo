@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
-import { pesosDesdeDecimal } from "./fuente";
+import { afterEach, describe, expect, test } from "bun:test";
+import { ITEMS_REFERENCIA } from "../../src/precios/catalogo";
+import { descargarItems, pesosDesdeDecimal } from "./fuente";
 
 describe("pesosDesdeDecimal", () => {
   test("redondea a peso entero, la mitad hacia arriba, sin flotantes", () => {
@@ -17,5 +18,64 @@ describe("pesosDesdeDecimal", () => {
     expect(pesosDesdeDecimal("-5")).toBeNull();
     expect(pesosDesdeDecimal("1.5E7")).toBeNull();
     expect(pesosDesdeDecimal("1.557.080;00")).toBeNull();
+  });
+});
+
+describe("descargarItems con la fuente simulada (sin red)", () => {
+  const fetchReal = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = fetchReal;
+  });
+
+  test("solo entran las descripciones que la regla clasifica como el ítem", async () => {
+    const pagina = [
+      {
+        ":id": "row-1",
+        fecha: "2024-03-01T00:00:00.000",
+        item: "GSF01-KIT DE ASEO HOMBRE",
+        price: "30000",
+        qty: "2",
+        unidad_de_medida: "Unidad",
+      },
+      {
+        ":id": "row-2",
+        fecha: "2024-03-01T00:00:00.000",
+        item: "GSF01-KIT DE ASEO PARA ARMAS",
+        price: "90000",
+        qty: "1",
+        unidad_de_medida: "Unidad",
+      },
+      {
+        ":id": "row-3",
+        fecha: "2024-03-01T00:00:00.000",
+        item: "KIT DE ASEO + BOTIQUIN TIPO A",
+        price: "120000",
+        qty: "1",
+        unidad_de_medida: "Unidad",
+      },
+      {
+        ":id": "row-4",
+        fecha: "2024-03-01T00:00:00.000",
+        item: "KIT DE ASEO MUJER",
+        price: "31000",
+        qty: "1",
+        unidad_de_medida: "Caja",
+      },
+    ];
+    const pedidos: string[] = [];
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      pedidos.push(String(url));
+      return new Response(JSON.stringify(pagina), { status: 200 });
+    }) as typeof fetch;
+    const kit = ITEMS_REFERENCIA.filter((i) => i.clave === "kit_aseo");
+    const descarga = await descargarItems(kit);
+    expect(pedidos).toHaveLength(1);
+    expect(descarga.descargadas).toEqual({ kit_aseo: 4 });
+    expect(descarga.rechazadas).toEqual({ kit_aseo: 2 });
+    expect(descarga.filas.map((f) => [f.fila_id, f.unidad])).toEqual([
+      ["row-1", "unidad"],
+      // Aceptada por descripción, pero en una unidad que no forma banda.
+      ["row-4", ""],
+    ]);
   });
 });
