@@ -1,0 +1,535 @@
+/**
+ * Flujo de los fondos, con el estado construido solo con acciones
+ * (`ejecutar`) sobre PostgreSQL real en un esquema desechable: un espacio
+ * vacío, uno con dinero retenido en revisión y uno con el ciclo completo
+ * hasta el pago.
+ */
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
+import { ejecutar } from "../index";
+import {
+  type BaseDePrueba,
+  llaveDePrueba,
+  prepararBaseDePrueba,
+} from "../pruebas";
+import {
+  CAPAS_FLUJO,
+  esPersonaJuridica,
+  etapasDeAsignacion,
+  type FlujoFondo,
+  flujoDelFondo,
+} from "./flujo";
+
+let base: BaseDePrueba;
+const espera = 60_000;
+beforeAll(async () => {
+  base = await prepararBaseDePrueba();
+}, espera);
+afterAll(async () => {
+  await base.cerrar();
+}, espera);
+
+const nit = (numero: string) => `${numero}-${digitoVerificacionNit(numero)}`;
+
+async function accion(
+  workspaceId: string,
+  actionId: string,
+  payload: unknown,
+  rol: Rol,
+  usuarioId: string = rol,
+) {
+  const r = await ejecutar({
+    workspaceId,
+    actionId,
+    payload,
+    usuario: { rol, id: usuarioId },
+    mode: "commit",
+    idempotencyKey: llaveDePrueba(crypto.randomUUID()),
+  });
+  if (r.decision === "bloqueado") {
+    throw new Error(
+      `${actionId} bloqueado: ${JSON.stringify(r.error ?? r.alertas)}`,
+    );
+  }
+  return r;
+}
+
+/** Dos aportantes (uno es persona natural) y dos rubros con topes. */
+async function espacioConPresupuesto(nombre: string) {
+  const ws = await base.crearWorkspace(nombre);
+  const gobernacion = await accion(
+    ws,
+    "actor.registrar",
+    {
+      nombre: "Gobernación de la Colina",
+      tipo: "publico",
+      nit: nit("800100200"),
+    },
+    "coordinador",
+  );
+  const donante = await accion(
+    ws,
+    "actor.registrar",
+    { nombre: "Ana Ruiz Donante", tipo: "privado", nit: nit("1020304050") },
+    "coordinador",
+  );
+  await accion(
+    ws,
+    "presupuesto.comprometer",
+    {
+      actorId: gobernacion.datos.actorId,
+      montoCop: "70000000",
+      soporte: "Decreto de la Colina",
+    },
+    "coordinador",
+  );
+  await accion(
+    ws,
+    "presupuesto.comprometer",
+    {
+      actorId: donante.datos.actorId,
+      montoCop: "30000000",
+      soporte: "Carta de donación",
+    },
+    "coordinador",
+  );
+  const agua = await accion(
+    ws,
+    "rubro.crear",
+    {
+      codigo: "AGUA",
+      nombre: "Agua y saneamiento",
+      frente: "Atención",
+      urgencia: 1,
+      pisoBps: 0,
+    },
+    "coordinador",
+  );
+  const alojamiento = await accion(
+    ws,
+    "rubro.crear",
+    {
+      codigo: "ALOJAMIENTO",
+      nombre: "Alojamiento temporal",
+      frente: "Atención",
+      urgencia: 2,
+      pisoBps: 0,
+    },
+    "coordinador",
+  );
+  await accion(
+    ws,
+    "topes.definir",
+    {
+      reparto: [
+        { rubroId: agua.datos.rubroId, bps: 6000 },
+        { rubroId: alojamiento.datos.rubroId, bps: 4000 },
+      ],
+      motivo: "Reparto inicial",
+    },
+    "coordinador",
+  );
+  return {
+    ws,
+    actorId: gobernacion.datos.actorId as string,
+    agua: agua.datos.rubroId as string,
+    alojamiento: alojamiento.datos.rubroId as string,
+  };
+}
+
+async function inscribir(
+  ws: string,
+  razonSocial: string,
+  numero: string,
+  actividadCiiu: string,
+  fechaConstitucion = "2015-05-02",
+) {
+  const r = await accion(
+    ws,
+    "proveedor.inscribir",
+    {
+      nit: nit(numero),
+      razonSocial,
+      actividadCiiu,
+      fechaConstitucion,
+      representanteLegal: "Representante de prueba",
+      beneficiariosFinales: ["Beneficiario de prueba"],
+      contratosPrevios: 3,
+    },
+    "ordenador",
+  );
+  return { proveedorId: r.datos.proveedorId as string, nit: nit(numero) };
+}
+
+function asignar(
+  ws: string,
+  actorId: string,
+  rubroId: string,
+  proveedorId: string,
+  montoCop: string,
+) {
+  return accion(
+    ws,
+    "asignacion.crear",
+    {
+      rubroId,
+      actorId,
+      proveedorId,
+      concepto: "Suministros de emergencia",
+      municipio: "La Colina",
+      montoCop,
+      cantidad: "30",
+      unidad: "Unidad",
+    },
+    "ordenador",
+  );
+}
+
+async function leer(ws: string): Promise<FlujoFondo> {
+  const flujo = await flujoDelFondo(ws);
+  if (!flujo) throw new Error("espacio inexistente");
+  return flujo;
+}
+
+const valores = (flujo: FlujoFondo, capa: string) =>
+  Object.fromEntries(
+    flujo.nodos.filter((n) => n.capa === capa).map((n) => [n.id, n.valorCop]),
+  );
+
+/** Cada capa suma el total, y cada nodo intermedio entrega lo que recibe. */
+function cuadra(flujo: FlujoFondo, total: string) {
+  for (const capa of CAPAS_FLUJO) {
+    const suma = flujo.nodos
+      .filter((n) => n.capa === capa)
+      .reduce((s, n) => s + BigInt(n.valorCop), 0n);
+    expect([capa, suma.toString()]).toEqual([capa, total]);
+  }
+  const capaDe = new Map(flujo.nodos.map((n) => [n.id, n.capa]));
+  for (const nodo of flujo.nodos) {
+    const entra = flujo.enlaces
+      .filter((e) => e.destino === nodo.id)
+      .reduce((s, e) => s + BigInt(e.valorCop), 0n);
+    const sale = flujo.enlaces
+      .filter((e) => e.origen === nodo.id)
+      .reduce((s, e) => s + BigInt(e.valorCop), 0n);
+    if (nodo.capa !== "aportante") {
+      expect([nodo.id, entra.toString()]).toEqual([nodo.id, nodo.valorCop]);
+    }
+    if (nodo.capa !== "etapa") {
+      expect([nodo.id, sale.toString()]).toEqual([nodo.id, nodo.valorCop]);
+    }
+  }
+  for (const enlace of flujo.enlaces) {
+    const origen = CAPAS_FLUJO.indexOf(capaDe.get(enlace.origen) as never);
+    const destino = CAPAS_FLUJO.indexOf(capaDe.get(enlace.destino) as never);
+    expect([enlace, destino - origen]).toEqual([enlace, 1]);
+    expect(enlace.valorCop).toMatch(/^[1-9]\d*$/);
+  }
+  for (const nodo of flujo.nodos) {
+    expect(nodo.valorCop).toMatch(/^\d+$/);
+    expect(nodo.id.startsWith(`${nodo.capa}:`)).toBe(true);
+  }
+}
+
+describe("flujoDelFondo", () => {
+  test(
+    "un espacio inexistente devuelve undefined",
+    async () => {
+      expect(
+        await flujoDelFondo("00000000-0000-4000-8000-000000000000"),
+      ).toBeUndefined();
+    },
+    espera,
+  );
+
+  test(
+    "espacio vacío: solo el fondo, en cero, sin enlaces ni eventos",
+    async () => {
+      const ws = await base.crearWorkspace("Fondo Vacío");
+      const flujo = await leer(ws);
+      expect(flujo.capas).toEqual([
+        "aportante",
+        "fondo",
+        "rubro",
+        "proveedor",
+        "etapa",
+      ]);
+      expect(flujo.nodos).toEqual([
+        {
+          id: "fondo:fondo-vacio",
+          capa: "fondo",
+          etiqueta: "Fondo Vacío",
+          valorCop: "0",
+        },
+      ]);
+      expect(flujo.enlaces).toEqual([]);
+      expect(flujo.ultimoEvento).toBeNull();
+      expect(Number.isNaN(Date.parse(flujo.actualizadoEn))).toBe(false);
+    },
+    espera,
+  );
+
+  test(
+    "solo comprometido: todo el dinero pasa por los nodos disponible",
+    async () => {
+      const { ws } = await espacioConPresupuesto("Fondo Comprometido");
+      const flujo = await leer(ws);
+      cuadra(flujo, "100000000");
+      expect(valores(flujo, "aportante")).toEqual({
+        "aportante:gobernacion-de-la-colina": "70000000",
+        "aportante:personas-naturales": "30000000",
+      });
+      expect(valores(flujo, "etapa")).toEqual({
+        "etapa:disponible": "100000000",
+      });
+      expect(
+        flujo.enlaces.find(
+          (e) => e.origen === "aportante:gobernacion-de-la-colina",
+        ),
+      ).toEqual({
+        origen: "aportante:gobernacion-de-la-colina",
+        destino: "fondo:fondo-comprometido",
+        valorCop: "70000000",
+        contratos: 1,
+      });
+    },
+    espera,
+  );
+
+  test(
+    "dinero retenido en revisión: proveedor nuevo, la asignación queda en revisión",
+    async () => {
+      const { ws, actorId, alojamiento } =
+        await espacioConPresupuesto("Fondo en Revisión");
+      const nuevo = await inscribir(
+        ws,
+        "Albergues Recientes S.A.S.",
+        "901555666",
+        "4111",
+        new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10),
+      );
+      const creada = await asignar(
+        ws,
+        actorId,
+        alojamiento,
+        nuevo.proveedorId,
+        "25000000",
+      );
+      expect(creada.decision).toBe("revision");
+      expect(creada.alertas.map((a) => a.codigo)).toContain(
+        "PROVEEDOR_EN_REVISION",
+      );
+      const flujo = await leer(ws);
+      cuadra(flujo, "100000000");
+      expect(valores(flujo, "rubro")).toEqual({
+        "rubro:alojamiento": "25000000",
+        "rubro:disponible": "75000000",
+      });
+      expect(valores(flujo, "proveedor")).toEqual({
+        "proveedor:albergues-recientes-s-a-s": "25000000",
+        "proveedor:disponible": "75000000",
+      });
+      expect(valores(flujo, "etapa")).toEqual({
+        "etapa:disponible": "75000000",
+        "etapa:en-revision": "25000000",
+      });
+      expect(flujo.ultimoEvento).toMatch(/^\d+$/);
+    },
+    espera,
+  );
+
+  test(
+    "ciclo completo: factura, recibido parcial, pago parcial y pago final",
+    async () => {
+      const { ws, actorId, agua, alojamiento } = await espacioConPresupuesto(
+        "Fondo Ciclo Completo",
+      );
+      const aguas = await inscribir(
+        ws,
+        "Aguas del Lucero S.A.S.",
+        "900123456",
+        "3600",
+      );
+      const persona = await inscribir(
+        ws,
+        "Pedro Pérez Gómez",
+        "79111222",
+        "4111",
+      );
+      const compra = await asignar(
+        ws,
+        actorId,
+        agua,
+        aguas.proveedorId,
+        "30000000",
+      );
+      const asignacionId = compra.datos.asignacionId as string;
+      await accion(ws, "asignacion.aprobar", { asignacionId }, "aprobador");
+      const otra = await asignar(
+        ws,
+        actorId,
+        alojamiento,
+        persona.proveedorId,
+        "20000000",
+      );
+      await accion(
+        ws,
+        "asignacion.aprobar",
+        { asignacionId: otra.datos.asignacionId },
+        "aprobador",
+      );
+
+      const antes = await leer(ws);
+      cuadra(antes, "100000000");
+      expect(valores(antes, "etapa")).toEqual({
+        "etapa:disponible": "50000000",
+        "etapa:asignado": "50000000",
+      });
+
+      const factura = await accion(
+        ws,
+        "factura.registrar",
+        {
+          asignacionId,
+          nitEmisor: aguas.nit,
+          numero: "FV-1",
+          cufe: "a".repeat(96),
+          montoCop: "30000000",
+          fecha: "2026-03-01",
+        },
+        "ordenador",
+      );
+      expect(factura.datos.estado).toBe("registrada");
+      const recibido = {
+        asignacionId,
+        cantidadEsperada: "30",
+        receptor: "Mar del Río",
+        canal: "web",
+        evidencia: { acta: "Recibí los suministros" },
+      };
+      await accion(
+        ws,
+        "recibido.registrar",
+        { ...recibido, cantidadRecibida: "20" },
+        "receptor",
+      );
+      const conRecibido = await leer(ws);
+      cuadra(conRecibido, "100000000");
+      expect(valores(conRecibido, "etapa")).toEqual({
+        "etapa:disponible": "50000000",
+        "etapa:asignado": "20000000",
+        "etapa:facturado": "10000000",
+        "etapa:recibido": "20000000",
+      });
+
+      await accion(
+        ws,
+        "pago.girar",
+        { facturaId: factura.datos.facturaId },
+        "aprobador",
+      );
+      const pagoParcial = await leer(ws);
+      cuadra(pagoParcial, "100000000");
+      expect(valores(pagoParcial, "etapa")).toEqual({
+        "etapa:disponible": "50000000",
+        "etapa:asignado": "20000000",
+        "etapa:facturado": "10000000",
+        "etapa:pagado": "20000000",
+      });
+      expect(BigInt(pagoParcial.ultimoEvento ?? "0")).toBeGreaterThan(
+        BigInt(conRecibido.ultimoEvento ?? "0"),
+      );
+
+      await accion(
+        ws,
+        "recibido.registrar",
+        { ...recibido, cantidadRecibida: "10" },
+        "receptor",
+      );
+      await accion(
+        ws,
+        "pago.girar",
+        { facturaId: factura.datos.facturaId },
+        "aprobador",
+      );
+      const final = await leer(ws);
+      cuadra(final, "100000000");
+      expect(valores(final, "etapa")).toEqual({
+        "etapa:disponible": "50000000",
+        "etapa:asignado": "20000000",
+        "etapa:pagado": "30000000",
+      });
+      expect(valores(final, "proveedor")).toEqual({
+        "proveedor:aguas-del-lucero-s-a-s": "30000000",
+        "proveedor:personas-naturales": "20000000",
+        "proveedor:disponible": "50000000",
+      });
+      expect(final.enlaces).toContainEqual({
+        origen: "fondo:fondo-ciclo-completo",
+        destino: "rubro:agua",
+        valorCop: "30000000",
+        contratos: 1,
+      });
+      expect(final.enlaces).toContainEqual({
+        origen: "proveedor:aguas-del-lucero-s-a-s",
+        destino: "etapa:pagado",
+        valorCop: "30000000",
+        contratos: 1,
+      });
+
+      // Ni nombre ni documento de una persona natural, en ninguna capa.
+      const texto = JSON.stringify(final);
+      for (const privado of [
+        "Pedro",
+        "Pérez",
+        "79111222",
+        "Ana Ruiz",
+        "1020304050",
+      ]) {
+        expect([privado, texto.includes(privado)]).toEqual([privado, false]);
+      }
+    },
+    espera,
+  );
+});
+
+describe("reglas puras", () => {
+  test("persona jurídica: nueve dígitos que empiezan por 8 o 9", () => {
+    expect(esPersonaJuridica("900123456-8")).toBe(true);
+    expect(esPersonaJuridica("800.100.200-5")).toBe(true);
+    expect(esPersonaJuridica("1020304050-1")).toBe(false);
+    expect(esPersonaJuridica("79111222-3")).toBe(false);
+    expect(esPersonaJuridica("")).toBe(false);
+  });
+
+  test("las etapas de una asignación suman su monto", () => {
+    const etapas = etapasDeAsignacion({
+      montoCop: 1_000n,
+      pagadoCop: 200n,
+      esperada: 3_000n,
+      recibida: 1_000n,
+      facturadoCop: 700n,
+      facturaEnRevisionCop: 500n,
+      apartadaEnRevision: false,
+      proveedorBloqueado: false,
+    });
+    expect(Object.fromEntries(etapas)).toEqual({
+      pagado: 200n,
+      recibido: 133n,
+      facturado: 367n,
+      "en-revision": 300n,
+      asignado: 0n,
+    });
+    const bloqueada = etapasDeAsignacion({
+      montoCop: 1_000n,
+      pagadoCop: 0n,
+      esperada: null,
+      recibida: null,
+      facturadoCop: 0n,
+      facturaEnRevisionCop: 0n,
+      apartadaEnRevision: false,
+      proveedorBloqueado: true,
+    });
+    expect(bloqueada.get("bloqueado")).toBe(1_000n);
+  });
+});

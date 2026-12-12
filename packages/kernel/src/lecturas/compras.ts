@@ -60,7 +60,15 @@ export function listarFacturas(workspaceId: string) {
       cufe: string;
       montoCop: string;
       fecha: string;
-      verificacionDian: ReturnType<typeof verificarFacturaDianSimulada>;
+      verificacionDian:
+        | ReturnType<typeof verificarFacturaDianSimulada>
+        | {
+            simulada: false;
+            valida: boolean;
+            estado: string;
+            verificadoEn: string;
+            hash: string | null;
+          };
       estado: "registrada" | "en_revision" | "pagada" | "rechazada";
       creadoEn: string;
     }>(
