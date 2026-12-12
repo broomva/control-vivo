@@ -30,6 +30,7 @@ const RAICES: Record<string, Fuente> = {
 export type TipoCampo =
   | "texto"
   | "textoLargo"
+  | "listaNombres"
   | "monto"
   | "entero"
   | "numero"
@@ -152,6 +153,12 @@ function tipoDe(
     };
   }
   const tipo = Array.isArray(esquema.type) ? undefined : esquema.type;
+  if (tipo === "array" && nombre === "beneficiariosFinales") {
+    return {
+      tipo: "listaNombres",
+      ayuda: "Separe los nombres con comas o escriba una lista en JSON.",
+    };
+  }
   switch (tipo) {
     case "string": {
       const fuente = fuenteDe(nombre);
@@ -254,6 +261,25 @@ function convertir(campo: Campo, valor: string | boolean): unknown {
         throw new Error("Debe ser un número.");
       }
       return numero;
+    }
+    case "listaNombres": {
+      let nombres: unknown;
+      if (texto.startsWith("[")) {
+        try {
+          nombres = JSON.parse(texto);
+        } catch {
+          throw new Error("La lista de nombres en JSON es inválida.");
+        }
+      } else {
+        nombres = texto.split(",");
+      }
+      if (
+        !Array.isArray(nombres) ||
+        !nombres.every((n) => typeof n === "string" && n.trim())
+      ) {
+        throw new Error("Escriba un nombre por beneficiario.");
+      }
+      return nombres.map((n) => n.trim());
     }
     case "json":
       try {

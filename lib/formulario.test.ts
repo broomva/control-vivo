@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { identificador, montoCop } from "@control-vivo/ontology";
+import {
+  identificador,
+  montoCop,
+  proveedorInscribir,
+} from "@control-vivo/ontology";
 import { z } from "zod";
 import {
   armarPayload,
@@ -141,6 +145,26 @@ describe("de los valores escritos al payload", () => {
         "topeBps",
       ]);
     }
+  });
+
+  test("beneficiarios finales admite nombres separados por comas y arreglos JSON", () => {
+    const lista = campos(
+      proveedorInscribir.entrada.pick({ beneficiariosFinales: true }),
+    );
+    for (const [valor, nombres] of [
+      ["Sol del Río,  Luz de Luna ", ["Sol del Río", "Luz de Luna"]],
+      ["Sol del Río", ["Sol del Río"]],
+      ['["Del Río, Sol"]', ["Del Río, Sol"]],
+      ["[]", []],
+    ] as const) {
+      expect(armarPayload(lista, { beneficiariosFinales: valor })).toEqual({
+        ok: true,
+        payload: { beneficiariosFinales: nombres },
+      });
+    }
+    expect(armarPayload(lista, { beneficiariosFinales: '["Sol",' }).ok).toBe(
+      false,
+    );
   });
 
   test("el payload armado pasa la validación de la propia acción", () => {

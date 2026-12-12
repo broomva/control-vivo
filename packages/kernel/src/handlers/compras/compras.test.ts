@@ -113,6 +113,7 @@ async function compra(
     workspaceId,
     asignacionId,
     factura,
+    proveedorId: inscrito.datos.proveedorId,
     recibido,
     facturar: (cambios: Partial<typeof factura> & { tipo?: string } = {}) =>
       accion(workspaceId, "factura.registrar", { ...factura, ...cambios }),
@@ -137,6 +138,78 @@ async function compra(
       ),
   };
 }
+
+test("volver a revisión tras contratar retiene el giro parcial hasta precalificar", async () => {
+  const { workspaceId, proveedorId, facturar, recibir, girar } = await compra();
+  const revision = await ejecutar(
+    {
+      workspaceId,
+      actionId: "proveedor.verificar",
+      payload: { proveedorId, fuente: "procuraduria" },
+      usuario: { rol: "aprobador", id: "aprobador" },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba(crypto.randomUUID()),
+    },
+    {
+      origen: "simulado",
+      async consultar() {
+        return {
+          estado: "simulado",
+          datos: { antecedentes: true },
+          hash: null,
+        };
+      },
+    },
+  );
+  expect(revision.decision).toBe("revision");
+  const factura = await facturar();
+  expect(factura.decision).toBe("permitido");
+  expect((await recibir(15)).ok).toBe(true);
+  const intento = await girar(factura.datos.facturaId);
+  bloqueo(intento, "PROVEEDOR_SIN_PRECALIFICAR");
+  expect(await listarPagos(workspaceId)).toEqual([]);
+  const evento = await conLectura((tx) =>
+    tx.query(
+      "select action_id, decision, resultado from spine_events where workspace_id=$1 and id=$2",
+      [workspaceId, intento.eventoId],
+    ),
+  );
+  expect(evento.rows).toMatchObject([
+    {
+      action_id: "pago.girar",
+      decision: "bloqueado",
+      resultado: { alertas: intento.alertas },
+    },
+  ]);
+  expect(
+    (
+      await accion(
+        workspaceId,
+        "proveedor.resolver",
+        {
+          proveedorId,
+          decision: "precalificar",
+          motivo: "Soportes revisados",
+        },
+        "aprobador",
+      )
+    ).ok,
+  ).toBe(true);
+  expect(await girar(factura.datos.facturaId)).toMatchObject({
+    decision: "permitido",
+    datos: { montoCop: "15000", retenidoCop: "15001" },
+  });
+});
+
+test("solo un receptor humano puede confirmar el recibido", async () => {
+  const { workspaceId, recibido, recibir } = await compra();
+  expect(
+    (await accion(workspaceId, "recibido.registrar", recibido, "service_agent"))
+      .error?.codigo,
+  ).toBe("ROL_NO_AUTORIZADO");
+  expect(await listarRecibidos(workspaceId)).toEqual([]);
+  expect((await recibir(30)).decision).toBe("permitido");
+});
 
 test(
   "inscripción tardía, hallazgos, NIT inválido, duplicado y resolución por aprobador",

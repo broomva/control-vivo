@@ -38,6 +38,21 @@ export const HALLAZGOS_PROVEEDOR = {
   SIN_EXPERIENCIA: "El proveedor no reportó contratos previos.",
 };
 
+/** Solo un proveedor precalificado puede pasar de reserva a contrato o recibir un giro. */
+export function bloqueoPorEstadoProveedor(
+  estado: string | null,
+): Alerta | null {
+  if (estado === "precalificado") return null;
+  return {
+    nivel: "bloqueo",
+    codigo: "PROVEEDOR_SIN_PRECALIFICAR",
+    mensaje:
+      estado === "nuevo_en_revision"
+        ? "Resuelva primero la revisión del proveedor. Solo se puede contratar o pagar a un proveedor precalificado."
+        : "El proveedor no está habilitado. Solo se puede contratar o pagar a un proveedor precalificado.",
+  };
+}
+
 export function empresaReciente(fechaConstitucion: string, hoy: string) {
   const limite = new Date(hoy);
   limite.setUTCFullYear(limite.getUTCFullYear() - 1);

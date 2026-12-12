@@ -114,7 +114,7 @@ export const recibidoRegistrar = definirAccion({
   descripcion:
     "Registra la cantidad de esta entrega frente al total esperado de la asignación.",
   pieza: 5,
-  roles: ["receptor", "service_agent"],
+  roles: ["receptor"],
   entrada: z.object({
     asignacionId: identificador,
     cantidadEsperada: cantidad.refine((valor) => /[1-9]/.test(valor)),
