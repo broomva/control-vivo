@@ -12,7 +12,9 @@
     "check": "biome check . && next typegen && tsc --noEmit",
     "format": "biome check --write .",
     "db:migrate": "bun packages/kernel/scripts/migrate.ts",
-    "db:seed": "bun packages/kernel/scripts/seed.ts"
+    "db:seed": "bun packages/kernel/scripts/seed.ts",
+    "db:precios": "bun packages/kernel/scripts/precios/cargar.ts",
+    "db:precios:migrar": "bun packages/kernel/scripts/precios/migrar.ts"
   },
   "dependencies": {
     "@control-vivo/kernel": "workspace:*",
