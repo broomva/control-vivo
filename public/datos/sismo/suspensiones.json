@@ -1,0 +1,22 @@
+{
+  "fuente": {
+    "corteDatos": "2026-12-12",
+    "extraidoEn": "2026-12-12T22:59:40.130Z",
+    "plataforma": "SECOP II",
+    "conjuntos": [
+      {
+        "id": "u99c-7mfm",
+        "nombre": "Suspensiones",
+        "url": "https://www.datos.gov.co/d/u99c-7mfm"
+      }
+    ]
+  },
+  "limites": [
+    "Solo se publica detalle de personas jurídicas. Para personas naturales se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+    "Puede haber varias filas por fecha. El número de filas no equivale al de suspensiones independientes."
+  ],
+  "total": { "filas": 13, "contratos": 1 },
+  "personasNaturales": { "filas": 13, "contratos": 1, "sumaFilasCop": null },
+  "contratosConRegistro": 0,
+  "registros": []
+}
