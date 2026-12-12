@@ -40,7 +40,6 @@ export function Alcance({ motor }: { motor: Reproduccion }) {
       {motor.limites.map((l) => (
         <p key={l}>{limiteLegible(l)}</p>
       ))}
-      <small>Motor {motor.motorCommit.slice(0, 7)}</small>
     </details>
   );
 }

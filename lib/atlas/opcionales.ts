@@ -1,8 +1,45 @@
 import { z } from "zod";
 import { mismoCorte } from "./reproduccion";
-import type { ContratoSecop } from "./sismo";
+import type { ContratoSecop, Fuente } from "./sismo";
 
 const pesos = z.string().regex(/^\d+$/);
+// Un dato de registro opcional dañado no invalida el resto de la ficha.
+export const esquemaEmpresa = z.object({
+  nit: z.string(),
+  nombre: z.string(),
+  contratos: z.int().nonnegative(),
+  contratosConPagoReportado: z.int().nonnegative().optional(),
+  valorCop: pesos,
+  pagadoCop: pesos,
+  secopRegistradoEn: z.string().nullable(),
+  ruesMatriculadoEn: z.string().nullable(),
+  ciiu: z.string().nullable(),
+  estadoMatricula: z.string().nullable(),
+  ultimoAnoRenovado: z.union([z.string(), z.number()]).nullable(),
+  notaRegistro: z.string().trim().min(1).optional().catch(undefined),
+  senales: z.array(
+    z.object({
+      codigo: z.string(),
+      detalle: z.string(),
+      fuente: z.string().optional().catch(undefined),
+      fechaFuente: z.iso.date().optional().catch(undefined),
+    }),
+  ),
+});
+
+export function validarProveedores(valor: unknown, fuentes: Fuente[]) {
+  const ids = new Set(fuentes.map((f) => f.id));
+  if (!Array.isArray(valor)) return [];
+  return valor.flatMap((fila) => {
+    const empresa = esquemaEmpresa.safeParse(fila);
+    if (!empresa.success) return [];
+    for (const s of empresa.data.senales) {
+      if (s.fuente !== undefined && !ids.has(s.fuente)) delete s.fuente;
+    }
+    return [empresa.data];
+  });
+}
+
 const grupo = z.object({ n: z.int().nonnegative(), valorCop: pesos });
 const evaluacion = z.object({
   id: z.string(),
