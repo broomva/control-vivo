@@ -26,6 +26,8 @@ export interface AsignacionSinCobertura {
   actor: string;
 }
 
+/** Mientras las asignaciones usen texto libre, una necesidad sin otra homónima
+ * registrada puede sumar compras de un municipio del mismo nombre. */
 export interface CoberturaPorMunicipio {
   necesidades: CoberturaNecesidad[];
   asignacionesSinNecesidad: AsignacionSinCobertura[];

@@ -3,7 +3,10 @@
 create or replace function clave_necesidad(valor text) returns text
 language sql immutable strict parallel safe
 return btrim(regexp_replace(
-  lower(regexp_replace(normalize(valor, NFKD), U&'[\0300-\036F]', '', 'g')),
+  lower(regexp_replace(normalize(
+    regexp_replace(translate(valor, 'µμ', 'uu'), '([¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞↉])', ' \1', 'g'),
+    NFKD
+  ), U&'[\0300-\036F]', '', 'g')),
   '[^a-z0-9]+', ' ', 'g'
 ));
 

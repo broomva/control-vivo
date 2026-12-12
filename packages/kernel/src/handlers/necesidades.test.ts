@@ -122,6 +122,7 @@ test("registro por el ejecutor con roles, cantidad positiva, campos cerrados y e
     { municipioCodigo: 11001 },
     { municipioCodigo: "11001 " },
     { municipioCodigo: "0500A" },
+    { municipioCodigo: "99999" },
     { municipio: " " },
     { concepto: "---" },
     { unidad: " " },
@@ -156,7 +157,7 @@ test("registro por el ejecutor con roles, cantidad positiva, campos cerrados y e
     {
       necesidadId: String(alta.datos.necesidadId),
       municipioCodigo: reporte.municipioCodigo,
-      municipio: reporte.municipio,
+      municipio: "MEDELLÍN",
       concepto: reporte.concepto,
       unidad: reporte.unidad,
       prioridad: 1,
@@ -212,6 +213,29 @@ test("el duplicado normalizado se bloquea sin sumar demanda y deja alerta audita
   ).toBe(true);
 });
 
+test("DIVIPOLA fija el nombre aunque se omita y bloquea el de otro municipio", async () => {
+  const ws = await base.crearWorkspace();
+  const ajena = await registrar(ws, { municipio: "Mocoa" });
+  expect(ajena.decision).toBe("bloqueado");
+  expect(ajena.alertas[0]).toMatchObject({
+    nivel: "bloqueo",
+    codigo: "MUNICIPIO_NO_CORRESPONDE",
+  });
+  expect((await registrar(ws, { municipio: undefined })).ok).toBe(true);
+  await compras(ws, [{ municipio: "Mocoa", cantidad: "3" }]);
+  const cobertura = await coberturaPorMunicipio(ws);
+  expect(cobertura.necesidades).toMatchObject([
+    {
+      municipioCodigo: "05001",
+      municipio: "MEDELLÍN",
+      cantidadCubierta: "0.000",
+    },
+  ]);
+  expect(cobertura.asignacionesSinNecesidad).toMatchObject([
+    { municipio: "Mocoa" },
+  ]);
+});
+
 test("DIVIPOLA identifica el reporte, el cruce de compras sigue por nombre normalizado", async () => {
   const ws = await base.crearWorkspace();
   const municipioCodigo = "11001";
@@ -222,7 +246,7 @@ test("DIVIPOLA identifica el reporte, el cruce de compras sigue por nombre norma
     municipioCodigo,
     municipio: "Bogotá DC",
   });
-  expect(otraGrafia.alertas[0]?.codigo).toBe("NECESIDAD_DUPLICADA");
+  expect(otraGrafia.alertas[0]?.codigo).toBe("MUNICIPIO_NO_CORRESPONDE");
   await compras(ws, [
     { municipio: "BOGOTA D.C.", cantidad: "2" },
     { municipio: "Bogotá DC", cantidad: "3" },
@@ -230,7 +254,7 @@ test("DIVIPOLA identifica el reporte, el cruce de compras sigue por nombre norma
   const { necesidades, asignacionesSinNecesidad } =
     await coberturaPorMunicipio(ws);
   expect(necesidades).toMatchObject([
-    { municipioCodigo, municipio: "Bogotá D.C.", cantidadCubierta: "2.000" },
+    { municipioCodigo, municipio: "BOGOTÁ, D.C.", cantidadCubierta: "2.000" },
   ]);
   expect(asignacionesSinNecesidad).toMatchObject([
     { municipio: "Bogotá DC", cantidad: "3.000" },
@@ -257,7 +281,7 @@ test("una asignación ambigua entre municipios homónimos se informa una vez sin
   expect(asignacionesSinNecesidad).toEqual([]);
 });
 
-test("SQL rechaza códigos inválidos y cantidades no finitas en necesidades", async () => {
+test("los CHECK rechazan códigos inválidos y NaN, el tipo numeric(18,3) rechaza Infinity", async () => {
   const ws = await base.crearWorkspace();
   const insertar = (codigo: string, cantidad: string) =>
     conLectura((tx) =>
@@ -406,6 +430,12 @@ test("la clave conserva exponentes y fracciones y quita las tildes y la virgulil
     "Tubería ¾ pulgada",
     "Peña",
     "Medellín",
+    "µg",
+    "μg",
+    "g",
+    "1½",
+    "1 1/2",
+    "11/2",
   ];
   const claves = await conLectura((tx) =>
     tx.query<{ clave: string }>(
@@ -422,6 +452,12 @@ test("la clave conserva exponentes y fracciones y quita las tildes y la virgulil
     "tuberia 3 4 pulgada",
     "pena",
     "medellin",
+    "ug",
+    "ug",
+    "g",
+    "1 1 2",
+    "1 1 2",
+    "11 2",
   ]);
 });
 
