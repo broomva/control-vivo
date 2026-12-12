@@ -14,7 +14,8 @@
     "db:migrate": "bun packages/kernel/scripts/migrate.ts",
     "db:seed": "bun packages/kernel/scripts/seed.ts",
     "db:precios": "bun packages/kernel/scripts/precios/cargar.ts",
-    "db:precios:migrar": "bun packages/kernel/scripts/precios/migrar.ts"
+    "db:precios:migrar": "bun packages/kernel/scripts/precios/migrar.ts",
+    "demo:escenario": "bun scripts/demo/escenario.ts"
   },
   "dependencies": {
     "@control-vivo/kernel": "workspace:*",
