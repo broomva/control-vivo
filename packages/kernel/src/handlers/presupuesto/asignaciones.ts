@@ -1,0 +1,231 @@
+import {
+  type Alerta,
+  asignacionAnular,
+  asignacionAprobar,
+  asignacionCrear,
+  estadoCupo,
+  evaluarAsignacion,
+  proponerRescate,
+} from "@control-vivo/ontology";
+import { type ContextoAccion, registrarHandler } from "../../ejecutor";
+import { alertaActividadProveedor } from "./actividad";
+import { bloqueo, existeActor, leerRubros, resultado } from "./comun";
+
+function milesimas(cantidad: string) {
+  const [entera, decimal = ""] = cantidad.split(".");
+  return BigInt(entera + decimal.padEnd(3, "0"));
+}
+
+registrarHandler(asignacionCrear, async (ctx, entrada) => {
+  const { tx, workspace, usuario } = ctx;
+  const {
+    rubroId,
+    actorId,
+    proveedorId,
+    montoCop,
+    concepto,
+    municipio,
+    cantidad,
+    unidad,
+    precioUnitarioCop,
+  } = entrada;
+  const monto = BigInt(montoCop);
+  const rubros = await leerRubros(ctx, true);
+  const rubro = rubros.find((r) => r.rubroId === rubroId);
+  if (!rubro)
+    return bloqueo(
+      "RUBRO_NO_ENCONTRADO",
+      "El rubro no pertenece a este espacio.",
+    );
+  if (rubro.esReserva)
+    return bloqueo(
+      "ASIGNACION_A_RESERVA",
+      "Reasigne el porcentaje de la reserva a un rubro antes de apartar recursos.",
+    );
+  const total = workspace.totalComprometidoCop;
+  const cupo = evaluarAsignacion(total, rubro, monto);
+  if (!cupo.permitido) {
+    const estado = estadoCupo(total, rubro);
+    return bloqueo(
+      cupo.motivo,
+      estado.congelado
+        ? "El rubro está congelado por falta de respaldo."
+        : "El monto supera el cupo disponible.",
+      {
+        rubroId,
+        disponibleCop: estado.disponibleCop.toString(),
+        sinRespaldoCop: estado.sinRespaldoCop.toString(),
+        faltanteCop: cupo.faltanteCop.toString(),
+        rescate: proponerRescate(total, rubros, rubroId, cupo.faltanteCop),
+      },
+    );
+  }
+  if (
+    cantidad !== undefined &&
+    precioUnitarioCop !== undefined &&
+    milesimas(cantidad) * BigInt(precioUnitarioCop) !== monto * 1000n
+  ) {
+    return bloqueo(
+      "MONTO_NO_CUADRA",
+      "La cantidad por el precio unitario no coincide con el monto.",
+    );
+  }
+  if (!(await existeActor(ctx, actorId)))
+    return bloqueo(
+      "ACTOR_NO_ENCONTRADO",
+      "El actor no está registrado en este espacio.",
+    );
+  const consulta = await tx.query<{
+    estado: string;
+    actividad_ciiu: string;
+    monto_maximo_cop: string;
+    asignado: string;
+  }>(
+    `select p.estado, p.actividad_ciiu, p.monto_maximo_cop,
+            (select coalesce(sum(a.monto_cop),0)::text from asignaciones a
+              where a.workspace_id = p.workspace_id and a.proveedor_id = p.id and a.estado <> 'anulada') as asignado
+       from proveedores p where p.workspace_id = $1 and p.id = $2`,
+    [workspace.id, proveedorId],
+  );
+  const proveedor = consulta.rows[0];
+  if (!proveedor || proveedor.estado === "rechazado") {
+    return bloqueo(
+      "PROVEEDOR_NO_HABILITADO",
+      "El proveedor no está habilitado en este espacio.",
+    );
+  }
+  if (BigInt(proveedor.asignado) + monto > BigInt(proveedor.monto_maximo_cop)) {
+    return bloqueo(
+      "PROVEEDOR_SOBRE_MAXIMO",
+      "La suma de las asignaciones supera el máximo del proveedor.",
+      {
+        proveedorId,
+        asignadoCop: proveedor.asignado,
+        montoMaximoCop: proveedor.monto_maximo_cop,
+      },
+    );
+  }
+  const actividad = alertaActividadProveedor(
+    proveedor.actividad_ciiu,
+    rubro.codigo,
+  );
+  const asignacion = await tx.query<{ id: string }>(
+    `insert into asignaciones (workspace_id,rubro_id,actor_id,proveedor_id,concepto,municipio,
+          monto_cop,cantidad,unidad,precio_unitario_cop,solicitada_por,estado)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'apartada') returning id`,
+    [
+      workspace.id,
+      rubroId,
+      actorId,
+      proveedorId,
+      concepto,
+      municipio,
+      montoCop,
+      cantidad,
+      unidad,
+      precioUnitarioCop,
+      usuario.id,
+    ],
+  );
+  await tx.query(
+    "update rubros set apartada_cop = apartada_cop + $3 where workspace_id = $1 and id = $2",
+    [workspace.id, rubroId, montoCop],
+  );
+  const asignacionId = asignacion.rows[0].id;
+  const alertas: Alerta[] = [];
+  if (proveedor.estado === "nuevo_en_revision") {
+    alertas.push({
+      nivel: "revision",
+      codigo: "PROVEEDOR_EN_REVISION",
+      mensaje: "Se apartó el cupo. El proveedor sigue en revisión.",
+      datos: { proveedorId, asignacionId },
+    });
+  }
+  if (actividad) {
+    alertas.push({
+      ...actividad,
+      datos: { ...actividad.datos, proveedorId, asignacionId, rubroId },
+    });
+  }
+  return resultado(
+    {
+      asignacionId,
+      disponibleDespuesCop: cupo.disponibleDespuesCop.toString(),
+    },
+    alertas,
+  );
+});
+
+async function bloquearAsignacion(
+  { tx, workspace }: ContextoAccion,
+  asignacionId: string,
+) {
+  const filas = await tx.query<{
+    rubro_id: string;
+    estado: string;
+    solicitada_por: string;
+    monto_cop: string;
+    pagado_cop: string;
+  }>(
+    `select a.rubro_id, a.estado, a.solicitada_por, a.monto_cop, a.pagado_cop
+       from asignaciones a join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
+      where a.workspace_id = $1 and a.id = $2 for update of a,r`,
+    [workspace.id, asignacionId],
+  );
+  return filas.rows[0];
+}
+
+registrarHandler(asignacionAprobar, async (ctx, { asignacionId }) => {
+  const { tx, workspace, usuario } = ctx;
+  const a = await bloquearAsignacion(ctx, asignacionId);
+  if (!a || a.estado !== "apartada")
+    return bloqueo(
+      "ASIGNACION_NO_APARTADA",
+      "Solo se puede aprobar una asignación apartada.",
+    );
+  if (a.solicitada_por === usuario.id)
+    return bloqueo(
+      "SEGREGACION_DE_FUNCIONES",
+      "Quien solicita la asignación no puede aprobarla.",
+    );
+  // La reserva de cupo se hizo al apartar, incluso si el total bajó después.
+  await tx.query(
+    "update asignaciones set estado = 'contratada', aprobada_por = $3 where workspace_id = $1 and id = $2",
+    [workspace.id, asignacionId, usuario.id],
+  );
+  await tx.query(
+    `update rubros set apartada_cop = apartada_cop - $3, contratada_cop = contratada_cop + $3
+      where workspace_id = $1 and id = $2`,
+    [workspace.id, a.rubro_id, a.monto_cop],
+  );
+  return resultado({ asignacionId, estado: "contratada" });
+});
+
+registrarHandler(asignacionAnular, async (ctx, { asignacionId }) => {
+  const { tx, workspace } = ctx;
+  const a = await bloquearAsignacion(ctx, asignacionId);
+  if (!a || a.estado === "anulada")
+    return bloqueo(
+      "ASIGNACION_NO_VIGENTE",
+      "No hay una asignación vigente con ese identificador.",
+    );
+  if (BigInt(a.pagado_cop) !== 0n || a.estado === "pagada")
+    return bloqueo(
+      "ASIGNACION_CON_PAGOS",
+      "No se puede anular una asignación con pagos.",
+    );
+  await tx.query(
+    "update asignaciones set estado = 'anulada' where workspace_id = $1 and id = $2",
+    [workspace.id, asignacionId],
+  );
+  const columna = a.estado === "apartada" ? "apartada_cop" : "contratada_cop";
+  await tx.query(
+    `update rubros set ${columna} = ${columna} - $3 where workspace_id = $1 and id = $2`,
+    [workspace.id, a.rubro_id, a.monto_cop],
+  );
+  return resultado({
+    asignacionId,
+    estado: "anulada",
+    liberadoCop: a.monto_cop,
+  });
+});
