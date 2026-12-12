@@ -1,4 +1,8 @@
-import { pagoGirar, recibidoRegistrar } from "@control-vivo/ontology";
+import {
+  bloqueoPorEstadoProveedor,
+  pagoGirar,
+  recibidoRegistrar,
+} from "@control-vivo/ontology";
 import { registrarHandler } from "../../ejecutor";
 import { bloquear, registrar } from "./resultado";
 
@@ -119,12 +123,15 @@ registrarHandler(
       rubro_id: string;
       solicitada_por: string;
       estado_asignacion: string;
+      proveedor_id: string;
+      estado_proveedor: string | null;
     }>(
       `select f.monto_cop, f.asignacion_id, a.rubro_id, a.solicitada_por, a.estado as estado_asignacion,
-              a.monto_cop as asignado_cop, a.pagado_cop, r.contratada_cop
+              a.monto_cop as asignado_cop, a.pagado_cop, r.contratada_cop, a.proveedor_id, p.estado as estado_proveedor
        from facturas f
        join asignaciones a on a.id = f.asignacion_id and a.workspace_id = f.workspace_id
        join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
+       left join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
       where f.workspace_id = $1 and f.id = $2 and f.estado = 'registrada'
       for update of f, a, r`,
       [workspace.id, facturaId],
@@ -144,6 +151,14 @@ registrarHandler(
         "SEGREGACION_DE_FUNCIONES",
         "Quien solicitó la asignación no puede girar el pago.",
       );
+
+    const alerta = bloqueoPorEstadoProveedor(factura.estado_proveedor);
+    if (alerta)
+      return bloquear(alerta.codigo, alerta.mensaje, {
+        facturaId,
+        asignacionId: factura.asignacion_id,
+        proveedorId: factura.proveedor_id,
+      });
 
     // numeric(18,3) a milésimas enteras antes de multiplicar por pesos.
     const {
