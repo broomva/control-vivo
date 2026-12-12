@@ -3,10 +3,7 @@
  * docs/casos/resultados-esperados.md). Quien solicitó o aprobó una asignación
  * no puede registrar la constancia de recibido de esa misma asignación: el
  * recibido es lo que habilita el giro, y en la vida real lo firma un
- * supervisor o receptor distinto de quien compra. pago.girar ya bloquea a
- * quien solicitó con SEGREGACION_DE_FUNCIONES; recibido.registrar todavía no.
- * Mientras exista la brecha, las pruebas marcadas con test.failing pasan; al
- * corregirla fallan y hay que cambiarlas a test.
+ * supervisor o receptor distinto de quien compra.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { conTransaccion, ejecutar } from "../../index";
@@ -74,7 +71,7 @@ async function recibir(usuarioId: string) {
   });
 }
 
-test.failing(
+test(
   "T21: quien solicitó la asignación no registra su recibido",
   async () => {
     const resultado = await recibir("ordenador-1");
@@ -86,7 +83,7 @@ test.failing(
   espera,
 );
 
-test.failing(
+test(
   "T21: quien aprobó la asignación no registra su recibido",
   async () => {
     const resultado = await recibir("aprobador-1");
