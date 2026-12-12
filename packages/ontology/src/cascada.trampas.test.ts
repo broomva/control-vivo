@@ -1,11 +1,13 @@
 /**
  * Casos del carril de QA (docs/casos/resultados-esperados.md en lane/qa).
  * Juego dorado: total de 10.000 millones, así 1 pb = 1.000.000 COP.
- * `test.failing` marca una brecha conocida: pasa mientras la brecha exista y
- * falla cuando se corrige, para que se cambie por un `test` normal.
  */
 import { describe, expect, test } from "bun:test";
-import { proponerRescate, type RubroCascada } from "./cascada";
+import {
+  proponerRescate,
+  proponerRescateConjunto,
+  type RubroCascada,
+} from "./cascada";
 import { estadoCupo, evaluarAsignacion } from "./cupo";
 
 const M = 1_000_000n;
@@ -91,23 +93,16 @@ describe("QA · cupo dinámico sobre el juego dorado", () => {
     expect(estadoCupo(total, porId("ESCOMBROS")).congelado).toBe(false);
   });
 
-  // Brecha T2: cada rubro congelado calcula su rescate por separado y todos
-  // cuentan con la misma Reserva. Esperado: un rescate conjunto de 773 pb
-  // (Agua +158, Alimentación +615) que sale de Reserva 300 y Logística 473.
-  test.failing("T2 (brecha): los rescates de un mismo recorte no piden más Reserva de la que hay", () => {
-    const total = 7_000n * M;
-    const reservaPedida = ["AGUA", "ALIMENTACION"]
-      .map((id) =>
-        proponerRescate(
-          total,
-          DORADO,
-          id,
-          estadoCupo(total, porId(id)).sinRespaldoCop,
-        ),
-      )
-      .flatMap((propuesta) => propuesta.movimientos)
-      .filter((movimiento) => movimiento.desdeRubroId === "RESERVA")
-      .reduce((suma, movimiento) => suma + movimiento.bps, 0);
-    expect(reservaPedida).toBeLessThanOrEqual(porId("RESERVA").topeBps);
+  test("T2: el rescate conjunto usa la Reserva una sola vez y completa con Logística", () => {
+    const rescate = proponerRescateConjunto(7_000n * M, DORADO);
+    expect(rescate).toEqual({
+      suficiente: true,
+      faltanteCop: "0",
+      movimientos: [
+        { desdeRubroId: "RESERVA", haciaRubroId: "AGUA", bps: 158 },
+        { desdeRubroId: "RESERVA", haciaRubroId: "ALIMENTACION", bps: 142 },
+        { desdeRubroId: "LOGISTICA", haciaRubroId: "ALIMENTACION", bps: 473 },
+      ],
+    });
   });
 });

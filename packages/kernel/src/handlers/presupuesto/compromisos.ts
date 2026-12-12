@@ -5,7 +5,7 @@ import {
   estadoCupo,
   presupuestoComprometer,
   presupuestoRetirar,
-  proponerRescate,
+  proponerRescateConjunto,
 } from "@control-vivo/ontology";
 import { type ContextoAccion, registrarHandler } from "../../ejecutor";
 import { bloqueo, existeActor, leerRubros, resultado } from "./comun";
@@ -47,7 +47,7 @@ async function cambiarTotal(
     "update workspaces set total_comprometido_cop = $2 where id = $1",
     [workspace.id, totalDespues],
   );
-  const rubros = await leerRubros(ctx);
+  const rubros = await leerRubros(ctx, true);
   const alertas: Alerta[] = [];
   const cambios = rubros.map((rubro) => {
     const { rubroId } = rubro;
@@ -70,12 +70,6 @@ async function cambiarTotal(
         datos: {
           rubroId,
           sinRespaldoCop: despues.sinRespaldoCop.toString(),
-          rescate: proponerRescate(
-            totalDespues,
-            rubros,
-            rubroId,
-            despues.sinRespaldoCop,
-          ),
         },
       });
     }
@@ -87,6 +81,9 @@ async function cambiarTotal(
       totalAntesCop: totalAntes.toString(),
       totalDespuesCop: totalDespues.toString(),
       rubros: cambios,
+      ...(variacion < 0n
+        ? { rescate: proponerRescateConjunto(totalDespues, rubros) }
+        : {}),
     },
     alertas,
   );

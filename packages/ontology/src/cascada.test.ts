@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { proponerRescate, type RubroCascada } from "./cascada";
+import {
+  proponerRescate,
+  proponerRescateConjunto,
+  type RubroCascada,
+} from "./cascada";
 
 const destino: RubroCascada = {
   rubroId: "agua",
@@ -69,4 +73,44 @@ test("informa rescate parcial, total en cero y montos por encima de la precisió
       90_000_000_000_001n,
     ).suficiente,
   ).toBe(false);
+});
+
+test("el rescate conjunto prioriza la urgencia y reporta el faltante exacto al agotar las fuentes", () => {
+  const rubros = [
+    {
+      ...destino,
+      rubroId: "vias",
+      urgencia: 3,
+      topeBps: 3000,
+      contratadaCop: 303n,
+    },
+    { ...destino, contratadaCop: 333n },
+    { ...reserva, topeBps: 3667, pisoBps: 3656 },
+  ];
+  // Sobre 999 pesos, Agua pasa de 332 a 333 y Vías de 299 a 300.
+  expect(proponerRescateConjunto(999n, rubros)).toEqual({
+    suficiente: false,
+    faltanteCop: "3",
+    movimientos: [
+      { desdeRubroId: "reserva", haciaRubroId: "agua", bps: 1 },
+      { desdeRubroId: "reserva", haciaRubroId: "vias", bps: 10 },
+    ],
+  });
+  expect(proponerRescateConjunto(0n, rubros)).toEqual({
+    suficiente: false,
+    faltanteCop: "636",
+    movimientos: [],
+  });
+});
+
+test("un reparto inválido no propone traslados imposibles ni impide registrar el retiro", () => {
+  const rubros = [
+    { ...destino, topeBps: 10000, contratadaCop: 1100n },
+    reserva,
+  ];
+  expect(proponerRescateConjunto(1000n, rubros)).toEqual({
+    suficiente: false,
+    faltanteCop: "100",
+    movimientos: [],
+  });
 });

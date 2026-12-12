@@ -29,6 +29,7 @@ async function aplicarTopes(
   rubros: RubroCascada[],
   reparto: Map<string, number>,
   motivo: string,
+  operacion: "definir" | "reasignar",
 ) {
   const cambios = [];
   for (const rubro of rubros) {
@@ -39,7 +40,9 @@ async function aplicarTopes(
         "REPARTO_INVALIDO",
         "Falta un rubro del espacio en el reparto.",
       );
-    if (bps < pisoBps)
+    // El reparto completo debe respetar todos los pisos. Un traslado puede
+    // financiar por etapas un rubro nuevo, que comienza con tope cero.
+    if (bps < pisoBps && (operacion === "definir" || bps < topeBps))
       return bloqueo(
         "PISO_PROTEGIDO",
         "El nuevo tope está por debajo del piso protegido.",
@@ -50,7 +53,8 @@ async function aplicarTopes(
     // total puede dejar un rubro sobre su tope y congelar nuevas asignaciones.
     const nuevoTope = topeCop(workspace.totalComprometidoCop, bps);
     const usado = usadoCop(rubro);
-    if (nuevoTope < usado)
+    // Un rescate puede necesitar varios traslados antes de cubrir el faltante.
+    if (bps < topeBps && nuevoTope < usado)
       return bloqueo(
         "TOPE_BAJO_LO_USADO",
         "El nuevo tope no cubre lo ya asignado.",
@@ -87,7 +91,7 @@ registrarHandler(topesDefinir, async (ctx, { reparto, motivo }) => {
       "Incluya cada rubro una sola vez y distribuya el 100 % del presupuesto.",
     );
   }
-  return aplicarTopes(ctx, rubros, porcentajes, motivo);
+  return aplicarTopes(ctx, rubros, porcentajes, motivo, "definir");
 });
 
 registrarHandler(
@@ -102,10 +106,20 @@ registrarHandler(
         "Seleccione dos rubros distintos del mismo espacio.",
       );
     }
+    if (bps > desde.topeBps)
+      return bloqueo(
+        "TRASLADO_INVALIDO",
+        "El traslado supera el porcentaje del rubro de origen.",
+      );
+    if (!repartoValido(rubros.map((r) => r.topeBps)))
+      return bloqueo(
+        "REPARTO_INVALIDO",
+        "Los topes vigentes deben sumar el 100 % antes de trasladar cupo.",
+      );
     const porcentajes = new Map([
       [desdeRubroId, desde.topeBps - bps],
       [haciaRubroId, hacia.topeBps + bps],
     ]);
-    return aplicarTopes(ctx, [desde, hacia], porcentajes, motivo);
+    return aplicarTopes(ctx, [desde, hacia], porcentajes, motivo, "reasignar");
   },
 );

@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import type { Modo, ResultadoAccion, Rol } from "@control-vivo/ontology";
+import type {
+  Modo,
+  RescateConjunto,
+  ResultadoAccion,
+  Rol,
+} from "@control-vivo/ontology";
 import {
   conLectura,
   conTransaccion,
@@ -257,11 +262,14 @@ test("el retiro congela sin borrar contratos y el regreso del aporte descongela"
     datos: {
       rubroId,
       sinRespaldoCop: "1500",
-      rescate: {
-        suficiente: true,
-        movimientos: [{ desdeRubroId: reservaId, bps: 1500 }],
-      },
     },
+  });
+  expect(retiro.datos.rescate).toEqual({
+    suficiente: true,
+    faltanteCop: "0",
+    movimientos: [
+      { desdeRubroId: reservaId, haciaRubroId: rubroId, bps: 1500 },
+    ],
   });
   expect(await listarAsignaciones(workspaceId)).toEqual(contrato);
   expect((await listarCompromisos(workspaceId))[0]).toMatchObject({
@@ -541,4 +549,303 @@ test("respeta el cupo apartado antes de un recorte, protege pagos parciales y pe
     pagadaCop: "1000",
     sinRespaldoCop: "0",
   });
+}, 60000);
+
+test("ejecuta el rescate en dos pasos y permite un reparto que cubre solo parte del faltante", async () => {
+  const { ejecutarAccion, rubroId, reservaId, comprometer, asignar, saldo } =
+    await escenario();
+  const vias = await ejecutarAccion("rubro.crear", {
+    ...agua,
+    codigo: "vias",
+    nombre: "Vías",
+    pisoBps: 0,
+  });
+  const viasId = vias.datos.rubroId;
+  const reparto = (bpsAgua: number) => ({
+    reparto: [
+      { rubroId, bps: bpsAgua },
+      { rubroId: reservaId, bps: 8000 - bpsAgua },
+      { rubroId: viasId, bps: 2000 },
+    ],
+    motivo,
+  });
+  expect((await ejecutarAccion("topes.definir", reparto(5000))).ok).toBe(true);
+  const aporte = await comprometer("3000");
+  expect((await asignar("6500")).ok).toBe(true);
+  const retiro = await ejecutarAccion("presupuesto.retirar", {
+    compromisoId: aporte.datos.compromisoId,
+    motivo,
+  });
+  const movimientos = [
+    { desdeRubroId: reservaId, haciaRubroId: rubroId, bps: 1000 },
+    { desdeRubroId: viasId, haciaRubroId: rubroId, bps: 500 },
+  ];
+  expect(retiro.datos.rescate).toEqual({
+    suficiente: true,
+    faltanteCop: "0",
+    movimientos,
+  });
+  const parcial = await ejecutarAccion(
+    "topes.definir",
+    reparto(6000),
+    "coordinador",
+    "simulate",
+  );
+  const mover = (paso: number) =>
+    ejecutarAccion("topes.reasignar", {
+      ...movimientos[paso],
+      motivo,
+    });
+  const primero = await mover(0);
+  expect(
+    [parcial, primero].map((r) => r.alertas[0]?.codigo ?? r.decision),
+  ).toEqual(["permitido", "permitido"]);
+  expect(await saldo()).toMatchObject({
+    topeBps: 6000,
+    congelado: true,
+    sinRespaldoCop: "500",
+  });
+  bloqueado(await asignar("1"), "RUBRO_CONGELADO");
+  bloqueado(
+    await ejecutarAccion("topes.reasignar", {
+      desdeRubroId: rubroId,
+      haciaRubroId: reservaId,
+      bps: 1,
+      motivo,
+    }),
+    "TOPE_BAJO_LO_USADO",
+  );
+  expect((await mover(1)).decision).toBe("permitido");
+  expect(await saldo()).toMatchObject({
+    topeBps: 6500,
+    congelado: false,
+    sinRespaldoCop: "0",
+  });
+}, 60000);
+
+test("un traslado permite financiar por etapas un rubro nuevo sin dejarlo ceder por debajo del piso", async () => {
+  const { ejecutarAccion, reservaId, workspaceId } = await escenario();
+  const nuevo = await ejecutarAccion("rubro.crear", {
+    ...agua,
+    codigo: "vias",
+    nombre: "Vías",
+    pisoBps: 1500,
+  });
+  const viasId = nuevo.datos.rubroId;
+  const paso = {
+    desdeRubroId: reservaId,
+    haciaRubroId: viasId,
+    bps: 500,
+    motivo,
+  };
+  const primero = await ejecutarAccion("topes.reasignar", paso);
+  expect(primero.decision).toBe("permitido");
+  expect(
+    (await leerTablero(workspaceId))?.rubros.find((r) => r.rubroId === viasId)
+      ?.topeBps,
+  ).toBe(500);
+  bloqueado(
+    await ejecutarAccion("topes.reasignar", {
+      desdeRubroId: viasId,
+      haciaRubroId: reservaId,
+      bps: 1,
+      motivo,
+    }),
+    "PISO_PROTEGIDO",
+  );
+  expect(
+    (await ejecutarAccion("topes.reasignar", { ...paso, bps: 1000 })).ok,
+  ).toBe(true);
+}, 30000);
+
+test("un traslado mayor que el tope de origen es inválido aun con piso cero", async () => {
+  const { ejecutarAccion, reservaId, workspaceId } = await escenario();
+  const nuevo = await ejecutarAccion("rubro.crear", {
+    ...agua,
+    codigo: "vias",
+    nombre: "Vías",
+    pisoBps: 0,
+  });
+  bloqueado(
+    await ejecutarAccion("topes.reasignar", {
+      desdeRubroId: nuevo.datos.rubroId,
+      haciaRubroId: reservaId,
+      bps: 1,
+      motivo,
+    }),
+    "TRASLADO_INVALIDO",
+  );
+  expect(await listarCambiosTope(workspaceId)).toEqual([]);
+}, 30000);
+
+test("un traslado bloquea un reparto inconsistente antes de calcular topes", async () => {
+  const { ejecutarAccion, rubroId, reservaId, workspaceId } = await escenario();
+  for (const tope of [10000, 4000]) {
+    await conTransaccion(async (tx) => {
+      await tx.query("update rubros set tope_bps = $2 where id = $1", [
+        rubroId,
+        tope,
+      ]);
+      return { confirmar: true, valor: null };
+    });
+    bloqueado(
+      await ejecutarAccion("topes.reasignar", {
+        desdeRubroId: reservaId,
+        haciaRubroId: rubroId,
+        bps: 1,
+        motivo,
+      }),
+      "REPARTO_INVALIDO",
+    );
+  }
+  expect(await listarCambiosTope(workspaceId)).toEqual([]);
+}, 30000);
+
+test("aísla las acciones y lecturas con identificadores reales de otro espacio", async () => {
+  const a = await escenario();
+  const b = await escenario();
+  const traslado = {
+    desdeRubroId: b.reservaId,
+    haciaRubroId: b.rubroId,
+    bps: 1,
+    motivo,
+  };
+  expect((await b.ejecutarAccion("topes.reasignar", traslado)).ok).toBe(true);
+  const { asignacionId } = (await b.asignar("10")).datos;
+  const [{ compromisoId }] = await listarCompromisos(b.workspaceId);
+  const antes = await instantanea(b.workspaceId);
+
+  bloqueado(
+    await a.ejecutarAccion("presupuesto.comprometer", {
+      actorId: b.actorId,
+      montoCop: "1",
+      soporte: "Acta",
+    }),
+    "ACTOR_NO_ENCONTRADO",
+  );
+  bloqueado(
+    await a.ejecutarAccion("presupuesto.retirar", { compromisoId, motivo }),
+    "COMPROMISO_NO_VIGENTE",
+  );
+  bloqueado(
+    await a.ejecutarAccion("topes.definir", {
+      reparto: [
+        { rubroId: a.reservaId, bps: 5000 },
+        { rubroId: b.rubroId, bps: 5000 },
+      ],
+      motivo,
+    }),
+    "REPARTO_INVALIDO",
+  );
+  bloqueado(
+    await a.ejecutarAccion("topes.reasignar", {
+      ...traslado,
+      desdeRubroId: a.reservaId,
+    }),
+    "TRASLADO_INVALIDO",
+  );
+  bloqueado(
+    await a.asignar("1", { actorId: b.actorId }),
+    "ACTOR_NO_ENCONTRADO",
+  );
+  bloqueado(
+    await a.asignar("1", { rubroId: b.rubroId }),
+    "RUBRO_NO_ENCONTRADO",
+  );
+  bloqueado(
+    await a.asignar("1", { proveedorId: b.proveedorId }),
+    "PROVEEDOR_NO_HABILITADO",
+  );
+  bloqueado(
+    await a.ejecutarAccion("asignacion.aprobar", { asignacionId }, "aprobador"),
+    "ASIGNACION_NO_APARTADA",
+  );
+  bloqueado(
+    await a.ejecutarAccion("asignacion.anular", { asignacionId, motivo }),
+    "ASIGNACION_NO_VIGENTE",
+  );
+
+  expect(await instantanea(b.workspaceId)).toEqual(antes);
+  expect((await listarActores(a.workspaceId)).map((r) => r.actorId)).toEqual([
+    a.actorId,
+  ]);
+  expect(
+    (await listarCompromisos(a.workspaceId)).map((r) => r.actorId),
+  ).toEqual([a.actorId]);
+  expect(await listarCambiosTope(a.workspaceId)).toEqual([]);
+  expect(await listarAsignaciones(a.workspaceId)).toEqual([]);
+  expect(await listarCambiosTope(b.workspaceId)).toHaveLength(2);
+  expect(await listarAsignaciones(b.workspaceId)).toMatchObject([
+    { asignacionId, estado: "apartada" },
+  ]);
+}, 60000);
+
+test("el retiro simulado y confirmado propone un único rescate ejecutable por orden de urgencia", async () => {
+  const {
+    workspaceId,
+    ejecutarAccion,
+    rubroId,
+    reservaId,
+    comprometer,
+    asignar,
+  } = await escenario();
+  const crear = async (codigo: string, urgencia: number) =>
+    (
+      await ejecutarAccion("rubro.crear", {
+        ...agua,
+        codigo,
+        nombre: codigo,
+        urgencia,
+        pisoBps: 0,
+      })
+    ).datos.rubroId;
+  const viasId = await crear("vias", 2);
+  const logisticaId = await crear("logistica", 3);
+  const reparto = [
+    { rubroId, bps: 5000 },
+    { rubroId: viasId, bps: 2000 },
+    { rubroId: reservaId, bps: 2500 },
+    { rubroId: logisticaId, bps: 500 },
+  ];
+  expect((await ejecutarAccion("topes.definir", { reparto, motivo })).ok).toBe(
+    true,
+  );
+  const { compromisoId } = (await comprometer("3000")).datos;
+  expect((await asignar("5300")).ok).toBe(true);
+  expect((await asignar("2600", { rubroId: viasId })).ok).toBe(true);
+  const retirar = (mode: Modo) =>
+    ejecutarAccion(
+      "presupuesto.retirar",
+      { compromisoId, motivo },
+      "coordinador",
+      mode,
+    );
+  const antes = await instantanea(workspaceId);
+  const simulado = await retirar("simulate");
+  expect(await instantanea(workspaceId)).toEqual(antes);
+  const retiro = await retirar("commit");
+  expect(retiro.alertas.map((a) => a.codigo)).toEqual([
+    "RUBRO_SOBRE_TOPE",
+    "RUBRO_SOBRE_TOPE",
+  ]);
+  expect(retiro.datos.rescate).toEqual({
+    suficiente: true,
+    faltanteCop: "0",
+    movimientos: [
+      { desdeRubroId: reservaId, haciaRubroId: rubroId, bps: 300 },
+      { desdeRubroId: reservaId, haciaRubroId: viasId, bps: 200 },
+      { desdeRubroId: logisticaId, haciaRubroId: viasId, bps: 400 },
+    ],
+  });
+  expect(simulado.datos.rescate).toEqual(retiro.datos.rescate);
+  const rescate = retiro.datos.rescate as RescateConjunto;
+  for (const movimiento of rescate.movimientos) {
+    expect(
+      (await ejecutarAccion("topes.reasignar", { ...movimiento, motivo }))
+        .decision,
+    ).toBe("permitido");
+  }
+  const tablero = await leerTablero(workspaceId);
+  expect(tablero?.rubros.every((r) => !r.congelado)).toBe(true);
+  expect(tablero?.rubros.find((r) => r.esReserva)?.topeBps).toBe(2000);
 }, 60000);
