@@ -1,4 +1,4 @@
-# Resultados esperados · casos T1 a T20
+# Resultados esperados · casos T1 a T21
 
 Contrato de QA del carril `lane/qa`. Cada caso dice qué entra, qué debe responder el sistema y en qué estado está hoy. La autoridad es el reto: <https://hack.usecroma.com/retos/gasto-de-la-emergencia>. Primero se cumple lo que pide y después se suma lo que sube puntaje.
 
@@ -40,7 +40,7 @@ Estado: ✅ cumple · ⚠️ cumple distinto o sin verificar · ❌ falta. Los c
 
 | # | Entrada | Resultado esperado | Estado |
 |---|---|---|---|
-| **T9** | Proveedor con CIIU 3110 (muebles) para ALOJAMIENTO | `revision` · `PROVEEDOR_ACTIVIDAD_AJENA` **en `asignacion.crear`, antes de apartar cupo**. El reto pide validar antes de asignar | ❌ salta al facturar. Prueba en rojo: PR #11 |
+| **T9** | Proveedor con CIIU 3110 (muebles) para ALOJAMIENTO | `revision` · `PROVEEDOR_ACTIVIDAD_AJENA` **en `asignacion.crear`, antes de apartar cupo**. El reto pide validar antes de asignar | ✅ `fe5312f`, en `main` desde el PR #1. Prueba de QA: PR #11 (18/18 en `handlers/presupuesto`) |
 | **T10** | Empresa constituida hace 3 semanas | `revision` · `EMPRESA_RECIENTE` | ✅ PR #3 |
 | **T11** | Proveedor marcado en una lista restrictiva (simulada y rotulada) | `bloqueado`: no se le asigna | ⚠️ `lane/compras` agregó la lista en `d31395e` (migración 022); falta la prueba de QA |
 | **T17** | Proveedor inscrito más de 7 días después de creado el espacio pide $60.000.000 | Su monto máximo es $50.000.000 → `bloqueado` | ✅ PR #3 + PR #1 |
@@ -59,6 +59,7 @@ Estado: ✅ cumple · ⚠️ cumple distinto o sin verificar · ❌ falta. Los c
 | **T13** | Se reciben módulos de 30 m² cuando se contrataron de 36 m² | `revision`: retiene el pago completo | ❌ |
 | **T14** | Factura de un contrato sin anticipo, sin constancia de recibido | `bloqueado` · `SIN_RECIBIDO`. Aparte, un anticipo pactado del 30 % pasa sin constancia, marcado como anticipo (Manual de Contratación del Fondo Milagro, arts. 54 y 55, según el plan de Jc del 11 dic) | ✅ el bloqueo · ❌ el anticipo |
 | **T18** | Factura que hace que lo facturado supere lo asignado | `bloqueado` · `FACTURADO_SUPERA_ASIGNADO`, con la diferencia exacta | ✅ PR #3 |
+| **T21** | Quien solicitó o aprobó una asignación registra el recibido de esa misma asignación | `bloqueado` · `SEGREGACION_DE_FUNCIONES`. Un receptor distinto sí lo registra. El recibido habilita el giro; en la vida real lo firma un supervisor o receptor distinto de quien compra | ❌ `recibido.registrar` lo permite en `0665adc` (`main`). Prueba en rojo: PR #14 |
 
 ### Ciclo completo
 
@@ -89,7 +90,7 @@ Cada brecha tiene su prueba en rojo antes de corregirse, para que no vuelva «ar
 - **Cuando** se hace `asignacion.crear`.
 - **Entonces** la decisión es `revision` con `PROVEEDOR_ACTIVIDAD_AJENA`, **antes de apartar el cupo**, y espera a una persona. Un proveedor CIIU 4111 (construcción) no recibe la alerta. La alerta es asesora: no bloquea ni descalifica.
 - **Fuera de alcance:** el juicio con IA (Jev) sobre texto libre; aquí basta la tabla de afinidades por prefijo CIIU de `verificaciones.ts`.
-- **Prueba:** `packages/kernel/src/handlers/presupuesto/asignaciones.trampas.test.ts` (PR #11). Estado: ❌ rojo (`test.failing`) en `7499249`.
+- **Prueba:** `packages/kernel/src/handlers/presupuesto/asignaciones.trampas.test.ts` (PR #11). Estado: ✅ verde desde `fe5312f` (la revisión se hace en `asignacion.crear`); estaba en rojo en `7499249`.
 
 ## Compuerta de demo · T15 sobre la URL pública
 
