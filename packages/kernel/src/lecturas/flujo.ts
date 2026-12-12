@@ -210,7 +210,10 @@ export function etapasDeAsignacion(a: {
     ["facturado", hastaFacturado - hastaRecibido],
   ]);
   // Las facturas retenidas se reservan primero, también con el proveedor
-  // bloqueado: así "en revisión" del flujo es lo mismo que el tablero.
+  // bloqueado: así el tramo de facturas retenidas coincide con lo que el
+  // tablero cuenta en revisión. La etapa "en revisión" del flujo puede ser
+  // mayor: también lleva una reserva apartada que espera revisión sin
+  // factura (por ejemplo, PROVEEDOR_ACTIVIDAD_AJENA).
   const enRevision = minimo(resto, a.facturaEnRevisionCop);
   if (a.proveedorBloqueado) {
     etapas.set("en-revision", enRevision);

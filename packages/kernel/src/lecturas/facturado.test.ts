@@ -19,6 +19,7 @@ import {
   prepararBaseDePrueba,
 } from "../pruebas";
 import { leerTablero } from "../tablero";
+import type { VerificadorExterno } from "../verificaciones/puerto";
 import { facturaEnRevision } from "./facturado";
 import { flujoDelFondo } from "./flujo";
 
@@ -442,17 +443,17 @@ describe("facturado en el tablero", () => {
     async () => {
       const { ws, hacer, alojamiento, contrato } =
         await espacio("Valle Bloqueado");
-      // Empresa reciente (queda en revisión) y actividad ajena al rubro: sus
-      // facturas quedan retenidas hasta que alguien las libere.
+      // Proveedor precalificado con actividad ajena al rubro: se contrata, y
+      // sus facturas quedan retenidas hasta que alguien las libere.
       const reciente = await contrato(
         alojamiento,
-        "Muebles Recientes S.A.S.",
+        "Muebles Sancionados S.A.S.",
         "900700807",
         "3110",
         "14000000",
-        new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10),
       );
       const validada = await reciente.facturar("4000000");
+      expect(validada.estado).toBe("en_revision");
       await hacer(
         "factura.resolver",
         {
@@ -464,6 +465,28 @@ describe("facturado en el tablero", () => {
       );
       const retenida = await reciente.facturar("7000000");
       expect(retenida.estado).toBe("en_revision");
+      // Una sanción simulada localmente lo devuelve a revisión, y se rechaza.
+      const conSancion: VerificadorExterno = {
+        origen: "simulado",
+        async consultar() {
+          return { estado: "encontrado", datos: { sanciones: 1 }, hash: null };
+        },
+      };
+      const verificado = await ejecutar(
+        {
+          workspaceId: ws,
+          actionId: "proveedor.verificar",
+          payload: {
+            proveedorId: reciente.proveedorId,
+            fuente: "secop_sanciones",
+          },
+          usuario: { rol: "aprobador", id: "aprobador" },
+          mode: "commit",
+          idempotencyKey: llaveDePrueba(crypto.randomUUID()),
+        },
+        conSancion,
+      );
+      expect(verificado.datos.estado).toBe("nuevo_en_revision");
       await hacer(
         "proveedor.resolver",
         {

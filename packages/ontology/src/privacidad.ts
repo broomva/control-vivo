@@ -6,9 +6,17 @@
  * Nada se deduce de la forma del documento. Cualquier otro valor (ausente,
  * null, otro tipo, un número, un objeto, un texto desconocido) es anónimo.
  *
- * Toda lectura que entrega partes fuera del kernel pasa cada registro por
- * `partePublica`: devuelve el nombre ya anonimizado, así ningún llamador
- * tiene el nombre crudo junto a lo que muestra.
+ * Los modelos de publicación pasan cada parte por `partePublica`, que
+ * devuelve el nombre ya anonimizado: el flujo de los fondos
+ * (`flujoDelFondo`, `/api/lecturas/flujo`), el Atlas de la Mesa
+ * (`leerDetalle`) y su cobertura anidada (`necesidades[].actores[]`).
+ *
+ * Excepciones explícitas: estas lecturas devuelven nombres sin anonimizar, a
+ * propósito, a quien opera la Mesa y al token del agente, que necesitan
+ * identificar a la parte: `listarActores`, `listarProveedores`,
+ * `coberturaPorMunicipio` (en el kernel; `leerDetalle` las anonimiza antes
+ * de mostrarlas), `/api/lecturas/proveedores`, `/api/lecturas/pendientes` y
+ * las opciones de los formularios con sesión.
  */
 
 /**

@@ -906,6 +906,25 @@ describe("escenario de demostración: quién aparece con nombre", () => {
       { actorId: bruma.actorId, montoCop: "5000000", soporte: "Aporte" },
       llaveNueva(),
     );
+    // Y un proveedor que se declara persona natural, con NIT en forma de
+    // empresa: las filas reales traen el NIT, y aun así no se nombra.
+    const proveedoraNatural = await accion(
+      "proveedor.inscribir",
+      "ordenador",
+      {
+        nit: `900700951-${digitoVerificacionNit("900700951")}`,
+        tipoPersona: "natural",
+        razonSocial: "Ficción Proveedora Bruma",
+        fechaConstitucion: "2015-05-02",
+        actividadCiiu: "4761",
+        representanteLegal: "Representante ficticio",
+        beneficiariosFinales: ["Beneficiario ficticio"],
+        contratosPrevios: 3,
+      },
+      llaveNueva(),
+    );
+    const proveedoraNaturalId = proveedoraNatural.proveedorId as string;
+    expect(proveedoraNaturalId).toBeString();
     const compra = {
       municipio: "Medellín",
       concepto: "Lonas impermeables de prueba",
@@ -952,6 +971,15 @@ describe("escenario de demostración: quién aparece con nombre", () => {
         ?.valorCop,
     ).toBe("5000000");
     const mesaDespues = await leerDetalle(WORKSPACE_DEMO, true);
+    expect(
+      mesaDespues.proveedores.find(
+        (p) => p.proveedorId === proveedoraNaturalId,
+      ),
+    ).toEqual({
+      proveedorId: proveedoraNaturalId,
+      natural: true,
+      nombre: "Personas naturales",
+    });
     // El selector y las etiquetas de la Mesa leen `actores`.
     expect(
       mesaDespues.actores.find((a) => a.actorId === bruma.actorId)?.nombre,
@@ -973,6 +1001,7 @@ describe("escenario de demostración: quién aparece con nombre", () => {
     ]) {
       expect(texto).not.toContain("Bruma");
       expect(texto).not.toContain("900700950");
+      expect(texto).not.toContain("900700951");
     }
   });
 });
