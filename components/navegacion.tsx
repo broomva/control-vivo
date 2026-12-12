@@ -8,6 +8,7 @@ const ENLACES = [
   { href: "/mesa/acciones", texto: "Acciones" },
   { href: "/mesa/alertas", texto: "Alertas" },
   { href: "/mesa/espina", texto: "Espina" },
+  { href: "/mesa/atlas", texto: "Atlas" },
 ] as const;
 
 export function Navegacion() {
@@ -21,7 +22,7 @@ export function Navegacion() {
             key={enlace.href}
             href={enlace.href}
             aria-current={activo ? "page" : undefined}
-            className={`inline-flex h-9 items-center rounded-full px-4 text-[14px] font-medium ${
+            className={`inline-flex h-9 items-center rounded-full px-2 text-[13px] font-medium sm:px-4 sm:text-[14px] ${
               activo ? "bg-tinta text-white" : "text-tinta-suave hover:bg-tenue"
             }`}
           >
