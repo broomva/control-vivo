@@ -8,6 +8,7 @@ const ENLACES = [
   { href: "/mesa/acciones", texto: "Acciones" },
   { href: "/mesa/alertas", texto: "Alertas" },
   { href: "/mesa/espina", texto: "Espina" },
+  { href: "/atlas", texto: "Atlas" },
 ] as const;
 
 export function Navegacion() {

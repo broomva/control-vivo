@@ -1,0 +1,390 @@
+{
+  "dataset": "3hdv-smhz",
+  "muestra": true,
+  "datos": [
+    {
+      "departamento": "Antioquia",
+      "item": "arroz_500g",
+      "compras": 52,
+      "medianaCop": "2460",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Antioquia",
+      "item": "kit_aseo",
+      "compras": 26,
+      "medianaCop": "22140",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Antioquia",
+      "item": "cobija_300g",
+      "compras": 17,
+      "medianaCop": "27060",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Córdoba",
+      "item": "arroz_500g",
+      "compras": 39,
+      "medianaCop": "2630",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Córdoba",
+      "item": "kit_aseo",
+      "compras": 19,
+      "medianaCop": "23670",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Córdoba",
+      "item": "cobija_300g",
+      "compras": 13,
+      "medianaCop": "28930",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Meta",
+      "item": "arroz_500g",
+      "compras": 21,
+      "medianaCop": "2820",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Meta",
+      "item": "kit_aseo",
+      "compras": 10,
+      "medianaCop": "25380",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Meta",
+      "item": "cobija_300g",
+      "compras": 7,
+      "medianaCop": "31020",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Cundinamarca",
+      "item": "arroz_500g",
+      "compras": 35,
+      "medianaCop": "2350",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Cundinamarca",
+      "item": "kit_aseo",
+      "compras": 17,
+      "medianaCop": "21150",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Cundinamarca",
+      "item": "cobija_300g",
+      "compras": 11,
+      "medianaCop": "25850",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Bogotá",
+      "item": "arroz_500g",
+      "compras": 85,
+      "medianaCop": "2300",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Bogotá",
+      "item": "kit_aseo",
+      "compras": 42,
+      "medianaCop": "20700",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Bogotá",
+      "item": "cobija_300g",
+      "compras": 28,
+      "medianaCop": "25300",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Valle del Cauca",
+      "item": "arroz_500g",
+      "compras": 47,
+      "medianaCop": "2540",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Valle del Cauca",
+      "item": "kit_aseo",
+      "compras": 23,
+      "medianaCop": "22860",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Valle del Cauca",
+      "item": "cobija_300g",
+      "compras": 15,
+      "medianaCop": "27940",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Bolívar",
+      "item": "arroz_500g",
+      "compras": 33,
+      "medianaCop": "2900",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Bolívar",
+      "item": "kit_aseo",
+      "compras": 16,
+      "medianaCop": "26100",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Bolívar",
+      "item": "cobija_300g",
+      "compras": 11,
+      "medianaCop": "31900",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Nariño",
+      "item": "arroz_500g",
+      "compras": 23,
+      "medianaCop": "2590",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Nariño",
+      "item": "kit_aseo",
+      "compras": 11,
+      "medianaCop": "23310",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Nariño",
+      "item": "cobija_300g",
+      "compras": 7,
+      "medianaCop": "28490",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Santander",
+      "item": "arroz_500g",
+      "compras": 37,
+      "medianaCop": "2580",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Santander",
+      "item": "kit_aseo",
+      "compras": 18,
+      "medianaCop": "23220",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Santander",
+      "item": "cobija_300g",
+      "compras": 12,
+      "medianaCop": "28380",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Atlántico",
+      "item": "arroz_500g",
+      "compras": 43,
+      "medianaCop": "2820",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Atlántico",
+      "item": "kit_aseo",
+      "compras": 21,
+      "medianaCop": "25380",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Atlántico",
+      "item": "cobija_300g",
+      "compras": 14,
+      "medianaCop": "31020",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Boyacá",
+      "item": "arroz_500g",
+      "compras": 13,
+      "medianaCop": "2370",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Boyacá",
+      "item": "kit_aseo",
+      "compras": 6,
+      "medianaCop": "21330",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Boyacá",
+      "item": "cobija_300g",
+      "compras": 4,
+      "medianaCop": "26070",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "La Guajira",
+      "item": "arroz_500g",
+      "compras": 22,
+      "medianaCop": "2710",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "La Guajira",
+      "item": "kit_aseo",
+      "compras": 11,
+      "medianaCop": "24390",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "La Guajira",
+      "item": "cobija_300g",
+      "compras": 7,
+      "medianaCop": "29810",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Chocó",
+      "item": "arroz_500g",
+      "compras": 9,
+      "medianaCop": "2970",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Chocó",
+      "item": "kit_aseo",
+      "compras": 4,
+      "medianaCop": "26730",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Chocó",
+      "item": "cobija_300g",
+      "compras": 3,
+      "medianaCop": "32670",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Cauca",
+      "item": "arroz_500g",
+      "compras": 19,
+      "medianaCop": "2580",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Cauca",
+      "item": "kit_aseo",
+      "compras": 9,
+      "medianaCop": "23220",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Cauca",
+      "item": "cobija_300g",
+      "compras": 6,
+      "medianaCop": "28380",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Putumayo",
+      "item": "arroz_500g",
+      "compras": 7,
+      "medianaCop": "2950",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Putumayo",
+      "item": "kit_aseo",
+      "compras": 3,
+      "medianaCop": "26550",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Putumayo",
+      "item": "cobija_300g",
+      "compras": 2,
+      "medianaCop": "32450",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Magdalena",
+      "item": "arroz_500g",
+      "compras": 15,
+      "medianaCop": "2780",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Magdalena",
+      "item": "kit_aseo",
+      "compras": 7,
+      "medianaCop": "25020",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    },
+    {
+      "departamento": "Magdalena",
+      "item": "cobija_300g",
+      "compras": 5,
+      "medianaCop": "30580",
+      "desde": "2024-01-01",
+      "hasta": "2024-12-31"
+    }
+  ]
+}

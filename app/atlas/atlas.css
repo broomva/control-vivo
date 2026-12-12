@@ -1,0 +1,626 @@
+@property --atlas-giro {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes metal-atlas {
+  from {
+    --atlas-giro: -230deg;
+  }
+  to {
+    --atlas-giro: 0deg;
+  }
+}
+@keyframes entrada-atlas {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes pulso-atlas {
+  from {
+    stroke-width: 1;
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-width: 24;
+    stroke-opacity: 0;
+  }
+}
+.atlas {
+  --azul: #7acbff;
+  --suave: #b3c9dc;
+  --borde: #a1c9e433;
+  --rojo: color-mix(in oklab, var(--bloqueo), #ffcdc6 73%);
+  --verde: color-mix(in oklab, var(--ok), #9affdf 80%);
+  --oro: color-mix(in oklab, var(--revision), #ffe4a6 82%);
+  color-scheme: dark;
+  color: #f2f8ff;
+  background: linear-gradient(115deg, #061322, #0b2034 44%, #040d18);
+  min-height: 100svh;
+  flex: 1;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  & .marco {
+    max-width: 1600px;
+    margin: auto;
+    padding: 0 4vw 36px;
+  }
+  & header,
+  & .fila,
+  & .encabezado,
+  & .herramientas,
+  & .incidentes,
+  & .freno {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  & header {
+    min-height: 88px;
+    border-bottom: 1px solid var(--borde);
+  }
+  & .marca,
+  & nav,
+  & nav a,
+  & .estado,
+  & .leyenda,
+  & .incidentes strong {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  & .marca {
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: -0.04em;
+  }
+  & .marca svg {
+    width: 30px;
+    height: 30px;
+    color: var(--azul);
+  }
+  & .marca span {
+    color: #6b8da6;
+    font-weight: 300;
+  }
+  & .vidrio {
+    position: relative;
+    border-radius: 22px;
+    background: linear-gradient(#8fc7ef1f, #102237ab 60%, #16354c85);
+    backdrop-filter: blur(9px) saturate(170%);
+    box-shadow:
+      inset 0 1px #ffffff38,
+      inset 0 -18px 28px -24px #55ceff70,
+      0 12px 28px #0003;
+  }
+  & .vidrio::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(
+      from var(--atlas-giro),
+      #67859b60,
+      #68c7ff 66deg,
+      #f2fcff 70deg,
+      #67859b75 86deg,
+      #617a8f4a 190deg,
+      #668ba5 239deg,
+      #edfbff 250deg,
+      #4caddeaa 257deg,
+      #67859b60 320deg
+    );
+    mask:
+      linear-gradient(white, white) content-box,
+      linear-gradient(white, white);
+    mask-composite: exclude;
+    animation: metal-atlas 1.5s ease-out;
+  }
+  & nav.vidrio {
+    padding: 5px;
+    border-radius: 60px;
+    gap: 2px;
+  }
+  & nav a {
+    padding: 10px 20px;
+    border-radius: 40px;
+    color: var(--suave);
+    font-weight: 500;
+  }
+  & nav .activo,
+  & [aria-pressed="true"]:not(.pausa),
+  & button:hover,
+  & nav a:hover {
+    color: white;
+    background-color: #22649880;
+  }
+  & .demo,
+  & .ceja,
+  & .circuito h2,
+  & .rotulo {
+    color: var(--suave);
+    font:
+      500 11px var(--font-geist-mono),
+      monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  & .ceja {
+    color: var(--azul);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  & .ceja:before {
+    content: "";
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+  }
+  & .contenido {
+    position: relative;
+  }
+  & .encabezado {
+    padding: 28px 0 22px;
+  }
+  & h1 {
+    font-size: clamp(32px, 3vw, 52px);
+    font-weight: 350;
+    line-height: 1.18;
+    letter-spacing: -0.046em;
+    margin-top: 5px;
+  }
+  & .estado {
+    margin-right: 112px;
+    flex-wrap: wrap;
+    color: var(--azul);
+    font-size: 13px;
+  }
+  & .estado span {
+    color: var(--suave);
+  }
+  & .estado .bg-ok {
+    background: var(--verde);
+  }
+  & button,
+  & select {
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: #122b40;
+    color: #dceefa;
+    cursor: pointer;
+    padding: 9px 14px;
+    font-size: 13px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  & .pausa {
+    position: absolute;
+    right: 0;
+    top: 39px;
+    padding: 8px 10px;
+  }
+  & :focus-visible {
+    outline: 2px solid var(--azul);
+    outline-offset: 3px;
+  }
+  & .leyenda {
+    color: var(--azul);
+    font-size: 13px;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  & .leyenda strong {
+    color: white;
+  }
+  & .herramientas {
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  & .ok {
+    color: var(--verde);
+  }
+  & .bloqueo,
+  & .bloqueado {
+    color: var(--rojo);
+  }
+  & .revision {
+    color: var(--oro);
+  }
+  & .aviso {
+    padding: 12px 0;
+  }
+  & .trama {
+    position: relative;
+    isolation: isolate;
+    background-color: #03132570;
+    background-image:
+      linear-gradient(#77bfff09 1px, transparent 1px),
+      linear-gradient(90deg, #77bfff09 1px, transparent 1px);
+    background-size: 28px 28px;
+    border: 1px solid var(--borde);
+    border-radius: 24px;
+  }
+  & .circuito {
+    display: grid;
+    grid-template-columns: 15% 16% 23% 15% 14%;
+    justify-content: space-between;
+    padding: 46px 1.6% 20px;
+    min-height: clamp(454px, 52vh, 650px);
+  }
+  & .circuito section {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 9px;
+    min-width: 0;
+  }
+  & .circuito h2 {
+    position: absolute;
+    top: -26px;
+    width: 100%;
+    text-align: center;
+  }
+  & canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+  & .entidad,
+  & .compuerta,
+  & .destino {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    text-align: left;
+    border-radius: 14px;
+    line-height: 1.25;
+    color: var(--suave);
+    padding: 12px;
+    background: #0e2337;
+    border: 1px solid var(--borde);
+  }
+  & .entidad svg {
+    color: var(--azul);
+    margin-bottom: 4px;
+  }
+  & strong {
+    font-weight: 550;
+  }
+  & .entidad strong,
+  & .compuerta strong {
+    color: white;
+    font-size: 14px;
+  }
+  & .compuerta {
+    font-variant-numeric: tabular-nums;
+    gap: 7px;
+    background: linear-gradient(100deg, #163753, #10273b);
+    border-color: #6491ae88;
+    padding: 10px 13px;
+  }
+  & .compuerta .fila {
+    gap: 5px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  & .compuerta.excedido {
+    border-color: var(--rojo);
+    background: #391f28;
+  }
+  & .compuerta strong.bloqueo {
+    color: var(--rojo);
+  }
+  & .compuerta strong.revision {
+    color: var(--oro);
+    font-size: 12px;
+  }
+  & .barra {
+    height: 6px;
+    background: #06121e;
+    position: relative;
+    border-radius: 6px;
+  }
+  & .barra span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #298bea, #64dbff);
+    border-radius: 6px;
+  }
+  & .barra i {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 12px;
+    background: white;
+  }
+  & .barra i,
+  & .barra span,
+  & .anillo circle {
+    transition: all 0.75s
+      linear(0, 0.25, 0.61, 0.86, 1.01, 1.045, 1.028, 1.008, 1);
+  }
+  & .excedido .barra span {
+    background: var(--rojo);
+  }
+  & .anillo,
+  & .destino {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+  }
+  & .anillo {
+    border-radius: 50%;
+    aspect-ratio: 1;
+    padding: 12%;
+    background-color: #0c243c;
+    color: var(--azul);
+  }
+  & .anillo strong,
+  & .destino strong {
+    font-size: clamp(14px, 1.32vw, 22px);
+    letter-spacing: -0.035em;
+    color: white;
+  }
+  & .anillo svg {
+    position: absolute;
+    inset: 6%;
+    width: 88%;
+    transform: rotate(-90deg);
+  }
+  & .destino {
+    color: var(--verde);
+    padding: 22px 8px;
+  }
+  & .destino svg {
+    width: 32px;
+    height: 32px;
+  }
+  & small,
+  & .nota,
+  & .incidentes p {
+    color: var(--suave);
+    font-size: 13px;
+  }
+  & .nota {
+    margin: 13px 0 20px;
+  }
+  & .incidentes {
+    padding: 18px 24px;
+    flex-wrap: wrap;
+  }
+  & .freno {
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    max-width: 32%;
+    gap: 42px;
+  }
+  & .freno strong {
+    border-left: 3px solid;
+    padding: 6px 10px;
+    text-transform: capitalize;
+  }
+  & .incidentes select {
+    font-family: var(--font-geist-mono), monospace;
+    color: var(--rojo);
+  }
+  & .escena {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(325px, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  & .panel {
+    padding: 24px;
+    min-width: 0;
+  }
+  & .panel h2 {
+    font-size: 26px;
+    letter-spacing: -0.03em;
+  }
+  & .lista {
+    display: grid;
+    gap: 10px;
+  }
+  & .lista li {
+    border-top: 1px solid var(--borde);
+    padding-top: 10px;
+  }
+  & .mapa svg {
+    width: 100%;
+    height: clamp(480px, 65vh, 740px);
+  }
+  & .mapa path {
+    cursor: pointer;
+    stroke: #81b6d6;
+    stroke-width: 0.65;
+    transition: fill 0.45s;
+  }
+  & .mapa path:hover,
+  & .mapa path:focus-visible {
+    fill: #73caff;
+    outline: none;
+  }
+  & .mapa path.seleccion {
+    stroke: white;
+    stroke-width: 2.5;
+  }
+  & .mapa circle {
+    cursor: pointer;
+    stroke: currentColor;
+    animation: pulso-atlas 1.7s ease-out 3;
+  }
+  & .entrada {
+    animation: entrada-atlas 0.45s ease-out;
+  }
+  & .capas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  & .capas button:disabled {
+    cursor: default;
+    opacity: 0.75;
+  }
+  & .panel select {
+    width: 100%;
+    margin-bottom: 16px;
+  }
+}
+@supports (backdrop-filter: url("#refraccion")) {
+  .atlas .vidrio {
+    backdrop-filter: url("#refraccion") blur(9px) saturate(170%);
+  }
+}
+@media (max-width: 1050px) {
+  .atlas {
+    & .marco {
+      padding: 0 2vw 28px;
+    }
+    & nav a {
+      padding: 10px;
+    }
+    & .circuito {
+      grid-template-columns: 15% 17% 25% 16% 15%;
+    }
+    & .entidad,
+    & .compuerta {
+      padding: 9px;
+    }
+    & .estado {
+      flex-direction: column;
+    }
+    & .anillo {
+      padding: 8%;
+    }
+  }
+}
+@media (max-width: 860px) {
+  .atlas {
+    & .marco {
+      padding: 0 16px 24px;
+    }
+    & header {
+      flex-wrap: wrap;
+      padding: 16px 0;
+      border: none;
+    }
+    & .demo {
+      font-size: 10px;
+      letter-spacing: 0.03em;
+    }
+    & .marca {
+      font-size: 16px;
+      gap: 6px;
+    }
+    & nav.vidrio {
+      order: 3;
+      width: 100%;
+      justify-content: space-around;
+    }
+    & nav a {
+      font-size: 13px;
+      padding: 9px 6px;
+      justify-content: center;
+      flex: 1;
+    }
+    & nav svg {
+      display: none;
+    }
+    & .encabezado {
+      display: grid;
+      padding: 8px 0 18px;
+    }
+    & .pausa {
+      top: 14px;
+      font-size: 12px;
+    }
+    & .estado {
+      margin: 0;
+      flex-direction: row;
+    }
+    & .estado span {
+      font-size: 11px;
+    }
+    & .leyenda {
+      gap: 8px;
+      font-size: 12px;
+    }
+    & .herramientas select {
+      max-width: 178px;
+    }
+    & .circuito {
+      display: flex;
+      flex-direction: column;
+      gap: 54px;
+      padding: 44px 12px 16px;
+    }
+    & .circuito section {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .circuito section:nth-of-type(even),
+    & .circuito section:last-child,
+    & .circuito section:has(.compuerta) {
+      grid-template-columns: 1fr;
+    }
+    & .circuito section:has(.anillo) {
+      display: flex;
+      align-items: center;
+    }
+    & .anillo {
+      width: 166px;
+      padding: 10px;
+    }
+    & .entidad:only-of-type {
+      grid-column: 1 / -1;
+    }
+    & .incidentes {
+      padding: 16px;
+    }
+    & .freno,
+    & .incidentes select {
+      min-width: 100%;
+    }
+    & .escena {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    & .panel {
+      padding: 18px;
+    }
+    & .mapa svg {
+      height: 410px;
+    }
+  }
+}
+.atlas [data-pausa="true"] *,
+.atlas [data-pausa="true"] ::after {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas *,
+  .atlas ::after {
+    animation: none;
+    transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .atlas .vidrio {
+    backdrop-filter: none;
+    background: #0b1924;
+    border: 1px solid #c0c8d1;
+  }
+}

@@ -30,6 +30,9 @@ export default async function VistaCiudadana() {
             Control Vivo
           </span>
           <span className="text-[14px] text-tinta-suave">Vista ciudadana</span>
+          <Link className="text-sm font-semibold underline" href="/atlas">
+            Atlas
+          </Link>
         </div>
         <Link
           href="/entrar"

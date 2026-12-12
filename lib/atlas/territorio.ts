@@ -1,0 +1,41 @@
+import limites from "@/public/geo/colombia.json";
+
+export const departamentos = Object.keys(limites).sort((a, b) =>
+  a.localeCompare(b, "es"),
+);
+export function normalizar(texto: string) {
+  return texto
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z]+/g, " ")
+    .trim();
+}
+export function departamento(nombre: string) {
+  const clave = normalizar(nombre);
+  if (clave.includes("bogota") || clave === "distrito capital") return "Bogotá";
+  if (clave.includes("san andres")) return "San Andrés y Providencia";
+  return departamentos.find((d) => normalizar(d) === clave);
+}
+// El punto de la emergencia ficticia es ilustrativo.
+export const municipios: Record<string, [number, number]> = {
+  "san rafael del rio demo": [-74.63, 8.81],
+  monteria: [-75.88, 8.75],
+  lorica: [-75.81, 9.24],
+  tierralta: [-76.06, 8.17],
+  ayapel: [-75.14, 8.31],
+  cerete: [-75.79, 8.88],
+  bogota: [-74.07, 4.71],
+  quibdo: [-76.66, 5.69],
+  mocoa: [-76.65, 1.15],
+  medellin: [-75.58, 6.25],
+  cartagena: [-75.5, 10.4],
+  barranquilla: [-74.78, 10.98],
+  cali: [-76.52, 3.45],
+};
+export function ubicacion(nombre: string) {
+  const punto = municipios[normalizar(nombre)];
+  if (!Array.isArray(punto)) return;
+  const [lon, lat] = punto;
+  return { x: (lon + 82) * 30, y: (14 - lat) * 30 };
+}
