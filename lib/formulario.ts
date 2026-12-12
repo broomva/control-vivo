@@ -3,7 +3,7 @@
  * lista de campos de formulario, y de los valores escritos al `payload`.
  * Puro: no toca la red ni el DOM, para poder probarlo.
  */
-import { normalizarMonto } from "./formato";
+import { leerMonto } from "./formato";
 
 /** Tablas cuyas filas alimentan un selector cuando un campo las referencia. */
 export const FUENTES = [
@@ -229,8 +229,13 @@ function convertir(campo: Campo, valor: string | boolean): unknown {
   }
   const texto = String(valor).trim();
   switch (campo.tipo) {
-    case "monto":
-      return normalizarMonto(texto);
+    case "monto": {
+      const monto = leerMonto(texto);
+      if (!monto.ok) {
+        throw new Error(monto.mensaje);
+      }
+      return monto.valor;
+    }
     case "entero": {
       if (!/^-?\d+$/.test(texto)) {
         throw new Error("Debe ser un número entero.");

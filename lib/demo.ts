@@ -22,6 +22,47 @@ function claveDemo(usuarioId: string): string {
     .digest("hex");
 }
 
+type Contexto = Awaited<typeof auth.$context>;
+
+/**
+ * Crea la credencial del usuario la primera vez. Si dos ingresos llegan a la
+ * vez, el índice único de 031 rechaza la segunda inserción; entonces se
+ * reutiliza la que ganó (la clave es determinista, así que sirve igual).
+ */
+export async function asegurarCredencial(
+  ctx: Contexto,
+  id: string,
+  clave: string,
+): Promise<void> {
+  let credencial = await ctx.internalAdapter.findCredentialAccount(id);
+  if (!credencial) {
+    try {
+      await ctx.internalAdapter.linkAccount({
+        userId: id,
+        providerId: "credential",
+        accountId: id,
+        password: await ctx.password.hash(clave),
+      });
+      return;
+    } catch (error) {
+      credencial = await ctx.internalAdapter.findCredentialAccount(id);
+      if (!credencial) {
+        throw error;
+      }
+    }
+  }
+  if (
+    !credencial.password ||
+    !(await ctx.password.verify({ hash: credencial.password, password: clave }))
+  ) {
+    // El secreto cambió desde el primer ingreso: se rehace la credencial.
+    await ctx.internalAdapter.updatePassword(
+      id,
+      await ctx.password.hash(clave),
+    );
+  }
+}
+
 /** Inicia la sesión del usuario de demostración del rol. Pone las cookies. */
 export async function entrarComoDemo(rol: Rol, cabeceras: Headers) {
   const { id, email } = usuarioDemo(rol);
@@ -33,27 +74,7 @@ export async function entrarComoDemo(rol: Rol, cabeceras: Headers) {
       `No existe el usuario de demostración ${id}. Corre bun run db:migrate.`,
     );
   }
-  const credencial = await contexto.internalAdapter.findCredentialAccount(id);
-  if (!credencial) {
-    await contexto.internalAdapter.linkAccount({
-      userId: id,
-      providerId: "credential",
-      accountId: id,
-      password: await contexto.password.hash(clave),
-    });
-  } else if (
-    !credencial.password ||
-    !(await contexto.password.verify({
-      hash: credencial.password,
-      password: clave,
-    }))
-  ) {
-    // El secreto cambió desde el primer ingreso: se rehace la credencial.
-    await contexto.internalAdapter.updatePassword(
-      id,
-      await contexto.password.hash(clave),
-    );
-  }
+  await asegurarCredencial(contexto, id, clave);
   await auth.api.signInEmail({
     body: { email, password: clave },
     headers: cabeceras,

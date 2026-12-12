@@ -18,9 +18,29 @@ export function formatearCop(texto: string): string {
   return `${negativo && limpio !== "0" ? "−" : ""}$ ${agrupado}`;
 }
 
-/** Quita separadores que una persona escribe ("1.500.000", "$ 2 000"). */
-export function normalizarMonto(texto: string): string {
-  return texto.replace(/[\s.$]/g, "");
+const MONTO_PLANO = /^\d+$/;
+const MONTO_AGRUPADO = /^\d{1,3}(\.\d{3})+$/;
+
+export type MontoLeido =
+  | { ok: true; valor: string }
+  | { ok: false; mensaje: string };
+
+/**
+ * Lee un monto escrito por una persona. Acepta solo dígitos ("1500000") o
+ * miles agrupados con punto en grupos de tres ("1.500.000"), con un "$"
+ * opcional al inicio. Cualquier otra cosa se rechaza: nunca se adivina un
+ * monto ("12.50" no es 1250 ni 12).
+ */
+export function leerMonto(texto: string): MontoLeido {
+  const limpio = texto.trim().replace(/^\$\s*/, "");
+  if (MONTO_PLANO.test(limpio) || MONTO_AGRUPADO.test(limpio)) {
+    return { ok: true, valor: limpio.replaceAll(".", "") };
+  }
+  return {
+    ok: false,
+    mensaje:
+      "Monto inválido: escribe pesos enteros, solo dígitos (1500000) o con puntos de miles cada tres cifras (1.500.000). Sin decimales.",
+  };
 }
 
 /** Puntos básicos a porcentaje: 1500 → "15 %", 1250 → "12,5 %". */

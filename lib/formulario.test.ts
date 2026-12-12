@@ -104,6 +104,22 @@ describe("de los valores escritos al payload", () => {
     });
   });
 
+  test("un monto ambiguo no se convierte: se rechaza con un mensaje", () => {
+    for (const montoCop of ["12.50", "1.2.3"]) {
+      const armado = armarPayload(lista, {
+        rubroId: "6f1c1c1e-1d1a-4a1a-9a1a-1a1a1a1a1a1a",
+        montoCop,
+        topeBps: "1500",
+        urgente: false,
+      });
+      expect(armado.ok).toBe(false);
+      if (!armado.ok) {
+        expect(Object.keys(armado.errores)).toEqual(["montoCop"]);
+        expect(armado.errores.montoCop).toContain("Monto inválido");
+      }
+    }
+  });
+
   test("reporta requeridos vacíos, enteros mal escritos y JSON roto", () => {
     const armado = armarPayload(lista, {
       montoCop: "",

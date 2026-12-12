@@ -19,10 +19,17 @@ export interface AlertaFila {
   actionId: string | null;
 }
 
+export interface Alertas {
+  /** Las más recientes, hasta `limite`. */
+  filas: AlertaFila[];
+  /** Cuántas hay en total con el mismo filtro, sin el límite. */
+  total: number;
+}
+
 export async function leerAlertas(
   workspaceId: string,
   { soloAbiertas = true, limite = 200 } = {},
-): Promise<AlertaFila[]> {
+): Promise<Alertas> {
   return conLectura(async (tx) => {
     const filas = await tx.query<{
       id: string;
@@ -39,20 +46,28 @@ export async function leerAlertas(
          from alertas a
          left join spine_events e on e.id = a.evento_id
         where a.workspace_id = $1 and ($2::boolean = false or a.estado = 'abierta')
-        order by a.creado_en desc
+        order by a.creado_en desc, a.id
         limit $3`,
       [workspaceId, soloAbiertas, limite],
     );
-    return filas.rows.map((fila) => ({
-      id: fila.id,
-      nivel: fila.nivel,
-      codigo: fila.codigo,
-      mensaje: fila.mensaje,
-      datos: fila.datos,
-      estado: fila.estado,
-      creadoEn: fila.creado_en.toISOString(),
-      actionId: fila.action_id,
-    }));
+    const conteo = await tx.query<{ total: string }>(
+      `select count(*)::text as total from alertas
+        where workspace_id = $1 and ($2::boolean = false or estado = 'abierta')`,
+      [workspaceId, soloAbiertas],
+    );
+    return {
+      filas: filas.rows.map((fila) => ({
+        id: fila.id,
+        nivel: fila.nivel,
+        codigo: fila.codigo,
+        mensaje: fila.mensaje,
+        datos: fila.datos,
+        estado: fila.estado,
+        creadoEn: fila.creado_en.toISOString(),
+        actionId: fila.action_id,
+      })),
+      total: Number(conteo.rows[0].total),
+    };
   });
 }
 
@@ -92,7 +107,7 @@ export async function leerEspina(
     }>(
       `select seq::text as seq, id, action_id, usuario_id, rol, decision, creado_en, hash
          from spine_events where workspace_id = $1
-        order by seq desc limit $2`,
+        order by spine_events.seq desc limit $2`,
       [workspaceId, limite],
     );
     return {

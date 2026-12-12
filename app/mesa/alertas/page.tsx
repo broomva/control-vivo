@@ -7,7 +7,7 @@ import { sesionMesa } from "@/lib/mesa";
 
 export default async function Alertas() {
   const sesion = await sesionMesa();
-  const alertas = await leerAlertas(sesion.workspaceId);
+  const { filas: alertas, total } = await leerAlertas(sesion.workspaceId);
   const leidoEn = new Date().toISOString();
   return (
     <main className="flex flex-col gap-6">
@@ -17,7 +17,10 @@ export default async function Alertas() {
             Alertas abiertas
           </h1>
           <span className="text-[14px] text-tinta-suave">
-            {alertas.length} abiertas, la más reciente primero.
+            {total} abiertas
+            {total > alertas.length
+              ? `; se muestran las ${alertas.length} más recientes.`
+              : ", la más reciente primero."}
           </span>
         </div>
         <Refrescar leidoEn={leidoEn} />

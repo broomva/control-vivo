@@ -11,6 +11,7 @@ import {
   type Opcion,
   type Valores,
 } from "@/lib/formulario";
+import { presentarResultado } from "@/lib/resultado";
 import { ListaDatos } from "./datos";
 import { InsigniaDecision, InsigniaNivel } from "./nivel";
 
@@ -113,6 +114,23 @@ function Resultado({ respuesta }: { respuesta: Respuesta }) {
     );
   }
   const r = respuesta.resultado;
+  const p = presentarResultado(r);
+  if (p.estado === "rechazada") {
+    return (
+      <div className="flex flex-col gap-2 rounded-ficha border-2 border-dashed border-tinta-tenue bg-tenue px-4 py-4">
+        <span className="text-lg font-semibold">
+          <span aria-hidden className="font-mono">
+            ⊘{" "}
+          </span>
+          {p.titulo}
+        </span>
+        <p className="text-[15px]">{p.mensaje}</p>
+        <span className="font-mono text-[12px] text-tinta-suave">
+          {p.codigo} · {p.detalle}
+        </span>
+      </div>
+    );
+  }
   const bloqueado = r.decision === "bloqueado";
   return (
     <div
@@ -127,25 +145,11 @@ function Resultado({ respuesta }: { respuesta: Respuesta }) {
       <div className="flex flex-wrap items-center gap-3">
         <InsigniaDecision decision={r.decision} grande />
         <span className="font-mono text-[12px] text-tinta-suave">
-          {r.actionId} ·{" "}
-          {r.mode === "simulate" ? "simulación: nada se guardó" : "confirmada"}
-          {r.repetido ? " · repetida (misma llave, mismo resultado)" : ""}
+          {p.detalle}
         </span>
       </div>
-      {r.error ? (
-        <p className="text-[15px]">
-          <span className="font-mono text-[12px] text-tinta-suave">
-            {r.error.codigo}
-          </span>{" "}
-          {r.error.mensaje}
-        </p>
-      ) : bloqueado ? (
-        <p className="text-[15px] font-medium">
-          La regla detuvo esta operación antes de mover el dinero.
-          {r.mode === "commit" && r.eventoId
-            ? " El intento quedó registrado en la espina."
-            : ""}
-        </p>
+      {p.bloqueo ? (
+        <p className="text-[15px] font-medium">{p.bloqueo}</p>
       ) : null}
       {r.alertas.length > 0 ? (
         <ul className="flex flex-col gap-2">

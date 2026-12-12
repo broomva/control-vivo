@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import {
   formatearCop,
   formatearPorcentaje,
+  leerMonto,
   mayorCop,
-  normalizarMonto,
   proporcionBps,
   sumarCop,
 } from "./formato";
@@ -32,9 +32,34 @@ describe("formatearCop", () => {
 });
 
 describe("montos escritos por una persona", () => {
-  test("normalizarMonto quita puntos, espacios y el signo de pesos", () => {
-    expect(normalizarMonto("$ 1.500.000")).toBe("1500000");
-    expect(normalizarMonto("2 000")).toBe("2000");
+  test("acepta dígitos o miles agrupados con punto, con $ opcional", () => {
+    expect(leerMonto("1500000")).toEqual({ ok: true, valor: "1500000" });
+    expect(leerMonto("1.500.000")).toEqual({ ok: true, valor: "1500000" });
+    expect(leerMonto("$ 2.000")).toEqual({ ok: true, valor: "2000" });
+    expect(leerMonto(" 950 ")).toEqual({ ok: true, valor: "950" });
+  });
+
+  test("nunca adivina: rechaza decimales y grupos mal formados", () => {
+    for (const texto of [
+      "12.50",
+      "1.2.3",
+      "1.5",
+      "1500.000.0",
+      "1,500,000",
+      "1.500,50",
+      "2 000",
+      ".500",
+      "1.",
+      "-100",
+      "",
+      "abc",
+    ]) {
+      const leido = leerMonto(texto);
+      expect(leido.ok).toBe(false);
+      if (!leido.ok) {
+        expect(leido.mensaje).toContain("Monto inválido");
+      }
+    }
   });
 });
 
