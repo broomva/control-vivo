@@ -7,17 +7,19 @@ import Link from "next/link";
 import { Icono, Movimiento } from "@/components/atlas/base";
 import { Espina } from "@/components/atlas/espina";
 import { Flujo } from "@/components/atlas/flujo";
+import { Fondos } from "@/components/atlas/fondos";
 import { Ontologia } from "@/components/atlas/ontologia";
 import { Territorio } from "@/components/atlas/territorio";
 import { Refrescar } from "@/components/refrescar";
 import { leerDetalle } from "@/lib/atlas/datos";
 import { contratos } from "@/lib/atlas/grafo";
+import { instantanea } from "@/lib/atlas/instantanea";
 import { leerAlertas, leerEspina, leerResumenPublico } from "@/lib/lecturas";
 import { sesionActual, WORKSPACE_DEMO } from "@/lib/sesion";
 import "./atlas.css";
 
 const vistas = [
-  ["flujo", "Flujo", "Ruta del dinero"],
+  ["flujo", "Flujo", "Sigue el peso"],
   ["territorio", "Territorio", "Compras en Colombia"],
   ["ontologia", "Ontología", "Objetos y acciones"],
   ["espina", "Espina", "Cadena de eventos"],
@@ -28,6 +30,10 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
   const id = sesion?.workspaceId ?? WORKSPACE_DEMO;
   const [vista, , titulo] =
     vistas.find(([clave]) => clave === consulta.vista) ?? vistas[0];
+  const { datos, real } = await instantanea();
+  const fuente =
+    datos.meta.fuentes.find((f) => f.id === "jbjy-vk9h") ??
+    datos.meta.fuentes[0];
   const [tablero, resumen, detalle, pagos, cadena, avisos] = await Promise.all([
     leerTablero(id),
     leerResumenPublico(id),
@@ -78,39 +84,56 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
               </Link>
             ))}
           </nav>
-          <div className="demo">Demo · Datos ficticios</div>
+          <div className="demo">
+            {real ? "Datos reales · SECOP II" : "Muestra ficticia · SECOP II"}
+          </div>
         </header>
-        {tablero ? (
+        {
           <Movimiento>
             <div className="encabezado">
               <div>
                 <div className="ceja">
-                  {sesion ? "Mesa de control" : "Vista ciudadana"}
+                  {vista === "flujo" || vista === "territorio"
+                    ? "Contratación pública · Sismo"
+                    : "Plataforma · Demo ficticia"}
                 </div>
                 <h1>{titulo}</h1>
               </div>
               <div className="estado">
-                <Refrescar leidoEn={tablero.actualizadoEn} />
+                {tablero && vista !== "flujo" && vista !== "territorio" && (
+                  <Refrescar leidoEn={tablero.actualizadoEn} />
+                )}
                 {!sesion && <Link href="/entrar">Ingresar a la Mesa ↗</Link>}
               </div>
             </div>
+            <div className="fuentes">
+              <a href={fuente.url} target="_blank" rel="noreferrer">
+                {fuente.nombre} · {fuente.id} ↗
+              </a>{" "}
+              · {fuente.publicador} · {real ? "Corte" : "Corte ficticio"}{" "}
+              {datos.meta.corteDatos.slice(0, 10)}
+            </div>
             {vista === "flujo" && (
-              <Flujo
-                tablero={
-                  sesion
-                    ? tablero
-                    : {
-                        ...tablero,
-                        workspaceId: "",
-                        rubros: tablero.rubros.map((r) => ({
-                          ...r,
-                          rubroId: r.codigo,
-                        })),
-                      }
-                }
-                detalle={detalle}
-                resumen={resumen}
-              />
+              <Fondos datos={datos} real={real}>
+                {tablero && (
+                  <Flujo
+                    tablero={
+                      sesion
+                        ? tablero
+                        : {
+                            ...tablero,
+                            workspaceId: "",
+                            rubros: tablero.rubros.map((r) => ({
+                              ...r,
+                              rubroId: r.codigo,
+                            })),
+                          }
+                    }
+                    detalle={detalle}
+                    resumen={resumen}
+                  />
+                )}
+              </Fondos>
             )}
             {vista === "territorio" && (
               <Territorio
@@ -145,9 +168,7 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
               />
             )}
           </Movimiento>
-        ) : (
-          <p>Sin emergencia publicada.</p>
-        )}
+        }
       </div>
     </main>
   );
