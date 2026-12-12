@@ -14,6 +14,7 @@ export {
 export { type VerificacionEspina, verificarEspina } from "./espina";
 export * from "./lecturas/compras";
 export * from "./lecturas/constancia";
+export * from "./lecturas/necesidades";
 export * from "./lecturas/presupuesto";
 export * from "./precios";
 export { leerTablero } from "./tablero";
