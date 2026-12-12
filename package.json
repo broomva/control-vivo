@@ -16,12 +16,14 @@
     "db:precios": "bun packages/kernel/scripts/precios/cargar.ts",
     "db:precios:migrar": "bun packages/kernel/scripts/precios/migrar.ts",
     "datos:necesidad": "bun scripts/datos/necesidad.ts",
-    "datos:sismo": "bun scripts/datos/sismo.ts"
+    "datos:sismo": "bun scripts/datos/sismo.ts",
+    "demo:escenario": "bun scripts/demo/escenario.ts"
   },
   "dependencies": {
     "@control-vivo/kernel": "workspace:*",
     "@control-vivo/ontology": "workspace:*",
     "better-auth": "^1.7.30",
+    "d3-force": "^3.0.1",
     "next": "16.5.1",
     "pg": "^8.13.0",
     "react": "19.3.1",
@@ -32,6 +34,7 @@
     "@biomejs/biome": "2.4.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/bun": "latest",
+    "@types/d3-force": "^3.0.10",
     "@types/node": "^20",
     "@types/pg": "^8.11.0",
     "@types/react": "^19",
