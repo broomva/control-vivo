@@ -123,30 +123,43 @@ servicios externos. Cada corrida crea un espacio nuevo del perfil
 `fondo_milagro`, aplica los topes de la semilla y publica el archivo solo al
 terminar. Se rechaza reutilizar el espacio. Solo el orquestador puede habilitar
 una base alojada con `--hospedada` tras revisión. `motorCommit` identifica el último
-commit que tocó el kernel o la ontología y `corteDatos` viene de la instantánea.
+commit que tocó el kernel o la ontología al generar el archivo. La reproducción
+se actualiza al ejecutar el comando, no con cada cambio del motor.
+`rubrosHuella` guarda la huella de contenido de `scripts/datos/rubros.ts` con
+`git hash-object`. Si cambia ese archivo se debe regenerar la reproducción en
+el mismo PR. `corteDatos` viene de la instantánea.
 
-En orden de firma y luego de ID, el ejecutor compromete cada monto positivo a
-nombre de la entidad antes de intentar asignarlo. También suma los montos sin
-asignación evaluable. El actor se identifica por NIT y el resumen conserva las
-dependencias que comparten NIT con nombres distintos. Los topes ilustran qué
-habría pasado bajo esta política de demostración. Las alertas son señales para
-revisión humana antes de mover recursos.
+Primero el ejecutor compromete todos los montos positivos a nombre de las
+entidades y luego intenta las asignaciones. Ambas fases siguen el orden de
+firma y luego de ID. La base es el valor total contratado en el corte,
+incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro
+son valores de demostración. El actor se identifica por NIT y el resumen
+conserva las dependencias que comparten NIT con nombres distintos.
+
+El máximo acumulado por proveedor de $500.000.000 COP es un parámetro de demostración. Su aplicación bloqueó 13 contratos por $17.849.164.830 COP.
+Cada proveedor se inscribe en un espacio nuevo y recibe el máximo ordinario.
+Estos resultados describen cómo operaría esta configuración de demostración
+sobre registros públicos. Son señales para revisión humana antes de asignar recursos.
 
 El rubro es una aproximación. Se usa el prefijo UNSPSC más largo y, si falta
-correspondencia, el tipo de contrato. La reserva queda fuera de la asignación.
+correspondencia, el tipo de contrato. `PROVEEDOR_ACTIVIDAD_AJENA` compara el
+CIIU del proveedor con las actividades asociadas al rubro aproximado.
+Logística cubre transporte, almacenamiento y correo. Los servicios de gestión,
+consultoría, comunicación o finanzas sin rubro compatible quedan sin evaluar.
+La reserva queda fuera de la asignación.
 
 | Rubro | Prefijos UNSPSC | Tipo en ausencia de correspondencia |
 |---|---|---|
 | AGUA | 831015 | |
 | ALIMENTACION | 50, 9010, 931316 | |
 | SALUD | 42, 85 | |
-| AYUDA_NO_ALIMENTARIA | 30, 31, 56 | |
+| AYUDA_NO_ALIMENTARIA | 56 | |
 | ALOJAMIENTO | 9011, 721110 | Arrendamiento de inmuebles |
-| ESCOMBROS | 22, 76, 721415, 721417 | |
-| VIAS | 78, 721410, 721411 | |
-| SERVICIOS | 26, 39, 83 | |
-| EDUCACION | 86, 721214 | |
-| LOGISTICA | 15, 27, 43, 80, 81, 82, 84 | Arrendamiento de muebles, Consultoría |
+| ESCOMBROS | 76, 721415 | |
+| VIAS | 721410, 721411 | |
+| SERVICIOS | 83 | |
+| EDUCACION | 86 | |
+| LOGISTICA | 78 | |
 | SIN_MAPEO | Los demás sin correspondencia | |
 
 Los casos `no_evaluado` conservan valor y primer motivo aplicable en este orden
@@ -162,7 +175,9 @@ Para la inscripción simulada se conserva el NIT con su dígito de verificación
 (calculado si falta), el CIIU y la fecha de matrícula RUES como aproximación
 de la constitución. El representante figura como «No disponible en la fuente
 pública», la lista de beneficiarios está vacía y la experiencia cuenta solo
-contratos anteriores de la instantánea al inscribir. El motor usa `now()` para
+contratos anteriores de la instantánea al inscribir. La falta de beneficiarios
+publicados siempre deja la inscripción en revisión. Por eso ningún contrato
+puede resultar permitido en esta reproducción. El motor usa `now()` para
 la antigüedad y la oportunidad de la inscripción. No se reconstruye el reloj
 de cada decisión. La acción no recibe la fecha de alta SECOP, el estado de
 matrícula ni la renovación. `senalesRegistro` conserva los códigos de

@@ -243,26 +243,26 @@ export async function reproducir(
       },
     });
   }
-  return resumir(filas, entrada.corteDatos, entrada.motorCommit);
+  return resumir(
+    filas,
+    entrada.corteDatos,
+    entrada.motorCommit,
+    huellaRubros(),
+  );
 }
 
-export function ultimoCommitMotor() {
-  const sha = execFileSync(
-    "git",
-    [
-      "log",
-      "-1",
-      "--format=%H",
-      "--",
-      "packages/kernel",
-      "packages/ontology",
-      "scripts/datos/rubros.ts",
-    ],
-    { encoding: "utf8", cwd: join(import.meta.dir, "../..") },
-  ).trim();
+function huellaGit(argumentos: string[]) {
+  const sha = execFileSync("git", argumentos, {
+    encoding: "utf8",
+    cwd: join(import.meta.dir, "../.."),
+  }).trim();
   if (!/^[a-f0-9]{40}$/.test(sha))
-    throw new Error("No se pudo identificar el commit del motor.");
+    throw new Error("Git no devolvió una huella válida.");
   return sha;
+}
+
+export function huellaRubros() {
+  return huellaGit(["hash-object", "scripts/datos/rubros.ts"]);
 }
 
 if (import.meta.main) {
@@ -270,7 +270,14 @@ if (import.meta.main) {
   validarDestino(process.env.DATABASE_URL, hospedada);
   const directorio = join(import.meta.dir, "../../public/datos/sismo");
   const leer = (nombre: string) => Bun.file(join(directorio, nombre)).json();
-  const motorCommit = ultimoCommitMotor();
+  const motorCommit = huellaGit([
+    "log",
+    "-1",
+    "--format=%H",
+    "--",
+    "packages/kernel",
+    "packages/ontology",
+  ]);
   const workspaceId = randomUUID();
   try {
     const resumen = await reproducir(

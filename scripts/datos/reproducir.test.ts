@@ -11,7 +11,7 @@ import {
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../../packages/kernel/src/pruebas";
-import { reproducir, ultimoCommitMotor, validarDestino } from "./reproducir";
+import { huellaRubros, reproducir, validarDestino } from "./reproducir";
 import { type Contrato, origen, resumir } from "./reproducir-resumen";
 import { PERFIL, rubroDe } from "./rubros";
 import type { ProveedorInstantanea } from "./transformar";
@@ -410,6 +410,7 @@ test("una asignación sin alertas se contabiliza como permitida", async () => {
     ],
     entrada.corteDatos,
     entrada.motorCommit,
+    huellaRubros(),
   );
   expect(resumen.totales.permitidos).toEqual({ n: 1, valorCop: c.valorCop });
   comprobarTotales(resumen.totales);
@@ -430,7 +431,7 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
   const porId = new Map(contratos.map((c) => [c.id, c]));
   expect(r.corteDatos).toBe(meta.corteDatos);
   expect(r.motorCommit).toMatch(/^[a-f0-9]{40}$/);
-  expect(r.motorCommit).toBe(ultimoCommitMotor());
+  expect(r.rubrosHuella).toBe(huellaRubros());
   expect(r.totales.permitidos).toEqual({ n: 0, valorCop: "0" });
   expect(
     r.limites.some((l) =>
@@ -462,5 +463,9 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
     return { contrato, evaluacion };
   });
   expect(porId.size).toBe(0);
-  expect(resumir(filas, r.corteDatos, r.motorCommit)).toEqual(r);
+  const { limites, ...publicado } = r;
+  expect(limites.some((l) => l.includes("motorCommit"))).toBe(true);
+  expect(
+    resumir(filas, r.corteDatos, r.motorCommit, r.rubrosHuella),
+  ).toMatchObject(publicado);
 });
