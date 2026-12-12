@@ -1,0 +1,162 @@
+import { describe, expect, test } from "bun:test";
+import { randomBytes } from "node:crypto";
+import {
+  type Entorno,
+  type LeerSesionReal,
+  sesionDesdeCabeceras,
+  WORKSPACE_DEMO,
+} from "./sesion";
+
+// Se generan en cada corrida: ningún literal que parezca credencial.
+const TOKEN = randomBytes(24).toString("hex");
+const OTRO = randomBytes(24).toString("hex");
+const WS_AGENTE = "22222222-2222-4222-8222-222222222222";
+
+const sinSesion: LeerSesionReal = async () => null;
+const conSesion =
+  (rol: string, workspaceId: string): LeerSesionReal =>
+  async () => ({ user: { id: "u-1", name: "Persona", rol, workspaceId } });
+
+const desarrollo: Entorno = {
+  NODE_ENV: "development",
+  CONTROL_VIVO_AGENTE_TOKEN: TOKEN,
+  CONTROL_VIVO_AGENTE_WORKSPACE: WS_AGENTE,
+};
+const produccion: Entorno = { ...desarrollo, NODE_ENV: "production" };
+
+function cabeceras(valores: Record<string, string>): Headers {
+  return new Headers(valores);
+}
+
+const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+
+describe("credencial del agente", () => {
+  test("sin cabeceras no hay sesión", async () => {
+    expect(
+      await sesionDesdeCabeceras(cabeceras({}), sinSesion, produccion),
+    ).toBeUndefined();
+    expect(
+      await sesionDesdeCabeceras(cabeceras({}), sinSesion, desarrollo),
+    ).toBeUndefined();
+  });
+
+  test("el token correcto da service_agent con el workspace del servidor", async () => {
+    const sesion = await sesionDesdeCabeceras(
+      cabeceras({ ...bearer(TOKEN), "x-workspace-id": WORKSPACE_DEMO }),
+      sinSesion,
+      produccion,
+    );
+    expect(sesion?.usuario).toEqual({ id: "agente", rol: "service_agent" });
+    expect(sesion?.workspaceId).toBe(WS_AGENTE);
+  });
+
+  test("sin CONTROL_VIVO_AGENTE_WORKSPACE usa el espacio de demostración", async () => {
+    const sesion = await sesionDesdeCabeceras(
+      cabeceras(bearer(TOKEN)),
+      sinSesion,
+      { NODE_ENV: "production", CONTROL_VIVO_AGENTE_TOKEN: TOKEN },
+    );
+    expect(sesion?.workspaceId).toBe(WORKSPACE_DEMO);
+  });
+
+  test("un token equivocado o mal formado no da sesión ni cae a las cabeceras demo", async () => {
+    for (const autorizacion of [
+      `Bearer ${OTRO}`,
+      `Bearer ${TOKEN.slice(0, -1)}`,
+      `Bearer ${TOKEN}x`,
+      "Bearer",
+      "Bearer ",
+      `Basic ${TOKEN}`,
+      `bearer${TOKEN}`,
+      `Bearer ${TOKEN} extra`,
+    ]) {
+      expect(
+        await sesionDesdeCabeceras(
+          cabeceras({
+            authorization: autorizacion,
+            "x-demo-rol": "coordinador",
+          }),
+          sinSesion,
+          desarrollo,
+        ),
+      ).toBeUndefined();
+    }
+  });
+
+  test("sin la variable del token, o con una corta, el camino está apagado", async () => {
+    for (const entorno of [
+      { NODE_ENV: "production" },
+      { NODE_ENV: "production", CONTROL_VIVO_AGENTE_TOKEN: "" },
+      { NODE_ENV: "production", CONTROL_VIVO_AGENTE_TOKEN: TOKEN.slice(0, 31) },
+    ] satisfies Entorno[]) {
+      for (const enviado of ["", TOKEN.slice(0, 31), TOKEN]) {
+        expect(
+          await sesionDesdeCabeceras(
+            cabeceras({ authorization: `Bearer ${enviado}` }),
+            sinSesion,
+            entorno,
+          ),
+        ).toBeUndefined();
+      }
+    }
+  });
+
+  test("token correcto más x-demo-rol: coordinador sigue siendo service_agent", async () => {
+    for (const entorno of [desarrollo, produccion]) {
+      const sesion = await sesionDesdeCabeceras(
+        cabeceras({
+          ...bearer(TOKEN),
+          "x-demo-rol": "coordinador",
+          "x-workspace-id": WORKSPACE_DEMO,
+        }),
+        sinSesion,
+        entorno,
+      );
+      expect(sesion?.usuario.rol).toBe("service_agent");
+      expect(sesion?.workspaceId).toBe(WS_AGENTE);
+    }
+  });
+});
+
+describe("cabeceras de demostración", () => {
+  test("en producción, solo cabeceras: no hay sesión", async () => {
+    expect(
+      await sesionDesdeCabeceras(
+        cabeceras({ "x-demo-rol": "coordinador", "x-workspace-id": WS_AGENTE }),
+        sinSesion,
+        produccion,
+      ),
+    ).toBeUndefined();
+  });
+
+  test("fuera de producción, x-demo-rol sigue sirviendo para scripts", async () => {
+    const sesion = await sesionDesdeCabeceras(
+      cabeceras({ "x-demo-rol": "auditor" }),
+      sinSesion,
+      desarrollo,
+    );
+    expect(sesion?.usuario).toEqual({ id: "demo-auditor", rol: "auditor" });
+  });
+});
+
+describe("sesión de Better Auth", () => {
+  test("manda sobre el token y las cabeceras; rol y workspace salen del usuario", async () => {
+    const sesion = await sesionDesdeCabeceras(
+      cabeceras({ ...bearer(TOKEN), "x-demo-rol": "coordinador" }),
+      conSesion("receptor", WORKSPACE_DEMO),
+      produccion,
+    );
+    expect(sesion?.usuario).toEqual({ id: "u-1", rol: "receptor" });
+    expect(sesion?.workspaceId).toBe(WORKSPACE_DEMO);
+  });
+
+  test("un usuario sin rol válido no tiene sesión", async () => {
+    expect(
+      await sesionDesdeCabeceras(
+        cabeceras({}),
+        conSesion("jefe", WORKSPACE_DEMO),
+        desarrollo,
+      ),
+    ).toBeUndefined();
+  });
+});
