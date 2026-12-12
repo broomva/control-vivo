@@ -1,0 +1,82 @@
+{
+  "advertencias": [
+    "UNGRD Emergencias V2 (2343-nuqp) solo contiene eventos de 2025; el sismo del 10 de agosto de 2026 no figura allí y el conjunto no se mezcla en esta instantánea.",
+    "SECOP II Rubros Presupuestales (cwhv-7fnp) no arrojó cruces para los contratos 2026 del conjunto (su histórico abierto cubre hasta 2022).",
+    "Se observaron 287 registros de adiciones/modificaciones en cb9c-h8sn para los contratos del conjunto.",
+    "43 contratos llegaron de SECOP II con ciudad o departamento \"No Definido\" y se resolvieron al municipio oficial DIVIPOLA según el nombre o sede de la entidad contratante.",
+    "4 contratos marcados en SECOP II como NIT corresponden a persona natural comerciante (identificación no societaria o RUES PERSONA NATURAL) y se anonimizaron como persona natural (Ley 1581 de 2012).",
+    "4 contratos con tipodocproveedor distinto de NIT y de Cédula de Ciudadanía se anonimizaron como persona natural (Ley 1581 de 2012).",
+    "El campo objeto se omite (null) por defecto en todos los 769 contratos de persona natural (Ley 1581 de 2012)."
+  ],
+  "corteDatos": "2026-12-12",
+  "extraidoEn": "2026-12-12T19:04:30.000Z",
+  "filtro": "fecha_de_firma >= '2026-08-10T00:00:00' AND (upper(objeto_del_contrato) like '%TERREMOTO%' OR upper(objeto_del_contrato) like '%SISMO%' OR upper(descripcion_del_proceso) like '%TERREMOTO%' OR upper(descripcion_del_proceso) like '%SISMO%')",
+  "fuentes": [
+    {
+      "filas": 0,
+      "id": "4n4q-k399",
+      "nombre": "Multas y Sanciones SECOP I",
+      "publicador": "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente, Bogotá D.C.",
+      "url": "https://www.datos.gov.co/resource/4n4q-k399.json"
+    },
+    {
+      "filas": 171,
+      "id": "c82u-588k",
+      "nombre": "Personas Naturales, Personas Jurídicas y Entidades Sin Animo de Lucro",
+      "publicador": "Confecámaras, Bogotá D.C.",
+      "url": "https://www.datos.gov.co/resource/c82u-588k.json"
+    },
+    {
+      "filas": 287,
+      "id": "cb9c-h8sn",
+      "nombre": "SECOP II - Adiciones",
+      "publicador": "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente, Bogotá D.C.",
+      "url": "https://www.datos.gov.co/resource/cb9c-h8sn.json"
+    },
+    {
+      "filas": 0,
+      "id": "cwhv-7fnp",
+      "nombre": "SECOP II - Rubros Presupuestales",
+      "publicador": "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente, Bogotá D.C.",
+      "url": "https://www.datos.gov.co/resource/cwhv-7fnp.json"
+    },
+    {
+      "filas": 1122,
+      "id": "gdxc-w37w",
+      "nombre": "DIVIPOLA- Códigos municipios",
+      "publicador": "Departamento Administrativo Nacional de Estadística - DANE",
+      "url": "https://www.datos.gov.co/resource/gdxc-w37w.json"
+    },
+    {
+      "filas": 979,
+      "id": "jbjy-vk9h",
+      "nombre": "SECOP II - Contratos Electrónicos",
+      "publicador": "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente, Bogotá D.C.",
+      "url": "https://www.datos.gov.co/resource/jbjy-vk9h.json"
+    },
+    {
+      "filas": 182,
+      "id": "qmzu-gj57",
+      "nombre": "SECOP II - Proveedores Registrados",
+      "publicador": "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente, Bogotá D.C.",
+      "url": "https://www.datos.gov.co/resource/qmzu-gj57.json"
+    },
+    {
+      "filas": 409,
+      "id": "v3tn-7h59",
+      "nombre": "Resultados encuesta entidades Terremoto",
+      "publicador": "Ministerio de Tecnologias de la Información y las Comunicaciones",
+      "url": "https://www.datos.gov.co/resource/v3tn-7h59.json"
+    }
+  ],
+  "totales": {
+    "contratos": 979,
+    "contratosPersonaNatural": 769,
+    "entidades": 123,
+    "facturadoCop": "27443916214",
+    "municipios": 74,
+    "pagadoCop": "20177191226",
+    "proveedoresJuridicos": 176,
+    "valorCop": "237978857557"
+  }
+}
