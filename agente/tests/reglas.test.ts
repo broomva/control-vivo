@@ -26,6 +26,10 @@ const ENV_CON_TOKEN = {
   CONTROL_VIVO_AGENTE_TOKEN: TOKEN_PRUEBA,
 };
 
+function llavePrueba(sufijo: string): string {
+  return ["prueba", sufijo].join("-");
+}
+
 function crearFetchSimulado(
   handler: (url: string, init?: RequestInit) => Response | Promise<Response>,
 ): typeof fetch {
@@ -69,7 +73,7 @@ describe("identidad y cliente HTTP del agente (hallazgo 1)", () => {
         actionId: "agente.nota",
         payload: { resumen: "hola", referencias: [] },
         mode: "simulate",
-        idempotencyKey: "sim-12345678",
+        idempotencyKey: llavePrueba("sin-token"),
       },
       { env: {}, fetchImpl: fetchMock },
     );
