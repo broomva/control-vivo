@@ -7,8 +7,9 @@
  * ejecutor devuelve el resultado guardado en vez de hacer una segunda
  * operación.
  *
- * Esta biblioteca es dueña de la llave pendiente, en un almacén persistente
- * (`localStorage`, o un respaldo en memoria único por página). El nombre de
+ * Esta biblioteca es dueña de la llave pendiente: la guarda en `localStorage`
+ * y, si el navegador no deja leer o escribir, en un almacén en memoria único
+ * por página. Ninguna llave se entrega sin quedar guardada. El nombre de
  * la entrada es un SHA-256 de [workspace, usuario, acción, payload] en forma
  * canónica: nada del payload queda en claro. Solo una decisión del servidor
  * para esa misma llave borra la entrada.
@@ -78,12 +79,18 @@ export function desenlaceDe(cuerpo: unknown): Desenlace {
     : "incierto";
 }
 
+export interface LlaveGuardada {
+  llave: string;
+  /** true: sobrevive a una recarga. false: solo sirve en esta página. */
+  persistente: boolean;
+}
+
 export interface Llavero {
-  /** La llave pendiente para este envío, o una nueva que queda pendiente. */
-  llavePara(actionId: string, payload: unknown): Promise<string>;
+  /** La llave pendiente para este envío, o una nueva que queda guardada. */
+  llavePara(actionId: string, payload: unknown): Promise<LlaveGuardada>;
   /**
    * Avisa cómo terminó el envío hecho con `llave`. Un desenlace definitivo
-   * borra la entrada solo si todavía guarda esa misma llave.
+   * borra la entrada, en cada almacén, solo si todavía guarda esa llave.
    */
   registrar(
     actionId: string,
@@ -93,29 +100,59 @@ export interface Llavero {
   ): Promise<void>;
 }
 
+/**
+ * `almacen` es el del navegador; `pagina`, el respaldo en memoria. Se lee
+ * primero el del navegador y luego el de la página. Una llave nueva va al
+ * del navegador y, si ese falla, al de la página.
+ */
 export function crearLlavero(
   almacen: Almacen,
   ambito: Ambito,
   nueva: () => string = () => crypto.randomUUID(),
+  pagina: Almacen = almacenDePagina(),
 ): Llavero {
+  const persistente = almacen !== pagina;
   return {
     async llavePara(actionId, payload) {
       const nombre = await nombreEntrada(ambito, actionId, payload);
-      const guardada = almacen.getItem(nombre);
-      if (guardada) {
-        return guardada;
+      let navegadorSirve = true;
+      try {
+        const guardada = almacen.getItem(nombre);
+        if (guardada) {
+          return { llave: guardada, persistente };
+        }
+      } catch {
+        navegadorSirve = false;
+      }
+      const enPagina = pagina.getItem(nombre);
+      if (enPagina) {
+        return { llave: enPagina, persistente: false };
       }
       const llave = nueva();
-      almacen.setItem(nombre, llave);
-      return llave;
+      if (navegadorSirve) {
+        try {
+          almacen.setItem(nombre, llave);
+          return { llave, persistente };
+        } catch {
+          // Cuota llena o sin permiso: queda en la página.
+        }
+      }
+      pagina.setItem(nombre, llave);
+      return { llave, persistente: false };
     },
     async registrar(actionId, payload, llave, desenlace) {
       if (desenlace !== "definitivo") {
         return;
       }
       const nombre = await nombreEntrada(ambito, actionId, payload);
-      if (almacen.getItem(nombre) === llave) {
-        almacen.removeItem(nombre);
+      for (const donde of new Set([almacen, pagina])) {
+        try {
+          if (donde.getItem(nombre) === llave) {
+            donde.removeItem(nombre);
+          }
+        } catch {
+          // Si no se puede borrar, la próxima vez se repite la misma llave.
+        }
       }
     },
   };
@@ -141,11 +178,17 @@ export interface AlmacenNavegador {
   persistente: boolean;
 }
 
-let respaldo: AlmacenNavegador | undefined;
+let respaldo: Almacen | undefined;
+
+/** El almacén en memoria de esta página: uno solo, memoizado aquí. */
+export function almacenDePagina(): Almacen {
+  respaldo ??= almacenEnMemoria();
+  return respaldo;
+}
 
 /**
- * `localStorage` si se puede usar. Si no, un único almacén en memoria para
- * toda la página (memoizado aquí), compartido por cada envío y remontaje.
+ * `localStorage` si existe. Si no, el almacén de la página, compartido por
+ * cada envío y remontaje.
  */
 export function almacenDelNavegador(): AlmacenNavegador {
   try {
@@ -154,8 +197,7 @@ export function almacenDelNavegador(): AlmacenNavegador {
       return { almacen, persistente: true };
     }
   } catch {
-    // Sin window o sin permiso: se usa el respaldo.
+    // Sin window o sin permiso: se usa el almacén de la página.
   }
-  respaldo ??= { almacen: almacenEnMemoria(), persistente: false };
-  return respaldo;
+  return { almacen: almacenDePagina(), persistente: false };
 }

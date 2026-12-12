@@ -1,9 +1,10 @@
 "use client";
 
-import type { Modo, ResultadoAccion } from "@control-vivo/ontology";
+import type { Modo } from "@control-vivo/ontology";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { AccionVista, GrupoPieza } from "@/lib/acciones";
+import { enviarAccion, type Respuesta } from "@/lib/envio";
 import {
   armarPayload,
   type Campo,
@@ -11,20 +12,10 @@ import {
   type Opcion,
   type Valores,
 } from "@/lib/formulario";
-import {
-  type Ambito,
-  almacenDelNavegador,
-  crearLlavero,
-  desenlaceDe,
-  type Llavero,
-} from "@/lib/idempotencia";
+import type { Ambito } from "@/lib/idempotencia";
 import { presentarResultado } from "@/lib/resultado";
 import { ListaDatos } from "./datos";
 import { InsigniaDecision, InsigniaNivel } from "./nivel";
-
-type Respuesta =
-  | { tipo: "resultado"; resultado: ResultadoAccion }
-  | { tipo: "error"; codigo: string; mensaje: string };
 
 const ENTRADA =
   "h-10 w-full rounded-lg border border-linea bg-superficie px-3 text-[15px] outline-none focus:border-tinta";
@@ -184,18 +175,6 @@ function Resultado({ respuesta }: { respuesta: Respuesta }) {
   );
 }
 
-/** Cuánto protege la llave de un commit contra una repetición. */
-type Proteccion = "recarga" | "pagina" | "ninguna";
-
-const REINTENTO: Record<Proteccion, string> = {
-  recarga:
-    "Si reintentas sin cambiar los datos se usa la misma llave: no se duplica.",
-  pagina:
-    "Si reintentas en esta página sin cambiar los datos se usa la misma llave: no se duplica. Si recargas la página, esa llave se pierde.",
-  ninguna:
-    "Este intento no está protegido contra una repetición: el navegador no dejó guardar la llave.",
-};
-
 function Formulario({
   accion,
   opciones,
@@ -216,7 +195,6 @@ function Formulario({
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [enCurso, setEnCurso] = useState<Modo | null>(null);
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
-  const [sinProteccion, setSinProteccion] = useState(false);
 
   async function enviar(modo: Modo) {
     const armado = armarPayload(accion.campos, valores);
@@ -225,78 +203,11 @@ function Formulario({
       return;
     }
     setErrores({});
-    setEnCurso(modo);
-    setSinProteccion(false);
-    // La llave de un commit la guarda lib/idempotencia, no este componente, y
-    // solo se suelta con una decisión del servidor para esa misma llave.
-    // Simular no guarda nada: siempre una llave nueva.
-    let llavero: Llavero | null = null;
-    let llave = "";
-    let proteccion: Proteccion = "ninguna";
-    const sinResultado = (codigo: string) => {
-      setRespuesta({
-        tipo: "error",
-        codigo,
-        mensaje:
-          modo === "commit"
-            ? `No sabemos si la acción quedó registrada. ${REINTENTO[proteccion]}`
-            : "No se pudo completar la simulación.",
-      });
-    };
-    try {
-      llave = crypto.randomUUID();
-      if (modo === "commit") {
-        try {
-          const { almacen, persistente } = almacenDelNavegador();
-          const candidato = crearLlavero(almacen, ambito);
-          llave = await candidato.llavePara(accion.id, armado.payload);
-          llavero = candidato;
-          proteccion = persistente ? "recarga" : "pagina";
-        } catch {
-          // Sin almacén: se envía igual, con la llave nueva y el aviso.
-          setSinProteccion(true);
-        }
-      }
-      const res = await fetch(`/api/actions/${encodeURIComponent(accion.id)}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          payload: armado.payload,
-          mode: modo,
-          idempotencyKey: llave,
-        }),
-      });
-      const cuerpo = await res.json().catch(() => null);
-      const esResultado = cuerpo && typeof cuerpo.decision === "string";
-      const esError = cuerpo && typeof cuerpo.error?.codigo === "string";
-      await llavero
-        ?.registrar(accion.id, armado.payload, llave, desenlaceDe(cuerpo))
-        .catch(() => undefined);
-      if (esResultado) {
-        setRespuesta({
-          tipo: "resultado",
-          resultado: cuerpo as ResultadoAccion,
-        });
-      } else if (esError) {
-        setRespuesta({
-          tipo: "error",
-          codigo: cuerpo.error.codigo,
-          mensaje:
-            modo === "commit"
-              ? `${cuerpo.error.mensaje ?? ""} ${REINTENTO[proteccion]}`
-              : (cuerpo.error.mensaje ?? ""),
-        });
-      } else {
-        sinResultado(`HTTP_${res.status}`);
-      }
-      if (modo === "commit") {
-        router.refresh();
-      }
-    } catch {
-      sinResultado("SIN_CONEXION");
-    } finally {
-      setEnCurso(null);
-    }
+    // La llave de idempotencia la maneja lib/idempotencia, vía lib/envio.
+    await enviarAccion(
+      { accionId: accion.id, payload: armado.payload, modo, ambito },
+      { setEnCurso, setRespuesta, alConfirmar: () => router.refresh() },
+    );
   }
 
   return (
@@ -371,11 +282,6 @@ function Formulario({
           {enCurso === "commit" ? "Confirmando…" : "Confirmar"}
         </button>
       </div>
-      {sinProteccion ? (
-        <output className="text-[14px] font-medium text-bloqueo">
-          {REINTENTO.ninguna}
-        </output>
-      ) : null}
       {respuesta ? <Resultado respuesta={respuesta} /> : null}
     </div>
   );

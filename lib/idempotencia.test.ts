@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { enviarAccion, type Respuesta } from "./envio";
 import {
   type Almacen,
+  type Ambito,
   almacenDelNavegador,
   almacenEnMemoria,
   crearLlavero,
@@ -23,6 +25,24 @@ function generador() {
   return () => `llave-${++n}`;
 }
 
+/**
+ * Un llavero con su propio almacén de página (otra pestaña o una recarga no
+ * lo comparten), que devuelve solo la llave.
+ */
+function llaveroDe(
+  almacen: Almacen,
+  ambito: Ambito,
+  nueva: () => string,
+  pagina: Almacen = almacenEnMemoria(),
+) {
+  const llavero = crearLlavero(almacen, ambito, nueva, pagina);
+  return {
+    llavePara: async (actionId: string, payload: unknown) =>
+      (await llavero.llavePara(actionId, payload)).llave,
+    registrar: llavero.registrar,
+  };
+}
+
 /** Un envío como lo hace el componente: pide la llave y avisa el desenlace. */
 async function enviar(
   almacen: Almacen,
@@ -31,7 +51,7 @@ async function enviar(
   payload: unknown = datos,
   ambito = yo,
 ) {
-  const llavero = crearLlavero(almacen, ambito, nueva);
+  const llavero = llaveroDe(almacen, ambito, nueva);
   const llave = await llavero.llavePara(accion, payload);
   await llavero.registrar(accion, payload, llave, desenlaceDe(cuerpo));
   return llave;
@@ -125,8 +145,8 @@ describe("llave de idempotencia persistente", () => {
   test("(a) dos pestañas: la respuesta tardía de K1 no borra K2", async () => {
     const almacen = almacenEnMemoria();
     const nueva = generador();
-    const pestana1 = crearLlavero(almacen, yo, nueva);
-    const pestana2 = crearLlavero(almacen, yo, nueva);
+    const pestana1 = llaveroDe(almacen, yo, nueva);
+    const pestana2 = llaveroDe(almacen, yo, nueva);
     const k1 = await pestana1.llavePara(accion, datos);
     expect(await pestana2.llavePara(accion, datos)).toBe(k1);
     // Llega la primera respuesta de K1: se suelta.
@@ -142,7 +162,7 @@ describe("llave de idempotencia persistente", () => {
   test("(b) el orden de las llaves de un objeto no cambia la llave; el de un arreglo sí", async () => {
     const almacen = almacenEnMemoria();
     const nueva = generador();
-    const llavero = crearLlavero(almacen, yo, nueva);
+    const llavero = llaveroDe(almacen, yo, nueva);
     const reparto = {
       motivo: "ajuste",
       reparto: [
@@ -173,7 +193,7 @@ describe("llave de idempotencia persistente", () => {
 
   test("(c) ni el nombre ni el valor de la entrada guardan texto del payload", async () => {
     const almacen = almacenEspia();
-    const llavero = crearLlavero(almacen, yo, generador());
+    const llavero = llaveroDe(almacen, yo, generador());
     await llavero.llavePara(accion, datos);
     const guardado = almacen.volcar();
     expect(guardado.length).toBe(2);
@@ -202,6 +222,104 @@ describe("llave de idempotencia persistente", () => {
       yo,
       nueva,
     ).llavePara(accion, datos);
-    expect(segunda).toBe(primera);
+    expect(primera.persistente).toBe(false);
+    expect(segunda.llave).toBe(primera.llave);
+  });
+
+  test("(f) localStorage que no deja escribir: la llave queda en la página y se repite", async () => {
+    const lleno: Almacen = {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException("cuota llena", "QuotaExceededError");
+      },
+      removeItem: () => undefined,
+    };
+    const pagina = almacenEnMemoria();
+    const llavero = crearLlavero(lleno, yo, generador(), pagina);
+    const primera = await llavero.llavePara(accion, datos);
+    expect(primera.persistente).toBe(false);
+    expect((await llavero.llavePara(accion, datos)).llave).toBe(primera.llave);
+    await llavero.registrar(accion, datos, primera.llave, "definitivo");
+    expect((await llavero.llavePara(accion, datos)).llave).not.toBe(
+      primera.llave,
+    );
+  });
+
+  test("(g) localStorage que no deja leer: la llave queda en la página y se repite", async () => {
+    const roto: Almacen = {
+      getItem: () => {
+        throw new DOMException("sin permiso", "SecurityError");
+      },
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    };
+    const pagina = almacenEnMemoria();
+    const llavero = crearLlavero(roto, yo, generador(), pagina);
+    const primera = await llavero.llavePara(accion, datos);
+    expect(primera.persistente).toBe(false);
+    expect((await llavero.llavePara(accion, datos)).llave).toBe(primera.llave);
+    await llavero.registrar(accion, datos, primera.llave, "definitivo");
+    expect((await llavero.llavePara(accion, datos)).llave).not.toBe(
+      primera.llave,
+    );
+  });
+
+  test("(h) el envío del clic termina y rehabilita los botones aunque el almacén falle", async () => {
+    const todoFalla: Almacen = {
+      getItem: () => {
+        throw new Error("getItem");
+      },
+      setItem: () => {
+        throw new Error("setItem");
+      },
+      removeItem: () => {
+        throw new Error("removeItem");
+      },
+    };
+    const envio = {
+      accionId: accion,
+      payload: { ...datos, soporte: "Prueba h" },
+      modo: "commit" as const,
+      ambito: yo,
+    };
+    const llavesEnviadas: string[] = [];
+    for (const red of ["caida", "decision"] as const) {
+      const enCurso: (string | null)[] = [];
+      const respuestas: Respuesta[] = [];
+      await enviarAccion(
+        envio,
+        {
+          setEnCurso: (m) => enCurso.push(m),
+          setRespuesta: (r) => respuestas.push(r),
+          alConfirmar: () => undefined,
+        },
+        {
+          almacen: () => todoFalla,
+          enviarHttp: async (_url, init) => {
+            llavesEnviadas.push(JSON.parse(String(init.body)).idempotencyKey);
+            if (red === "caida") {
+              throw new TypeError("Failed to fetch");
+            }
+            return Response.json(resultado);
+          },
+        },
+      );
+      expect(enCurso).toEqual(["commit", null]);
+      expect(respuestas).toHaveLength(1);
+      if (red === "caida") {
+        expect(respuestas[0]).toMatchObject({
+          tipo: "error",
+          codigo: "SIN_CONEXION",
+        });
+        expect(JSON.stringify(respuestas[0])).toContain(
+          "Si recargas la página, esa llave se pierde.",
+        );
+      } else {
+        expect(respuestas[0].tipo).toBe("resultado");
+      }
+    }
+    // El reintento tras la red caída llevó la misma llave, guardada en la página.
+    expect(llavesEnviadas).toHaveLength(2);
+    expect(llavesEnviadas[1]).toBe(llavesEnviadas[0]);
   });
 });
