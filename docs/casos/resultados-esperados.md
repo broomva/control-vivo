@@ -59,7 +59,7 @@ Estado: ✅ cumple · ⚠️ cumple distinto o sin verificar · ❌ falta. Los c
 | **T13** | Se reciben módulos de 30 m² cuando se contrataron de 36 m² | `revision`: retiene el pago completo | ❌ |
 | **T14** | Factura de un contrato sin anticipo, sin constancia de recibido | `bloqueado` · `SIN_RECIBIDO`. Aparte, un anticipo pactado del 30 % pasa sin constancia, marcado como anticipo (Manual de Contratación del Fondo Milagro, arts. 54 y 55, según el plan de Jc del 11 dic) | ✅ el bloqueo · ❌ el anticipo |
 | **T18** | Factura que hace que lo facturado supere lo asignado | `bloqueado` · `FACTURADO_SUPERA_ASIGNADO`, con la diferencia exacta | ✅ PR #3 |
-| **T21** | Quien solicitó o aprobó una asignación registra el recibido de esa misma asignación | `bloqueado` · `SEGREGACION_DE_FUNCIONES`. Un receptor distinto sí lo registra. El recibido habilita el giro; en la vida real lo firma un supervisor o receptor distinto de quien compra | ❌ `recibido.registrar` lo permite en `0665adc` (`main`). Prueba en rojo: PR #14 |
+| **T21** | Quien solicitó o aprobó una asignación registra el recibido de esa misma asignación | `bloqueado` · `SEGREGACION_DE_FUNCIONES`. Un receptor distinto sí lo registra. El recibido habilita el giro; en la vida real lo firma un supervisor o receptor distinto de quien compra | ✅ en `main` desde el PR #15 (`7aab40a`), con la prueba de QA del PR #14 como `test` |
 
 ### Ciclo completo
 
