@@ -109,7 +109,7 @@ async function asignarColchonetas(
 const codigos = (r: ResultadoAccion) => r.alertas.map((a) => a.codigo);
 const ALERTAS_DE_PRECIO = ["SOBRECOSTO", "PRECIO_SOBRE_REFERENCIA"];
 
-test.failing(
+test(
   "T7: colchoneta a $150.000 (más de 2 veces la mediana) se bloquea al asignar",
   async () => {
     const resultado = await asignarColchonetas(150_000);
@@ -119,7 +119,7 @@ test.failing(
   espera,
 );
 
-test.failing(
+test(
   "T7: colchoneta a $95.000 (sobre el p75 más 10 %) queda en revisión al asignar",
   async () => {
     const resultado = await asignarColchonetas(95_000);
@@ -129,7 +129,7 @@ test.failing(
   espera,
 );
 
-test.failing(
+test(
   "T7 borde: $140.000, justo 2 veces la mediana, pide revisión y no bloquea",
   async () => {
     const resultado = await asignarColchonetas(140_000);
