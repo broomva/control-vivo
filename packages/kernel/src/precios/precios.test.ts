@@ -174,6 +174,57 @@ describe("normalizarDescripcion no quita nada", () => {
   });
 });
 
+describe("revisión 4 de PR #4 (a): un signo con sentido no se vuelve espacio", () => {
+  test("+, ×, ½, ², %, °, coma o punto decimal y fracción: sin referencia", () => {
+    for (const texto of [
+      "KIT DE ASEO + BOTIQUIN TIPO A",
+      "Colchoneta 80×190",
+      "Arroz ½ libra",
+      "Lona 2 m²",
+      "Colchoneta 9,5 cm",
+      "Arroz 1.500 gr",
+      "Arroz 1/2 libra",
+      "Alcohol 70%",
+      "N° 5",
+    ]) {
+      expect([texto, normalizarDescripcion(texto)]).toEqual([texto, null]);
+      expect(normalizarItem(texto)).toBeNull();
+    }
+  });
+
+  test("ningún signo con sentido entre dos tokens de una entrada lleva a esa entrada", () => {
+    for (const descripcion of TABLA_DESCRIPCIONES.keys()) {
+      const [primero, ...resto] = descripcion.split(" ");
+      for (const signo of ["+", "×", "½", "²", "%", "°"]) {
+        const texto = `${primero} ${signo} ${resto.join(" ")}`;
+        expect([texto, normalizarItem(texto)]).toEqual([texto, null]);
+      }
+      // "150 220" en la tabla no se alcanza desde "150,220" ni "150.220".
+      for (const signo of [",", ".", "/"]) {
+        const texto = descripcion.replace(/(\d) (\d)/, `$1${signo}$2`);
+        if (texto !== descripcion) {
+          expect([texto, normalizarItem(texto)]).toEqual([texto, null]);
+        }
+      }
+    }
+  });
+
+  test("los separadores de catálogo siguen siendo espacios", () => {
+    expect(
+      normalizarItem("COBIJA 300gr MICRO FLECCE 150*220cm PL - REF: 150220"),
+    ).toBe("cobija_300g");
+    expect(normalizarItem("ate01C4S4–080KIT DE ASEO PARA HOMBRE")).toBe(
+      "kit_aseo",
+    );
+    // Fila real: un "–" en UTF-8 leído como Latin-1 ("â" + U+0080 + U+0093).
+    expect(
+      normalizarItem(
+        "GSF01 - BOTIQUIN MORRAL 3 BOLSILLOS TIPO A \u00e2\u0080\u0093 REGLAMENTARIO - IND",
+      ),
+    ).toBe("botiquin_tipo_a");
+  });
+});
+
 describe("revisión 3 de PR #4: la tabla curada es la única regla", () => {
   // Cada texto que alguna de las tres revisiones usó como coincidencia falsa.
   const FALSOS = [
@@ -259,12 +310,19 @@ describe("revisión 3 de PR #4: la tabla curada es la única regla", () => {
 
   // Falla si alguien vuelve a quitar códigos, cantidades o palabras antes de buscar.
   test("propiedad: un token de más, antes o después, quita la coincidencia", () => {
-    const extras = [" x 6 unidades", "n95 + ", " 2000", " hombre"];
+    // El último es ruido de catálogo: un código de línea y un código de producto.
+    const extras = [
+      "x 6 unidades",
+      "n95 +",
+      "2000",
+      "hombre",
+      "gsf02 cod 900000001",
+    ];
     for (const descripcion of TABLA_DESCRIPCIONES.keys()) {
       for (const extra of extras) {
         for (const texto of [
-          `${descripcion}${extra}`,
-          `${extra}${descripcion}`,
+          `${descripcion} ${extra}`,
+          `${extra} ${descripcion}`,
         ]) {
           expect(normalizarItem(texto)).toBeNull();
           for (const item of ITEMS_REFERENCIA) {
@@ -282,5 +340,32 @@ describe("revisión 2 de PR #4 (B): una carga vacía no borra referencias", () =
     expect(antes.length).toBeGreaterThan(0);
     await expect(cargarBandas("prueba-1", [])).rejects.toThrow();
     expect(await listarBandas()).toEqual(antes);
+  });
+});
+
+describe("revisión de PR #17: unidades abreviadas y controles C1", () => {
+  test("ud, uds, und, unds, con o sin punto final, son unidad", () => {
+    for (const texto of [
+      "ud",
+      "Ud.",
+      "uds",
+      "UDS.",
+      "und",
+      "Und.",
+      "unds",
+      "UNDS.",
+    ]) {
+      expect([texto, normalizarUnidad(texto)]).toEqual([texto, "unidad"]);
+    }
+  });
+
+  test("un control C1 suelto no es un separador: KIT\\u0085DE no es KIT DE", () => {
+    expect(normalizarDescripcion("KIT\u0085DE ASEO")).toBeNull();
+    expect(normalizarDescripcion("KIT\u0085DE ASEO")).not.toBe("kit de aseo");
+    expect(normalizarItem("GSF01 KIT\u0085DE ASEO HOMBRE")).toBeNull();
+    // Los dos controles del guion roto, sin la "â" delante, tampoco.
+    expect(
+      normalizarDescripcion("TIPO A \u0080\u0093 REGLAMENTARIO"),
+    ).toBeNull();
   });
 });

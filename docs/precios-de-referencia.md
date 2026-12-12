@@ -59,13 +59,24 @@ la fuente (`aceptaDescripcion` exige que el resultado sea ese ítem), así que l
 que entra a una banda es exactamente lo que después se compara con ella.
 
 **La regla:** después de una normalización fija que no quita nada
-(minúsculas, sin tildes, cada tramo de caracteres no alfanuméricos a un
-espacio, sin espacios en los extremos), el texto entero debe ser literalmente
-igual a una entrada de la tabla `descripción normalizada → clave de ítem`. No
-se quitan códigos, años, palabras vacías ni medidas, y no se interpreta nada.
-Lo que no está en la tabla queda sin referencia. Una prueba agrega un token
-(" x 6 unidades", "n95 + ", " 2000", " hombre") antes y después de cada
-entrada y exige que ninguna coincida: falla si alguien vuelve a quitar algo.
+(minúsculas, sin tildes, cada tramo de separadores a un espacio, sin espacios
+en los extremos), el texto entero debe ser literalmente igual a una entrada de
+la tabla `descripción normalizada → clave de ítem`. No se quitan códigos,
+años, palabras vacías ni medidas, y no se interpreta nada. Lo que no está en
+la tabla queda sin referencia.
+
+Separadores son solo los signos de puntuación del catálogo: espacio, guiones,
+`_ . , : ; / * ( ) " ' #` y los restos de codificación de la fuente (controles
+U+0080 a U+009F). Un signo que dice algo del bien (`+`, `×`, `½`, `²`, `%`,
+`°`…) o un número partido por coma, punto o barra ("9,5", "1.500", "1/2") deja
+el texto sin referencia en vez de volverse espacio, para que dos descripciones
+distintas nunca caigan en la misma entrada. Con esta regla la descarga acepta
+exactamente las mismas filas que antes.
+
+Una prueba agrega un token ("x 6 unidades", "n95 +", "2000", "hombre" y el
+ruido de catálogo "gsf02 cod 900000001"), separado por un espacio, antes y
+después de cada entrada y exige que ninguna coincida: falla si alguien vuelve
+a quitar algo.
 
 **Cómo se armó la tabla.** Se listaron las descripciones normalizadas
 distintas de las filas reales del prefiltro (desde 2023, en la unidad de la
@@ -147,7 +158,7 @@ transacción; mientras ClickHouse recarga, PostgreSQL sigue con las anteriores.
 
 | Resultado | Cuándo |
 |---|---|
-| `sin_referencia` | No hay banda o tiene menos de `MIN_FILAS_REFERENCIA` (30) filas. Nunca es alarma. |
+| `sin_referencia` | No hay banda o tiene menos de `MIN_FILAS_REFERENCIA` (30) filas. No es bloqueo; en `asignacion.crear`, un ítem de la tabla lleva `PRECIO_SIN_COMPARAR` (ver abajo). |
 | `bloqueo`, código `SOBRECOSTO` | Precio mayor que la mediana × `MULTIPLO_SOBRECOSTO_BPS` (20 000 pb = 2×). |
 | `revision`, código `PRECIO_SOBRE_REFERENCIA` | Precio mayor que el p75 × (1 + `TOLERANCIA_SOBRE_P75_BPS`) (1 000 pb = 10 %). |
 | `dentro` | Lo demás. |
@@ -175,10 +186,37 @@ En el kernel (`packages/kernel/src/precios/`):
 - `buscarBanda(tx, itemClave, unidad)` lee la banda dentro de la transacción.
 - `listarBandas()` lista todas para la interfaz.
 
-Para `asignacion.crear`: si la asignación trae `precio_unitario_cop` y
-`unidad`, `normalizarItem(concepto)` + `normalizarUnidad(unidad)` +
-`buscarBanda(tx, …)` + `evaluarPrecio` + `alertaDePrecio`; un `bloqueo` da
-`decision: "bloqueado"`.
+En `asignacion.crear` (`packages/kernel/src/handlers/presupuesto/asignaciones.ts`)
+el control corre dentro de la transacción de la acción, sin red, después de
+los controles de cupo y proveedor y antes de escribir.
+
+**La regla:** si `normalizarItem(concepto)` reconoce el concepto (está en la
+tabla curada), la asignación se compara con su banda o lleva una alerta que
+dice por qué no se pudo comparar. Dejar un campo en blanco nunca apaga el
+control para un ítem listado. Un concepto que no está en la tabla no se juzga
+por precio: sin referencia y sin alarma.
+
+1. **Precio unitario: siempre del dinero que se aparta.** El precio que se
+   compara es monto × 1 000 / cantidad en milésimas (la cantidad tiene hasta
+   tres decimales), entero y hacia abajo, sin flotantes. El
+   `precioUnitarioCop` declarado nunca se compara: solo debe cuadrar con monto
+   y cantidad (`MONTO_NO_CUADRA`), y el contrato rechaza un precio de cero.
+   Sin `cantidad` no hay precio que comparar. La alerta lleva
+   `precioDerivado: true`, el monto y la cantidad.
+2. **Unidad.** `normalizarUnidad(unidad)`: "UND", "Und.", "ud", "uds",
+   "unds", "Unidades"… son `unidad`.
+3. **Comparación.** `buscarBanda(tx, ítem, unidad)` + `evaluarPrecio` +
+   `alertaDePrecio`.
+
+| Resultado | Efecto |
+|---|---|
+| `bloqueo` | `decision: "bloqueado"` con `SOBRECOSTO`. No se escribe la asignación ni cambia el cupo apartado; el intento queda en la espina. |
+| `revision` | La asignación se aparta con `PRECIO_SOBRE_REFERENCIA` (`decision: "revision"`). |
+| `dentro` | Nada cambia. |
+| No se pudo comparar: falta la unidad o no se reconoce, falta la cantidad o es cero, no hay banda en esa unidad o tiene menos de 30 compras | No se bloquea (una compra urgente no se detiene por un detalle del formulario). La asignación se aparta con `PRECIO_SIN_COMPARAR`, nivel revisión, con un mensaje que nombra lo que falta. Se guarda como las demás alertas. |
+
+En simulación corre el mismo código en una transacción que se revierte, así
+que muestra las mismas alertas que la confirmación.
 
 ## Límites
 
@@ -188,9 +226,13 @@ Para `asignacion.crear`: si la asignación trae `precio_unitario_cop` y
 - Los precios no están ajustados por inflación; van de 2023 a 2026.
 - La unidad de la fuente es inconsistente. La "caja" de agua no dice cuántas
   botellas trae; por eso el agua solo se compara por caja.
-- Algunas bandas mezclan presentaciones: la cobija de 300 g junta tamaños
-  distintos, y el kit de aseo junta versiones de hombre y de mujer con
-  distinto número de elementos.
+- Algunas bandas mezclan presentaciones. Se dejan así y se revisan contra las
+  bandas cargadas:
+  - `colchoneta_190cm`: anchos de 80 y 90 cm, grosores de 8 a 14 cm, densidades
+    distintas (D22 a D30) y telas distintas (vinílica, poliéster, impermeable);
+  - `kit_aseo`: versiones de hombre y de mujer, y líneas básica, estándar,
+    esencial y élite con distinto contenido;
+  - `cobija_300g`: tamaños de 145 × 195 y 150 × 220 cm.
 - La tabla deja fuera filas buenas que nombran una marca (todo el agua, buena
   parte del arroz) y toda variante que nadie leyó. Es el costo de no copiar
   nombres de la fuente y de no interpretar texto.

@@ -1,0 +1,2 @@
+# Test fixture (`idempotencyKey` literal in reglas.test.ts), not a credential; replaced in commit df5764d.
+6d9700616ec8a5ba07bd476b40f090b31f4e6411:agente/tests/reglas.test.ts:generic-api-key:72
