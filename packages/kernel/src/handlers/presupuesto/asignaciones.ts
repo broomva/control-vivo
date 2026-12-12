@@ -1,14 +1,18 @@
 import {
   type Alerta,
   alertaActividadProveedor,
+  alertaDePrecio,
   asignacionAnular,
   asignacionAprobar,
   asignacionCrear,
   estadoCupo,
   evaluarAsignacion,
+  evaluarPrecio,
   proponerRescate,
 } from "@control-vivo/ontology";
 import { type ContextoAccion, registrarHandler } from "../../ejecutor";
+import { normalizarItem, normalizarUnidad } from "../../precios/catalogo";
+import { buscarBanda } from "../../precios/lecturas";
 import { bloqueo, existeActor, leerRubros, resultado } from "./comun";
 
 function milesimas(cantidad: string) {
@@ -109,6 +113,27 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     proveedor.actividad_ciiu,
     rubro.codigo,
   );
+  // Precio de referencia: se lee en esta transacción, sin red. Sin banda o
+  // sin concepto en la tabla curada no hay comparación, y eso no es alarma.
+  let alertaPrecio: Alerta | null = null;
+  if (precioUnitarioCop !== undefined && unidad !== undefined) {
+    const itemClave = normalizarItem(concepto);
+    const unidadBanda = normalizarUnidad(unidad);
+    const banda =
+      itemClave && unidadBanda
+        ? await buscarBanda(tx, itemClave, unidadBanda)
+        : null;
+    alertaPrecio = alertaDePrecio(
+      evaluarPrecio({ precioUnitarioCop: BigInt(precioUnitarioCop), banda }),
+    );
+    if (alertaPrecio?.nivel === "bloqueo") {
+      return bloqueo(alertaPrecio.codigo, alertaPrecio.mensaje, {
+        ...alertaPrecio.datos,
+        rubroId,
+        proveedorId,
+      });
+    }
+  }
   const asignacion = await tx.query<{ id: string }>(
     `insert into asignaciones (workspace_id,rubro_id,actor_id,proveedor_id,concepto,municipio,
           monto_cop,cantidad,unidad,precio_unitario_cop,solicitada_por,estado)
@@ -145,6 +170,12 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     alertas.push({
       ...actividad,
       datos: { ...actividad.datos, proveedorId, asignacionId, rubroId },
+    });
+  }
+  if (alertaPrecio) {
+    alertas.push({
+      ...alertaPrecio,
+      datos: { ...alertaPrecio.datos, proveedorId, asignacionId, rubroId },
     });
   }
   return resultado(
