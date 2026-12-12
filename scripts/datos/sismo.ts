@@ -72,7 +72,11 @@ const COLUMNAS_RUES = [
   "nit",
   "digito_verificacion",
   "fecha_matricula",
+  "fecha_actualizacion",
   "cod_ciiu_act_econ_pri",
+  "cod_ciiu_act_econ_sec",
+  "ciiu3",
+  "ciiu4",
   "estado_matricula",
   "ultimo_ano_renovado",
   "organizacion_juridica",
@@ -96,6 +100,7 @@ const COLUMNAS_SANCIONES = [
   "numero_de_resolucion",
   "valor_sancion",
   "fecha_de_firmeza",
+  "fecha_de_cargue",
 ] as const;
 
 async function main() {

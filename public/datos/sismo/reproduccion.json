@@ -1173,7 +1173,7 @@
     {
       "id": "CO1.PCCNTR.9792776",
       "rubro": "ALIMENTACION",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
     },
@@ -1557,21 +1557,21 @@
     {
       "id": "CO1.PCCNTR.9836638",
       "rubro": "ESCOMBROS",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
     },
     {
       "id": "CO1.PCCNTR.9836803",
       "rubro": "ALIMENTACION",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
     },
     {
       "id": "CO1.PCCNTR.9836853",
       "rubro": "ALIMENTACION",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
     },
@@ -1632,11 +1632,7 @@
     {
       "id": "CO1.PCCNTR.9844977",
       "rubro": "LOGISTICA",
-      "senalesRegistro": [
-        "REGISTRO_SECOP_POSTERIOR",
-        "EMPRESA_RECIENTE",
-        "ACTIVIDAD_DISTINTA"
-      ],
+      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "EMPRESA_RECIENTE"],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
     },
@@ -1805,7 +1801,7 @@
     {
       "id": "CO1.PCCNTR.9853261",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "67500000",
@@ -2067,7 +2063,7 @@
     {
       "id": "CO1.PCCNTR.9883100",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "4680000",
@@ -2085,7 +2081,7 @@
     {
       "id": "CO1.PCCNTR.9902147",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR"],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "180063000",
@@ -2094,7 +2090,7 @@
     {
       "id": "CO1.PCCNTR.9903198",
       "rubro": "ALIMENTACION",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "bloqueado",
       "alertas": ["PROVEEDOR_SOBRE_MAXIMO"]
     },
@@ -2608,7 +2604,7 @@
     {
       "id": "CO1.PCCNTR.9934380",
       "rubro": "ESCOMBROS",
-      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR"],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
     },
@@ -2642,7 +2638,7 @@
     {
       "id": "CO1.PCCNTR.9937352",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "300000000",
@@ -2930,7 +2926,7 @@
     {
       "id": "CO1.PCCNTR.9948959",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "220000060",
@@ -3029,7 +3025,7 @@
     {
       "id": "CO1.PCCNTR.9940510",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "5500000000",
@@ -3047,7 +3043,7 @@
     {
       "id": "CO1.PCCNTR.9940708",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "500000000",
@@ -3074,7 +3070,7 @@
     {
       "id": "CO1.PCCNTR.9940802",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR"],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "2000000000",
@@ -3387,7 +3383,7 @@
     {
       "id": "CO1.PCCNTR.9947737",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "1300000000",
@@ -3468,7 +3464,7 @@
     {
       "id": "CO1.PCCNTR.9978057",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "44479371",
@@ -3619,7 +3615,7 @@
     {
       "id": "CO1.PCCNTR.9953731",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR"],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "450000000",
@@ -3725,7 +3721,7 @@
     {
       "id": "CO1.PCCNTR.9988828",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "482765279",
@@ -3977,7 +3973,7 @@
     {
       "id": "CO1.PCCNTR.10011442",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "14700000",
@@ -4065,7 +4061,7 @@
     {
       "id": "CO1.PCCNTR.10020685",
       "rubro": "LOGISTICA",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
     },
@@ -4320,14 +4316,14 @@
     {
       "id": "CO1.PCCNTR.10029721",
       "rubro": "LOGISTICA",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "bloqueado",
       "alertas": ["PROVEEDOR_SOBRE_MAXIMO"]
     },
     {
       "id": "CO1.PCCNTR.10044137",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["SIN_RENOVAR"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "1583549971",
@@ -4748,7 +4744,7 @@
     {
       "id": "CO1.PCCNTR.10043602",
       "rubro": "ESCOMBROS",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
     },
@@ -4800,7 +4796,7 @@
     {
       "id": "CO1.PCCNTR.10088002",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR"],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "301264792",
@@ -4818,7 +4814,7 @@
     {
       "id": "CO1.PCCNTR.10056340",
       "rubro": "ESCOMBROS",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
     },
@@ -4947,11 +4943,7 @@
     {
       "id": "CO1.PCCNTR.10103197",
       "rubro": "LOGISTICA",
-      "senalesRegistro": [
-        "REGISTRO_SECOP_POSTERIOR",
-        "EMPRESA_RECIENTE",
-        "ACTIVIDAD_DISTINTA"
-      ],
+      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "EMPRESA_RECIENTE"],
       "decision": "bloqueado",
       "alertas": ["PROVEEDOR_SOBRE_MAXIMO"]
     },
@@ -5102,7 +5094,7 @@
     {
       "id": "CO1.PCCNTR.10118521",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "90792612",
@@ -6529,7 +6521,7 @@
     {
       "id": "CO1.PCCNTR.10175182",
       "rubro": "LOGISTICA",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "bloqueado",
       "alertas": ["PROVEEDOR_SOBRE_MAXIMO"]
     },
@@ -6725,7 +6717,7 @@
     {
       "id": "CO1.PCCNTR.10178534",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "21253400",

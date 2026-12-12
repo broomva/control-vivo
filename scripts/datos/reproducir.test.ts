@@ -133,7 +133,12 @@ const tarde: ProveedorInstantanea = {
   nit: "9001234550",
   secopRegistradoEn: "2026-08-20",
   senales: [
-    { codigo: "REGISTRO_SECOP_POSTERIOR", detalle: "Registro posterior" },
+    {
+      codigo: "REGISTRO_SECOP_POSTERIOR",
+      detalle: "Registro posterior",
+      fuente: "SECOP II · Proveedores Registrados",
+      fechaFuente: "2026-12-12",
+    },
   ],
 };
 const reciente: ProveedorInstantanea = {
@@ -141,20 +146,41 @@ const reciente: ProveedorInstantanea = {
   nit: "900123459",
   ruesMatriculadoEn: "2026-05-01",
   ciiu: "4111",
-  senales: [{ codigo: "EMPRESA_RECIENTE", detalle: "Matrícula reciente" }],
+  senales: [
+    {
+      codigo: "EMPRESA_RECIENTE",
+      detalle: "Matrícula reciente",
+      fuente: "RUES abierto · Confecámaras",
+      fechaFuente: "2026-12-12",
+    },
+  ],
 };
 const inactiva: ProveedorInstantanea = {
   ...normal,
   nit: "900123460",
   estadoMatricula: "CANCELADA",
-  senales: [{ codigo: "MATRICULA_NO_ACTIVA", detalle: "Matrícula no activa" }],
+  senales: [
+    {
+      codigo: "ACTIVIDAD_DISTINTA",
+      detalle: "Actividad distinta",
+      fuente: "RUES abierto · Confecámaras",
+      fechaFuente: "2026-12-12",
+    },
+  ],
 };
 const sinDatos: ProveedorInstantanea = {
   ...normal,
   nit: "900123461",
   ciiu: null,
   ruesMatriculadoEn: null,
-  senales: [{ codigo: "SIN_REGISTRO_ABIERTO", detalle: "Sin cruce" }],
+  senales: [
+    {
+      codigo: "SIN_REGISTRO_ABIERTO",
+      detalle: "Sin cruce",
+      fuente: "RUES abierto · Confecámaras",
+      fechaFuente: "2026-12-12",
+    },
+  ],
 };
 
 function contrato(
@@ -276,7 +302,7 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
   });
   expect(r.contratos[7]).toMatchObject({
     alertas: ["PROVEEDOR_EN_REVISION"],
-    senalesRegistro: ["MATRICULA_NO_ACTIVA"],
+    senalesRegistro: ["ACTIVIDAD_DISTINTA"],
   });
   expect(r.contratos[9]).toMatchObject({ motivo: "MONTO_CERO", valorCop: "0" });
   expect(r.contratos[10]).toMatchObject({

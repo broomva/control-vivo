@@ -5,7 +5,6 @@ import { esMunicipioValido, municipioPorCodigo } from "@control-vivo/ontology";
 import {
   type ContratoInstantanea,
   canonicalizarNitJuridico,
-  clasificarEstadoMatricula,
   type FlujoInstantanea,
   type MetaInstantanea,
   NOTA_SIN_DATO_REGISTRO,
@@ -151,7 +150,7 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
       facturado += BigInt(c.facturadoCop);
       entidades.add(c.entidad.nombre);
       const idEnt = canonicalizarNitJuridico(c.entidad.nit);
-      entidadesNit.add(idEnt ? idEnt.base9 : c.entidad.nit);
+      if (idEnt) entidadesNit.add(idEnt.base9);
       municipios.add(c.entidad.divipola);
       if (c.proveedor.tipo === "natural") pn += 1;
     }
@@ -257,21 +256,27 @@ describe("instantánea real del sismo · conservación del dinero en flujo.json"
 });
 
 describe("instantánea real del sismo · clasificación de señales y texto al visitante", () => {
-  test("todo estadoMatricula publicado está clasificado explícitamente y los traslados activos no disparan MATRICULA_NO_ACTIVA", () => {
+  test("toda señal publicada lleva fuente y fechaFuente (YYYY-MM-DD), no existen MATRICULA_NO_ACTIVA ni SIN_RENOVAR y notaRegistro es neutra", () => {
+    const codigosProhibidos = new Set(["MATRICULA_NO_ACTIVA", "SIN_RENOVAR"]);
     for (const p of proveedores) {
-      if (p.estadoMatricula !== null) {
-        const clasif = clasificarEstadoMatricula(p.estadoMatricula);
-        expect(clasif.enTabla).toBe(true);
-        const tieneNoActiva = p.senales.some(
-          (s) => s.codigo === "MATRICULA_NO_ACTIVA",
-        );
-        expect(tieneNoActiva).toBe(clasif.categoria === "no_activa");
+      for (const s of p.senales) {
+        expect(codigosProhibidos.has(s.codigo)).toBe(false);
+        expect(s.fuente.trim().length).toBeGreaterThan(0);
+        expect(s.fechaFuente).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(s.fechaFuente >= "1950-01-01").toBe(true);
       }
       if (p.notaRegistro != null) {
-        expect(p.notaRegistro).toBe(NOTA_SIN_DATO_REGISTRO);
-        expect(p.senales.some((s) => s.codigo === "SIN_REGISTRO_ABIERTO")).toBe(
-          false,
-        );
+        const esSinDato = p.notaRegistro === NOTA_SIN_DATO_REGISTRO;
+        const esRenovacion =
+          /^Última renovación visible en el registro abierto: \d{4} \(actualizado \d{4}-\d{2}-\d{2}\)\.$/.test(
+            p.notaRegistro,
+          );
+        expect(esSinDato || esRenovacion).toBe(true);
+        if (esSinDato) {
+          expect(
+            p.senales.some((s) => s.codigo === "SIN_REGISTRO_ABIERTO"),
+          ).toBe(false);
+        }
       }
     }
   });
