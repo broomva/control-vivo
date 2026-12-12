@@ -8,6 +8,7 @@ import {
   mayorCop,
   formatearPorcentaje as porcentaje,
   proporcionBps,
+  sumarCop,
 } from "@/lib/formato";
 import type { ResumenPublico } from "@/lib/lecturas";
 import { Icono, Pesos } from "./base";
@@ -37,9 +38,14 @@ export function Flujo({
   const conGasto = rubros.filter((r) => r.usado !== "0" || r.congelado);
   const visibles = todos || !conGasto.length ? rubros : conGasto;
   const foco = visibles.find((r) => r.rubroId === elegido);
+  // Se conserva la escala al variar el total para que el desplazamiento
+  // del tope también sea visible en las actualizaciones de la Mesa.
+  const [baseInicial] = useState(() =>
+    tablero.rubros.reduce((max, r) => mayorCop(max, r.topeCop), "0"),
+  );
   const escala = rubros.reduce(
     (max, r) => mayorCop(max, mayorCop(r.topeCop, r.usado)),
-    "0",
+    baseInicial,
   );
   const bloqueos = detalle?.alertas.filter((a) => a.nivel === "bloqueo") ?? [];
   const codigos = [...new Set(bloqueos.map((a) => a.codigo))];
@@ -220,7 +226,16 @@ export function Flujo({
                 {corto(p.nombre)}
                 <strong>{cop(p.monto)}</strong>
                 {foco && p.compras.some((a) => a.rubroId === foco.rubroId) && (
-                  <small className="ok">Pagado {cop(p.pagado)}</small>
+                  <small className="ok">
+                    Pagado en este rubro{" "}
+                    {cop(
+                      sumarCop(
+                        ...p.compras
+                          .filter((a) => a.rubroId === foco.rubroId)
+                          .map((a) => a.pagadoCop),
+                      ),
+                    )}
+                  </small>
                 )}
               </div>
             ))
@@ -254,7 +269,7 @@ export function Flujo({
         </div>
         {incidente ? (
           <>
-            <div className="freno" key={incidente.codigo}>
+            <div className="freno" key={incidente.id}>
               <Canales
                 canales={[
                   {

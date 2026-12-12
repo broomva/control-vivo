@@ -38,7 +38,9 @@ export function Territorio({
           ],
     ),
   ];
-  const municipio = municipios.includes(elegido) ? elegido : municipios[0];
+  const municipio = municipios.includes(elegido)
+    ? elegido
+    : (municipios.find((m) => ubicacion(m)) ?? municipios[0]);
   const asignadas = compras.filter((a) => a.municipio === municipio);
   const filas = tvec.datos.filter((d) => !item || item === d.item);
   const totales = new Map(
@@ -94,11 +96,19 @@ export function Territorio({
       )}
       <div className="escena">
         <div className="mapa trama">
+          {referencia && (
+            <div className="fuente-mapa">
+              {tvec.muestra ? "Muestra ficticia" : "Datos abiertos"} · TVEC{" "}
+              {tvec.dataset}
+              <br />
+              {fechas[0]} a {fechas.at(-1)}
+            </div>
+          )}
           <svg viewBox="-8 0 510 574" aria-label="Colombia por departamento">
-            <text x="10" y="105" fontSize="12" fill="#b3c9dc">
+            <text x="10" y="79" fontSize="12" fill="#b3c9dc">
               San Andrés
             </text>
-            <text x="260" y="44" fontSize="14" fill="#94bbd8" letterSpacing="3">
+            <text x="220" y="31" fontSize="14" fill="#94bbd8" letterSpacing="3">
               MAR CARIBE
             </text>
             <text x="12" y="265" fontSize="12" fill="#94bbd8">

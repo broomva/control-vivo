@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import type { Tablero } from "@control-vivo/ontology";
+import { ACCIONES, type Tablero } from "@control-vivo/ontology";
 import tvec from "../../public/datos/tvec-por-departamento.json";
 import { exportar } from "../../scripts/atlas/exportar-tvec";
 import { flujo } from "./flujo";
+import { contratos, grafoTipos } from "./grafo";
 import { ubicacion } from "./territorio";
 
 test("el flujo conserva el total, el gasto y los pagos del tablero en pesos enteros", () => {
@@ -31,6 +32,27 @@ test("el flujo conserva el total, el gasto y los pagos del tablero en pesos ente
     })),
   };
   const datos = flujo(tablero);
+  const retiro = flujo(
+    tablero,
+    {
+      actores: [{ nombre: "Fondo", actorId: "fondo" }],
+      compromisos: [{ actorId: "fondo", montoCop: "9007199254740983" }],
+      asignaciones: [],
+      proveedores: [],
+      facturas: [],
+      alertas: [],
+      necesidades: undefined,
+    },
+    "fondo",
+  );
+  expect(retiro.total).toBe("10");
+  expect(retiro.rubros[0]).toMatchObject({
+    tope: "5",
+    congelado: true,
+    exceso: "5",
+    libre: "0",
+  });
+  expect(retiro.pagado).toBe(datos.pagado);
   expect(datos.total).toBe(tablero.totalComprometidoCop);
   expect(datos.pagado).toBe("10");
   expect(datos.asignado).toBe("20");
@@ -53,4 +75,27 @@ test("la exportación TVEC usa solo agregados conocidos", async () => {
     ];
   });
   expect(salida.datos).toEqual([fila]);
+});
+
+test("el grafo contiene todas las acciones del registro y sus contratos", () => {
+  const definiciones = contratos();
+  const grafo = grafoTipos(definiciones);
+  for (const a of ACCIONES) {
+    expect(grafo.aristas.some((e) => e.id === a.id)).toBe(true);
+    expect(definiciones.find((d) => d.id === a.id)?.roles).toEqual(a.roles);
+  }
+  expect(grafo.nodos.map((n) => n.id)).toEqual(
+    expect.arrayContaining([
+      "actor",
+      "compromiso",
+      "rubro",
+      "proveedor",
+      "asignacion",
+      "factura",
+      "recibido",
+      "pago",
+      "alerta",
+      "evento",
+    ]),
+  );
 });

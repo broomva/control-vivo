@@ -11,6 +11,7 @@ export interface Canal {
 export function Canales({ canales }: { canales: Canal[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const pausa = usePausa();
+  const recorrido = useRef<number | null>(null);
   useEffect(() => {
     const lienzo = ref.current;
     const ctx = lienzo?.getContext("2d");
@@ -95,6 +96,16 @@ export function Canales({ canales }: { canales: Canal[] }) {
             const pos = (a: number, b: number, d: number, e: number) =>
               a * h ** 3 + 3 * b * h * h * f + 3 * d * h * f * f + e * f ** 3;
             c.fillStyle = tipo === "bloqueo" ? color : "#e5faff";
+            if (i === 0 && tipo !== "bloqueo" && t < 2000) {
+              const brillo = c.createLinearGradient(x, y, u, v);
+              const posicion = t / 2000;
+              brillo.addColorStop(Math.max(0, posicion - 0.2), "transparent");
+              brillo.addColorStop(posicion, "white");
+              brillo.addColorStop(Math.min(1, posicion + 0.2), "transparent");
+              c.strokeStyle = brillo;
+              c.lineWidth = 2;
+              c.stroke(curva);
+            }
             c.beginPath();
             c.arc(
               pos(x, x1, x2, u),
@@ -116,8 +127,10 @@ export function Canales({ canales }: { canales: Canal[] }) {
         )
           cuadro = requestAnimationFrame((tiempo) => pintar(tiempo - inicio));
       }
-      const inicio = performance.now();
-      pintar(pausa ? 1300 : 0);
+      // Refrescar la página con la misma alerta no repite el bloqueo.
+      const inicio = recorrido.current ?? performance.now();
+      recorrido.current = inicio;
+      pintar(pausa ? 1300 : performance.now() - inicio);
     }
     const observador = new ResizeObserver(() => trazar(lienzo, ctx));
     observador.observe(caja);

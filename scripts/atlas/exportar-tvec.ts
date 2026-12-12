@@ -21,7 +21,7 @@ export async function exportar(
   consultar = (sql: string) => filasClickHouse<Compra>(sql),
 ) {
   const filas =
-    await consultar(`WITH translateUTF8(lowerUTF8(trim(c.departamento)), 'áéíóúñ', 'aeioun') AS clave,
+    await consultar(`WITH lower(translateUTF8(trim(c.departamento), 'áéíóúñÁÉÍÓÚÑ', 'aeiounaeioun')) AS clave,
 multiIf(clave LIKE '%bogota%', 'bogota', clave LIKE '%san andres%', 'san andres', clave) AS zona
 SELECT zona AS departamento,
 item_clave AS item, toUInt32(count()) AS compras,

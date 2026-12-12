@@ -605,8 +605,285 @@
     }
   }
 }
-.atlas [data-pausa="true"] *,
-.atlas [data-pausa="true"] ::after {
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .atlas .vidrio {
+    backdrop-filter: none;
+    background: #0b1924;
+    border: 1px solid #c0c8d1;
+  }
+}
+.atlas {
+  & .red {
+    aspect-ratio: 680 / 520;
+  }
+  & .red svg {
+    width: 100%;
+    height: 100%;
+  }
+  & .red button {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 0 5px 4px;
+    background: #061727b8;
+    border: 0;
+    color: var(--suave);
+    font-size: 14px;
+    transition:
+      left 0.7s cubic-bezier(0.3, 1.4, 0.5, 1),
+      top 0.7s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  & .red i {
+    display: block;
+    margin: 0 auto 6px;
+    width: 30px;
+    height: 30px;
+    border-radius: 100%;
+    border: 2px solid #7acbff;
+    background: linear-gradient(140deg, #499ad1, #0c2e51 70%);
+    box-shadow:
+      inset 0 2px 5px #bbecff88,
+      0 0 0 6px #5ca8ed24;
+  }
+  & .red button[aria-pressed="true"],
+  & .red button:hover {
+    color: white;
+    background: #123f60;
+  }
+  & .red button[aria-pressed="true"] i {
+    background: #74dcff;
+    border-color: white;
+    box-shadow:
+      0 0 0 7px #70dfff44,
+      0 0 0 14px #70dfff1a;
+  }
+  & .red .alarma i {
+    border-color: var(--rojo);
+    background: #892f2b;
+  }
+  & .campos {
+    margin-top: 14px;
+  }
+  & .campos small {
+    max-width: 48%;
+    text-align: right;
+  }
+  & .cadena {
+    padding: 28px;
+  }
+  & .tiempo {
+    height: 150px;
+    display: flex;
+    align-items: end;
+    gap: 3px;
+    margin-top: 18px;
+  }
+  & .tiempo button {
+    flex: 1;
+    height: 24%;
+    padding: 0;
+    border-radius: 5px 5px 0 0;
+    background: #427599;
+    border: 0;
+  }
+  & .tiempo .revision {
+    height: 60%;
+    background: var(--oro);
+  }
+  & .tiempo .bloqueado {
+    height: 89%;
+    background: var(--rojo);
+  }
+  & .tiempo button[aria-pressed="true"] {
+    outline: 2px solid white;
+    outline-offset: 1px;
+  }
+  & .cadena input {
+    width: 100%;
+    accent-color: var(--azul);
+    margin: 14px 0;
+  }
+  & .eslabones {
+    display: flex;
+    gap: 3%;
+    margin: 38px 0 10px;
+    position: relative;
+  }
+  & .eslabones:before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(#549ccc, white, #5194bf);
+    z-index: -1;
+  }
+  & .eslabones button {
+    flex: 1;
+    display: grid;
+    text-align: left;
+    gap: 8px;
+    padding: 16px;
+    background: #0c2236;
+    font-size: 15px;
+  }
+  & .eslabones button[aria-pressed="true"] {
+    background: #154469;
+    border-color: var(--azul);
+  }
+  & .ficha {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  & .ficha code {
+    display: block;
+    max-width: 36ch;
+    margin-top: 10px;
+    color: var(--suave);
+  }
+  & .permitido {
+    color: var(--verde);
+  }
+  & button:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+}
+@media (max-width: 860px) {
+  .atlas {
+    & .red button {
+      font-size: 11px;
+      padding: 0 2px;
+    }
+    & .red i {
+      width: 18px;
+      height: 18px;
+    }
+    & .cadena {
+      padding: 14px;
+    }
+    & .tiempo {
+      height: 100px;
+      gap: 1px;
+    }
+    & .eslabones {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 18px;
+    }
+    & .eslabones button {
+      padding: 10px;
+      gap: 3px;
+      font-size: 13px;
+    }
+    & .eslabones button[aria-pressed="true"] {
+      order: -1;
+      grid-column: 1 / -1;
+    }
+    & .eslabones:before {
+      display: none;
+    }
+    & .ficha {
+      grid-template-columns: 1fr;
+    }
+    & .encabezado h1 {
+      max-width: calc(100vw - 134px);
+      font-size: 28px;
+    }
+  }
+}
+.atlas .fuente-mapa {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  color: var(--suave);
+  font-size: 12px;
+}
+.atlas .tiempo [data-incidente="true"] {
+  position: relative;
+}
+.atlas .tiempo [data-incidente="true"]:before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  background: white;
+  transform: translateX(-50%) rotate(45deg);
+}
+@media (max-width: 860px) {
+  .atlas .circuito h2 {
+    width: fit-content;
+    left: 0;
+    top: -34px;
+    background: #0b1c2e;
+    padding: 4px 6px;
+    border-radius: 5px;
+  }
+  .atlas .circuito section:has(.compuerta) h2 {
+    max-width: 45%;
+    font-size: 10px;
+    top: -43px;
+    text-align: left;
+  }
+  .atlas .circuito section:first-of-type h2 {
+    top: -34px;
+  }
+  .atlas .fuente-mapa {
+    font-size: 10px;
+    bottom: 12px;
+    left: 10px;
+  }
+  .atlas .mapa svg {
+    height: auto;
+    aspect-ratio: 510 / 574;
+  }
+  .atlas .tiempo [data-incidente="true"]:before {
+    width: 4px;
+    height: 4px;
+  }
+  .atlas .capas button {
+    padding: 8px;
+  }
+  .atlas .incidentes {
+    margin-bottom: 12px;
+  }
+  .atlas .contenido:has(.circuito) {
+    display: flex;
+    flex-direction: column;
+  }
+  .atlas .contenido:has(.circuito) .encabezado {
+    order: -2;
+  }
+  .atlas .contenido:has(.circuito) .incidentes {
+    order: -1;
+    gap: 6px;
+    padding: 12px 15px;
+  }
+  .atlas .incidentes .freno {
+    font-size: 12px;
+  }
+  .atlas .incidentes select {
+    padding: 6px 10px;
+  }
+}
+.atlas [data-pausa="true"] .red button {
+  transition: none;
+}
+.atlas .red path[role="button"] {
+  cursor: pointer;
+  transition: d 0.7s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.atlas .red path[role="button"]:is(:hover, :focus-visible) {
+  stroke: white;
+  stroke-width: 6;
+  outline: none;
+}
+.atlas:has(.contenido[data-pausa="true"]) *,
+.atlas:has(.contenido[data-pausa="true"]) ::after {
   animation: none;
   transition: none;
 }
@@ -615,12 +892,5 @@
   .atlas ::after {
     animation: none;
     transition: none;
-  }
-}
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .atlas .vidrio {
-    backdrop-filter: none;
-    background: #0b1924;
-    border: 1px solid #c0c8d1;
   }
 }

@@ -1,17 +1,26 @@
-import { ITEMS_REFERENCIA, leerTablero } from "@control-vivo/kernel";
+import {
+  ITEMS_REFERENCIA,
+  leerTablero,
+  listarPagos,
+} from "@control-vivo/kernel";
 import Link from "next/link";
 import { Icono, Movimiento } from "@/components/atlas/base";
+import { Espina } from "@/components/atlas/espina";
 import { Flujo } from "@/components/atlas/flujo";
+import { Ontologia } from "@/components/atlas/ontologia";
 import { Territorio } from "@/components/atlas/territorio";
 import { Refrescar } from "@/components/refrescar";
 import { leerDetalle } from "@/lib/atlas/datos";
-import { leerResumenPublico } from "@/lib/lecturas";
+import { contratos } from "@/lib/atlas/grafo";
+import { leerAlertas, leerEspina, leerResumenPublico } from "@/lib/lecturas";
 import { sesionActual, WORKSPACE_DEMO } from "@/lib/sesion";
 import "./atlas.css";
 
 const vistas = [
   ["flujo", "Flujo", "Ruta del dinero"],
   ["territorio", "Territorio", "Compras en Colombia"],
+  ["ontologia", "Ontología", "Objetos y acciones"],
+  ["espina", "Espina", "Cadena de eventos"],
 ] as const;
 
 export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
@@ -19,10 +28,17 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
   const id = sesion?.workspaceId ?? WORKSPACE_DEMO;
   const [vista, , titulo] =
     vistas.find(([clave]) => clave === consulta.vista) ?? vistas[0];
-  const [tablero, resumen, detalle] = await Promise.all([
+  const [tablero, resumen, detalle, pagos, cadena, avisos] = await Promise.all([
     leerTablero(id),
     leerResumenPublico(id),
-    sesion ? leerDetalle(id, vista === "territorio") : undefined,
+    sesion && vista !== "espina"
+      ? leerDetalle(id, vista === "territorio")
+      : undefined,
+    sesion && vista === "ontologia" ? listarPagos(id) : [],
+    sesion && vista === "espina" ? leerEspina(id) : undefined,
+    sesion && vista === "espina"
+      ? leerAlertas(id, { soloAbiertas: false })
+      : undefined,
   ]);
   return (
     <main className="atlas">
@@ -79,7 +95,22 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
               </div>
             </div>
             {vista === "flujo" && (
-              <Flujo tablero={tablero} detalle={detalle} resumen={resumen} />
+              <Flujo
+                tablero={
+                  sesion
+                    ? tablero
+                    : {
+                        ...tablero,
+                        workspaceId: "",
+                        rubros: tablero.rubros.map((r) => ({
+                          ...r,
+                          rubroId: r.codigo,
+                        })),
+                      }
+                }
+                detalle={detalle}
+                resumen={resumen}
+              />
             )}
             {vista === "territorio" && (
               <Territorio
@@ -87,6 +118,30 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
                 catalogo={Object.fromEntries(
                   ITEMS_REFERENCIA.map((i) => [i.clave, i.nombre]),
                 )}
+              />
+            )}
+            {vista === "ontologia" && (
+              <Ontologia
+                acciones={contratos()}
+                detalle={detalle}
+                pagos={pagos.map(({ pagoId, facturaId, montoCop }) => ({
+                  pagoId,
+                  facturaId,
+                  montoCop,
+                }))}
+              />
+            )}
+            {vista === "espina" && (
+              <Espina
+                cadena={cadena}
+                resumen={resumen}
+                avisos={
+                  avisos?.filas.map(({ actionId, creadoEn, codigo }) => ({
+                    actionId,
+                    creadoEn,
+                    codigo,
+                  })) ?? []
+                }
               />
             )}
           </Movimiento>
