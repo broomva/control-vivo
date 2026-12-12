@@ -1,0 +1,742 @@
+[
+  {
+    "contratos": 203,
+    "departamento": "RISARALDA",
+    "divipola": "66001",
+    "entidades": 9,
+    "municipio": "PEREIRA",
+    "pagadoCop": "16645571739",
+    "proveedores": 201,
+    "valorCop": "99075084495"
+  },
+  {
+    "contratos": 358,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76001",
+    "entidades": 17,
+    "municipio": "SANTIAGO DE CALI",
+    "pagadoCop": "0",
+    "proveedores": 356,
+    "valorCop": "70423135188"
+  },
+  {
+    "contratos": 90,
+    "departamento": "CALDAS",
+    "divipola": "17001",
+    "entidades": 5,
+    "municipio": "MANIZALES",
+    "pagadoCop": "193008290",
+    "proveedores": 86,
+    "valorCop": "17510021985"
+  },
+  {
+    "contratos": 21,
+    "departamento": "RISARALDA",
+    "divipola": "66170",
+    "entidades": 1,
+    "municipio": "DOSQUEBRADAS",
+    "pagadoCop": "2525910262",
+    "proveedores": 20,
+    "valorCop": "8843584050"
+  },
+  {
+    "contratos": 9,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76834",
+    "entidades": 3,
+    "municipio": "TULUÁ",
+    "pagadoCop": "0",
+    "proveedores": 9,
+    "valorCop": "6552291408"
+  },
+  {
+    "contratos": 3,
+    "departamento": "CHOCÓ",
+    "divipola": "27001",
+    "entidades": 1,
+    "municipio": "QUIBDÓ",
+    "pagadoCop": "0",
+    "proveedores": 3,
+    "valorCop": "5999907917"
+  },
+  {
+    "contratos": 11,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76126",
+    "entidades": 1,
+    "municipio": "CALIMA",
+    "pagadoCop": "0",
+    "proveedores": 8,
+    "valorCop": "3046774881"
+  },
+  {
+    "contratos": 9,
+    "departamento": "RISARALDA",
+    "divipola": "66682",
+    "entidades": 1,
+    "municipio": "SANTA ROSA DE CABAL",
+    "pagadoCop": "0",
+    "proveedores": 9,
+    "valorCop": "2040000000"
+  },
+  {
+    "contratos": 13,
+    "departamento": "QUINDÍO",
+    "divipola": "63470",
+    "entidades": 1,
+    "municipio": "MONTENEGRO",
+    "pagadoCop": "443200000",
+    "proveedores": 13,
+    "valorCop": "1985180000"
+  },
+  {
+    "contratos": 8,
+    "departamento": "CALDAS",
+    "divipola": "17174",
+    "entidades": 1,
+    "municipio": "CHINCHINÁ",
+    "pagadoCop": "0",
+    "proveedores": 7,
+    "valorCop": "1637746091"
+  },
+  {
+    "contratos": 2,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76109",
+    "entidades": 2,
+    "municipio": "BUENAVENTURA",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "1622301153"
+  },
+  {
+    "contratos": 30,
+    "departamento": "BOGOTÁ, D.C.",
+    "divipola": "11001",
+    "entidades": 10,
+    "municipio": "BOGOTÁ, D.C.",
+    "pagadoCop": "53821867",
+    "proveedores": 30,
+    "valorCop": "1460740711"
+  },
+  {
+    "contratos": 5,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05686",
+    "entidades": 2,
+    "municipio": "SANTA ROSA DE OSOS",
+    "pagadoCop": "0",
+    "proveedores": 4,
+    "valorCop": "1212745072"
+  },
+  {
+    "contratos": 8,
+    "departamento": "QUINDÍO",
+    "divipola": "63001",
+    "entidades": 4,
+    "municipio": "ARMENIA",
+    "pagadoCop": "18650034",
+    "proveedores": 8,
+    "valorCop": "1082359656"
+  },
+  {
+    "contratos": 2,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05042",
+    "entidades": 2,
+    "municipio": "SANTA FÉ DE ANTIOQUIA",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "982765279"
+  },
+  {
+    "contratos": 16,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76622",
+    "entidades": 2,
+    "municipio": "ROLDANILLO",
+    "pagadoCop": "7100000",
+    "proveedores": 16,
+    "valorCop": "976102270"
+  },
+  {
+    "contratos": 4,
+    "departamento": "RISARALDA",
+    "divipola": "66400",
+    "entidades": 1,
+    "municipio": "LA VIRGINIA",
+    "pagadoCop": "0",
+    "proveedores": 3,
+    "valorCop": "902517786"
+  },
+  {
+    "contratos": 33,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76736",
+    "entidades": 1,
+    "municipio": "SEVILLA",
+    "pagadoCop": "58500000",
+    "proveedores": 33,
+    "valorCop": "891208505"
+  },
+  {
+    "contratos": 5,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76020",
+    "entidades": 1,
+    "municipio": "ALCALÁ",
+    "pagadoCop": "0",
+    "proveedores": 5,
+    "valorCop": "818784465"
+  },
+  {
+    "contratos": 8,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76113",
+    "entidades": 1,
+    "municipio": "BUGALAGRANDE",
+    "pagadoCop": "0",
+    "proveedores": 7,
+    "valorCop": "780560394"
+  },
+  {
+    "contratos": 6,
+    "departamento": "RISARALDA",
+    "divipola": "66088",
+    "entidades": 2,
+    "municipio": "BELÉN DE UMBRÍA",
+    "pagadoCop": "0",
+    "proveedores": 5,
+    "valorCop": "779881298"
+  },
+  {
+    "contratos": 1,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05284",
+    "entidades": 1,
+    "municipio": "FRONTINO",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "766099102"
+  },
+  {
+    "contratos": 4,
+    "departamento": "CALDAS",
+    "divipola": "17042",
+    "entidades": 1,
+    "municipio": "ANSERMA",
+    "pagadoCop": "0",
+    "proveedores": 4,
+    "valorCop": "735148000"
+  },
+  {
+    "contratos": 8,
+    "departamento": "CALDAS",
+    "divipola": "17614",
+    "entidades": 1,
+    "municipio": "RIOSUCIO",
+    "pagadoCop": "0",
+    "proveedores": 8,
+    "valorCop": "676309523"
+  },
+  {
+    "contratos": 2,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05364",
+    "entidades": 1,
+    "municipio": "JARDÍN",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "534276684"
+  },
+  {
+    "contratos": 1,
+    "departamento": "HUILA",
+    "divipola": "41396",
+    "entidades": 1,
+    "municipio": "LA PLATA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "490000000"
+  },
+  {
+    "contratos": 7,
+    "departamento": "QUINDÍO",
+    "divipola": "63594",
+    "entidades": 1,
+    "municipio": "QUIMBAYA",
+    "pagadoCop": "0",
+    "proveedores": 7,
+    "valorCop": "422563641"
+  },
+  {
+    "contratos": 2,
+    "departamento": "CALDAS",
+    "divipola": "17486",
+    "entidades": 1,
+    "municipio": "NEIRA",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "408071536"
+  },
+  {
+    "contratos": 3,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76036",
+    "entidades": 1,
+    "municipio": "ANDALUCÍA",
+    "pagadoCop": "39990000",
+    "proveedores": 3,
+    "valorCop": "391145040"
+  },
+  {
+    "contratos": 2,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05789",
+    "entidades": 2,
+    "municipio": "TÁMESIS",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "389452956"
+  },
+  {
+    "contratos": 4,
+    "departamento": "CALDAS",
+    "divipola": "17665",
+    "entidades": 1,
+    "municipio": "SAN JOSÉ",
+    "pagadoCop": "0",
+    "proveedores": 4,
+    "valorCop": "382643886"
+  },
+  {
+    "contratos": 3,
+    "departamento": "CHOCÓ",
+    "divipola": "27361",
+    "entidades": 1,
+    "municipio": "ISTMINA",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "380000000"
+  },
+  {
+    "contratos": 2,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76890",
+    "entidades": 1,
+    "municipio": "YOTOCO",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "330000000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "CALDAS",
+    "divipola": "17513",
+    "entidades": 1,
+    "municipio": "PÁCORA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "281245944"
+  },
+  {
+    "contratos": 2,
+    "departamento": "CHOCÓ",
+    "divipola": "27600",
+    "entidades": 1,
+    "municipio": "RÍO QUITO",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "273823350"
+  },
+  {
+    "contratos": 18,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76403",
+    "entidades": 1,
+    "municipio": "LA VICTORIA",
+    "pagadoCop": "0",
+    "proveedores": 16,
+    "valorCop": "266758613"
+  },
+  {
+    "contratos": 11,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76823",
+    "entidades": 1,
+    "municipio": "TORO",
+    "pagadoCop": "5185000",
+    "proveedores": 9,
+    "valorCop": "217960000"
+  },
+  {
+    "contratos": 7,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76670",
+    "entidades": 1,
+    "municipio": "SAN PEDRO",
+    "pagadoCop": "0",
+    "proveedores": 7,
+    "valorCop": "188508471"
+  },
+  {
+    "contratos": 1,
+    "departamento": "CALDAS",
+    "divipola": "17867",
+    "entidades": 1,
+    "municipio": "VICTORIA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "175301698"
+  },
+  {
+    "contratos": 2,
+    "departamento": "RISARALDA",
+    "divipola": "66687",
+    "entidades": 1,
+    "municipio": "SANTUARIO",
+    "pagadoCop": "43162769",
+    "proveedores": 2,
+    "valorCop": "154500000"
+  },
+  {
+    "contratos": 3,
+    "departamento": "CAUCA",
+    "divipola": "19548",
+    "entidades": 1,
+    "municipio": "PIENDAMÓ - TUNÍA",
+    "pagadoCop": "8000000",
+    "proveedores": 3,
+    "valorCop": "147000000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "HUILA",
+    "divipola": "41551",
+    "entidades": 1,
+    "municipio": "PITALITO",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "145185714"
+  },
+  {
+    "contratos": 5,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76122",
+    "entidades": 2,
+    "municipio": "CAICEDONIA",
+    "pagadoCop": "0",
+    "proveedores": 5,
+    "valorCop": "129763375"
+  },
+  {
+    "contratos": 1,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05847",
+    "entidades": 1,
+    "municipio": "URRAO",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "129107345"
+  },
+  {
+    "contratos": 1,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05353",
+    "entidades": 1,
+    "municipio": "HISPANIA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "120000000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76041",
+    "entidades": 1,
+    "municipio": "ANSERMANUEVO",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "109439191"
+  },
+  {
+    "contratos": 3,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05091",
+    "entidades": 1,
+    "municipio": "BETANIA",
+    "pagadoCop": "0",
+    "proveedores": 3,
+    "valorCop": "98204666"
+  },
+  {
+    "contratos": 3,
+    "departamento": "CALDAS",
+    "divipola": "17433",
+    "entidades": 1,
+    "municipio": "MANZANARES",
+    "pagadoCop": "9700000",
+    "proveedores": 3,
+    "valorCop": "90147757"
+  },
+  {
+    "contratos": 1,
+    "departamento": "CALDAS",
+    "divipola": "17616",
+    "entidades": 1,
+    "municipio": "RISARALDA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "80000000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "RISARALDA",
+    "divipola": "66440",
+    "entidades": 1,
+    "municipio": "MARSELLA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "80000000"
+  },
+  {
+    "contratos": 3,
+    "departamento": "QUINDÍO",
+    "divipola": "63190",
+    "entidades": 1,
+    "municipio": "CIRCASIA",
+    "pagadoCop": "0",
+    "proveedores": 3,
+    "valorCop": "74303173"
+  },
+  {
+    "contratos": 1,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05059",
+    "entidades": 1,
+    "municipio": "ARMENIA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "70703901"
+  },
+  {
+    "contratos": 2,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76318",
+    "entidades": 1,
+    "municipio": "GUACARÍ",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "69726644"
+  },
+  {
+    "contratos": 1,
+    "departamento": "CÓRDOBA",
+    "divipola": "23001",
+    "entidades": 1,
+    "municipio": "MONTERÍA",
+    "pagadoCop": "67500000",
+    "proveedores": 1,
+    "valorCop": "67500000"
+  },
+  {
+    "contratos": 2,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76895",
+    "entidades": 1,
+    "municipio": "ZARZAL",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "57955000"
+  },
+  {
+    "contratos": 3,
+    "departamento": "QUINDÍO",
+    "divipola": "63130",
+    "entidades": 1,
+    "municipio": "CALARCÁ",
+    "pagadoCop": "0",
+    "proveedores": 3,
+    "valorCop": "49048950"
+  },
+  {
+    "contratos": 1,
+    "departamento": "CALDAS",
+    "divipola": "17088",
+    "entidades": 1,
+    "municipio": "BELALCÁZAR",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "49000000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05079",
+    "entidades": 1,
+    "municipio": "BARBOSA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "39999470"
+  },
+  {
+    "contratos": 1,
+    "departamento": "CALDAS",
+    "divipola": "17272",
+    "entidades": 1,
+    "municipio": "FILADELFIA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "36000000"
+  },
+  {
+    "contratos": 3,
+    "departamento": "CALDAS",
+    "divipola": "17524",
+    "entidades": 1,
+    "municipio": "PALESTINA",
+    "pagadoCop": "9734096",
+    "proveedores": 3,
+    "valorCop": "33912777"
+  },
+  {
+    "contratos": 1,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05101",
+    "entidades": 1,
+    "municipio": "CIUDAD BOLÍVAR",
+    "pagadoCop": "29753630",
+    "proveedores": 1,
+    "valorCop": "30000000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "QUINDÍO",
+    "divipola": "63111",
+    "entidades": 1,
+    "municipio": "BUENAVISTA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "26324645"
+  },
+  {
+    "contratos": 2,
+    "departamento": "RISARALDA",
+    "divipola": "66075",
+    "entidades": 1,
+    "municipio": "BALBOA",
+    "pagadoCop": "0",
+    "proveedores": 2,
+    "valorCop": "20908333"
+  },
+  {
+    "contratos": 1,
+    "departamento": "CUNDINAMARCA",
+    "divipola": "25269",
+    "entidades": 1,
+    "municipio": "FACATATIVÁ",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "20412000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76497",
+    "entidades": 1,
+    "municipio": "OBANDO",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "20000000"
+  },
+  {
+    "contratos": 2,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76400",
+    "entidades": 1,
+    "municipio": "LA UNIÓN",
+    "pagadoCop": "5800000",
+    "proveedores": 2,
+    "valorCop": "14306648"
+  },
+  {
+    "contratos": 1,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76364",
+    "entidades": 1,
+    "municipio": "JAMUNDÍ",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "13027500"
+  },
+  {
+    "contratos": 1,
+    "departamento": "CALDAS",
+    "divipola": "17013",
+    "entidades": 1,
+    "municipio": "AGUADAS",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "12864000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05347",
+    "entidades": 1,
+    "municipio": "HELICONIA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "12000000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "CAUCA",
+    "divipola": "19455",
+    "entidades": 1,
+    "municipio": "MIRANDA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "12000000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05001",
+    "entidades": 1,
+    "municipio": "MEDELLÍN",
+    "pagadoCop": "4603539",
+    "proveedores": 1,
+    "valorCop": "10019467"
+  },
+  {
+    "contratos": 1,
+    "departamento": "CUNDINAMARCA",
+    "divipola": "25260",
+    "entidades": 1,
+    "municipio": "EL ROSAL",
+    "pagadoCop": "8000000",
+    "proveedores": 1,
+    "valorCop": "8000000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "VALLE DEL CAUCA",
+    "divipola": "76863",
+    "entidades": 1,
+    "municipio": "VERSALLES",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "7500000"
+  },
+  {
+    "contratos": 1,
+    "departamento": "ANTIOQUIA",
+    "divipola": "05736",
+    "entidades": 1,
+    "municipio": "SEGOVIA",
+    "pagadoCop": "0",
+    "proveedores": 1,
+    "valorCop": "6995953"
+  }
+]
