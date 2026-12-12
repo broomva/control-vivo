@@ -233,7 +233,22 @@ async function leerFlujo(
        join actores a on a.id = c.actor_id and a.workspace_id = c.workspace_id
       where c.workspace_id = $1 and c.estado = 'vigente'
       group by a.id, a.nombre, a.nit
-      order by sum(c.monto_cop) desc, a.nombre, a.id`,
+      order by sum(c.monto_cop) desc, a.nombre`,
+    [workspaceId],
+  );
+  // Todos los actores y proveedores del espacio, en orden de registro: así el
+  // contador de un nombre repetido no cambia cuando cambian los montos.
+  const registrados = await tx.query<{
+    capa: "aportante" | "proveedor";
+    nombre: string;
+    nit: string;
+  }>(
+    `select 'aportante' as capa, nombre, nit, creado_en as registro, id
+       from actores where workspace_id = $1
+     union all
+     select 'proveedor', razon_social, nit, inscrito_en, id
+       from proveedores where workspace_id = $1
+     order by registro, id`,
     [workspaceId],
   );
   const rubros = await tx.query<{ id: string; codigo: string; nombre: string }>(
@@ -303,8 +318,17 @@ async function leerFlujo(
       contratos,
     );
 
-  // Aportantes → fondo, por sus compromisos vigentes.
   const slugsActores = new Slugs([PERSONAS_NATURALES]);
+  const slugsProveedores = new Slugs([PERSONAS_NATURALES, SIN_ASIGNAR]);
+  for (const r of registrados.rows) {
+    identidad(
+      r.nombre,
+      r.nit,
+      r.capa === "aportante" ? slugsActores : slugsProveedores,
+    );
+  }
+
+  // Aportantes → fondo, por sus compromisos vigentes.
   for (const aporte of aportes.rows) {
     const { slug, etiqueta } = identidad(
       aporte.nombre,
@@ -334,7 +358,6 @@ async function leerFlujo(
       { nombre: r.nombre, slug: slugsRubros.para(r.id, r.codigo) },
     ]),
   );
-  const slugsProveedores = new Slugs([PERSONAS_NATURALES, SIN_ASIGNAR]);
   let asignado = 0n;
   for (const fila of asignaciones.rows) {
     const monto = BigInt(fila.monto_cop);

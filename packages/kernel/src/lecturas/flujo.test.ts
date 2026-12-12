@@ -574,7 +574,13 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
         "900888999",
         "5510",
       );
-      await asignar(ws, actorId, agua, primero.proveedorId, "10000000");
+      const delPrimero = await asignar(
+        ws,
+        actorId,
+        agua,
+        primero.proveedorId,
+        "10000000",
+      );
       await asignar(ws, actorId, alojamiento, segundo.proveedorId, "8000000");
       await asignar(ws, actorId, alojamiento, natural.proveedorId, "6000000");
       await asignar(ws, actorId, alojamiento, grupo.proveedorId, "4000000");
@@ -597,6 +603,22 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
       ]) {
         expect([numero, ids.includes(numero)]).toEqual([numero, false]);
       }
+
+      // Anular la asignación del primero no le pasa su id al segundo.
+      await accion(
+        ws,
+        "asignacion.anular",
+        { asignacionId: delPrimero.datos.asignacionId, motivo: "Cancelada" },
+        "coordinador",
+      );
+      const despues = await leer(ws);
+      cuadra(despues, "100000000");
+      expect(valores(despues, "proveedor")).toMatchObject({
+        "proveedor:suministros-gemelos-s-a-s-2": "8000000",
+      });
+      expect(
+        valores(despues, "proveedor")["proveedor:suministros-gemelos-s-a-s"],
+      ).toBeUndefined();
     },
     espera,
   );
