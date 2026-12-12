@@ -60,6 +60,15 @@ function llaves(valor: unknown): string[] {
 describe("constancia de aporte trazable", () => {
   let base: BaseDePrueba;
   let ws: string;
+  // Segundo espacio: solo lo validado cuenta.
+  let ws2: string;
+  let aportante: string;
+  let retirado: string;
+  let sinAporte: string;
+  let enRevisionAsig: string;
+  const fotos2: NonNullable<
+    Awaited<ReturnType<typeof leerConstanciaPublica>>
+  >[] = [];
   let otroWs: string;
   let empresa: string;
   let persona: string;
@@ -188,7 +197,144 @@ describe("constancia de aporte trazable", () => {
     await foto(); // 2: entregado y verificado, sin pagar
     await accion(ws, "pago.girar", "aprobador", { facturaId });
     await foto(); // 3: entregado y verificado, pagado
+
+    // --- Segundo espacio: revisión, aprobación pendiente, anulación, retiro.
+    ws2 = await base.crearWorkspace("Emergencia de prueba de lo validado");
+    const agua2 = await accion(ws2, "rubro.crear", "coordinador", {
+      codigo: "AGUA",
+      nombre: "Agua y saneamiento",
+      frente: "Vida",
+      urgencia: 1,
+      pisoBps: 0,
+    });
+    const salud2 = await accion(ws2, "rubro.crear", "coordinador", {
+      codigo: "SALUD",
+      nombre: "Salud",
+      frente: "Vida",
+      urgencia: 1,
+      pisoBps: 0,
+    });
+    await accion(ws2, "topes.definir", "coordinador", {
+      reparto: [
+        { rubroId: agua2.rubroId, bps: 6000 },
+        { rubroId: salud2.rubroId, bps: 4000 },
+      ],
+      motivo: "Reparto de prueba",
+    });
+    const registrar = async (nombre: string, numero: string) =>
+      (
+        await accion(ws2, "actor.registrar", "coordinador", {
+          nombre,
+          tipo: "privado",
+          nit: nit(numero),
+        })
+      ).actorId;
+    aportante = await registrar("Fundación Validada de Prueba", "901999002");
+    retirado = await registrar("Fundación Que Retiró de Prueba", "901999003");
+    sinAporte = await registrar("Fundación Sin Aporte de Prueba", "901999004");
+    await accion(ws2, "presupuesto.comprometer", "coordinador", {
+      actorId: aportante,
+      montoCop: "100000000",
+      soporte: "Convenio de prueba 02",
+    });
+    const { compromisoId } = await accion(
+      ws2,
+      "presupuesto.comprometer",
+      "coordinador",
+      {
+        actorId: retirado,
+        montoCop: "20000000",
+        soporte: "Carta de prueba 03",
+      },
+    );
+    await accion(ws2, "presupuesto.retirar", "coordinador", {
+      compromisoId,
+      motivo: "Retiro de prueba",
+    });
+    const inscribir = async (numero: string, ciiu: string) =>
+      (
+        await accion(ws2, "proveedor.inscribir", "ordenador", {
+          nit: nit(numero),
+          razonSocial: `Proveedor ${numero} de Prueba S.A.S.`,
+          fechaConstitucion: "2012-01-01",
+          actividadCiiu: ciiu,
+          representanteLegal: "Representante de Prueba",
+          beneficiariosFinales: ["Beneficiario de Prueba"],
+          contratosPrevios: 4,
+        })
+      ).proveedorId;
+    const papeleria = await inscribir("901999102", "4761");
+    const aguas = await inscribir("901999103", "3600");
+
+    // Botiquines a una papelería: la asignación queda apartada, en revisión.
+    enRevisionAsig = (
+      await accion(ws2, "asignacion.crear", "ordenador", {
+        rubroId: salud2.rubroId,
+        actorId: aportante,
+        proveedorId: papeleria,
+        concepto: "Botiquines de prueba",
+        municipio: "Municipio Validado",
+        montoCop: "10000000",
+        cantidad: "10",
+        unidad: "botiquín",
+        precioUnitarioCop: "1000000",
+      })
+    ).asignacionId;
+    fotos2.push(await publica(ws2, aportante)); // 0: apartada
+    await accion(ws2, "asignacion.aprobar", "aprobador", {
+      asignacionId: enRevisionAsig,
+    });
+    const factura = await accion(ws2, "factura.registrar", "ordenador", {
+      asignacionId: enRevisionAsig,
+      nitEmisor: nit("901999102"),
+      numero: "PB-1",
+      cufe: createHash("sha384").update("prueba-revision").digest("hex"),
+      montoCop: "10000000",
+      fecha: "2026-12-12",
+    });
+    await accion(ws2, "recibido.registrar", "receptor", {
+      asignacionId: enRevisionAsig,
+      cantidadEsperada: "10",
+      cantidadRecibida: "10",
+      receptor: RECEPTOR,
+      canal: "web",
+      evidencia: { acta: "Acta de prueba" },
+    });
+    fotos2.push(await publica(ws2, aportante)); // 1: factura en revisión
+    await accion(ws2, "factura.resolver", "aprobador", {
+      facturaId: factura.facturaId,
+      decision: "liberar",
+      motivo: "Soportes revisados (prueba)",
+    });
+    fotos2.push(await publica(ws2, aportante)); // 2: factura liberada
+    const { asignacionId: anulada } = await accion(
+      ws2,
+      "asignacion.crear",
+      "ordenador",
+      {
+        rubroId: agua2.rubroId,
+        actorId: aportante,
+        proveedorId: aguas,
+        concepto: "Carrotanques que se anulan",
+        municipio: "Municipio Validado",
+        montoCop: "5000000",
+        cantidad: "5",
+        unidad: "viaje",
+        precioUnitarioCop: "1000000",
+      },
+    );
+    await accion(ws2, "asignacion.anular", "ordenador", {
+      asignacionId: anulada,
+      motivo: "Ya no se necesita (prueba)",
+    });
+    fotos2.push(await publica(ws2, aportante)); // 3: con una anulada
   });
+
+  async function publica(espacio: string, actorId: string) {
+    const c = await leerConstanciaPublica(espacio, actorId);
+    if (!c) throw new Error("sin constancia");
+    return c;
+  }
 
   afterAll(async () => {
     await base.cerrar();
@@ -201,7 +347,9 @@ describe("constancia de aporte trazable", () => {
       comprometidoCop: "100000000",
       retiradoCop: "0",
       asignadoCop: "10000000",
+      pendienteAprobacionCop: "0",
       facturadoCop: "10000000",
+      enRevisionCop: "0",
       recibidoCop: "10000000",
       pagadoCop: "10000000",
       sinAsignarCop: "90000000",
@@ -248,18 +396,30 @@ describe("constancia de aporte trazable", () => {
       "entregado_y_verificado",
     ]);
     const m = (a: string, f: string, r: string, p: string) => ({
+      estado: "contratada" as const,
       asignadoCop: a,
       facturadoCop: f,
       recibidoCop: r,
       pagadoCop: p,
     });
-    expect(nivelDe([])).toBe("comprometido");
-    expect(nivelDe([m("10", "10", "10", "0"), m("5", "5", "4", "0")])).toBe(
-      "en_ejecucion",
-    );
-    expect(nivelDe([m("10", "10", "10", "0"), m("5", "5", "5", "5")])).toBe(
-      "entregado_y_verificado",
-    );
+    expect(nivelDe([], "1")).toBe("comprometido");
+    expect(nivelDe([], "0")).toBe("sin_aporte_vigente");
+    expect(
+      nivelDe([m("10", "10", "10", "0"), m("5", "5", "4", "0")], "15"),
+    ).toBe("en_ejecucion");
+    expect(
+      nivelDe([m("10", "10", "10", "0"), m("5", "5", "5", "5")], "15"),
+    ).toBe("entregado_y_verificado");
+    // Una apartada no cuenta, ni para subir ni para bajar el nivel.
+    expect(
+      nivelDe(
+        [
+          m("10", "10", "10", "0"),
+          { ...m("5", "0", "0", "0"), estado: "apartada" },
+        ],
+        "15",
+      ),
+    ).toBe("entregado_y_verificado");
     expect(estadoDe(m("10", "0", "0", "0"))).toBe("asignado");
     expect(estadoDe(m("10", "10", "5", "0"))).toBe("facturado");
     expect(estadoDe(m("10", "10", "10", "5"))).toBe("recibido_y_verificado");
@@ -348,5 +508,96 @@ describe("constancia de aporte trazable", () => {
     expect(await leerConstancia(ws, ajeno)).toBeUndefined();
     expect(await leerConstanciaPublica(ws, ajeno)).toBeNull();
     expect(await verificarConstancia(ws, ajeno, "x")).toBeNull();
+  });
+
+  test("una asignación apartada es pendiente de aprobación y no cuenta como asignado", () => {
+    const c = fotos2[0];
+    expect(c.totales).toMatchObject({
+      asignadoCop: "0",
+      pendienteAprobacionCop: "10000000",
+      sinAsignarCop: "90000000",
+    });
+    expect(c.fracciones).toEqual([
+      expect.objectContaining({
+        pendiente: true,
+        estado: "pendiente_aprobacion",
+        asignadoCop: "10000000",
+      }),
+    ]);
+    expect(c.nivel).toBe("comprometido");
+  });
+
+  test("una factura en revisión no cuenta como facturado ni avanza el nivel; liberada, sí", () => {
+    const [, enRevision, liberada] = fotos2;
+    expect(enRevision.totales).toMatchObject({
+      asignadoCop: "10000000",
+      pendienteAprobacionCop: "0",
+      facturadoCop: "0",
+      enRevisionCop: "10000000",
+      recibidoCop: "10000000",
+    });
+    expect(enRevision.fracciones).toEqual([
+      expect.objectContaining({
+        pendiente: false,
+        estado: "asignado",
+        facturadoCop: "0",
+        enRevisionCop: "10000000",
+      }),
+    ]);
+    expect(enRevision.nivel).toBe("en_ejecucion");
+
+    expect(liberada.totales).toMatchObject({
+      facturadoCop: "10000000",
+      enRevisionCop: "0",
+    });
+    expect(liberada.fracciones[0].estado).toBe("recibido_y_verificado");
+    expect(liberada.nivel).toBe("entregado_y_verificado");
+  });
+
+  test("una asignación anulada no suma, pero sus eventos se ven y dan el número", async () => {
+    const [, , antes, despues] = fotos2;
+    expect(despues.totales).toEqual(antes.totales);
+    expect(despues.fracciones.map((f) => f.clave)).toEqual(
+      antes.fracciones.map((f) => f.clave),
+    );
+    const otros = despues.otrosEventos.map((e) => e.actionId);
+    expect(otros).toContain("asignacion.crear");
+    expect(otros).toContain("asignacion.anular");
+    expect(despues.numero).toBe(
+      `CA-${despues.otrosEventos.at(-1)?.seq.padStart(6, "0")}`,
+    );
+    // Todo evento de la lectura aparece en el documento, una sola vez.
+    const lectura = await leerConstancia(ws2, aportante);
+    const vistos = [
+      ...despues.compromisos.flatMap((c) => c.eventos),
+      ...despues.fracciones.flatMap((f) => f.eventos),
+      ...despues.otrosEventos,
+    ].map((e) => e.seq);
+    expect(vistos.sort()).toEqual(
+      (lectura?.eventos ?? []).map((e) => e.seq).sort(),
+    );
+  });
+
+  test("un compromiso retirado sin asignaciones: sin aporte vigente, y sin compromiso: 404", async () => {
+    const c = await publica(ws2, retirado);
+    expect(c.nivel).toBe("sin_aporte_vigente");
+    expect(c.totales).toMatchObject({
+      comprometidoCop: "0",
+      retiradoCop: "20000000",
+    });
+    expect(c.compromisos.map((k) => k.estado)).toEqual(["retirado"]);
+    expect(c.compromisos[0].eventos.map((e) => e.actionId)).toEqual([
+      "presupuesto.comprometer",
+      "presupuesto.retirar",
+    ]);
+    expect(await leerConstanciaPublica(ws2, sinAporte)).toBeNull();
+    expect(await verificarConstancia(ws2, sinAporte, "x")).toBeNull();
+    const aportantes = await leerAportantes(ws2);
+    expect(aportantes.map((a) => [a.nombre, a.comprometidoCop]).sort()).toEqual(
+      [
+        ["Fundación Validada de Prueba", "100000000"],
+        ["Fundación Que Retiró de Prueba", "0"],
+      ].sort(),
+    );
   });
 });

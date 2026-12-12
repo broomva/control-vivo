@@ -6,6 +6,7 @@ import {
   type EventoPublico,
   type Fraccion,
   NIVELES,
+  SIN_APORTE_VIGENTE,
 } from "@/lib/constancia";
 import { formatearCop, formatearFecha } from "@/lib/formato";
 
@@ -142,15 +143,34 @@ function FraccionFila({ fraccion }: { fraccion: Fraccion }) {
             {ESTADOS_FRACCION[fraccion.estado]}
           </span>
         </div>
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Monto etiqueta="Asignado" valor={fraccion.asignadoCop} />
-          <Monto etiqueta="Facturado" valor={fraccion.facturadoCop} />
-          <Monto
-            etiqueta="Recibido y verificado"
-            valor={fraccion.recibidoCop}
-          />
-          <Monto etiqueta="Pagado" valor={fraccion.pagadoCop} />
-        </dl>
+        {fraccion.pendiente ? (
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Monto
+              etiqueta="Pendiente de aprobación"
+              valor={fraccion.asignadoCop}
+            />
+          </dl>
+        ) : (
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Monto etiqueta="Asignado" valor={fraccion.asignadoCop} />
+            <Monto etiqueta="Facturado" valor={fraccion.facturadoCop} />
+            <Monto
+              etiqueta="Recibido y verificado"
+              valor={fraccion.recibidoCop}
+            />
+            <Monto etiqueta="Pagado" valor={fraccion.pagadoCop} />
+          </dl>
+        )}
+        {fraccion.enRevisionCop !== "0" ? (
+          <p className="text-[13px] text-tinta-suave">
+            En revisión:{" "}
+            <span className="cifra font-semibold text-tinta">
+              {formatearCop(fraccion.enRevisionCop)}
+            </span>{" "}
+            en facturas retenidas; no cuentan como facturado hasta que se
+            liberen.
+          </p>
+        ) : null}
         <span className="text-[13px] font-medium text-tinta-suave print:hidden">
           <span className="group-open:hidden">
             Ver los {fraccion.eventos.length} eventos ▾
@@ -261,6 +281,17 @@ export function Documento({
               <span className="text-tinta-suave">
                 Soporte: {c.soporte} · {formatearFecha(c.creadoEn)}
               </span>
+              <details className="group">
+                <summary className="cursor-pointer list-none text-[13px] font-medium text-tinta-suave print:hidden [&::-webkit-details-marker]:hidden">
+                  <span className="group-open:hidden">
+                    Ver los {c.eventos.length} eventos ▾
+                  </span>
+                  <span className="hidden group-open:inline">
+                    Ocultar eventos ▴
+                  </span>
+                </summary>
+                <Eventos eventos={c.eventos} />
+              </details>
             </li>
           ))}
           {constancia.compromisos.length === 0 ? (
@@ -279,6 +310,25 @@ export function Documento({
           <Monto etiqueta="Pagado" valor={totales.pagadoCop} />
           <Monto etiqueta="Aún sin asignar" valor={totales.sinAsignarCop} />
         </dl>
+        <div className="flex flex-col gap-2 rounded-ficha border border-dashed border-linea px-4 py-3">
+          <span className="text-[12px] font-semibold uppercase tracking-wide text-tinta-suave">
+            Fuera de lo validado
+          </span>
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <Monto
+              etiqueta="Pendiente de aprobación"
+              valor={totales.pendienteAprobacionCop}
+            />
+            <Monto
+              etiqueta="Facturas en revisión"
+              valor={totales.enRevisionCop}
+            />
+          </dl>
+          <p className="text-[13px] text-tinta-suave">
+            Las asignaciones sin aprobar y las facturas retenidas no cuentan
+            como asignado ni como facturado, y no avanzan el nivel.
+          </p>
+        </div>
         {constancia.fracciones.length ? (
           <div className="flex flex-col gap-2.5">
             {constancia.fracciones.map((f) => (
@@ -293,6 +343,16 @@ export function Documento({
       </Seccion>
 
       <Seccion numero={3} titulo="Nivel de trazabilidad">
+        {constancia.nivel === "sin_aporte_vigente" ? (
+          <div className="flex flex-col gap-1 rounded-ficha border-2 border-tinta px-4 py-3">
+            <span className="text-[12px] font-semibold uppercase tracking-wide">
+              ● {SIN_APORTE_VIGENTE.titulo}
+            </span>
+            <span className="text-[13px] leading-snug">
+              {SIN_APORTE_VIGENTE.regla}
+            </span>
+          </div>
+        ) : null}
         <ol className="grid gap-2 sm:grid-cols-3">
           {NIVELES.map((n, i) => (
             <li
@@ -380,7 +440,8 @@ export function Documento({
         {constancia.otrosEventos.length ? (
           <div className="flex flex-col gap-2">
             <span className="text-[13px] font-semibold">
-              Registro del aportante e intentos a su nombre que no crearon nada
+              Registro del aportante, asignaciones anuladas e intentos a su
+              nombre que no crearon nada
             </span>
             <Eventos eventos={constancia.otrosEventos} />
           </div>

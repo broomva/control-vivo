@@ -16,6 +16,13 @@
  * asignado (FACTURADO_SUPERA_ASIGNADO), lo pagado no supera lo asignado
  * (columna `pagado_cop <= monto_cop`) y cada pago es la proporción recibida
  * de una factura liberada (SIN_RECIBIDO, FACTURA_NO_LIBERADA).
+ *
+ * Solo cuenta lo validado: "facturado" son las facturas liberadas o pagadas
+ * (`registrada`, `pagada`); las que siguen `en_revision` van aparte y no
+ * avanzan nada. "Asignado" son las asignaciones aprobadas (`contratada`,
+ * `pagada`); las `apartada` esperan aprobación y van aparte. Las `anulada` no
+ * aparecen, pero sus eventos sí (la lectura los trae y no los liga a nada que
+ * se muestre).
  */
 import type { Decision, TipoActor } from "@control-vivo/ontology";
 import { conLectura } from "../db";
@@ -37,8 +44,10 @@ export interface ConstanciaAsignacion {
   concepto: string;
   estado: "apartada" | "contratada" | "pagada";
   asignadoCop: string;
-  /** Facturas no rechazadas (registradas, en revisión o pagadas). */
+  /** Facturas liberadas o pagadas: las únicas que cuentan como facturado. */
   facturadoCop: string;
+  /** Facturas retenidas en revisión: no cuentan como facturado. */
+  enRevisionCop: string;
   /** La proporción del monto con recibido registrado por el receptor. */
   recibidoCop: string;
   pagadoCop: string;
@@ -71,13 +80,17 @@ export interface LecturaConstancia {
   totales: {
     comprometidoCop: string;
     retiradoCop: string;
+    /** Asignaciones aprobadas (contratadas o pagadas). */
     asignadoCop: string;
+    /** Asignaciones apartadas que aún esperan aprobación. */
+    pendienteAprobacionCop: string;
     facturadoCop: string;
+    enRevisionCop: string;
     recibidoCop: string;
     pagadoCop: string;
-    /** Comprometido vigente que aún no tiene asignación a nombre del actor. */
+    /** Comprometido vigente sin asignación aprobada ni pendiente a su nombre. */
     sinAsignarCop: string;
-    /** Lo asignado a nombre del actor por encima de lo que comprometió. */
+    /** Lo asignado o pendiente a su nombre por encima de lo que comprometió. */
     asignadoSobreLoComprometidoCop: string;
   };
 }
@@ -137,6 +150,7 @@ export function leerConstancia(
       monto_cop: string;
       pagado_cop: string;
       facturado_cop: string;
+      en_revision_cop: string;
       recibida_mil: string | null;
       esperada_mil: string | null;
     }>(
@@ -144,7 +158,10 @@ export function leerConstancia(
               a.municipio, a.concepto, a.estado, a.monto_cop::text, a.pagado_cop::text,
               (select coalesce(sum(f.monto_cop), 0)::text from facturas f
                 where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
-                  and f.estado <> 'rechazada') as facturado_cop,
+                  and f.estado in ('registrada', 'pagada')) as facturado_cop,
+              (select coalesce(sum(f.monto_cop), 0)::text from facturas f
+                where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
+                  and f.estado = 'en_revision') as en_revision_cop,
               (select (sum(c.cantidad_recibida) * 1000)::bigint::text from recibidos c
                 where c.workspace_id = a.workspace_id and c.asignacion_id = a.id) as recibida_mil,
               (select (max(c.cantidad_esperada) * 1000)::bigint::text from recibidos c
@@ -208,6 +225,7 @@ export function leerConstancia(
           estado: a.estado,
           asignadoCop: a.monto_cop,
           facturadoCop: a.facturado_cop,
+          enRevisionCop: a.en_revision_cop,
           recibidoCop: (proporcional > monto ? monto : proporcional).toString(),
           pagadoCop: a.pagado_cop,
         };
@@ -216,7 +234,14 @@ export function leerConstancia(
 
     const vigentes = compromisos.rows.filter((c) => c.estado === "vigente");
     const comprometido = suma(vigentes.map((c) => c.monto_cop));
-    const asignado = suma(filasAsignacion.map((a) => a.asignadoCop));
+    const aprobadas = filasAsignacion.filter((a) => a.estado !== "apartada");
+    const asignado = suma(aprobadas.map((a) => a.asignadoCop));
+    const pendiente = suma(
+      filasAsignacion
+        .filter((a) => a.estado === "apartada")
+        .map((a) => a.asignadoCop),
+    );
+    const destinado = asignado + pendiente;
     return {
       workspace: { id: fila.workspace_id, nombre: fila.workspace_nombre },
       actor: {
@@ -253,17 +278,17 @@ export function leerConstancia(
             .map((c) => c.monto_cop),
         ).toString(),
         asignadoCop: asignado.toString(),
-        facturadoCop: suma(
-          filasAsignacion.map((a) => a.facturadoCop),
-        ).toString(),
-        recibidoCop: suma(filasAsignacion.map((a) => a.recibidoCop)).toString(),
-        pagadoCop: suma(filasAsignacion.map((a) => a.pagadoCop)).toString(),
-        sinAsignarCop: (comprometido > asignado
-          ? comprometido - asignado
+        pendienteAprobacionCop: pendiente.toString(),
+        facturadoCop: suma(aprobadas.map((a) => a.facturadoCop)).toString(),
+        enRevisionCop: suma(aprobadas.map((a) => a.enRevisionCop)).toString(),
+        recibidoCop: suma(aprobadas.map((a) => a.recibidoCop)).toString(),
+        pagadoCop: suma(aprobadas.map((a) => a.pagadoCop)).toString(),
+        sinAsignarCop: (comprometido > destinado
+          ? comprometido - destinado
           : 0n
         ).toString(),
-        asignadoSobreLoComprometidoCop: (asignado > comprometido
-          ? asignado - comprometido
+        asignadoSobreLoComprometidoCop: (destinado > comprometido
+          ? destinado - comprometido
           : 0n
         ).toString(),
       },

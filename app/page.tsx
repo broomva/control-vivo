@@ -165,7 +165,9 @@ export default async function VistaCiudadana() {
                     </span>
                     <span className="flex items-center gap-4">
                       <span className="cifra text-[14px] text-tinta-suave">
-                        {formatearCop(aportante.comprometidoCop)} comprometidos
+                        {aportante.comprometidoCop === "0"
+                          ? "Sin aporte vigente"
+                          : `${formatearCop(aportante.comprometidoCop)} comprometidos`}
                       </span>
                       <Link
                         href={`/constancia/${aportante.actorId}`}

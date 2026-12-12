@@ -12,6 +12,7 @@ import {
   type LecturaConstancia,
   leerConstancia,
   listarActores,
+  listarAsignaciones,
   listarCompromisos,
 } from "@control-vivo/kernel";
 import {
@@ -29,39 +30,64 @@ export function esPersonaJuridica(nit: string): boolean {
   return /^[89]\d{8}-\d$/.test(nit.trim());
 }
 
-export type Nivel = "comprometido" | "en_ejecucion" | "entregado_y_verificado";
+type NivelDeLaEscala =
+  | "comprometido"
+  | "en_ejecucion"
+  | "entregado_y_verificado";
 
-export const NIVELES: { nivel: Nivel; titulo: string; regla: string }[] = [
+/** `sin_aporte_vigente` no está en la escala: no afirma nada. */
+export type Nivel = NivelDeLaEscala | "sin_aporte_vigente";
+
+export const NIVELES: {
+  nivel: NivelDeLaEscala;
+  titulo: string;
+  regla: string;
+}[] = [
   {
     nivel: "comprometido",
     titulo: "Comprometido",
-    regla: "Hay aporte vigente y todavía ninguna asignación a su nombre.",
+    regla:
+      "Hay aporte vigente y todavía ninguna asignación aprobada a su nombre.",
   },
   {
     nivel: "en_ejecucion",
     titulo: "En ejecución",
     regla:
-      "Hay asignaciones a su nombre y al menos un peso asignado aún sin factura o sin recibido verificado.",
+      "Hay asignaciones aprobadas a su nombre y al menos un peso asignado aún sin factura liberada o sin recibido verificado.",
   },
   {
     nivel: "entregado_y_verificado",
     titulo: "Entregado y verificado",
     regla:
-      "Cada peso asignado a su nombre tiene factura y recibido verificado por el receptor.",
+      "Cada peso asignado a su nombre tiene factura liberada y recibido verificado por el receptor.",
   },
 ];
+
+export const SIN_APORTE_VIGENTE = {
+  titulo: "Sin aporte vigente",
+  regla:
+    "No tiene compromiso vigente ni asignaciones aprobadas a su nombre. Esta constancia solo muestra la historia; no acredita ningún aporte.",
+};
 
 type Montos = Pick<
   ConstanciaAsignacion,
   "asignadoCop" | "facturadoCop" | "recibidoCop" | "pagadoCop"
 >;
 
-/** El nivel se calcula; nunca se escribe a mano. */
-export function nivelDe(asignaciones: Montos[]): Nivel {
-  if (asignaciones.length === 0) {
-    return "comprometido";
+/**
+ * El nivel se calcula; nunca se escribe a mano. Solo cuentan las asignaciones
+ * aprobadas y, en ellas, las facturas liberadas: una apartada o una factura en
+ * revisión no avanzan nada.
+ */
+export function nivelDe(
+  asignaciones: (Montos & Pick<ConstanciaAsignacion, "estado">)[],
+  comprometidoCop: string,
+): Nivel {
+  const aprobadas = asignaciones.filter((a) => a.estado !== "apartada");
+  if (aprobadas.length === 0) {
+    return BigInt(comprometidoCop) > 0n ? "comprometido" : "sin_aporte_vigente";
   }
-  const completo = asignaciones.every(
+  const completo = aprobadas.every(
     (a) =>
       BigInt(a.facturadoCop) >= BigInt(a.asignadoCop) &&
       BigInt(a.recibidoCop) >= BigInt(a.asignadoCop),
@@ -70,12 +96,14 @@ export function nivelDe(asignaciones: Montos[]): Nivel {
 }
 
 export type EstadoFraccion =
+  | "pendiente_aprobacion"
   | "asignado"
   | "facturado"
   | "recibido_y_verificado"
   | "pagado";
 
 export const ESTADOS_FRACCION: Record<EstadoFraccion, string> = {
+  pendiente_aprobacion: "Pendiente de aprobación",
   asignado: "Asignado",
   facturado: "Facturado",
   recibido_y_verificado: "Recibido y verificado",
@@ -124,8 +152,11 @@ export interface Fraccion {
   rubroNombre: string;
   municipio: string;
   conceptos: string[];
+  /** Asignaciones apartadas: van en su propia fracción, nunca mezcladas. */
+  pendiente: boolean;
   asignadoCop: string;
   facturadoCop: string;
+  enRevisionCop: string;
   recibidoCop: string;
   pagadoCop: string;
   estado: EstadoFraccion;
@@ -152,7 +183,10 @@ export interface ConstanciaPublica {
     eventos: EventoPublico[];
   }[];
   fracciones: Fraccion[];
-  /** Registro del actor e intentos a su nombre que no crearon nada. */
+  /**
+   * Registro del actor, eventos de asignaciones anuladas e intentos a su
+   * nombre que no crearon nada: todo evento que puede dar el número se ve.
+   */
   otrosEventos: EventoPublico[];
 }
 
@@ -180,14 +214,18 @@ export function construirConstancia(
   const ultimo = eventos.at(-1);
   const grupos = new Map<string, ConstanciaAsignacion[]>();
   for (const a of lectura.asignaciones) {
-    const clave = `${a.rubroCodigo}|${a.municipio}`;
+    const pendiente = a.estado === "apartada";
+    const clave = `${a.rubroCodigo}|${a.municipio}${pendiente ? "|pendiente" : ""}`;
     grupos.set(clave, [...(grupos.get(clave) ?? []), a]);
   }
+  const mostradas = new Set(lectura.asignaciones.map((a) => a.asignacionId));
   const fracciones: Fraccion[] = [...grupos].map(([clave, filas]) => {
     const ids = new Set(filas.map((f) => f.asignacionId));
+    const pendiente = filas[0].estado === "apartada";
     const montos = {
       asignadoCop: suma(filas.map((f) => f.asignadoCop)),
       facturadoCop: suma(filas.map((f) => f.facturadoCop)),
+      enRevisionCop: suma(filas.map((f) => f.enRevisionCop)),
       recibidoCop: suma(filas.map((f) => f.recibidoCop)),
       pagadoCop: suma(filas.map((f) => f.pagadoCop)),
     };
@@ -197,11 +235,14 @@ export function construirConstancia(
       rubroNombre: filas[0].rubroNombre,
       municipio: filas[0].municipio,
       conceptos: filas.map((f) => f.concepto),
+      pendiente,
       ...montos,
       // Una fracción completa una etapa solo si cada asignación suya la completa.
-      estado: filas
-        .map(estadoDe)
-        .reduce((menor, e) => (orden(e) < orden(menor) ? e : menor)),
+      estado: pendiente
+        ? "pendiente_aprobacion"
+        : filas
+            .map(estadoDe)
+            .reduce((menor, e) => (orden(e) < orden(menor) ? e : menor)),
       eventos: eventos
         .filter((e) => e.asignacionId && ids.has(e.asignacionId))
         .map(publico),
@@ -214,7 +255,7 @@ export function construirConstancia(
     estadoAl: ultimo?.creadoEn ?? null,
     emergencia: lectura.workspace.nombre,
     actor: { actorId: actor.actorId, nombre: actor.nombre, tipo: actor.tipo },
-    nivel: nivelDe(lectura.asignaciones),
+    nivel: nivelDe(lectura.asignaciones, lectura.totales.comprometidoCop),
     totales: lectura.totales,
     compromisos: lectura.compromisos.map((c) => ({
       montoCop: c.montoCop,
@@ -228,12 +269,16 @@ export function construirConstancia(
     })),
     fracciones,
     otrosEventos: eventos
-      .filter((e) => !e.asignacionId && !e.compromisoId)
+      .filter(
+        (e) =>
+          !e.compromisoId && !(e.asignacionId && mostradas.has(e.asignacionId)),
+      )
       .map(publico),
   };
 }
 
 const ORDEN: EstadoFraccion[] = [
+  "pendiente_aprobacion",
   "asignado",
   "facturado",
   "recibido_y_verificado",
@@ -250,10 +295,22 @@ async function leerPublicable(workspaceId: string, actorId: string) {
     return undefined;
   }
   const lectura = await leerConstancia(workspaceId, actorId.toLowerCase());
-  if (!lectura || !esPersonaJuridica(lectura.actor.nit)) {
+  if (
+    !lectura ||
+    !esPersonaJuridica(lectura.actor.nit) ||
+    !tieneAporte(lectura.compromisos.length, lectura.asignaciones.length)
+  ) {
     return undefined;
   }
   return lectura;
+}
+
+/**
+ * Sin ningún compromiso (ni siquiera uno retirado) y sin asignaciones vigentes
+ * a su nombre no hay nada que constar: no hay constancia ni listado.
+ */
+function tieneAporte(compromisos: number, asignaciones: number): boolean {
+  return compromisos > 0 || asignaciones > 0;
 }
 
 /** La constancia pública, o null si no existe o no se publica (404). */
@@ -322,12 +379,22 @@ export interface Aportante {
 export async function leerAportantes(
   workspaceId: string,
 ): Promise<Aportante[]> {
-  const [actores, compromisos] = await Promise.all([
+  const [actores, compromisos, asignaciones] = await Promise.all([
     listarActores(workspaceId),
     listarCompromisos(workspaceId),
+    listarAsignaciones(workspaceId),
   ]);
   return actores
-    .filter((a) => esPersonaJuridica(a.nit))
+    .filter(
+      (a) =>
+        esPersonaJuridica(a.nit) &&
+        tieneAporte(
+          compromisos.filter((c) => c.actorId === a.actorId).length,
+          asignaciones.filter(
+            (s) => s.actorId === a.actorId && s.estado !== "anulada",
+          ).length,
+        ),
+    )
     .map((a) => ({
       actorId: a.actorId,
       nombre: a.nombre,
