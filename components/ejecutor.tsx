@@ -14,6 +14,7 @@ import {
 } from "@/lib/formulario";
 import type { Ambito } from "@/lib/idempotencia";
 import { presentarResultado } from "@/lib/resultado";
+import { etiquetaRues } from "@/lib/verificacion-proveedor";
 import { ListaDatos } from "./datos";
 import { InsigniaDecision, InsigniaNivel } from "./nivel";
 
@@ -164,6 +165,10 @@ function Resultado({ respuesta }: { respuesta: Respuesta }) {
             </li>
           ))}
         </ul>
+      ) : null}
+      {r.actionId === "proveedor.inscribir" &&
+      typeof r.datos.proveedorId === "string" ? (
+        <p className="font-medium">{etiquetaRues(r.datos.verificacion)}</p>
       ) : null}
       <ListaDatos datos={r.datos} />
       {r.eventoId ? (

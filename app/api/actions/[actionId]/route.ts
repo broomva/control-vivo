@@ -2,6 +2,8 @@ import { ejecutar } from "@control-vivo/kernel";
 import { solicitudAccion } from "@control-vivo/ontology";
 import { resolverSesion } from "@/lib/sesion";
 
+export const maxDuration = 30;
+
 /** El único punto de escritura de la plataforma. */
 export async function POST(
   solicitud: Request,

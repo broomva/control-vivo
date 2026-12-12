@@ -1,4 +1,4 @@
-import { leerTablero } from "@control-vivo/kernel";
+import { leerTablero, seleccionarVerificador } from "@control-vivo/kernel";
 import { ACCIONES } from "@control-vivo/ontology";
 import { Ejecutor } from "@/components/ejecutor";
 import { Etiqueta } from "@/components/nivel";
@@ -31,8 +31,12 @@ export default async function Acciones() {
             la ejecuta y deja un evento en la espina. Las reglas deciden antes
             de que el dinero se mueva.
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Etiqueta>Verificaciones DIAN (CUFE) y RUES simuladas</Etiqueta>
+          <div>
+            <Etiqueta>
+              {seleccionarVerificador().origen === "croma"
+                ? "RUES y DIAN vía Croma · personas jurídicas"
+                : "RUES y DIAN · Simulado"}
+            </Etiqueta>
           </div>
         </div>
         <Ejecutor
