@@ -152,6 +152,29 @@ Las rutas de la tabla tienen prefijo `/co/` y sufijo `/v1`.
 | `secop/process`, `secop/process-record`, `secop/processes-search` | Clave Croma | Aviso, ID proceso, NIT entidad | Sondeadas, utilizables. 2 fichas encontradas. La búsqueda por entidad llegó al tope de 1.000, no se usa como total. |
 | `secop/awards-search`, `secop/bidders-search`, `secop/sanctions-search` | Clave Croma | Proceso o NIT proveedor | Sondeadas, vacías. 0 coincidencias en 3 consultas de la muestra. |
 
+## Necesidad territorial
+
+[`necesidad.json`](../public/datos/sismo/necesidad.json) reúne los municipios
+de cada departamento presente en `territorio.json`, incluidos los que no
+tienen contratos en el conjunto. Se cruza por código DIVIPOLA de cinco
+dígitos. El catálogo aporta el nombre oficial y el departamento.
+
+| Fuente del DANE vía [Croma](https://github.com/croma-labs/croma-clickhouse/blob/main/src/lib/croma.ts) | Datos |
+|---|---|
+| `/co/dane/census-municipalities/v1` | Población, hogares, viviendas y viviendas sin acueducto o sin energía del censo de 2018. |
+| `/co/dane/municipal-ipm/v1` | Incidencia de pobreza multidimensional municipal (`ipm`) y rural (`ipmRural`), en porcentaje. |
+
+`bun run datos:necesidad` consulta ambas fuentes por departamento con la
+credencial de Croma en el entorno. El proceso informa las llamadas consumidas,
+se detiene al llegar a 80 y registra la hora de extracción en
+`fuente.extraidoEn`. Un valor nulo indica que falta el dato para ese código.
+En este corte, Nuevo Belén de Bajirá (27493) figura en DIVIPOLA y carece de
+registros en ambas consultas.
+
+El censo de 2018 sirve como referencia de condiciones previas al sismo. No
+mide daños ni necesidades actuales. El municipio del contrato corresponde a
+la entidad contratante y puede diferir del lugar de ejecución o entrega.
+
 ## Protección de datos personales (Ley 1581 de 2012)
 
 De los 979 contratos del núcleo, 761 corresponden a Cédula de Ciudadanía, 4 a
