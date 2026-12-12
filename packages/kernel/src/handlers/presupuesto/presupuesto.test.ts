@@ -88,7 +88,7 @@ async function escenario() {
          values ($1,'reserva','Reserva','Atención',2,5000,2000,true) returning id
        ), proveedor as (
          insert into proveedores (workspace_id,nit,razon_social,fecha_constitucion,actividad_ciiu,estado,monto_maximo_cop)
-         values ($1,'000000002','Suministros Nube Verde','2020-01-01','0000','precalificado',20000) returning id
+         values ($1,'000000002','Suministros Nube Verde','2020-01-01','3600','precalificado',20000) returning id
        )
        select entidad.id as "actorId", rubro.id as "rubroId", reserva.id as "reservaId", proveedor.id as "proveedorId"
        from entidad,rubro,reserva,proveedor`,

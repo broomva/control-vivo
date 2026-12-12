@@ -4,3 +4,4 @@
  */
 import "./presupuesto";
 import "./sistema";
+import "./compras";
