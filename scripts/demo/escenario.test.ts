@@ -357,6 +357,40 @@ describe("principal()", () => {
   });
 });
 
+/**
+ * Que public tenga las tablas que el kernel buscaría ahí (en CI public está
+ * vacío). Crea solo las que falten y borra solo esas.
+ */
+async function conTablasEnPublic(
+  esquema: string,
+  trabajo: () => Promise<void>,
+) {
+  const faltan = await conLectura(async (tx) => {
+    const filas = await tx.query<{ tabla: string }>(
+      `select c.table_name as tabla
+         from information_schema.columns c
+         join information_schema.tables t
+           on t.table_schema = c.table_schema and t.table_name = c.table_name
+        where c.table_schema = $1 and c.column_name = 'workspace_id'
+          and t.table_type = 'BASE TABLE'
+          and not exists (select 1 from information_schema.tables p
+                           where p.table_schema = 'public' and p.table_name = c.table_name)`,
+      [esquema],
+    );
+    return filas.rows.map((f) => f.tabla);
+  });
+  for (const tabla of faltan) {
+    await sql(`create table public."${tabla}" (like "${esquema}"."${tabla}")`);
+  }
+  try {
+    await trabajo();
+  } finally {
+    for (const tabla of faltan) {
+      await sql(`drop table public."${tabla}"`);
+    }
+  }
+}
+
 /** Corre con CONTROL_VIVO_SCHEMA apuntando a otro esquema; luego lo restaura. */
 async function correrEnEsquema(otro: string) {
   const propio = process.env.CONTROL_VIVO_SCHEMA;
@@ -388,21 +422,30 @@ describe("solo en el esquema pedido", () => {
     });
   });
 
-  test("un esquema con workspaces pero sin espina, llaves ni alertas se niega", async () => {
+  test("un esquema parcial (workspaces y auditoría, sin rubros ni dominio) se niega", async () => {
     await conEspacio(async (base) => {
-      const corto = `${base.esquema}_corto`;
-      await sql(`create schema "${corto}"`);
+      const parcial = `${base.esquema}_parcial`;
+      await sql(`create schema "${parcial}"`);
       await sql(
-        `create table "${corto}".workspaces as select * from "${base.esquema}".workspaces`,
+        `create table "${parcial}".workspaces as select * from "${base.esquema}".workspaces`,
       );
-      try {
-        const { codigo, salida } = await correrEnEsquema(corto);
-        expect(salida).toContain(
-          `El esquema ${corto} no tiene spine_events, idempotency_keys, alertas`,
+      for (const tabla of ["spine_events", "idempotency_keys", "alertas"]) {
+        await sql(
+          `create table "${parcial}"."${tabla}" (like "${base.esquema}"."${tabla}")`,
         );
-        expect(codigo).toBe(SALIDA.seNiega);
+      }
+      try {
+        await conTablasEnPublic(base.esquema, async () => {
+          const { codigo, salida } = await correrEnEsquema(parcial);
+          expect(salida).toStartWith("SE NIEGA: ");
+          expect(salida).toContain(`El esquema ${parcial} no tiene`);
+          expect(salida).toContain("rubros");
+          expect(salida).toContain("actores");
+          expect(salida).not.toContain("spine_events");
+          expect(codigo).toBe(SALIDA.seNiega);
+        });
       } finally {
-        await sql(`drop schema "${corto}" cascade`);
+        await sql(`drop schema "${parcial}" cascade`);
       }
     });
   });
@@ -716,6 +759,39 @@ describe("una corrida que no termina deja de ser la semilla", () => {
         "la espina tiene 47 eventos y la corrida escribió 46",
       );
       expect(codigo).toBe(SALIDA.fallida);
+      // Las 46 llaves con un evento ajeno de más no son "ya cargado".
+      const antes = await resumen();
+      const otra = await correr();
+      expect(otra.salida).toStartWith("SE NIEGA: ");
+      expect(otra.codigo).toBe(SALIDA.seNiega);
+      expect(await resumen()).toEqual(antes);
+    });
+  });
+
+  test("46 llaves huérfanas con lo esperado y sin espina no son ya cargado", async () => {
+    await conEspacio(async () => {
+      for (const paso of pasosDelEscenario("2026-12-12")) {
+        await sql(
+          `insert into idempotency_keys (workspace_id, key, action_id, resultado)
+           values ($1, $2, $3, $4::jsonb)`,
+          [
+            WORKSPACE_DEMO,
+            llave(paso.id),
+            paso.accion,
+            JSON.stringify({
+              decision: paso.espera,
+              alertas: (paso.codigos ?? []).map((codigo) => ({ codigo })),
+              datos: {},
+            }),
+          ],
+        );
+      }
+      const antes = await resumen();
+      const { codigo, salida } = await correr();
+      expect(salida).toStartWith("SE NIEGA: ");
+      expect(salida).toContain("idempotency_keys (46)");
+      expect(codigo).toBe(SALIDA.seNiega);
+      expect(await resumen()).toEqual(antes);
     });
   });
 

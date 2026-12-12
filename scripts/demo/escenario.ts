@@ -746,6 +746,15 @@ export class YaCargado extends Rechazo {}
 const COMO_VOLVER =
   "No hay regreso seguro a la semilla: la espina no se borra y bun run db:seed no deshace movimientos. Para correr el escenario, usa una base o un esquema nuevo (CONTROL_VIVO_SCHEMA), con bun run db:migrate y bun run db:seed.";
 
+/**
+ * El espacio tiene exactamente el escenario terminado: la espina íntegra y un
+ * evento por paso. Decide "ya cargado" y el éxito de una corrida, para que
+ * los dos no puedan separarse: una espina vacía o con eventos ajenos no lo es.
+ */
+function escenarioCompleto(espina: VerificacionEspina, pasos: number): boolean {
+  return espina.integra && espina.eventos === pasos;
+}
+
 /** Tablas del esquema vigente que cuelgan de un espacio, salvo los rubros. */
 export async function tablasDelEspacio(tx: Tx): Promise<string[]> {
   const filas = await tx.query<{ tabla: string }>(
@@ -784,15 +793,32 @@ async function verificarSemilla(workspaceId: string): Promise<void> {
         `El esquema ${esperado} no es donde se escribiría: el esquema vigente es ${actual ?? "ninguno"} y workspaces está en ${tabla ?? "ninguno"}. Migra y siembra ${esperado} antes. No se escribe nada.`,
       );
     }
-    const tablas = await tablasDelEspacio(tx);
-    const faltan = ["spine_events", "idempotency_keys", "alertas"].filter(
-      (t) => !tablas.includes(t),
+    // El kernel busca cada tabla por nombre con search_path "<esquema>", public:
+    // la que falte en el esquema pedido se resolvería en public. Toda tabla que
+    // cuelga de un espacio, en public o en el esquema pedido, más workspaces,
+    // tiene que estar en el esquema pedido. Se calcula del catálogo.
+    const faltantes = await tx.query<{ tabla: string }>(
+      `select c.table_name as tabla
+         from information_schema.columns c
+         join information_schema.tables t
+           on t.table_schema = c.table_schema and t.table_name = c.table_name
+        where c.table_schema in ('public', $1)
+          and c.column_name = 'workspace_id'
+          and t.table_type = 'BASE TABLE'
+       union
+       select 'workspaces'
+       except
+       select table_name from information_schema.tables
+        where table_schema = $1 and table_type = 'BASE TABLE'
+       order by 1`,
+      [esperado],
     );
-    if (faltan.length) {
+    if (faltantes.rows.length) {
       throw new Rechazo(
-        `El esquema ${esperado} no tiene ${faltan.join(", ")}. Migra y siembra antes. No se escribe nada.`,
+        `El esquema ${esperado} no tiene ${faltantes.rows.map((f) => f.tabla).join(", ")}; el kernel las buscaría en public. Migra y siembra ${esperado} antes. No se escribe nada.`,
       );
     }
+    const tablas = await tablasDelEspacio(tx);
 
     const ws = await tx.query<{
       nombre: string;
@@ -844,7 +870,7 @@ async function verificarSemilla(workspaceId: string): Promise<void> {
       if (
         completo &&
         espacio.perfil === PERFIL_DEMO &&
-        (await verificarEspina(tx, workspaceId)).integra
+        escenarioCompleto(await verificarEspina(tx, workspaceId), lista.length)
       ) {
         throw new YaCargado(
           `El escenario ya está cargado en ${workspaceId}: sus 46 pasos están registrados con lo esperado y la espina está íntegra. No se escribe nada. ${COMO_VOLVER}`,
@@ -1040,9 +1066,7 @@ export async function correrEscenario(
   }
 
   corrida.espina = await conLectura((tx) => verificarEspina(tx, workspaceId));
-  // Más eventos que pasos: alguien escribió en el espacio durante la corrida.
-  corrida.ok =
-    corrida.espina.integra && corrida.espina.eventos === corrida.pasos.length;
+  corrida.ok = escenarioCompleto(corrida.espina, pasosDelEscenario(dia).length);
   const final = await leerTablero(workspaceId);
   const cuenta = (d: string) =>
     corrida.pasos.filter((p) => p.decision === d).length;
