@@ -72,9 +72,7 @@ export function proyectarSecopI(r: Fila): ContratoCrudo {
     throw new Error("Contrato SECOP I sin identidad o enlace verificable.");
   // No acceder a nombre, documento ni objeto de persona natural. El objeto
   // libre se omite también para jurídicas porque puede mencionar a terceros.
-  const juridica =
-    r.provider_document_type === "Nit de Persona Jurídica" ||
-    r.provider_document_type === "NIT";
+  const juridica = r.provider_document_type === "Nit de Persona Jurídica";
   const nit = juridica
     ? canonicalizarNitJuridico(texto(r.provider_document).replace(/[.\s]/g, ""))
     : null;

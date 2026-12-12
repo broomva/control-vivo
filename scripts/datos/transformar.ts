@@ -94,6 +94,7 @@ export interface ContratoInstantanea {
   firmadoEn: string;
   entidad: {
     nit: string;
+    nitDisponible: boolean;
     nombre: string;
     orden: string;
     departamento: string;
@@ -143,6 +144,7 @@ export interface ProveedorInstantanea {
   contratos: number;
   valorCop: string;
   pagadoCop: string;
+  contratosConPagoReportado: number;
   secopRegistradoEn: string | null;
   ruesMatriculadoEn: string | null;
   ciiu: string | null;
@@ -158,6 +160,7 @@ export interface TerritorioInstantanea {
   contratos: number;
   valorCop: string;
   pagadoCop: string;
+  contratosConPagoReportado: number;
   entidades: number;
   proveedores: number;
 }
@@ -197,7 +200,9 @@ export interface SemanaInstantanea {
   contratos: number;
   valorCop: string;
   facturadoCop: string;
+  contratosConFacturacionReportada: number;
   pagadoCop: string;
+  contratosConPagoReportado: number;
 }
 
 export interface MetaInstantanea {
@@ -209,7 +214,9 @@ export interface MetaInstantanea {
     contratos: number;
     valorCop: string;
     pagadoCop: string;
+    contratosConPagoReportado: number;
     facturadoCop: string;
+    contratosConFacturacionReportada: number;
     entidades: number;
     proveedoresJuridicos: number;
     contratosPersonaNatural: number;
@@ -858,8 +865,10 @@ export function construirFlujo(
 
     acumularNodo("tipo", tipoId, tipoEtiqueta, valor);
 
-    const pagadoBruto = BigInt(c.pagadoCop);
-    const facturadoBruto = BigInt(c.facturadoCop);
+    const pagadoBruto = c.pagoDisponible ? BigInt(c.pagadoCop) : 0n;
+    const facturadoBruto = c.facturacionDisponible
+      ? BigInt(c.facturadoCop)
+      : 0n;
     const pagado = pagadoBruto > valor ? valor : pagadoBruto;
     const facturadoTope = facturadoBruto > valor ? valor : facturadoBruto;
     const facturadoSinPagar =
@@ -1069,12 +1078,13 @@ export function construirInstantanea(
     contratos.push({
       id,
       plataforma: r.plataforma ?? "secop_ii",
-      facturacionDisponible: r.valor_facturado != null,
-      pagoDisponible: r.valor_pagado != null,
+      facturacionDisponible: Boolean(r.valor_facturado?.trim()),
+      pagoDisponible: Boolean(r.valor_pagado?.trim()),
       url: extraerUrlProceso(r.urlproceso),
       firmadoEn,
       entidad: {
         nit: String(r.nit_entidad ?? "").trim(),
+        nitDisponible: Boolean(r.nit_entidad?.trim()),
         nombre: String(r.nombre_entidad ?? "").trim(),
         orden: String(r.orden ?? "").trim(),
         departamento: municipio.departamento,
@@ -1143,6 +1153,7 @@ export function construirInstantanea(
       contratos: number;
       valor: bigint;
       pagado: bigint;
+      contratosConPagoReportado: number;
       primeraFirma: string;
     }
   >();
@@ -1155,7 +1166,10 @@ export function construirInstantanea(
     if (prev) {
       prev.contratos += 1;
       prev.valor += BigInt(c.valorCop);
-      prev.pagado += BigInt(c.pagadoCop);
+      if (c.pagoDisponible) {
+        prev.pagado += BigInt(c.pagadoCop);
+        prev.contratosConPagoReportado++;
+      }
       if (
         c.firmadoEn &&
         (!prev.primeraFirma || c.firmadoEn < prev.primeraFirma)
@@ -1169,7 +1183,8 @@ export function construirInstantanea(
         nombre: c.proveedor.nombre ?? c.proveedor.id,
         contratos: 1,
         valor: BigInt(c.valorCop),
-        pagado: BigInt(c.pagadoCop),
+        pagado: c.pagoDisponible ? BigInt(c.pagadoCop) : 0n,
+        contratosConPagoReportado: Number(c.pagoDisponible),
         primeraFirma: c.firmadoEn,
       });
     }
@@ -1292,6 +1307,7 @@ export function construirInstantanea(
         contratos: p.contratos,
         valorCop: p.valor.toString(),
         pagadoCop: p.pagado.toString(),
+        contratosConPagoReportado: p.contratosConPagoReportado,
         secopRegistradoEn,
         ruesMatriculadoEn,
         ciiu,
@@ -1317,6 +1333,7 @@ export function construirInstantanea(
       contratos: number;
       valor: bigint;
       pagado: bigint;
+      contratosConPagoReportado: number;
       entidades: Set<string>;
       proveedores: Set<string>;
     }
@@ -1328,7 +1345,10 @@ export function construirInstantanea(
     if (prev) {
       prev.contratos += 1;
       prev.valor += BigInt(c.valorCop);
-      prev.pagado += BigInt(c.pagadoCop);
+      if (c.pagoDisponible) {
+        prev.pagado += BigInt(c.pagadoCop);
+        prev.contratosConPagoReportado++;
+      }
       prev.entidades.add(c.entidad.nombre);
       prev.proveedores.add(c.proveedor.id);
     } else {
@@ -1338,7 +1358,8 @@ export function construirInstantanea(
         departamento: c.entidad.departamento,
         contratos: 1,
         valor: BigInt(c.valorCop),
-        pagado: BigInt(c.pagadoCop),
+        pagado: c.pagoDisponible ? BigInt(c.pagadoCop) : 0n,
+        contratosConPagoReportado: Number(c.pagoDisponible),
         entidades: new Set([c.entidad.nombre]),
         proveedores: new Set([c.proveedor.id]),
       });
@@ -1353,6 +1374,7 @@ export function construirInstantanea(
       contratos: t.contratos,
       valorCop: t.valor.toString(),
       pagadoCop: t.pagado.toString(),
+      contratosConPagoReportado: t.contratosConPagoReportado,
       entidades: t.entidades.size,
       proveedores: t.proveedores.size,
     }))
@@ -1373,7 +1395,9 @@ export function construirInstantanea(
       contratos: number;
       valor: bigint;
       facturado: bigint;
+      contratosConFacturacionReportada: number;
       pagado: bigint;
+      contratosConPagoReportado: number;
     }
   >();
 
@@ -1383,8 +1407,14 @@ export function construirInstantanea(
     if (prev) {
       prev.contratos += 1;
       prev.valor += BigInt(c.valorCop);
-      prev.facturado += BigInt(c.facturadoCop);
-      prev.pagado += BigInt(c.pagadoCop);
+      if (c.facturacionDisponible) {
+        prev.facturado += BigInt(c.facturadoCop);
+        prev.contratosConFacturacionReportada++;
+      }
+      if (c.pagoDisponible) {
+        prev.pagado += BigInt(c.pagadoCop);
+        prev.contratosConPagoReportado++;
+      }
     } else {
       semMapa.set(s.semana, {
         semana: s.semana,
@@ -1392,8 +1422,10 @@ export function construirInstantanea(
         fin: s.fin,
         contratos: 1,
         valor: BigInt(c.valorCop),
-        facturado: BigInt(c.facturadoCop),
-        pagado: BigInt(c.pagadoCop),
+        facturado: c.facturacionDisponible ? BigInt(c.facturadoCop) : 0n,
+        contratosConFacturacionReportada: Number(c.facturacionDisponible),
+        pagado: c.pagoDisponible ? BigInt(c.pagadoCop) : 0n,
+        contratosConPagoReportado: Number(c.pagoDisponible),
       });
     }
   }
@@ -1407,7 +1439,9 @@ export function construirInstantanea(
       contratos: s.contratos,
       valorCop: s.valor.toString(),
       facturadoCop: s.facturado.toString(),
+      contratosConFacturacionReportada: s.contratosConFacturacionReportada,
       pagadoCop: s.pagado.toString(),
+      contratosConPagoReportado: s.contratosConPagoReportado,
     }));
 
   const flujo = construirFlujo(contratos);
@@ -1420,8 +1454,8 @@ export function construirInstantanea(
 
   for (const c of contratos) {
     totalValor += BigInt(c.valorCop);
-    totalPagado += BigInt(c.pagadoCop);
-    totalFacturado += BigInt(c.facturadoCop);
+    if (c.pagoDisponible) totalPagado += BigInt(c.pagadoCop);
+    if (c.facturacionDisponible) totalFacturado += BigInt(c.facturadoCop);
     entidadesUnicas.add(c.entidad.nombre);
     if (c.proveedor.tipo === "natural") contratosPersonaNatural += 1;
   }
@@ -1457,6 +1491,11 @@ export function construirInstantanea(
       contratos: contratos.length,
       valorCop: totalValor.toString(),
       pagadoCop: totalPagado.toString(),
+      contratosConPagoReportado: contratos.filter((c) => c.pagoDisponible)
+        .length,
+      contratosConFacturacionReportada: contratos.filter(
+        (c) => c.facturacionDisponible,
+      ).length,
       facturadoCop: totalFacturado.toString(),
       entidades: entidadesUnicas.size,
       proveedoresJuridicos: proveedores.length,

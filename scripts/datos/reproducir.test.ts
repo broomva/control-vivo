@@ -120,6 +120,7 @@ const normal: ProveedorInstantanea = {
   contratos: 1,
   valorCop: "100",
   pagadoCop: "0",
+  contratosConPagoReportado: 1,
   secopRegistradoEn: "2020-01-01",
   ruesMatriculadoEn: "2018-01-01",
   ciiu: "4711",

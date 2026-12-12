@@ -135,3 +135,79 @@ test("el límite de 80 solicitudes incluye las ventanas truncadas", async () => 
   ).rejects.toThrow("Límite");
   expect(n).toBe(80);
 });
+
+test("distingue un cero informado de ejecución ausente en todas las agrupaciones", () => {
+  const i = proyectarSecopI({
+    ...compra,
+    provider_document_type: "Nit de Persona Jurídica",
+    provider_document: "900000002",
+    provider: "Sociedad de prueba",
+  });
+  const ii = {
+    ...i,
+    id_contrato: "CO1.PCCNTR.999",
+    plataforma: "secop_ii" as const,
+    valor_facturado: "4",
+    valor_pagado: "0",
+  };
+  const datos = construirInstantanea({
+    extraidoEn: FECHA_SISMO,
+    corteDatos: FECHA_SISMO,
+    fuentes: [],
+    contratosCrudos: [i, ii],
+    proveedoresSecop: [],
+    registrosRues: [],
+    sanciones: [],
+  });
+  for (const total of [
+    datos.meta.totales,
+    datos.semanas[0],
+    datos.territorio[0],
+    datos.proveedores[0],
+  ]) {
+    expect(total).toMatchObject({
+      contratos: 2,
+      contratosConPagoReportado: 1,
+      pagadoCop: "0",
+      valorCop: "20",
+    });
+  }
+  for (const total of [datos.meta.totales, datos.semanas[0]]) {
+    expect(total).toMatchObject({
+      contratosConFacturacionReportada: 1,
+      facturadoCop: "4",
+    });
+  }
+  expect(
+    datos.flujo.nodos.find((n) => n.id === "estado:sin_informacion")?.valorCop,
+  ).toBe("10");
+  expect(
+    datos.flujo.nodos.find((n) => n.id === "estado:sin_facturar")?.valorCop,
+  ).toBe("6");
+  expect(
+    datos.contratos.find((c) => c.plataforma === "secop_i")?.entidad
+      .nitDisponible,
+  ).toBe(false);
+});
+
+test("la segunda página no duplica la primera ni descarta la última fila", async () => {
+  const items = Array.from({ length: 101 }, (_, n) => ({
+    ...aviso,
+    id: `secop_ii:CO1.PCCNTR.${n}`,
+  }));
+  const datos = await buscarContratos(async (f) => {
+    if (f.platform === "secop_i") return pagina([compra]);
+    return pagina(f.page === 1 ? items.slice(0, 100) : items.slice(100), 101);
+  }, FECHA_SISMO);
+  expect(datos.segunda.size).toBe(101);
+  expect(datos.llamadas).toBe(6);
+  await expect(
+    buscarContratos(
+      async (f) =>
+        f.platform === "secop_i"
+          ? pagina([compra])
+          : pagina(f.page === 1 ? items.slice(0, 100) : items.slice(0, 1), 101),
+      FECHA_SISMO,
+    ),
+  ).rejects.toThrow("duplicada");
+});

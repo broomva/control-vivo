@@ -122,7 +122,7 @@ async function main() {
   console.log(
     "Descargando y verificando contratos del conjunto central (jbjy-vk9h)…",
   );
-  const contratosCrudos = await consultarPaginado<ContratoCrudo>({
+  const secopII = await consultarPaginado<ContratoCrudo>({
     datasetId: "jbjy-vk9h",
     select: COLUMNAS_CONTRATOS,
     where: FILTRO_CORE,
@@ -131,13 +131,21 @@ async function main() {
     claveUnica: "id_contrato",
   });
 
-  const idsContrato = contratosCrudos.map((c) => String(c.id_contrato).trim());
+  const idsContrato = secopII.map((c) => String(c.id_contrato).trim());
 
   const extraidoEn = metaContratos.actualizadoEn ?? new Date().toISOString();
   const corteDatos = extraidoEn.slice(0, 10);
   const croma = await consultarCroma(corteDatos);
   const comunes = idsContrato.filter((id) => croma.segunda.has(id)).length;
-  const secopII = contratosCrudos;
+  const comparacionCroma = {
+    consultas: croma.conteos,
+    secopI: croma.contratos.length,
+    secopII: croma.segunda.size,
+    total: croma.contratos.length + croma.segunda.size,
+    secopIIEnComun: comunes,
+    secopIISoloCroma: croma.segunda.size - comunes,
+    secopIISoloSocrata: secopII.length - comunes,
+  };
   const combinados = [...secopII, ...croma.contratos];
   if (new Set(combinados.map((c) => c.id_contrato)).size !== combinados.length)
     throw new Error("Colisión de identificadores de contratos.");
@@ -153,7 +161,7 @@ async function main() {
 
   const codigosProveedor = [
     ...new Set(
-      contratosCrudos
+      secopII
         .filter((c) => {
           if (String(c.tipodocproveedor ?? "").trim() !== "NIT") return false;
           return (
@@ -171,7 +179,7 @@ async function main() {
   ].sort();
 
   console.log(
-    `Enriqueciendo ${nitsJuridicos.length} NIT societarios y ${idsContrato.length} contratos…`,
+    `Enriqueciendo ${nitsJuridicos.length} NIT societarios y ${combinados.length} contratos de ambas plataformas…`,
   );
 
   const [
@@ -238,7 +246,7 @@ async function main() {
   // Conjunto separado (no mezclado al núcleo): Urgencia manifiesta en departamentos afectados
   const dptosAfectados = [
     ...new Set(
-      contratosCrudos
+      secopII
         .map((c) => String(c.departamento ?? "").trim())
         .filter((d) => d && d !== "No Definido"),
     ),
@@ -278,7 +286,7 @@ async function main() {
       nombre: metaContratos.nombre,
       publicador: metaContratos.publicador,
       url: metaContratos.url,
-      filas: contratosCrudos.length,
+      filas: secopII.length,
     },
     {
       id: metaSecopProv.id,
@@ -334,9 +342,9 @@ async function main() {
   const sinNit = croma.contratos.filter((c) => !c.nit_entidad).length;
   const advertenciasExtra: string[] = [
     `SECOP II aporta ${secopII.length} contratos desde datos.gov.co. Para sismo y terremoto, Croma devuelve ${croma.segunda.size} contratos distintos de SECOP II (${comunes} IDs en común). Socrata busca subcadenas en objeto y descripción del proceso. Croma busca texto en objeto y partes. Se usa solo Socrata para SECOP II.`,
-    `SECOP I aporta ${croma.contratos.length} contratos de Croma. La unión de ambas plataformas consultadas solo por Croma suma ${croma.segunda.size + croma.contratos.length}. Son candidatos textuales, no una certificación del destino del gasto.`,
+    `SECOP I aporta ${croma.contratos.length} contratos de Croma. La unión de ambas plataformas consultadas solo por Croma suma ${comparacionCroma.total}. Son candidatos textuales, no una certificación del destino del gasto.`,
     `En SECOP I hay ${sinNit} contratos sin NIT de la entidad. No se completan NIT, fuentes, orden ni UNSPSC con supuestos. Se omite el objeto libre por privacidad.`,
-    "Los totales de pagos y facturas suman solo valores informados. Cuando pagoDisponible o facturacionDisponible es falso, el cero es un aporte neutro al agregado y no indica falta de ejecución.",
+    "Los totales de pagos y facturas suman solo valores informados. Si pagoDisponible o facturacionDisponible es falso, el campo se muestra como Sin información. Los conteos de cobertura incluyen los ceros reportados.",
     "UNGRD Emergencias V2 (2343-nuqp) solo contiene eventos de 2025; el sismo del 10 de agosto de 2026 no figura allí y el conjunto no se mezcla en esta instantánea.",
   ];
   if (rubros.length === 0) {
@@ -367,7 +375,7 @@ async function main() {
   await Promise.all([
     Bun.write(
       join(SALIDA_DIR, "meta.json"),
-      serializarDeterminista(instantanea.meta),
+      serializarDeterminista({ ...instantanea.meta, comparacionCroma }),
     ),
     Bun.write(
       join(SALIDA_DIR, "contratos.json"),

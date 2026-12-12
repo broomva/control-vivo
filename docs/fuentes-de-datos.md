@@ -2,8 +2,9 @@
 
 Este documento describe el mapa de fuentes que alimenta la instantánea
 reproducible de **Control Vivo** (`public/datos/sismo/`), generada por
-`bun run datos:sismo` (`scripts/datos/sismo.ts`) contra los conjuntos públicos
-de `datos.gov.co` (Socrata SoQL, sin llave de API).
+`bun run datos:sismo` (`scripts/datos/sismo.ts`) con datos abiertos de
+`datos.gov.co` (Socrata SoQL) y la API de [Croma](https://usecroma.com/openapi.json)
+con la credencial del equipo en el entorno.
 
 El reto corresponde a la emergencia declarada por el **Decreto 1261 del 19 de
 agosto de 2026** tras el sismo del **10 de agosto de 2026**. Como señala la
@@ -15,35 +16,57 @@ SECOP; por eso la instantánea usa un filtro textual conservador y auditable
 
 ### 1. Cifras calculadas por el script (`bun run datos:sismo` · `meta.json`)
 
-Corte **`2026-12-12`** (`extraidoEn: 2026-12-12T19:04:30.000Z`):
+El 12 de diciembre de 2026 la selección combinada reunió **1.288 contratos**
+por **267.212.083.400 COP**. Son candidatos textuales desde el 10 de agosto,
+no una certificación de que cada gasto corresponda al sismo.
 
-- **Núcleo de candidatos textuales (`public/datos/sismo/contratos.json`):**
-  contratos en `jbjy-vk9h` con `fecha_de_firma >= '2026-08-10T00:00:00'` cuyo
-  `objeto_del_contrato` o `descripcion_del_proceso` mencione `TERREMOTO` o
-  `SISMO`. Este universo son **candidatos textuales con falsos positivos
-  conocidos** (por ejemplo, un contrato entra al filtro porque su texto contiene
-  la palabra `VIRTUOSISMO`, que incluye la subcadena `SISMO`); se conserva el
-  filtro acordado sin curaduría manual para garantizar reproducibilidad exacta.
-  Resultado: **979 contratos**, **123 entidades**, **176 proveedores jurídicos
-  (NIT societario con dígito de verificación DIAN válido)**, **769 contratos de
-  persona natural** (761 Cédula de Ciudadanía + 4 registros con
-  `tipodocproveedor` distinto de NIT + 4 comerciantes marcados como NIT en
-  SECOP cuya identificación no es societaria o figura como `PERSONA NATURAL` en
-  RUES), **74 municipios DIVIPOLA**, **COP 237.978.857.557** contratados,
-  **COP 27.443.916.214** facturados y **COP 20.177.191.226** pagados.
-- **Contribución exacta a `sin_desagregar` en `flujo.json`:** de los 979
-  contratos del núcleo, **13 tienen `valor_del_contrato = 0`** (no aportan al
-  flujo), **3 contratos con valor positivo** no desagregan las 6 columnas de
-  financiación (**COP 21.000.000**) y **1 contrato** tiene desagregación parcial
-  (diferencia de **COP 183.333**). En total, **4 contratos** aportan **COP
-  21.183.333** al nodo `fuente:sin_desagregar`; los restantes **962 contratos**
-  con valor positivo suman exactamente su `valorCop` en las 6 fuentes.
-- **Conjunto separado (no mezclado en `public/datos/sismo/`):** contratos
-  firmados desde `2026-08-10` con justificación `Urgencia manifiesta` en los
-  departamentos afectados que no caen en el filtro textual anterior. En la
-  misma corrida de `bun run datos:sismo`: **751 contratos**, **COP
-  947.023.326.633** contratados y **COP 37.138.367.290** pagados. Se reporta
-  aparte para no atribuir al sismo urgencias de otro origen.
+| Plataforma | Fuente de la instantánea | Contratos | Valor contratado en COP |
+|---|---|---:|---:|
+| SECOP I | Croma | 309 | 29.233.225.843 |
+| SECOP II | datos.gov.co | 979 | 237.978.857.557 |
+
+SECOP II conserva la consulta de `jbjy-vk9h`. Busca las subcadenas
+`SISMO` y `TERREMOTO` en el objeto y la descripción del proceso. Puede
+captar coincidencias como `VIRTUOSISMO`. El grupo de urgencia manifiesta
+fuera del filtro textual se sigue contando aparte en la consola.
+
+Para SECOP I se consulta `POST /co/secop/contracts-search/v1` con
+`platform=secop_i`, `query=sismo` y `query=terremoto` por separado.
+Se filtra por fecha de firma desde el sismo hasta el día del corte de SECOP II,
+ambos inclusive. Se verifican las filas y la paginación de 100 en 100. Si
+`total_is_exact` es falso, se divide el intervalo en dos sin repetir días.
+Se conserva una fila por `id` y se rechazan versiones contradictorias.
+La corrida se detiene antes de exceder 80 llamadas. Las pruebas usan datos
+inventados y no consumen créditos.
+
+Como comparación, Croma busca en el objeto y las partes del contrato.
+En el mismo intervalo, la unión de las dos palabras en Croma dio 309
+contratos de SECOP I y 947 de SECOP II, **1.256 entre ambas plataformas**.
+Los dos métodos comparten 930 IDs de SECOP II. Otros 49 aparecen solo en
+Socrata y 17 solo en Croma. Las filas de SECOP II de Croma se usan únicamente
+para esa comparación. `meta.advertencias` explica los métodos y
+`meta.comparacionCroma` publica los conteos por consulta, los ID en común
+y el total de la unión por plataforma.
+
+### Contrato de datos para el Atlas
+
+- `plataforma` vale `secop_i` o `secop_ii`. Los ID de SECOP I conservan el
+  prefijo de Croma y los de SECOP II conservan su ID original. Si
+  `entidad.nitDisponible` es falso, `entidad.nit` está vacío. La reproducción
+  distingue esas entidades por nombre con un marcador interno de NIT ausente.
+- `valorCop` y los conteos de contratos abarcan ambas plataformas. El valor
+  de SECOP I proviene de `value`. La selección no trae UNSPSC ni desglose de
+  financiación para SECOP I. Ese valor pasa a `fuente:sin_desagregar`.
+- Cuando `facturacionDisponible` o `pagoDisponible` es falso, mostrar **Sin
+  información**. El texto numérico de ese campo solo conserva la compatibilidad
+  de las sumas. En el flujo, `estado:sin_informacion` separa el importe sin
+  datos de ejecución de un importe efectivamente informado como sin facturar.
+- `facturadoCop` y `pagadoCop` suman únicamente registros informados.
+  `meta.totales` y cada semana incluyen `contratosConFacturacionReportada` y
+  `contratosConPagoReportado`. Cada municipio y proveedor incluye este último
+  conteo para su total pagado. Si la cobertura es cero, mostrar **Sin información**.
+  Para una proporción, usar solo el valor de contratos cubiertos por ese indicador.
+  En esta extracción ambas medidas cubren los 979 contratos de SECOP II.
 
 ### 2. Observaciones manuales y referencias externas (fuera de `meta.json`)
 
@@ -69,12 +92,13 @@ Factura y recibido** y **(6) Balance permanente**.
 
 | Fuente | Publicador | Id y URL | Qué aporta a Control Vivo | Piezas del reto | Llave de cruce | Última actualización | Límites conocidos y estado |
 |---|---|---|---|---|---|---|---|
-| SECOP II · Contratos Electrónicos | Agencia Nacional de Contratación Pública - Colombia Compra Eficiente | `jbjy-vk9h` · <https://www.datos.gov.co/resource/jbjy-vk9h.json> | Universo central de candidatos textuales del sismo (979 filas, verificado contra `count(*)` y `id_contrato` únicos): entidad, valor, facturado, pagado, 6 fuentes de recursos, modalidad, UNSPSC y estado | (1), (2), (4), (5), (6) | `id_contrato`, `nit_entidad`, `documento_proveedor` | `2026-12-12` | Sin identificador común de emergencia (contiene falsos positivos textuales como `VIRTUOSISMO`); 43 filas traen `ciudad` o `departamento = "No Definido"` y se resuelven a DIVIPOLA por sede/nombre de la entidad; 13 contratos tienen valor cero, 3 positivos no desagregan fuentes (COP 21.000.000) y 1 tiene desagregación parcial (COP 183.333), para 4 contratos y COP 21.183.333 en `sin_desagregar`. |
-| SECOP II · Proveedores Registrados | Colombia Compra Eficiente | `qmzu-gj57` · <https://www.datos.gov.co/resource/qmzu-gj57.json> | Fecha de inscripción del proveedor en SECOP II (`fecha_creacion`) y categoría principal (182 registros cruzados) | (3) | NIT canónico base 9 con verificación de DV DIAN (el respaldo por `codigo_proveedor` rechaza cualquier fila cuyo NIT contradiga la base 9) | `2026-12-12` | 22 proveedores jurídicos se registraron el `2026-08-10` o después (`REGISTRO_SECOP_POSTERIOR`). |
-| RUES abierto · Personas Naturales, Jurídicas y ESAL | Confecámaras | `c82u-588k` · <https://www.datos.gov.co/resource/c82u-588k.json> | Fecha de matrícula (`fecha_matricula`), CIIU principal (`cod_ciiu_act_econ_pri`), `estado_matricula`, `ultimo_ano_renovado`, `organizacion_juridica`, `codigo_camara` y `matricula` (171 registros cruzados) | (3) | NIT canónico base 9 con verificación de `digito_verificacion` | `2026-12-11` | Corte abierto con rezago; 27 de 176 NIT societarios no aparecen (`SIN_REGISTRO_ABIERTO`, no es prueba de irregularidad: incluye entidades públicas y esquemas asociativos). Con múltiples filas `ACTIVA` se elige determinísticamente por último año renovado, fecha de matrícula y `(codigo_camara, matricula)`; la fecha más antigua evita falsos positivos por traslado de cámara y `EMPRESA_RECIENTE` exige matrícula anterior o igual a la primera firma. |
+| SECOP I · Contratos | Colombia Compra Eficiente vía Croma | [contracts-search](https://api.croma.run/co/secop/contracts-search/v1) | Candidatos por texto y fecha de firma | (1), (4), (6) | ID de contrato, NIT jurídico, DIVIPOLA | `2026-12-12` | Sin pagos ni facturación reportados en este corte. |
+| SECOP II · Contratos Electrónicos | Agencia Nacional de Contratación Pública - Colombia Compra Eficiente | `jbjy-vk9h` · <https://www.datos.gov.co/resource/jbjy-vk9h.json> | Candidatos textuales de SECOP II (979 filas, verificado contra `count(*)` y `id_contrato` únicos): entidad, valor, facturado, pagado, 6 fuentes de recursos, modalidad, UNSPSC y estado | (1), (2), (4), (5), (6) | `id_contrato`, `nit_entidad`, `documento_proveedor` | `2026-12-12` | Sin identificador común de emergencia (contiene falsos positivos textuales como `VIRTUOSISMO`); 43 filas traen `ciudad` o `departamento = "No Definido"` y se resuelven a DIVIPOLA por sede/nombre de la entidad; 13 contratos tienen valor cero, 3 positivos no desagregan fuentes (COP 21.000.000) y 1 tiene desagregación parcial (COP 183.333), para 4 contratos y COP 21.183.333 en `sin_desagregar`. |
+| SECOP II · Proveedores Registrados | Colombia Compra Eficiente | `qmzu-gj57` · <https://www.datos.gov.co/resource/qmzu-gj57.json> | Fecha de inscripción del proveedor en SECOP II (`fecha_creacion`) y categoría principal (conteo en `meta.fuentes`) | (3) | NIT canónico base 9 con verificación de DV DIAN (el respaldo por `codigo_proveedor` rechaza cualquier fila cuyo NIT contradiga la base 9) | `2026-12-12` | La fecha se compara con el sismo del `2026-08-10` (`REGISTRO_SECOP_POSTERIOR`). |
+| RUES abierto · Personas Naturales, Jurídicas y ESAL | Confecámaras | `c82u-588k` · <https://www.datos.gov.co/resource/c82u-588k.json> | Fecha de matrícula (`fecha_matricula`), CIIU principal (`cod_ciiu_act_econ_pri`), `estado_matricula`, `ultimo_ano_renovado`, `organizacion_juridica`, `codigo_camara` y `matricula` (conteo en `meta.fuentes`) | (3) | NIT canónico base 9 con verificación de `digito_verificacion` | `2026-12-11` | Corte abierto con rezago; algunos NIT societarios no aparecen (`SIN_REGISTRO_ABIERTO`, no es prueba de irregularidad: incluye entidades públicas y esquemas asociativos). Con múltiples filas `ACTIVA` se elige determinísticamente por último año renovado, fecha de matrícula y `(codigo_camara, matricula)`; la fecha más antigua evita falsos positivos por traslado de cámara y `EMPRESA_RECIENTE` exige matrícula anterior o igual a la primera firma. |
 | SECOP II · Rubros Presupuestales | Colombia Compra Eficiente | `cwhv-7fnp` · <https://www.datos.gov.co/resource/cwhv-7fnp.json> | Desagregación por rubro presupuestal (`codigo`, `nombre`, `valor_actual`) por contrato | (2), (4), (6) | `id_contrato` | `2026-11-27` | **Brecha real:** su histórico abierto solo contiene registros hasta `anno = 2022` (0 cruces para contratos de 2026). Por eso el flujo usa las 6 columnas de financiación de `jbjy-vk9h`. |
 | SECOP II · Adiciones | Colombia Compra Eficiente | `cb9c-h8sn` · <https://www.datos.gov.co/resource/cb9c-h8sn.json> | Conteo y traza de adiciones y modificaciones a contratos del núcleo (287 filas cruzadas) | (4), (6) | `id_contrato` | `2026-12-11` | Registra modificaciones de plazo, valor o condiciones sin separar siempre el monto en columna numérica propia. |
-| Multas y Sanciones SECOP I | Colombia Compra Eficiente | `4n4q-k399` · <https://www.datos.gov.co/resource/4n4q-k399.json> | Sanciones en firme por contratista (`SANCION_PREVIA`) | (3) | `documento_contratista` canonicalizado a base 9 (variantes base 9, 10 dígitos con DV válido y `NIT-DV`) | `2026-11-25` | Solo cubre SECOP I histórico (0 coincidencias en los 176 NIT jurídicos del conjunto). No reemplaza antecedentes de Procuraduría ni Contraloría. |
+| Multas y Sanciones SECOP I | Colombia Compra Eficiente | `4n4q-k399` · <https://www.datos.gov.co/resource/4n4q-k399.json> | Sanciones en firme por contratista (`SANCION_PREVIA`) | (3) | `documento_contratista` canonicalizado a base 9 (variantes base 9, 10 dígitos con DV válido y `NIT-DV`) | `2026-11-25` | Solo cubre SECOP I histórico (conteo por proveedores del corte combinado en `meta.fuentes`). No reemplaza antecedentes de Procuraduría ni Contraloría. |
 | DANE · DIVIPOLA códigos municipios | DANE | `gdxc-w37w` · <https://www.datos.gov.co/resource/gdxc-w37w.json> | Catálogo oficial de 1 122 municipios y áreas no municipalizadas (`packages/ontology/src/datos/divipola.json`) | (1), (4), (6) | `cod_mpio` (5 dígitos) y `(dpto, nom_mpio)` normalizado | `2025-01-24` | Los nombres en SECOP II usan variantes (`Bogotá`, `Cali`, `Santafé De Antioquia`, `Piendamó`) que se normalizan contra DIVIPOLA. |
 | MinTIC · Resultados encuesta entidades Terremoto | Ministerio TIC | `v3tn-7h59` · <https://www.datos.gov.co/resource/v3tn-7h59.json> | Conteo agregado de respuestas de entidades públicas afectadas (409 respuestas) | (1), (6) | Solo `count(*)` agregado | `2026-09-08` | Contiene columnas de correo y nombre de quien respondió; **nunca** se seleccionan ni almacenan. Solo sirve como referencia agregada de afectación institucional. |
 | UNGRD · Emergencias V2 | UNGRD | `2343-nuqp` · <https://www.datos.gov.co/resource/2343-nuqp.json> | Registro histórico de emergencias y daños municipales | (1), (2) | `codificaci_n_segun_divipola` | `2026-11-06` | **Brecha observada manualmente:** solo contiene eventos de `2025` (6 506 filas, `2025-01-01` a `2025-12-31`). El sismo del 10 de agosto de 2026 no está cargado; no se usa en la instantánea. |
@@ -190,7 +214,7 @@ dígitos. El catálogo aporta el nombre oficial y el departamento.
 | Fuente del DANE vía [Croma](https://github.com/croma-labs/croma-clickhouse/blob/main/src/lib/croma.ts) | Datos |
 |---|---|
 | `/co/dane/census-municipalities/v1` | Población, hogares, viviendas y viviendas sin acueducto o sin energía del censo de 2018. |
-| `/co/dane/municipal-ipm/v1` | Incidencia de pobreza multidimensional municipal (`ipm`) y rural (`ipmRural`), en porcentaje. |
+| `/co/dane/municipal-ipm/v1` | Incidencia de pobreza multidimensional municipal (`ipm`) y rural (`ipmRural`), porcentajes de 0 a 100 del censo de 2018. El año figura en `fuente.anoIpm`. |
 
 `bun run datos:necesidad` consulta ambas fuentes por departamento con la
 credencial de Croma en el entorno. El proceso informa las llamadas consumidas,
@@ -205,11 +229,12 @@ la entidad contratante y puede diferir del lugar de ejecución o entrega.
 
 ## Protección de datos personales (Ley 1581 de 2012)
 
-De los 979 contratos del núcleo, 761 corresponden a Cédula de Ciudadanía, 4 a
-otros tipos distintos de NIT y 4 a comerciantes registrados en SECOP II como
-`NIT` cuya identificación corresponde a persona natural o figura como
-`PERSONA NATURAL` en RUES (**769 contratos de persona natural** en total). Para
-proteger datos personales en un repositorio y sitio públicos:
+Los archivos del corte combinado protegen los datos personales de ambas
+plataformas. De la respuesta de Croma se proyectan solo los campos necesarios.
+El nombre y el NIT del proveedor se toman únicamente para la categoría
+`Nit de Persona Jurídica` con NIT societario válido. Los demás proveedores
+se anonimizan antes de combinar las fuentes. El recuento de contratos
+anonimizados queda en `meta.totales.contratosPersonaNatural`.
 
 1. El script **nunca selecciona** de Socrata cuentas bancarias (`n_mero_de_cuenta`,
    `nombre_del_banco`, `tipo_de_cuenta`), representantes legales, ordenadores del
@@ -224,8 +249,8 @@ proteger datos personales en un repositorio y sitio públicos:
 3. **Negación por defecto en `objeto`:** todo contrato de persona natural lleva
    `objeto: null`, evitando la exposición de direcciones de inmuebles, nombres o
    identificadores puntuados en contratos de arrendamiento o prestación de
-   servicios. Para personas jurídicas se conserva `objeto` truncado a 280
-   caracteres.
+   servicios. Para personas jurídicas de SECOP II se conserva `objeto` truncado a 280
+   caracteres. En SECOP I se omite todo objeto libre porque puede mencionar a terceros.
 4. `proveedores.json` incluye únicamente personas jurídicas con NIT societario
    validado (`canonicalizarNitJuridico`), que son registro mercantil público.
    Las señales de riesgo se redactan como hechos verificables en las fuentes,
@@ -251,8 +276,10 @@ Primero el ejecutor compromete todos los montos positivos a nombre de las
 entidades y luego intenta las asignaciones. Ambas fases siguen el orden de
 firma y luego de ID. La base es el valor total contratado en el corte,
 incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro
-son valores de demostración. El actor se identifica por NIT y el resumen
-conserva las dependencias que comparten NIT con nombres distintos.
+son valores de demostración. El actor se identifica por NIT cuando está disponible. El resumen
+conserva las dependencias que comparten NIT con nombres distintos. La selección
+de SECOP I carece de UNSPSC. Solo se puede inferir un rubro cuando basta
+el tipo de contrato.
 
 El límite acumulado por proveedor es un parámetro de demostración. El campo
 `limites` publica el máximo aplicado, el número de bloqueos y el monto asociado.

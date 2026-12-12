@@ -249,3 +249,85 @@ describe("instantánea real del sismo · conservación del dinero en flujo.json"
     }
   });
 });
+
+test("el corte publicado concilia ambas plataformas y la cobertura de pagos y facturación", () => {
+  const porPlataforma = Object.groupBy(contratos, (c) => c.plataforma);
+  const { comparacionCroma: comparacion } = leerJson<{
+    comparacionCroma: Record<string, number>;
+  }>("meta.json");
+  expect(comparacion.secopI).toBe(porPlataforma.secop_i?.length);
+  expect(comparacion.secopII).toBe(
+    comparacion.secopIIEnComun + comparacion.secopIISoloCroma,
+  );
+  expect(porPlataforma.secop_ii?.length).toBe(
+    comparacion.secopIIEnComun + comparacion.secopIISoloSocrata,
+  );
+  expect(comparacion.total).toBe(comparacion.secopI + comparacion.secopII);
+  expect(Object.keys(porPlataforma).sort()).toEqual(["secop_i", "secop_ii"]);
+  for (const [plataforma, fuente] of [
+    ["secop_i", "secop_i"],
+    ["secop_ii", "jbjy-vk9h"],
+  ] as const) {
+    const filas = porPlataforma[plataforma] ?? [];
+    expect(filas.length).toBeGreaterThan(0);
+    expect(filas.length).toBe(meta.fuentes.find((f) => f.id === fuente)?.filas);
+    for (const fila of filas) {
+      expect(
+        fila.firmadoEn >= "2026-08-10" && fila.firmadoEn <= meta.corteDatos,
+      ).toBe(true);
+      expect(fila.entidad.nitDisponible).toBe(Boolean(fila.entidad.nit));
+      if (plataforma === "secop_i") {
+        expect(fila.id).toStartWith("secop_i:");
+        expect(fila.objeto).toBeNull();
+      } else expect(fila.id).toStartWith("CO1.PCCNTR.");
+    }
+  }
+  const cobertura = (
+    grupo:
+      | typeof meta.totales
+      | TerritorioInstantanea
+      | SemanaInstantanea
+      | ProveedorInstantanea,
+    filas: ContratoInstantanea[],
+  ) => {
+    const conPago = filas.filter((f) => f.pagoDisponible);
+    expect(grupo.contratos).toBe(filas.length);
+    expect(grupo.contratosConPagoReportado).toBe(conPago.length);
+    expect(grupo.pagadoCop).toBe(
+      conPago.reduce((t, f) => t + BigInt(f.pagadoCop), 0n).toString(),
+    );
+    if ("facturadoCop" in grupo) {
+      const conFactura = filas.filter((f) => f.facturacionDisponible);
+      expect(grupo.contratosConFacturacionReportada).toBe(conFactura.length);
+      expect(grupo.facturadoCop).toBe(
+        conFactura.reduce((t, f) => t + BigInt(f.facturadoCop), 0n).toString(),
+      );
+    }
+  };
+  cobertura(meta.totales, contratos);
+  for (const lugar of territorio)
+    cobertura(
+      lugar,
+      contratos.filter((c) => c.entidad.divipola === lugar.divipola),
+    );
+  for (const proveedor of proveedores)
+    cobertura(
+      proveedor,
+      contratos.filter((c) => c.proveedor.id === proveedor.nit),
+    );
+  for (const semana of semanas)
+    cobertura(
+      semana,
+      contratos.filter(
+        (c) => c.firmadoEn >= semana.inicio && c.firmadoEn <= semana.fin,
+      ),
+    );
+  const sinInformacion = contratos.filter(
+    (c) => !c.pagoDisponible && !c.facturacionDisponible,
+  );
+  expect(
+    flujo.nodos.find((n) => n.id === "estado:sin_informacion")?.valorCop,
+  ).toBe(
+    sinInformacion.reduce((t, c) => t + BigInt(c.valorCop), 0n).toString(),
+  );
+});
