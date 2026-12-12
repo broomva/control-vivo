@@ -1,30 +1,33 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { leerLectura } from "../lib/cliente";
+import { estadoAgente } from "../lib/estado";
+import {
+  CODIGO_ALERTA_NOTA_AGENTE,
+  evaluarCambioRonda,
+  type SnapshotAlertas,
+} from "../lib/simulacion";
 
 export default defineTool({
   description:
-    "Consulta las alertas del espacio de trabajo (GET /api/lecturas/alertas). Por defecto devuelve solo alertas abiertas. Usa 'desde' (ISO-8601) o 'ultimosMinutos' para traer únicamente alertas nuevas desde la última ronda.",
+    "Consulta las alertas del espacio de trabajo (GET /api/lecturas/alertas) y el cursor de la última nota del agente (`ultimaNotaAgente`). Por defecto devuelve solo alertas operativas abiertas (excluyendo `AGENTE_NOTA`) y, si ya se leyó el tablero, calcula si hubo cambios desde la última ronda.",
   inputSchema: z.object({
     desde: z
       .string()
       .optional()
       .describe(
-        "Marca temporal ISO-8601; solo devuelve alertas creadas después de este instante.",
-      ),
-    ultimosMinutos: z
-      .number()
-      .int()
-      .min(1)
-      .max(1440)
-      .optional()
-      .describe(
-        "Alternativa a 'desde': filtra alertas creadas en los últimos N minutos.",
+        "Marca temporal ISO-8601 opcional para filtrar alertas creadas después de este instante.",
       ),
     estado: z
       .enum(["abierta", "resuelta", "todas"])
       .optional()
       .describe("Estado de las alertas a consultar. Por defecto: 'abierta'."),
+    incluirNotasAgente: z
+      .boolean()
+      .optional()
+      .describe(
+        "Si es true incluye alertas AGENTE_NOTA. Por defecto es false para no mezclarlas con cambios operativos.",
+      ),
     limite: z
       .number()
       .int()
@@ -34,16 +37,33 @@ export default defineTool({
       .describe("Cantidad máxima de alertas a devolver (1 a 200)."),
   }),
   async execute(input) {
-    const desde =
-      input.desde ??
-      (input.ultimosMinutos !== undefined
-        ? new Date(Date.now() - input.ultimosMinutos * 60_000).toISOString()
-        : undefined);
+    const respuesta = await leerLectura<SnapshotAlertas>(
+      "/api/lecturas/alertas",
+      {
+        desde: input.desde,
+        estado: input.estado,
+        excluirCodigo: input.incluirNotasAgente
+          ? undefined
+          : CODIGO_ALERTA_NOTA_AGENTE,
+        limite: input.limite,
+      },
+    );
 
-    return leerLectura("/api/lecturas/alertas", {
-      desde,
-      estado: input.estado,
-      limite: input.limite,
-    });
+    if (respuesta.ok && respuesta.datos) {
+      const snapshot = respuesta.datos;
+      estadoAgente.update((actual) => ({
+        ...actual,
+        ultimasAlertas: snapshot,
+      }));
+      const tablero = estadoAgente.get().ultimoTablero;
+      if (tablero) {
+        return {
+          ...respuesta,
+          evaluacionRonda: evaluarCambioRonda(tablero, snapshot),
+        };
+      }
+    }
+
+    return respuesta;
   },
 });

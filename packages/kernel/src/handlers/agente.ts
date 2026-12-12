@@ -1,14 +1,21 @@
-import { agenteNota } from "@control-vivo/ontology";
+import { agenteNota, CODIGO_ALERTA_NOTA_AGENTE } from "@control-vivo/ontology";
 import { registrarHandler } from "../ejecutor";
 
 registrarHandler(agenteNota, async (contexto, entrada) => ({
   decision: "permitido",
-  alertas: [],
+  alertas: [
+    {
+      nivel: "aviso",
+      codigo: CODIGO_ALERTA_NOTA_AGENTE,
+      mensaje: entrada.resumen,
+      datos: {
+        referencias: entrada.referencias,
+      },
+    },
+  ],
   datos: {
-    origen: entrada.origen,
     resumen: entrada.resumen,
-    alertasRevisadas: entrada.alertasRevisadas,
-    ...(entrada.referencia ? { referencia: entrada.referencia } : {}),
+    referencias: entrada.referencias,
     workspace: contexto.workspace.nombre,
     totalComprometidoCop: contexto.workspace.totalComprometidoCop.toString(),
   },

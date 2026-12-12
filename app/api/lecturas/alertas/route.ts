@@ -8,11 +8,12 @@ import {
 } from "../compartido";
 
 const ESTADOS_VALIDOS = new Set(["abierta", "resuelta", "todas"]);
+const CODIGO_RE = /^[A-Z0-9_]{1,64}$/;
 
 /**
  * Alertas del espacio de trabajo. Por defecto devuelve las alertas abiertas;
- * acepta `?desde=<iso>` para consultar solo las creadas después de una marca
- * temporal (por ejemplo, desde la última ronda del agente).
+ * acepta `?desde=<iso>`, `?excluirCodigo=<CODIGO>` (por ejemplo `AGENTE_NOTA`)
+ * y devuelve además `ultimaNotaAgente` (cursor de la última ronda registrada).
  */
 export async function GET(solicitud: Request) {
   const acceso = await exigirSesionLectura(solicitud);
@@ -24,11 +25,24 @@ export async function GET(solicitud: Request) {
   const desdeTexto = url.searchParams.get("desde");
   const estadoParam = url.searchParams.get("estado") ?? "abierta";
   const limiteParam = url.searchParams.get("limite");
+  const excluirCodigoRaw = url.searchParams.get("excluirCodigo");
+  const excluirCodigo =
+    excluirCodigoRaw !== null && excluirCodigoRaw.trim() !== ""
+      ? excluirCodigoRaw.trim()
+      : null;
 
   if (!ESTADOS_VALIDOS.has(estadoParam)) {
     return respuestaError(
       "PARAMETRO_INVALIDO",
       "El parámetro 'estado' debe ser 'abierta', 'resuelta' o 'todas'.",
+      400,
+    );
+  }
+
+  if (excluirCodigo !== null && !CODIGO_RE.test(excluirCodigo)) {
+    return respuestaError(
+      "PARAMETRO_INVALIDO",
+      "El parámetro 'excluirCodigo' debe ser un código en mayúsculas (letras, dígitos o guion bajo).",
       400,
     );
   }
@@ -61,13 +75,18 @@ export async function GET(solicitud: Request) {
 
   const { workspaceId } = acceso.sesion;
 
-  const resultado = await conLectura(async (tx) => {
+  const { alertas, ultimaNotaAgente } = await conLectura(async (tx) => {
     const condiciones: string[] = ["a.workspace_id = $1"];
     const parametros: unknown[] = [workspaceId];
 
     if (estadoParam !== "todas") {
       parametros.push(estadoParam);
       condiciones.push(`a.estado = $${parametros.length}`);
+    }
+
+    if (excluirCodigo !== null) {
+      parametros.push(excluirCodigo);
+      condiciones.push(`a.codigo <> $${parametros.length}`);
     }
 
     if (desdeIso !== null) {
@@ -92,34 +111,72 @@ export async function GET(solicitud: Request) {
       `select a.id, a.evento_id, e.action_id, e.usuario_id, e.rol,
               a.nivel, a.codigo, a.mensaje, a.datos, a.estado, a.creado_en
          from alertas a
-         left join spine_events e on e.id = a.evento_id
+         left join spine_events e
+           on e.id = a.evento_id and e.workspace_id = a.workspace_id
         where ${condiciones.join(" and ")}
         order by a.creado_en desc, a.id desc
         limit $${parametros.length}`,
       parametros,
     );
 
-    return filas.rows.map((fila) => ({
-      id: fila.id,
-      eventoId: fila.evento_id,
-      actionId: fila.action_id,
-      usuarioId: fila.usuario_id,
-      rol: fila.rol,
-      nivel: fila.nivel,
-      codigo: fila.codigo,
-      mensaje: fila.mensaje,
-      datos: fila.datos ?? {},
-      estado: fila.estado,
-      creadoEn: fechaIso(fila.creado_en),
-    }));
+    const notaFila = await tx.query<{
+      id: string;
+      payload: Record<string, unknown>;
+      creado_en: Date | string;
+    }>(
+      `select id, payload, creado_en
+         from spine_events
+        where workspace_id = $1
+          and action_id = 'agente.nota'
+          and decision <> 'bloqueado'
+        order by seq desc
+        limit 1`,
+      [workspaceId],
+    );
+
+    const ultima = notaFila.rows[0];
+    const ultimaNota = ultima
+      ? {
+          eventoId: ultima.id,
+          resumen:
+            typeof ultima.payload?.resumen === "string"
+              ? ultima.payload.resumen
+              : "",
+          referencias: Array.isArray(ultima.payload?.referencias)
+            ? ultima.payload.referencias.filter(
+                (item): item is string => typeof item === "string",
+              )
+            : [],
+          creadoEn: fechaIso(ultima.creado_en),
+        }
+      : null;
+
+    return {
+      alertas: filas.rows.map((fila) => ({
+        id: fila.id,
+        eventoId: fila.evento_id,
+        actionId: fila.action_id,
+        usuarioId: fila.usuario_id,
+        rol: fila.rol,
+        nivel: fila.nivel,
+        codigo: fila.codigo,
+        mensaje: fila.mensaje,
+        datos: fila.datos ?? {},
+        estado: fila.estado,
+        creadoEn: fechaIso(fila.creado_en),
+      })),
+      ultimaNotaAgente: ultimaNota,
+    };
   });
 
   return respuestaJson({
     workspaceId,
     estado: estadoParam,
     desde: desdeIso,
-    total: resultado.length,
-    alertas: resultado,
+    excluirCodigo,
+    total: alertas.length,
+    alertas,
+    ultimaNotaAgente,
     consultadoEn: new Date().toISOString(),
   });
 }

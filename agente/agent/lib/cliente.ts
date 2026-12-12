@@ -2,11 +2,13 @@
  * Cliente HTTP hacia la aplicación Control Vivo.
  *
  * El agente nunca toca la base de datos: solo lee por `/api/lecturas/*` y
- * escribe por `/api/actions/:actionId` bajo el rol fijo `service_agent`.
+ * escribe por `/api/actions/:actionId`. La identidad se envía exclusivamente
+ * mediante `Authorization: Bearer <CONTROL_VIVO_AGENTE_TOKEN>`; el servidor
+ * asigna el rol `service_agent` y el espacio de trabajo a partir de ese token.
  */
 
-const ROL_AGENTE = "service_agent";
 const TIMEOUT_MS = 15_000;
+const NOMBRE_ENV_TOKEN = "CONTROL_VIVO_AGENTE_TOKEN";
 
 export interface RespuestaControlVivo<T = unknown> {
   ok: boolean;
@@ -18,6 +20,11 @@ export interface RespuestaControlVivo<T = unknown> {
   };
 }
 
+export interface OpcionesHttp {
+  env?: Record<string, string | undefined>;
+  fetchImpl?: typeof fetch;
+}
+
 export function urlBaseControlVivo(
   env: Record<string, string | undefined> = process.env,
 ): string {
@@ -25,27 +32,49 @@ export function urlBaseControlVivo(
   return cruda.replace(/\/+$/u, "");
 }
 
+export type ResultadoCabeceras =
+  | { ok: true; cabeceras: Record<string, string> }
+  | { ok: false; error: { codigo: string; mensaje: string } };
+
+/**
+ * Construye las cabeceras de autenticación estrictas. Nunca envía cabeceras
+ * de rol ni de workspace. Si falta `CONTROL_VIVO_AGENTE_TOKEN`, falla antes
+ * de abrir ninguna conexión.
+ */
 export function construirCabeceras(
   env: Record<string, string | undefined> = process.env,
   conCuerpo = false,
-): Record<string, string> {
+): ResultadoCabeceras {
+  const token = env[NOMBRE_ENV_TOKEN]?.trim();
+  if (!token) {
+    return {
+      ok: false,
+      error: {
+        codigo: "CONFIGURACION_FALTANTE",
+        mensaje: `Falta la variable de entorno ${NOMBRE_ENV_TOKEN} para autenticar el agente contra Control Vivo.`,
+      },
+    };
+  }
+
   const cabeceras: Record<string, string> = {
     accept: "application/json",
-    "x-demo-rol": ROL_AGENTE,
+    authorization: `Bearer ${token}`,
   };
   if (conCuerpo) {
     cabeceras["content-type"] = "application/json";
   }
-  const workspaceId = env.CONTROL_VIVO_WORKSPACE_ID?.trim();
-  if (workspaceId) {
-    cabeceras["x-workspace-id"] = workspaceId;
+  return { ok: true, cabeceras };
+}
+
+function sanearMensaje(
+  mensaje: string,
+  env: Record<string, string | undefined>,
+): string {
+  const token = env[NOMBRE_ENV_TOKEN]?.trim();
+  if (!token) {
+    return mensaje;
   }
-  const token = env.CONTROL_VIVO_AGENT_TOKEN?.trim();
-  if (token) {
-    cabeceras.authorization = `Bearer ${token}`;
-    cabeceras["x-service-agent-token"] = token;
-  }
-  return cabeceras;
+  return mensaje.split(token).join("[OCULTO]");
 }
 
 async function leerJsonSeguro(respuesta: Response): Promise<unknown> {
@@ -63,6 +92,7 @@ async function leerJsonSeguro(respuesta: Response): Promise<unknown> {
 function extraerError(
   cuerpo: unknown,
   status: number,
+  env: Record<string, string | undefined>,
 ): { codigo: string; mensaje: string } {
   if (cuerpo && typeof cuerpo === "object" && "error" in cuerpo) {
     const err = (cuerpo as { error?: unknown }).error;
@@ -73,7 +103,7 @@ function extraerError(
           : `HTTP_${status}`;
       const mensaje =
         "mensaje" in err && typeof err.mensaje === "string"
-          ? err.mensaje
+          ? sanearMensaje(err.mensaje, env)
           : `Error HTTP ${status} desde Control Vivo.`;
       return { codigo, mensaje };
     }
@@ -87,8 +117,22 @@ function extraerError(
 export async function leerLectura<T = unknown>(
   ruta: string,
   parametros?: Record<string, string | number | undefined>,
+  opciones: OpcionesHttp = {},
 ): Promise<RespuestaControlVivo<T>> {
-  const url = new URL(`${urlBaseControlVivo()}${ruta}`);
+  const env = opciones.env ?? process.env;
+  const fetchFn = opciones.fetchImpl ?? globalThis.fetch;
+
+  const auth = construirCabeceras(env, false);
+  if (!auth.ok) {
+    return {
+      ok: false,
+      status: 0,
+      datos: null,
+      error: auth.error,
+    };
+  }
+
+  const url = new URL(`${urlBaseControlVivo(env)}${ruta}`);
   if (parametros) {
     for (const [llave, valor] of Object.entries(parametros)) {
       if (valor !== undefined && String(valor).trim() !== "") {
@@ -98,9 +142,9 @@ export async function leerLectura<T = unknown>(
   }
 
   try {
-    const respuesta = await fetch(url, {
+    const respuesta = await fetchFn(url, {
       method: "GET",
-      headers: construirCabeceras(process.env, false),
+      headers: auth.cabeceras,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const cuerpo = await leerJsonSeguro(respuesta);
@@ -109,7 +153,7 @@ export async function leerLectura<T = unknown>(
         ok: false,
         status: respuesta.status,
         datos: (cuerpo as T) ?? null,
-        error: extraerError(cuerpo, respuesta.status),
+        error: extraerError(cuerpo, respuesta.status, env),
       };
     }
     return {
@@ -126,7 +170,10 @@ export async function leerLectura<T = unknown>(
       datos: null,
       error: {
         codigo: "CONTROL_VIVO_NO_DISPONIBLE",
-        mensaje: `No se pudo consultar ${ruta} en Control Vivo: ${detalle}`,
+        mensaje: sanearMensaje(
+          `No se pudo consultar ${ruta} en Control Vivo: ${detalle}`,
+          env,
+        ),
       },
     };
   }
@@ -141,14 +188,28 @@ export interface SolicitudAccionHttp {
 
 export async function invocarAccion<T = Record<string, unknown>>(
   solicitud: SolicitudAccionHttp,
+  opciones: OpcionesHttp = {},
 ): Promise<RespuestaControlVivo<T>> {
+  const env = opciones.env ?? process.env;
+  const fetchFn = opciones.fetchImpl ?? globalThis.fetch;
+
+  const auth = construirCabeceras(env, true);
+  if (!auth.ok) {
+    return {
+      ok: false,
+      status: 0,
+      datos: null,
+      error: auth.error,
+    };
+  }
+
   const ruta = `/api/actions/${encodeURIComponent(solicitud.actionId)}`;
-  const url = `${urlBaseControlVivo()}${ruta}`;
+  const url = `${urlBaseControlVivo(env)}${ruta}`;
 
   try {
-    const respuesta = await fetch(url, {
+    const respuesta = await fetchFn(url, {
       method: "POST",
-      headers: construirCabeceras(process.env, true),
+      headers: auth.cabeceras,
       body: JSON.stringify({
         payload: solicitud.payload,
         mode: solicitud.mode,
@@ -162,7 +223,7 @@ export async function invocarAccion<T = Record<string, unknown>>(
         ok: false,
         status: respuesta.status,
         datos: (cuerpo as T) ?? null,
-        error: extraerError(cuerpo, respuesta.status),
+        error: extraerError(cuerpo, respuesta.status, env),
       };
     }
     return {
@@ -179,7 +240,10 @@ export async function invocarAccion<T = Record<string, unknown>>(
       datos: null,
       error: {
         codigo: "CONTROL_VIVO_NO_DISPONIBLE",
-        mensaje: `No se pudo invocar ${ruta} en Control Vivo: ${detalle}`,
+        mensaje: sanearMensaje(
+          `No se pudo invocar ${ruta} en Control Vivo: ${detalle}`,
+          env,
+        ),
       },
     };
   }

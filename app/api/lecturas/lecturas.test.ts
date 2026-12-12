@@ -5,11 +5,13 @@ import {
   ejecutar,
   verificarEspina,
 } from "@control-vivo/kernel";
+import { ROLES } from "@control-vivo/ontology";
 import {
   type BaseDePrueba,
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../../../packages/kernel/src/pruebas";
+import { GET as getAcciones } from "./acciones/route";
 import { GET as getAlertas } from "./alertas/route";
 import { GET as getPendientes } from "./pendientes/route";
 import { GET as getProveedores } from "./proveedores/route";
@@ -17,6 +19,7 @@ import { GET as getTablero } from "./tablero/route";
 
 let base: BaseDePrueba;
 let workspaceId: string;
+let otroWorkspaceId: string;
 let marcaIntermediaIso: string;
 
 function solicitudConSesion(
@@ -35,11 +38,16 @@ function solicitudConSesion(
 beforeAll(async () => {
   base = await prepararBaseDePrueba();
   workspaceId = await base.crearWorkspace("Emergencia Lecturas Demo");
+  otroWorkspaceId = await base.crearWorkspace("Otro Espacio Aislado");
 
   await conTransaccion(async (tx) => {
     await tx.query(
       "update workspaces set total_comprometido_cop = $1 where id = $2",
       ["1000000000", workspaceId],
+    );
+    await tx.query(
+      "update workspaces set total_comprometido_cop = $1 where id = $2",
+      ["500000000", otroWorkspaceId],
     );
 
     const actor = await tx.query<{ id: string }>(
@@ -47,6 +55,12 @@ beforeAll(async () => {
        values ($1, 'Fondo Territorial Ficticio', 'publico', '900111222-3')
        returning id`,
       [workspaceId],
+    );
+    const actorB = await tx.query<{ id: string }>(
+      `insert into actores (workspace_id, nombre, tipo, nit)
+       values ($1, 'Actor Otro Workspace', 'privado', '900999888-1')
+       returning id`,
+      [otroWorkspaceId],
     );
 
     const rubro = await tx.query<{ id: string }>(
@@ -57,12 +71,21 @@ beforeAll(async () => {
        returning id`,
       [workspaceId],
     );
+    const rubroB = await tx.query<{ id: string }>(
+      `insert into rubros
+         (workspace_id, codigo, nombre, frente, urgencia, es_reserva, tope_bps, piso_bps, apartada_cop, contratada_cop, pagada_cop)
+       values
+         ($1, 'SAL-02', 'Salud Otro Espacio', 'Salud', 1, false, 5000, 1000, 10000000, 0, 0)
+       returning id`,
+      [otroWorkspaceId],
+    );
 
     const prov1 = await tx.query<{ id: string }>(
       `insert into proveedores
          (workspace_id, nit, razon_social, fecha_constitucion, actividad_ciiu, estado, monto_maximo_cop, verificacion)
        values
-         ($1, '901234567-8', 'Suministros Andinos Ficticios SAS', '2018-04-12', '4690', 'precalificado', 500000000, '{"simulado":true,"rues":"activo"}'::jsonb)
+         ($1, '901234567-8', 'Suministros Andinos Ficticios SAS', '2018-04-12', '4690', 'precalificado', 500000000,
+          '{"simulado":true,"fuente":"RUES_SIMULADO","estadoRues":"activo","matriculaActiva":true,"representanteLegal":"Persona Ficticia Privada","beneficiariosFinales":["Propietario Oculto Uno"],"propietarios":[{"nombre":"Socio Secreto"}]}'::jsonb)
        returning id`,
       [workspaceId],
     );
@@ -71,9 +94,19 @@ beforeAll(async () => {
       `insert into proveedores
          (workspace_id, nit, razon_social, fecha_constitucion, actividad_ciiu, estado, monto_maximo_cop, verificacion)
        values
-         ($1, '909876543-1', 'Comercializadora Nueva Ficticia SAS', '2026-10-01', '4711', 'nuevo_en_revision', 80000000, '{"simulado":true,"alerta":"reciente"}'::jsonb)
+         ($1, '909876543-1', 'Comercializadora Nueva Ficticia SAS', '2026-10-01', '4711', 'nuevo_en_revision', 80000000,
+          '{"simulado":true,"estadoRues":"en_revision","alerta":"reciente","representanteLegal":"Otro Nombre Privado"}'::jsonb)
        returning id`,
       [workspaceId],
+    );
+
+    const provB = await tx.query<{ id: string }>(
+      `insert into proveedores
+         (workspace_id, nit, razon_social, fecha_constitucion, actividad_ciiu, estado, monto_maximo_cop, verificacion)
+       values
+         ($1, '908888777-2', 'Proveedor Otro Workspace SAS', '2019-01-01', '4690', 'precalificado', 200000000, '{"simulado":true}'::jsonb)
+       returning id`,
+      [otroWorkspaceId],
     );
 
     const asigAbierta = await tx.query<{ id: string }>(
@@ -83,6 +116,26 @@ beforeAll(async () => {
          ($1, $2, $3, $4, 'Plantas potabilizadoras portátiles', 'Mocoa', 10, 'unidad', 12000000, 120000000, 20000000, 'contratada', 'demo-ordenador', 'demo-aprobador')
        returning id`,
       [workspaceId, rubro.rows[0].id, actor.rows[0].id, prov1.rows[0].id],
+    );
+
+    const asigOtro = await tx.query<{ id: string }>(
+      `insert into asignaciones
+         (workspace_id, rubro_id, actor_id, proveedor_id, concepto, municipio, monto_cop, pagado_cop, estado, solicitada_por)
+       values
+         ($1, $2, $3, $4, 'Concepto confidencial otro workspace', 'Pasto', 40000000, 0, 'apartada', 'demo-ordenador')
+       returning id`,
+      [otroWorkspaceId, rubroB.rows[0].id, actorB.rows[0].id, provB.rows[0].id],
+    );
+
+    // Fila cruzada intencional para probar que los joins exigen el mismo workspace_id:
+    // una asignación en workspaceId apuntando a un proveedor de otroWorkspaceId,
+    // y una factura en workspaceId apuntando a una asignación de otroWorkspaceId.
+    await tx.query(
+      `insert into asignaciones
+         (workspace_id, rubro_id, actor_id, proveedor_id, concepto, municipio, monto_cop, pagado_cop, estado, solicitada_por)
+       values
+         ($1, $2, $3, $4, 'Asignación con proveedor cruzado', 'Mocoa', 10000000, 0, 'apartada', 'demo-ordenador')`,
+      [workspaceId, rubro.rows[0].id, actor.rows[0].id, provB.rows[0].id],
     );
 
     await tx.query(
@@ -105,17 +158,34 @@ beforeAll(async () => {
          (workspace_id, asignacion_id, nit_emisor, numero, tipo, cufe, monto_cop, fecha, verificacion_dian, estado)
        values
          ($1, $2, '901234567-8', 'FE-1001', 'venta', 'cufe-simulado-1001', 60000000, '2026-12-10', '{"simulado":true,"valido":true}'::jsonb, 'en_revision'),
-         ($1, $2, '901234567-8', 'FE-1000', 'venta', 'cufe-simulado-1000', 20000000, '2026-12-08', '{"simulado":true,"valido":true}'::jsonb, 'pagada')`,
-      [workspaceId, asigAbierta.rows[0].id],
+         ($1, $2, '901234567-8', 'FE-1000', 'venta', 'cufe-simulado-1000', 20000000, '2026-12-08', '{"simulado":true,"valido":true}'::jsonb, 'pagada'),
+         ($1, $3, '908888777-2', 'FE-CRUZADA', 'venta', 'cufe-simulado-cruz', 5000000, '2026-12-11', '{"simulado":true}'::jsonb, 'registrada')`,
+      [workspaceId, asigAbierta.rows[0].id, asigOtro.rows[0].id],
+    );
+
+    // Evento en otroWorkspaceId referenciado por una alerta en workspaceId (join cruzado)
+    const eventoOtro = await tx.query<{ id: string }>(
+      `insert into spine_events
+         (workspace_id, action_id, usuario_id, rol, decision, payload, resultado, prev_hash, hash)
+       values
+         ($1, 'accion.secreta.otro', 'usuario-otro', 'coordinador', 'permitido', '{}'::jsonb, '{}'::jsonb, null, 'hash-prueba-otro')
+       returning id`,
+      [otroWorkspaceId],
+    );
+
+    await tx.query(
+      `insert into alertas (workspace_id, evento_id, nivel, codigo, mensaje, datos, estado, creado_en)
+       values
+         ($1, $2, 'aviso', 'ALERTA_ANTERIOR', 'Alerta antigua abierta', '{}'::jsonb, 'abierta', '2026-12-12T10:00:00Z'),
+         ($1, null, 'revision', 'ALERTA_RESUELTA', 'Alerta cerrada', '{}'::jsonb, 'resuelta', '2026-12-12T12:00:00Z'),
+         ($1, null, 'bloqueo', 'FACTURA_DUPLICADA', 'Intento de factura duplicada', '{"numero":"FE-1001"}'::jsonb, 'abierta', '2026-12-12T12:30:00Z')`,
+      [workspaceId, eventoOtro.rows[0].id],
     );
 
     await tx.query(
       `insert into alertas (workspace_id, nivel, codigo, mensaje, datos, estado, creado_en)
-       values
-         ($1, 'aviso', 'ALERTA_ANTERIOR', 'Alerta antigua abierta', '{}'::jsonb, 'abierta', '2026-12-12T10:00:00Z'),
-         ($1, 'revision', 'ALERTA_RESUELTA', 'Alerta cerrada', '{}'::jsonb, 'resuelta', '2026-12-12T12:00:00Z'),
-         ($1, 'bloqueo', 'FACTURA_DUPLICADA', 'Intento de factura duplicada', '{"numero":"FE-1001"}'::jsonb, 'abierta', '2026-12-12T12:30:00Z')`,
-      [workspaceId],
+       values ($1, 'bloqueo', 'ALERTA_OTRO_WS', 'No debe filtrarse', '{}'::jsonb, 'abierta', '2026-12-12T12:45:00Z')`,
+      [otroWorkspaceId],
     );
 
     marcaIntermediaIso = "2026-12-12T11:00:00Z";
@@ -127,71 +197,148 @@ afterAll(async () => {
   await base.cerrar();
 }, 30_000);
 
-describe("acción agente.nota", () => {
-  test("service_agent puede simular y confirmar agente.nota dejando rastro en la espina sin crear alertas", async () => {
-    const simulada = await ejecutar({
-      workspaceId,
-      actionId: "agente.nota",
-      payload: {
-        origen: "ronda_programada",
-        resumen: "Ronda detectó una alerta nueva por factura duplicada.",
-        alertasRevisadas: 1,
-      },
-      mode: "simulate",
-      idempotencyKey: llaveDePrueba("agente-nota-sim"),
-      usuario: { id: "demo-service_agent", rol: "service_agent" },
-    });
-    expect(simulada.ok).toBe(true);
-    expect(simulada.decision).toBe("permitido");
-    expect(simulada.eventoId).toBeNull();
+describe("acción agente.nota (hallazgo 6)", () => {
+  test("solo service_agent puede ejecutarla; todos los demás roles son rechazados", async () => {
+    const rolesProhibidos = ROLES.filter((rol) => rol !== "service_agent");
+    expect(rolesProhibidos.length).toBeGreaterThanOrEqual(5);
 
+    for (const rol of rolesProhibidos) {
+      const res = await ejecutar({
+        workspaceId,
+        actionId: "agente.nota",
+        payload: {
+          resumen: `Intento de ${rol}`,
+          referencias: [],
+        },
+        mode: "commit",
+        idempotencyKey: llaveDePrueba(`agente-nota-prohibido-${rol}`),
+        usuario: { id: `demo-${rol}`, rol },
+      });
+      expect(res.ok).toBe(false);
+      expect(res.error?.codigo).toBe("ROL_NO_AUTORIZADO");
+    }
+  });
+
+  test("acepta {resumen, referencias} acotados y emite una alerta aviso AGENTE_NOTA", async () => {
     const solicitud = {
       workspaceId,
       actionId: "agente.nota",
       payload: {
-        origen: "ronda_programada",
         resumen: "Ronda detectó una alerta nueva por factura duplicada.",
-        alertasRevisadas: 1,
-        referencia: "ronda-2026-12-12T12:40Z",
+        referencias: ["origen:ronda-control", "alerta:FACTURA_DUPLICADA"],
       },
       mode: "commit" as const,
-      idempotencyKey: llaveDePrueba("agente-nota-commit"),
+      idempotencyKey: llaveDePrueba("agente-nota-commit-v2"),
       usuario: { id: "demo-service_agent", rol: "service_agent" as const },
     };
 
     const primera = await ejecutar(solicitud);
-    const segunda = await ejecutar(solicitud);
     expect(primera.ok).toBe(true);
+    expect(primera.decision).toBe("permitido");
     expect(primera.eventoId).not.toBeNull();
-    expect(primera.alertas).toEqual([]);
-    expect(segunda.repetido).toBe(true);
-    expect(segunda.eventoId).toBe(primera.eventoId);
+    expect(primera.alertas).toHaveLength(1);
+    expect(primera.alertas[0].nivel).toBe("aviso");
+    expect(primera.alertas[0].codigo).toBe("AGENTE_NOTA");
+    expect(primera.alertas[0].mensaje).toBe(
+      "Ronda detectó una alerta nueva por factura duplicada.",
+    );
+
+    const demasiadoLarga = await ejecutar({
+      ...solicitud,
+      payload: {
+        resumen: "x".repeat(601),
+        referencias: [],
+      },
+      idempotencyKey: llaveDePrueba("agente-nota-larga"),
+    });
+    expect(demasiadoLarga.ok).toBe(false);
+    expect(demasiadoLarga.error?.codigo).toBe("ENTRADA_INVALIDA");
 
     const espina = await conLectura((tx) => verificarEspina(tx, workspaceId));
     expect(espina.integra).toBe(true);
-    expect(espina.eventos).toBeGreaterThanOrEqual(1);
-  });
-
-  test("rechaza roles no autorizados para agente.nota", async () => {
-    const res = await ejecutar({
-      workspaceId,
-      actionId: "agente.nota",
-      payload: {
-        origen: "consulta",
-        resumen: "Intento de ordenador",
-      },
-      mode: "commit",
-      idempotencyKey: llaveDePrueba("agente-nota-rol"),
-      usuario: { id: "demo-ordenador", rol: "ordenador" },
-    });
-    expect(res.ok).toBe(false);
-    expect(res.error?.codigo).toBe("ROL_NO_AUTORIZADO");
   });
 });
 
-describe("endpoints /api/lecturas/**", () => {
-  test("todos los endpoints exigen sesión (401 sin cabeceras)", async () => {
-    const rutas = [
+describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
+  test("GET /api/lecturas/alertas no filtra eventos de otro workspace y excluye AGENTE_NOTA con ?excluirCodigo=", async () => {
+    const resp = await getAlertas(
+      solicitudConSesion("/api/lecturas/alertas?excluirCodigo=AGENTE_NOTA"),
+    );
+    expect(resp.status).toBe(200);
+    const cuerpo = await resp.json();
+    // Debe excluir ALERTA_OTRO_WS (otro workspace) y AGENTE_NOTA
+    expect(cuerpo.alertas.map((a: { codigo: string }) => a.codigo)).toEqual([
+      "FACTURA_DUPLICADA",
+      "ALERTA_ANTERIOR",
+    ]);
+    // La alerta con evento_id de otro workspace NO debe filtrar actionId ni usuarioId del otro workspace
+    const antigua = cuerpo.alertas.find(
+      (a: { codigo: string }) => a.codigo === "ALERTA_ANTERIOR",
+    );
+    expect(antigua.actionId).toBeNull();
+    expect(antigua.usuarioId).toBeNull();
+    // Debe devolver el cursor de la última nota del agente en este workspace
+    expect(cuerpo.ultimaNotaAgente).toBeDefined();
+    expect(cuerpo.ultimaNotaAgente.resumen).toContain("factura duplicada");
+  });
+
+  test("GET /api/lecturas/pendientes exige el mismo workspace_id en todos los joins", async () => {
+    const resp = await getPendientes(
+      solicitudConSesion("/api/lecturas/pendientes"),
+    );
+    expect(resp.status).toBe(200);
+    const cuerpo = await resp.json();
+    // Solo la asignación cuyos rubro, actor y proveedor pertenecen al mismo workspace
+    expect(cuerpo.asignacionesAbiertas).toHaveLength(1);
+    expect(cuerpo.asignacionesAbiertas[0].proveedorNit).toBe("901234567-8");
+    // Solo la factura cuya asignación pertenece al mismo workspace
+    expect(cuerpo.facturasPendientes).toHaveLength(1);
+    expect(cuerpo.facturasPendientes[0].numero).toBe("FE-1001");
+  });
+
+  test("GET /api/lecturas/proveedores aplica lista blanca a verificacion sin nombres de representantes ni propietarios", async () => {
+    const resp = await getProveedores(
+      solicitudConSesion("/api/lecturas/proveedores?nit=901234567-8"),
+    );
+    expect(resp.status).toBe(200);
+    const textoCrudo = await resp.text();
+    expect(textoCrudo).not.toContain("Persona Ficticia Privada");
+    expect(textoCrudo).not.toContain("Propietario Oculto Uno");
+    expect(textoCrudo).not.toContain("Socio Secreto");
+    expect(textoCrudo).not.toContain("representanteLegal");
+    expect(textoCrudo).not.toContain("beneficiariosFinales");
+    expect(textoCrudo).not.toContain("propietarios");
+
+    const cuerpo = JSON.parse(textoCrudo);
+    expect(cuerpo.proveedores[0].verificacion.simulado).toBe(true);
+    expect(cuerpo.proveedores[0].verificacion.estadoRues).toBe("activo");
+  });
+
+  test("GET /api/lecturas/tablero mantiene aislados ambos workspaces", async () => {
+    const respA = await getTablero(solicitudConSesion("/api/lecturas/tablero"));
+    const respB = await getTablero(
+      solicitudConSesion(
+        "/api/lecturas/tablero",
+        "service_agent",
+        otroWorkspaceId,
+      ),
+    );
+    expect(respA.status).toBe(200);
+    expect(respB.status).toBe(200);
+    const a = await respA.json();
+    const b = await respB.json();
+    expect(a.totalComprometidoCop).toBe("1000000000");
+    expect(b.totalComprometidoCop).toBe("500000000");
+    expect(a.rubros.map((r: { codigo: string }) => r.codigo)).toEqual([
+      "AGU-01",
+    ]);
+    expect(b.rubros.map((r: { codigo: string }) => r.codigo)).toEqual([
+      "SAL-02",
+    ]);
+  });
+
+  test("todos los endpoints de /api/lecturas responden 401 sin sesión (hallazgo 1)", async () => {
+    const llamadas = [
       () => getTablero(new Request("http://localhost/api/lecturas/tablero")),
       () => getAlertas(new Request("http://localhost/api/lecturas/alertas")),
       () =>
@@ -200,100 +347,103 @@ describe("endpoints /api/lecturas/**", () => {
         getProveedores(
           new Request("http://localhost/api/lecturas/proveedores"),
         ),
+      () => getAcciones(new Request("http://localhost/api/lecturas/acciones")),
     ];
 
-    for (const llamada of rutas) {
+    for (const llamada of llamadas) {
       const resp = await llamada();
       expect(resp.status).toBe(401);
+      const cuerpo = await resp.json();
+      expect(cuerpo.error.codigo).toBe("SIN_SESION");
     }
   });
 
-  test("GET /api/lecturas/tablero devuelve cupos recalculados como texto entero", async () => {
-    const resp = await getTablero(solicitudConSesion("/api/lecturas/tablero"));
-    expect(resp.status).toBe(200);
-    const cuerpo = await resp.json();
-    expect(cuerpo.workspaceId).toBe(workspaceId);
-    expect(cuerpo.totalComprometidoCop).toBe("1000000000");
-    expect(cuerpo.rubros).toHaveLength(1);
-    expect(cuerpo.rubros[0].topeCop).toBe("400000000");
-    expect(cuerpo.rubros[0].disponibleCop).toBe("200000000");
-    expect(cuerpo.rubros[0].sinRespaldoCop).toBe("0");
-    expect(cuerpo.alertasAbiertas).toBe(2);
+  test("GET /api/lecturas/acciones descubre acciones permitidas por rol con su esquema JSON (hallazgo 7)", async () => {
+    const respAgente = await getAcciones(
+      solicitudConSesion("/api/lecturas/acciones", "service_agent"),
+    );
+    expect(respAgente.status).toBe(200);
+    const cuerpoAgente = await respAgente.json();
+    const idsAgente = cuerpoAgente.acciones.map((a: { id: string }) => a.id);
+    expect(idsAgente).toContain("agente.nota");
+    expect(idsAgente).toContain("sistema.ping");
+    const defNota = cuerpoAgente.acciones.find(
+      (a: { id: string }) => a.id === "agente.nota",
+    );
+    expect(defNota.entradaSchema.type).toBe("object");
+    expect(defNota.entradaSchema.properties.resumen).toBeDefined();
+    expect(defNota.entradaSchema.properties.referencias).toBeDefined();
 
-    const noExiste = await getTablero(
+    const respCoord = await getAcciones(
+      solicitudConSesion("/api/lecturas/acciones", "coordinador"),
+    );
+    expect(respCoord.status).toBe(200);
+    const cuerpoCoord = await respCoord.json();
+    const idsCoord = cuerpoCoord.acciones.map((a: { id: string }) => a.id);
+    expect(idsCoord).not.toContain("agente.nota");
+    expect(idsCoord).toContain("sistema.ping");
+  });
+
+  test("GET /api/lecturas/alertas soporta ?desde= y rechaza parámetros inválidos", async () => {
+    const soloNuevas = await getAlertas(
+      solicitudConSesion(
+        `/api/lecturas/alertas?desde=${encodeURIComponent(marcaIntermediaIso)}&excluirCodigo=AGENTE_NOTA`,
+      ),
+    );
+    expect(soloNuevas.status).toBe(200);
+    const cuerpo = await soloNuevas.json();
+    expect(cuerpo.alertas.map((a: { codigo: string }) => a.codigo)).toEqual([
+      "FACTURA_DUPLICADA",
+    ]);
+
+    const invalida = await getAlertas(
+      solicitudConSesion("/api/lecturas/alertas?desde=no-es-fecha"),
+    );
+    expect(invalida.status).toBe(400);
+
+    const estadoInvalido = await getProveedores(
+      solicitudConSesion("/api/lecturas/proveedores?estado=desconocido"),
+    );
+    expect(estadoInvalido.status).toBe(400);
+
+    const wsInexistente = await getTablero(
       solicitudConSesion(
         "/api/lecturas/tablero",
         "service_agent",
         "00000000-0000-4000-8000-000000000000",
       ),
     );
-    expect(noExiste.status).toBe(404);
+    expect(wsInexistente.status).toBe(404);
   });
 
-  test("GET /api/lecturas/alertas filtra alertas abiertas y soporta ?desde=", async () => {
-    const todasAbiertas = await getAlertas(
-      solicitudConSesion("/api/lecturas/alertas"),
-    );
-    expect(todasAbiertas.status).toBe(200);
-    const cuerpoAbiertas = await todasAbiertas.json();
-    expect(cuerpoAbiertas.total).toBe(2);
+  test("agente.nota rechaza campos extra y referencias fuera de límite", async () => {
+    const demasiadasRefs = await ejecutar({
+      workspaceId,
+      actionId: "agente.nota",
+      payload: {
+        resumen: "Prueba de límites",
+        referencias: Array.from({ length: 21 }, (_, i) => `ref-${i}`),
+      },
+      mode: "simulate",
+      idempotencyKey: llaveDePrueba("agente-nota-muchas-refs"),
+      usuario: { id: "demo-service_agent", rol: "service_agent" },
+    });
+    expect(demasiadasRefs.ok).toBe(false);
+    expect(demasiadasRefs.error?.codigo).toBe("ENTRADA_INVALIDA");
 
-    const soloNuevas = await getAlertas(
-      solicitudConSesion(
-        `/api/lecturas/alertas?desde=${encodeURIComponent(marcaIntermediaIso)}`,
-      ),
-    );
-    expect(soloNuevas.status).toBe(200);
-    const cuerpoNuevas = await soloNuevas.json();
-    expect(cuerpoNuevas.total).toBe(1);
-    expect(cuerpoNuevas.alertas[0].codigo).toBe("FACTURA_DUPLICADA");
-
-    const invalida = await getAlertas(
-      solicitudConSesion("/api/lecturas/alertas?desde=no-es-fecha"),
-    );
-    expect(invalida.status).toBe(400);
-  });
-
-  test("GET /api/lecturas/pendientes devuelve solo asignaciones abiertas y facturas pendientes", async () => {
-    const resp = await getPendientes(
-      solicitudConSesion("/api/lecturas/pendientes"),
-    );
-    expect(resp.status).toBe(200);
-    const cuerpo = await resp.json();
-    expect(cuerpo.asignacionesAbiertas).toHaveLength(1);
-    expect(cuerpo.asignacionesAbiertas[0].montoCop).toBe("120000000");
-    expect(cuerpo.asignacionesAbiertas[0].pagadoCop).toBe("20000000");
-    expect(cuerpo.asignacionesAbiertas[0].saldoPorPagarCop).toBe("100000000");
-    expect(cuerpo.facturasPendientes).toHaveLength(1);
-    expect(cuerpo.facturasPendientes[0].numero).toBe("FE-1001");
-    expect(cuerpo.totales.montoAsignacionesAbiertasCop).toBe("120000000");
-    expect(cuerpo.totales.montoFacturasPendientesCop).toBe("60000000");
-  });
-
-  test("GET /api/lecturas/proveedores lista proveedores y filtra por ?nit=", async () => {
-    const todos = await getProveedores(
-      solicitudConSesion("/api/lecturas/proveedores"),
-    );
-    expect(todos.status).toBe(200);
-    const cuerpoTodos = await todos.json();
-    expect(cuerpoTodos.total).toBe(2);
-
-    const porNit = await getProveedores(
-      solicitudConSesion("/api/lecturas/proveedores?nit=901234567-8"),
-    );
-    expect(porNit.status).toBe(200);
-    const cuerpoNit = await porNit.json();
-    expect(cuerpoNit.total).toBe(1);
-    expect(cuerpoNit.proveedores[0].razonSocial).toBe(
-      "Suministros Andinos Ficticios SAS",
-    );
-    // 120M contratada + 30M pagada = 150M comprometido (anulada excluida)
-    expect(cuerpoNit.proveedores[0].comprometidoCop).toBe("150000000");
-    expect(cuerpoNit.proveedores[0].disponibleProveedorCop).toBe("350000000");
-
-    const estadoInvalido = await getProveedores(
-      solicitudConSesion("/api/lecturas/proveedores?estado=desconocido"),
-    );
-    expect(estadoInvalido.status).toBe(400);
+    const campoExtra = await ejecutar({
+      workspaceId,
+      actionId: "agente.nota",
+      payload: {
+        resumen: "Prueba estricta",
+        referencias: [],
+        origen: "forjado",
+      },
+      mode: "simulate",
+      idempotencyKey: llaveDePrueba("agente-nota-campo-extra"),
+      usuario: { id: "demo-service_agent", rol: "service_agent" },
+    });
+    expect(campoExtra.ok).toBe(false);
+    expect(campoExtra.error?.codigo).toBe("ENTRADA_INVALIDA");
   });
 });

@@ -4,6 +4,7 @@ import { exigirSesionLectura, fechaIso, respuestaJson } from "../compartido";
 /**
  * Pendientes operativos del espacio de trabajo: asignaciones abiertas
  * (`apartada` o `contratada`) y facturas en estado `registrada` o `en_revision`.
+ * Cada unión exige coincidencia de `workspace_id` para mantener aislamiento.
  */
 export async function GET(solicitud: Request) {
   const acceso = await exigirSesionLectura(solicitud);
@@ -44,9 +45,9 @@ export async function GET(solicitud: Request) {
               a.monto_cop::text as monto_cop, a.pagado_cop::text as pagado_cop,
               a.estado, a.solicitada_por, a.aprobada_por, a.creado_en
          from asignaciones a
-         join rubros r on r.id = a.rubro_id
-         join actores ac on ac.id = a.actor_id
-         join proveedores p on p.id = a.proveedor_id
+         join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
+         join actores ac on ac.id = a.actor_id and ac.workspace_id = a.workspace_id
+         join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
         where a.workspace_id = $1
           and a.estado in ('apartada', 'contratada')
         order by a.creado_en desc, a.id desc`,
@@ -78,7 +79,8 @@ export async function GET(solicitud: Request) {
               to_char(f.fecha, 'YYYY-MM-DD') as fecha,
               f.verificacion_dian, f.estado, f.creado_en
          from facturas f
-         join asignaciones a on a.id = f.asignacion_id
+         join asignaciones a
+           on a.id = f.asignacion_id and a.workspace_id = f.workspace_id
         where f.workspace_id = $1
           and f.estado in ('registrada', 'en_revision')
         order by f.creado_en desc, f.id desc`,

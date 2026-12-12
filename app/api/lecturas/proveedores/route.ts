@@ -12,6 +12,51 @@ const ESTADOS_PROVEEDOR = new Set([
   "rechazado",
 ]);
 
+interface VerificacionProveedorSegura {
+  simulado: boolean;
+  fuente?: string;
+  estadoRues?: string;
+  matriculaActiva?: boolean;
+  alerta?: string;
+  verificadoEn?: string;
+}
+
+/**
+ * Lista blanca estricta para la verificación del proveedor: expone únicamente
+ * identidad empresarial y estado registral, nunca nombres de representantes
+ * legales, beneficiarios finales ni propietarios.
+ */
+function resumirVerificacion(
+  cruda: Record<string, unknown> | null | undefined,
+): VerificacionProveedorSegura {
+  const fuente = cruda ?? {};
+  const salida: VerificacionProveedorSegura = {
+    simulado: typeof fuente.simulado === "boolean" ? fuente.simulado : true,
+  };
+  if (typeof fuente.fuente === "string") {
+    salida.fuente = fuente.fuente;
+  }
+  const estadoRues =
+    typeof fuente.estadoRues === "string"
+      ? fuente.estadoRues
+      : typeof fuente.rues === "string"
+        ? fuente.rues
+        : undefined;
+  if (estadoRues !== undefined) {
+    salida.estadoRues = estadoRues;
+  }
+  if (typeof fuente.matriculaActiva === "boolean") {
+    salida.matriculaActiva = fuente.matriculaActiva;
+  }
+  if (typeof fuente.alerta === "string") {
+    salida.alerta = fuente.alerta;
+  }
+  if (typeof fuente.verificadoEn === "string") {
+    salida.verificadoEn = fuente.verificadoEn;
+  }
+  return salida;
+}
+
 /**
  * Proveedores inscritos en el espacio de trabajo. Acepta `?nit=` para consulta
  * puntual y `?estado=` para filtrar por estado de validación.
@@ -97,7 +142,7 @@ export async function GET(solicitud: Request) {
         montoMaximoCop: fila.monto_maximo_cop,
         comprometidoCop: fila.comprometido_cop,
         disponibleProveedorCop: disponible.toString(),
-        verificacion: fila.verificacion ?? {},
+        verificacion: resumirVerificacion(fila.verificacion),
         inscritoEn: fechaIso(fila.inscrito_en),
       };
     });

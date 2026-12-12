@@ -1,7 +1,10 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
-import { invocarAccion } from "../lib/cliente";
-import { simulaciones, validarConfirmacion } from "../lib/simulacion";
+import { estadoAgente } from "../lib/estado";
+import {
+  ejecutarConfirmacion,
+  evaluarAprobacionConfirmacion,
+} from "../lib/simulacion";
 
 const entradaConfirmacion = z.object({
   actionId: z
@@ -12,83 +15,46 @@ const entradaConfirmacion = z.object({
   payload: z
     .record(z.string(), z.unknown())
     .describe(
-      "Carga JSON exactamente igual a la enviada a simular_accion en esta sesión.",
+      "Carga JSON exactamente igual a `payloadEfectivo` devuelto por `simular_accion`.",
     ),
-  idempotencyKey: z
+  llaveConfirmacion: z
     .string()
     .trim()
     .min(8)
     .max(120)
     .describe(
-      "Llave de idempotencia única y estable para confirmar la acción sin duplicarla.",
+      "Llave única generada por `simular_accion` (de un solo uso; solo admite reintento del mismo payload ante fallo transitorio).",
     ),
 });
 
 export default defineTool({
   description:
-    "Confirma una acción en Control Vivo en modo 'commit' (POST /api/actions/:actionId). Requiere haber corrido simular_accion con exactamente el mismo actionId y payload sin bloqueo, y requiere aprobación explícita en sesiones interactivas (las rondas programadas solo pueden confirmar 'agente.nota').",
+    "Confirma en modo 'commit' (POST /api/actions/:actionId) una acción previamente simulada con veredicto 'permitido' o 'revision'. Exige aprobación humana en sesiones interactivas y consume la `llaveConfirmacion` al confirmarse. En rondas programadas solo permite una `agente.nota` por ocurrencia.",
   inputSchema: entradaConfirmacion,
   approval: {
     request(ctx) {
-      if (ctx.session.schedule !== undefined) {
-        if (ctx.toolInput?.actionId === "agente.nota") {
-          return "approved";
-        }
-        return {
-          type: "denied",
-          reason:
-            "Una ronda programada solo puede confirmar agente.nota; cualquier otra acción requiere aprobación humana interactiva.",
-        };
-      }
-      return "user-approval";
+      return evaluarAprobacionConfirmacion({
+        schedule: ctx.session.schedule,
+        toolInput: ctx.toolInput,
+      });
     },
     prompt({ input }) {
       return [
-        `Confirmar acción en Control Vivo (mode: commit)`,
+        "Confirmar acción en Control Vivo (mode: commit)",
         `Acción: ${input.actionId}`,
-        `Rol del agente: service_agent`,
-        `Llave de idempotencia: ${input.idempotencyKey}`,
+        `Llave de confirmación: ${input.llaveConfirmacion}`,
         `Carga: ${JSON.stringify(input.payload)}`,
       ].join("\n");
     },
   },
-  async execute(input) {
-    const validacion = validarConfirmacion(
-      simulaciones.get(),
-      input.actionId,
-      input.payload,
-    );
-    if (!validacion.permitido) {
-      return {
-        ok: false,
-        status: 0,
-        confirmado: false,
-        error: {
-          codigo: validacion.codigo,
-          mensaje: validacion.mensaje,
-        },
-        ...(validacion.simulacion
-          ? { simulacionPrevia: validacion.simulacion }
-          : {}),
-      };
-    }
-
-    const respuesta = await invocarAccion({
+  async execute(input, ctx) {
+    return ejecutarConfirmacion({
       actionId: input.actionId,
       payload: input.payload,
-      mode: "commit",
-      idempotencyKey: input.idempotencyKey,
+      llaveConfirmacion: input.llaveConfirmacion,
+      estado: estadoAgente.get(),
+      actualizarEstado: (fn) => estadoAgente.update(fn),
+      schedule: ctx.session.schedule,
     });
-
-    const cuerpo = respuesta.datos as Record<string, unknown> | null;
-    const confirmado = respuesta.ok && cuerpo !== null && cuerpo.ok === true;
-
-    return {
-      ok: confirmado,
-      status: respuesta.status,
-      confirmado,
-      resultado: cuerpo,
-      ...(respuesta.error ? { error: respuesta.error } : {}),
-    };
   },
 });
