@@ -137,3 +137,83 @@ proteger datos personales en un repositorio y sitio públicos:
    nunca como acusaciones.
 5. `scripts/datos/sismo.test.ts` verifica estas invariantes sobre todos los
    archivos publicados en `public/datos/sismo/` en cada corrida de CI.
+
+## Reproducción
+
+Con PostgreSQL local migrado, `bun run datos:reproducir` genera
+[`reproduccion.json`](../public/datos/sismo/reproduccion.json) sin consultar
+servicios externos. Cada corrida crea un espacio nuevo del perfil
+`fondo_milagro`, aplica los topes de la semilla y publica el archivo solo al
+terminar. Se rechaza reutilizar el espacio. Solo el orquestador puede habilitar
+una base alojada con `--hospedada` tras revisión. `motorCommit` identifica el último
+commit que tocó el kernel o la ontología al generar el archivo. La reproducción
+se actualiza al ejecutar el comando, no con cada cambio del motor.
+`rubrosHuella` guarda la huella de contenido de `scripts/datos/rubros.ts` con
+`git hash-object`. Si cambia ese archivo se debe regenerar la reproducción en
+el mismo PR. `corteDatos` viene de la instantánea.
+
+Primero el ejecutor compromete todos los montos positivos a nombre de las
+entidades y luego intenta las asignaciones. Ambas fases siguen el orden de
+firma y luego de ID. La base es el valor total contratado en el corte,
+incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro
+son valores de demostración. El actor se identifica por NIT y el resumen
+conserva las dependencias que comparten NIT con nombres distintos.
+
+El límite acumulado por proveedor es un parámetro de demostración. El campo
+`limites` publica el máximo aplicado, el número de bloqueos y el monto asociado.
+Cada proveedor se inscribe en un espacio nuevo y recibe el máximo ordinario.
+Estos resultados describen cómo operaría esta configuración de demostración
+sobre registros públicos. Son señales para revisión humana antes de asignar recursos.
+
+El rubro es una aproximación. Se usa el prefijo UNSPSC más largo y, si falta
+correspondencia, el tipo de contrato. `PROVEEDOR_ACTIVIDAD_AJENA` compara el
+CIIU del proveedor con las actividades asociadas al rubro aproximado.
+Logística cubre transporte, almacenamiento y correo. Los servicios de gestión,
+consultoría, comunicación o finanzas sin rubro compatible quedan sin evaluar.
+La reserva queda fuera de la asignación.
+
+| Rubro | Prefijos UNSPSC | Tipo en ausencia de correspondencia |
+|---|---|---|
+| AGUA | 831015 | |
+| ALIMENTACION | 50, 9010, 931316 | |
+| SALUD | 42, 85 | |
+| AYUDA_NO_ALIMENTARIA | 56 | |
+| ALOJAMIENTO | 9011, 721110 | Arrendamiento de inmuebles |
+| ESCOMBROS | 76, 721415 | |
+| VIAS | 721410, 721411 | |
+| SERVICIOS | 83 | |
+| EDUCACION | 86 | |
+| LOGISTICA | 78 | |
+| SIN_MAPEO | Los demás sin correspondencia | |
+
+Los casos `no_evaluado` conservan valor y primer motivo aplicable en este orden
+de prioridad. `MONTO_CERO` indica que las acciones exigen un monto positivo,
+`PERSONA_NATURAL` que la identidad está protegida, `REGISTRO_INCOMPLETO` que
+falta el NIT jurídico, la matrícula o el CIIU y `SIN_MAPEO` que falta rubro.
+`totales.noEvaluados.porMotivo` cuenta cada contrato y su valor una sola vez.
+Así, `SIN_MAPEO` incluye únicamente exclusiones por falta de rubro. El precio de referencia es **no evaluable** porque no hay
+cantidades ni precios unitarios. La validación de personas naturales también
+es **no evaluable**.
+
+Para la inscripción simulada se conserva el NIT con su dígito de verificación
+(calculado si falta), el CIIU y la fecha de matrícula RUES como aproximación
+de la constitución. El representante figura como «No disponible en la fuente
+pública», la lista de beneficiarios está vacía y la experiencia cuenta solo
+contratos anteriores de la instantánea al inscribir. La falta de beneficiarios
+publicados siempre deja la inscripción en revisión. Por eso ningún contrato
+puede resultar permitido en esta reproducción. El motor usa `now()` para
+la antigüedad y la oportunidad de la inscripción. No se reconstruye el reloj
+de cada decisión. La acción no recibe la fecha de alta SECOP, el estado de
+matrícula ni la renovación. `senalesRegistro` conserva los códigos de
+`proveedores.json` por separado y nunca modifica la decisión.
+
+| Alertas de la asignación | Origen | Interpretación en esta reproducción |
+|---|---|---|
+| `PROVEEDOR_EN_REVISION` | `dato_no_publico` | La falta de beneficiarios publicados basta para dejar pendiente la inscripción, incluso en empresas con experiencia. |
+| `PRECIO_SIN_COMPARAR` | `dato_no_publico` | Faltan datos unitarios. |
+| Las demás, incluidas `PROVEEDOR_ACTIVIDAD_AJENA`, `CUPO_EXCEDIDO` y `PROVEEDOR_SOBRE_MAXIMO` | `regla` | El motor aplicó un control de actividad, cupo u otra regla. |
+
+Se conserva la decisión de asignación del motor o el bloqueo de inscripción si
+impide asignar. `soloPorDatoNoPublico` exige que todas las alertas de la revisión
+sean de ese origen. Si concurre otra regla, la revisión cuenta una vez en
+`porRegla`. Un contrato puede contribuir a varios códigos de `porAlerta`.
