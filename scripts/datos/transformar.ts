@@ -53,6 +53,8 @@ export interface ProveedorSecopCrudo {
   codigo_categoria_principal?: string | null;
   descripcion_categoria_principal?: string | null;
   esta_activa?: string | null;
+  es_entidad?: string | null;
+  tipo_empresa?: string | null;
 }
 
 export interface RegistroRuesCrudo {
@@ -144,6 +146,7 @@ export interface ProveedorInstantanea {
   ciiu: string | null;
   estadoMatricula: string | null;
   ultimoAnoRenovado: number | null;
+  notaRegistro?: string | null;
   senales: SenalProveedor[];
 }
 
@@ -207,6 +210,7 @@ export interface MetaInstantanea {
     pagadoCop: string;
     facturadoCop: string;
     entidades: number;
+    entidadesNit?: number;
     proveedoresJuridicos: number;
     contratosPersonaNatural: number;
     municipios: number;
@@ -524,10 +528,143 @@ function parsearAnio(valor: string | null | undefined): number {
   return Number.isFinite(n) ? n : -1;
 }
 
+export type CategoriaEstadoMatricula = "activa" | "no_activa" | "desconocida";
+
+/**
+ * Tabla explícita de clasificación de estados de matrícula del RUES abierto
+ * (claves normalizadas sin tildes ni puntuación). Enumera todos los valores
+ * observados en el corte del sismo (ACTIVA, MATRÍCULA NUEVA CONSTITUCIÓN POR
+ * TRASLADO, CANCELADA, MATRÍCULA CANCELADA POR TRASLADO DE DOMICILIO, NO
+ * ASIGNADO, SIN ESTADO) y los estados estándar no activos del RUES.
+ * Todo valor ausente de esta tabla se trata como "desconocida", no dispara
+ * MATRICULA_NO_ACTIVA y se reporta en `meta.advertencias`.
+ */
+export const ESTADOS_MATRICULA_RUES: Readonly<
+  Record<string, CategoriaEstadoMatricula>
+> = {
+  ACTIVA: "activa",
+  "MATRICULA NUEVA CONSTITUCION POR TRASLADO": "activa",
+  CANCELADA: "no_activa",
+  "MATRICULA CANCELADA POR TRASLADO DE DOMICILIO": "no_activa",
+  "CANCELADA POR CAMBIO DE DOMICILIO": "no_activa",
+  INACTIVA: "no_activa",
+  "EN LIQUIDACION": "no_activa",
+  LIQUIDADA: "no_activa",
+  DISUELTA: "no_activa",
+  "NO ASIGNADO": "desconocida",
+  "SIN ESTADO": "desconocida",
+};
+
+export function clasificarEstadoMatricula(estado: string | null | undefined): {
+  categoria: CategoriaEstadoMatricula;
+  enTabla: boolean;
+} {
+  if (!estado) return { categoria: "desconocida", enTabla: true };
+  const clave = normalizarClaveTexto(estado);
+  if (!clave) return { categoria: "desconocida", enTabla: true };
+  if (clave in ESTADOS_MATRICULA_RUES) {
+    return { categoria: ESTADOS_MATRICULA_RUES[clave], enTabla: true };
+  }
+  return { categoria: "desconocida", enTabla: false };
+}
+
+export type ObligacionRegistroMercantil = "si" | "no" | "indeterminado";
+
+export const NOTA_SIN_DATO_REGISTRO =
+  "sin dato de registro mercantil en la fuente abierta";
+
+/**
+ * Naturalezas societarias mercantiles en SECOP II (`tipo_empresa`, normalizado)
+ * sujetas a matrícula mercantil en cámara de comercio (RUES).
+ */
+export const TIPOS_EMPRESA_MERCANTILES = new Set<string>([
+  "SOCIEDAD POR ACCIONES SIMPLIFICADA",
+  "SOCIEDAD ANONIMA ABIERTA COLOMBIANA",
+  "SOCIEDAD ANONIMA CERRADA COLOMBIANA",
+  "SOCIEDAD DE RESPONSABILIDAD LIMITADA COLOMBIANA",
+  "EMPRESA UNIPERSONAL COLOMBIANA",
+  "SOCIEDAD EN COMANDITA SIMPLE COLOMBIANA",
+  "SOCIEDAD EN COMANDITA POR ACCIONES COLOMBIANA",
+  "SOCIEDAD COLECTIVA COLOMBIANA",
+  "SUCURSAL DE SOCIEDAD EXTRANJERA",
+]);
+
+/**
+ * Naturalezas en SECOP II (`tipo_empresa`, normalizado) que no están obligadas
+ * a matrícula mercantil: entidades estatales, organismos internacionales,
+ * instituciones educativas, ESAL, patrimonios autónomos y estructuras plurales.
+ */
+export const TIPOS_EMPRESA_NO_MERCANTILES = new Set<string>([
+  "ENTIDAD ESTATAL DE ACUERDO CON LA DEFINICION DEL DECRETO 1082 DE 2015",
+  "OTRAS ENTIDADES PUBLICAS",
+  "ENTIDADES SIN ANIMO DE LUCRO",
+  "ASOCIACIONES",
+  "CORPORACIONES",
+  "FUNDACIONES",
+  "COOPERATIVAS",
+  "INSTITUCION DE EDUCACION SUPERIOR",
+  "ORGANISMOS DE DERECHO INTERNACIONAL",
+  "PATRIMONIOS AUTONOMOS",
+  "UNION TEMPORAL",
+  "CONSORCIO",
+  "PERSONA NATURAL COLOMBIANA",
+]);
+
+const RUES_ORG_NO_MERCANTIL =
+  /SIN [AÁ]NIMO DE LUCRO|ENTIDAD.*P[UÚ]BLICA|CORPORACI[OÓ]N|FUNDACI[OÓ]N|ASOCIACI[OÓ]N|COOPERATIVA|COMUNIDADES IND[IÍ]GENAS/i;
+
+/**
+ * Determina a partir de los campos estructurados de las fuentes (sin listas de
+ * nombres) si un proveedor jurídico está obligado a matrícula mercantil:
+ * - "no": figura como entidad contratante en el corte, `es_entidad` es Sí en
+ *   SECOP II, su `tipo_empresa` es no mercantil o su `organizacion_juridica` en
+ *   RUES es no mercantil;
+ * - "si": `tipo_empresa` en SECOP II corresponde a una sociedad mercantil sin
+ *   clasificación no mercantil en contra;
+ * - "indeterminado": las fuentes abiertas no permiten establecerlo (p. ej. sin
+ *   registro en SECOP II Proveedores o `tipo_empresa = "Otro"`).
+ */
+export function obligacionRegistroMercantil(entrada: {
+  esEntidadEnCorte: boolean;
+  filasSecop: readonly ProveedorSecopCrudo[];
+  filasRues: readonly RegistroRuesCrudo[];
+}): ObligacionRegistroMercantil {
+  if (entrada.esEntidadEnCorte) return "no";
+
+  for (const fila of entrada.filasSecop) {
+    const esEnt = normalizarClaveTexto(String(fila.es_entidad ?? ""));
+    if (esEnt === "SI") return "no";
+  }
+
+  let tieneMercantil = false;
+  let tieneNoMercantil = false;
+  for (const fila of entrada.filasSecop) {
+    const tipo = normalizarClaveTexto(String(fila.tipo_empresa ?? ""));
+    if (!tipo) continue;
+    if (TIPOS_EMPRESA_MERCANTILES.has(tipo)) tieneMercantil = true;
+    else if (TIPOS_EMPRESA_NO_MERCANTILES.has(tipo)) tieneNoMercantil = true;
+  }
+
+  if (tieneNoMercantil && !tieneMercantil) return "no";
+  if (tieneMercantil && !tieneNoMercantil) return "si";
+
+  const orgsRues = entrada.filasRues
+    .map((r) => String(r.organizacion_juridica ?? "").trim())
+    .filter(Boolean);
+  if (
+    orgsRues.length > 0 &&
+    orgsRues.every((org) => RUES_ORG_NO_MERCANTIL.test(org))
+  ) {
+    return "no";
+  }
+
+  return "indeterminado";
+}
+
 /**
  * Selecciona determinísticamente la fila vigente de RUES para un NIT cuando
- * existen varias matrículas (p. ej. múltiples cámaras con estado ACTIVA):
- * 1) estado_matricula === "ACTIVA" primero,
+ * existen varias matrículas (p. ej. traslados de cámara de comercio):
+ * 1) estados clasificados como "activa" primero (incluye traslado vigente),
  * 2) último año renovado más alto,
  * 3) fecha de matrícula más reciente,
  * 4) desempate estable ascendente por (codigo_camara, matricula, ciiu, estado).
@@ -537,8 +674,14 @@ export function seleccionarRegistroRuesVigente(
 ): RegistroRuesCrudo | null {
   if (filas.length === 0) return null;
   const ordenadas = [...filas].sort((a, b) => {
-    const actA = String(a.estado_matricula ?? "").trim() === "ACTIVA" ? 0 : 1;
-    const actB = String(b.estado_matricula ?? "").trim() === "ACTIVA" ? 0 : 1;
+    const actA =
+      clasificarEstadoMatricula(a.estado_matricula).categoria === "activa"
+        ? 0
+        : 1;
+    const actB =
+      clasificarEstadoMatricula(b.estado_matricula).categoria === "activa"
+        ? 0
+        : 1;
     if (actA !== actB) return actA - actB;
 
     const renA = parsearAnio(a.ultimo_ano_renovado);
@@ -1157,6 +1300,15 @@ export function construirInstantanea(
     }
   }
 
+  // NIT de entidades contratantes presentes en el propio corte (base9 canónica).
+  const entidadesEnCorteBase9 = new Set<string>();
+  for (const c of contratos) {
+    const idEnt = canonicalizarNitJuridico(c.entidad.nit);
+    if (idEnt) entidadesEnCorteBase9.add(idEnt.base9);
+  }
+
+  const estadosMatriculaDesconocidos = new Set<string>();
+
   const proveedores: ProveedorInstantanea[] = [...provAcum.values()]
     .map((p) => {
       // Emparejamiento SECOP II con verificación estricta de identidad:
@@ -1186,6 +1338,12 @@ export function construirInstantanea(
       const secopRegistradoEn = fechasSecop[0] ?? null;
 
       const filasRues = ruesPorBase9.get(p.base9) ?? [];
+      for (const fila of filasRues) {
+        const est = String(fila.estado_matricula ?? "").trim();
+        if (est && !clasificarEstadoMatricula(est).enTabla) {
+          estadosMatriculaDesconocidos.add(est);
+        }
+      }
       const filaVigente = seleccionarRegistroRuesVigente(filasRues);
 
       // Fecha de matrícula más antigua entre cámaras (evita falsos positivos por traslado de domicilio)
@@ -1204,21 +1362,32 @@ export function construirInstantanea(
       const ultimoAnoParsed = parsearAnio(filaVigente?.ultimo_ano_renovado);
       const ultimoAnoRenovado = ultimoAnoParsed >= 0 ? ultimoAnoParsed : null;
 
+      const obligacion = obligacionRegistroMercantil({
+        esEntidadEnCorte: entidadesEnCorteBase9.has(p.base9),
+        filasSecop: candidatosSecop,
+        filasRues,
+      });
+
       const senales: SenalProveedor[] = [];
+      let notaRegistro: string | null = null;
 
       if (secopRegistradoEn && secopRegistradoEn >= FECHA_SISMO) {
         senales.push({
           codigo: "REGISTRO_SECOP_POSTERIOR",
-          detalle: `Registrado en SECOP II (qmzu-gj57) el ${secopRegistradoEn}, en o después de la fecha del sismo (${FECHA_SISMO}).`,
+          detalle: `Registrado en SECOP II el ${secopRegistradoEn}, en o después de la fecha del sismo (${FECHA_SISMO}).`,
         });
       }
 
       if (filasRues.length === 0) {
-        senales.push({
-          codigo: "SIN_REGISTRO_ABIERTO",
-          detalle:
-            "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad.",
-        });
+        if (obligacion === "si") {
+          senales.push({
+            codigo: "SIN_REGISTRO_ABIERTO",
+            detalle:
+              "NIT de sociedad mercantil no encontrado en el registro mercantil abierto de Confecámaras; esto no constituye prueba de irregularidad.",
+          });
+        } else if (obligacion === "indeterminado") {
+          notaRegistro = NOTA_SIN_DATO_REGISTRO;
+        }
       } else {
         if (
           ruesMatriculadoEn &&
@@ -1231,17 +1400,20 @@ export function construirInstantanea(
           });
         }
 
-        if (estadoMatricula && estadoMatricula !== "ACTIVA") {
-          senales.push({
-            codigo: "MATRICULA_NO_ACTIVA",
-            detalle: `Estado de matrícula en RUES abierto (c82u-588k): "${estadoMatricula}" (distinto de ACTIVA).`,
-          });
+        if (estadoMatricula) {
+          const clasif = clasificarEstadoMatricula(estadoMatricula);
+          if (clasif.categoria === "no_activa") {
+            senales.push({
+              codigo: "MATRICULA_NO_ACTIVA",
+              detalle: `Estado de matrícula en el registro mercantil abierto de Confecámaras: "${estadoMatricula}".`,
+            });
+          }
         }
 
         if (ultimoAnoRenovado !== null && ultimoAnoRenovado < 2026) {
           senales.push({
             codigo: "SIN_RENOVAR",
-            detalle: `Último año renovado en RUES abierto (c82u-588k): ${ultimoAnoRenovado} (anterior a 2026).`,
+            detalle: `Último año renovado en el registro mercantil abierto de Confecámaras: ${ultimoAnoRenovado} (anterior a 2026).`,
           });
         }
 
@@ -1264,7 +1436,7 @@ export function construirInstantanea(
       if (sancionesUnicas.size > 0) {
         senales.push({
           codigo: "SANCION_PREVIA",
-          detalle: `Registra ${sancionesUnicas.size} sanción(es) en Multas y Sanciones SECOP I (4n4q-k399).`,
+          detalle: `Registra ${sancionesUnicas.size} sanción(es) en el registro de Multas y Sanciones de SECOP I.`,
         });
       }
 
@@ -1279,6 +1451,7 @@ export function construirInstantanea(
         ciiu,
         estadoMatricula,
         ultimoAnoRenovado,
+        notaRegistro,
         senales,
       };
     })
@@ -1398,6 +1571,7 @@ export function construirInstantanea(
   let totalPagado = 0n;
   let totalFacturado = 0n;
   const entidadesUnicas = new Set<string>();
+  const nitsEntidadUnicos = new Set<string>();
   let contratosPersonaNatural = 0;
 
   for (const c of contratos) {
@@ -1405,10 +1579,20 @@ export function construirInstantanea(
     totalPagado += BigInt(c.pagadoCop);
     totalFacturado += BigInt(c.facturadoCop);
     entidadesUnicas.add(c.entidad.nombre);
+    const idEnt = canonicalizarNitJuridico(c.entidad.nit);
+    nitsEntidadUnicos.add(idEnt ? idEnt.base9 : c.entidad.nit);
     if (c.proveedor.tipo === "natural") contratosPersonaNatural += 1;
   }
 
   const advertencias: string[] = [...(entrada.advertenciasExtra ?? [])];
+  if (
+    entidadesUnicas.size > 0 &&
+    entidadesUnicas.size !== nitsEntidadUnicos.size
+  ) {
+    advertencias.push(
+      `El conjunto reúne ${entidadesUnicas.size} unidades contratantes (${nitsEntidadUnicos.size} NIT), porque varias dependencias y seccionales comparten el mismo NIT.`,
+    );
+  }
   if (resueltosPorEntidad > 0) {
     advertencias.push(
       `${resueltosPorEntidad} contratos llegaron de SECOP II con ciudad o departamento "No Definido" y se resolvieron al municipio oficial DIVIPOLA según el nombre o sede de la entidad contratante.`,
@@ -1416,17 +1600,22 @@ export function construirInstantanea(
   }
   if (nitPersonaNatural > 0) {
     advertencias.push(
-      `${nitPersonaNatural} contratos marcados en SECOP II como NIT corresponden a persona natural comerciante (identificación no societaria o RUES PERSONA NATURAL) y se anonimizaron como persona natural (Ley 1581 de 2012).`,
+      `${nitPersonaNatural} contratos registrados en SECOP II con tipo NIT corresponden a persona natural comerciante (identificación no societaria o clasificación de persona natural en el registro mercantil) y se anonimizaron como persona natural (Ley 1581 de 2012).`,
     );
   }
   if (noNitNoCc > 0) {
     advertencias.push(
-      `${noNitNoCc} contratos con tipodocproveedor distinto de NIT y de Cédula de Ciudadanía se anonimizaron como persona natural (Ley 1581 de 2012).`,
+      `${noNitNoCc} contratos con tipo de documento del proveedor distinto de NIT y de cédula de ciudadanía se anonimizaron como persona natural (Ley 1581 de 2012).`,
     );
   }
   if (contratosPersonaNatural > 0) {
     advertencias.push(
-      `El campo objeto se omite (null) por defecto en todos los ${contratosPersonaNatural} contratos de persona natural (Ley 1581 de 2012).`,
+      `La descripción del objeto se omite por defecto en todos los ${contratosPersonaNatural} contratos de persona natural (Ley 1581 de 2012).`,
+    );
+  }
+  if (estadosMatriculaDesconocidos.size > 0) {
+    advertencias.push(
+      `Se observaron estados de matrícula no clasificados en el registro mercantil abierto (${[...estadosMatriculaDesconocidos].sort().join(", ")}); no dispararon señal y requieren clasificación explícita.`,
     );
   }
 
@@ -1441,6 +1630,7 @@ export function construirInstantanea(
       pagadoCop: totalPagado.toString(),
       facturadoCop: totalFacturado.toString(),
       entidades: entidadesUnicas.size,
+      entidadesNit: nitsEntidadUnicos.size,
       proveedoresJuridicos: proveedores.length,
       contratosPersonaNatural,
       municipios: territorio.length,

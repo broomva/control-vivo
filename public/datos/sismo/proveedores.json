@@ -5,6 +5,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901829561",
     "nombre": "DELTA CONSTRUCCIONES E INGENIERIA S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2024-05-07",
     "secopRegistradoEn": "2025-10-30",
@@ -18,6 +19,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901450894",
     "nombre": "ICSSA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2021-02-02",
     "secopRegistradoEn": "2021-02-22",
@@ -31,6 +33,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901477357",
     "nombre": "SOLUSERVI S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "4231991466",
     "ruesMatriculadoEn": "2021-04-20",
     "secopRegistradoEn": "2024-12-10",
@@ -44,6 +47,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900724561",
     "nombre": "COMERCIALIZADORA ORIKUA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2014-04-24",
     "secopRegistradoEn": "2017-11-16",
@@ -57,15 +61,11 @@
     "estadoMatricula": null,
     "nit": "830045684",
     "nombre": "PMA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2017-12-05",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "7269963272"
   },
@@ -75,6 +75,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901409317",
     "nombre": "TECH TRANSIT S.A.S.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2020-09-09",
     "secopRegistradoEn": "2024-04-11",
@@ -88,6 +89,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900316025",
     "nombre": "MOVITRAM SAS",
+    "notaRegistro": null,
     "pagadoCop": "6392759535",
     "ruesMatriculadoEn": "2009-09-23",
     "secopRegistradoEn": "2019-06-27",
@@ -106,15 +108,11 @@
     "estadoMatricula": null,
     "nit": "890801059",
     "nombre": "INSTITUTO DE FINANCIAMIENTO PROMOCIÓN Y DESARROLLO DE MANIZALES - INFI-MANIZALES",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "6000000000"
   },
@@ -124,6 +122,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "816006359",
     "nombre": "CONSTRUYAMOS COLOMBIA",
+    "notaRegistro": null,
     "pagadoCop": "3419668836",
     "ruesMatriculadoEn": "2002-04-02",
     "secopRegistradoEn": "2016-04-28",
@@ -142,13 +141,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901659119",
     "nombre": "INVERSIONES Y CONSTRUCCIONES JD COLOMBIA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2022-11-29",
     "secopRegistradoEn": "2026-11-25",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-11-25, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-11-25, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -160,6 +160,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900646125",
     "nombre": "DEMOLICIONES ATILA IMPLOSION S.A.S.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2013-08-20",
     "secopRegistradoEn": "2017-06-07",
@@ -173,6 +174,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "800242106",
     "nombre": "SODIMAC COLOMBIA S.A",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1994-09-21",
     "secopRegistradoEn": null,
@@ -186,6 +188,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "800182554",
     "nombre": "Corporación para el Desarrollo Social y Cultural del Valle del Cauca - Corpovalle",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1997-01-17",
     "secopRegistradoEn": "2017-06-29",
@@ -199,15 +202,11 @@
     "estadoMatricula": null,
     "nit": "890801201",
     "nombre": "Cruz Roja Colombiana Seccional Caldas",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2017-08-23",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "3699262000"
   },
@@ -217,6 +216,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901480515",
     "nombre": "CONSTRUCCIONES, ASESORIAS Y DISEÑOS E&J S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2021-04-27",
     "secopRegistradoEn": "2023-07-25",
@@ -230,13 +230,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901849166",
     "nombre": "CONSTRUCTORA E2K S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2024-07-09",
     "secopRegistradoEn": "2026-11-25",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-11-25, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-11-25, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -248,15 +249,11 @@
     "estadoMatricula": null,
     "nit": "891410902",
     "nombre": "AREA METROPOLITANA CENTRO OCCIDENTE",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2023-08-01",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "3000000000"
   },
@@ -266,6 +263,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900208439",
     "nombre": "REHIMAC S.A",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2008-03-27",
     "secopRegistradoEn": "2017-01-03",
@@ -279,6 +277,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "816006044",
     "nombre": "LA GRAN FERRETERIA S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2002-01-23",
     "secopRegistradoEn": "2017-04-24",
@@ -292,6 +291,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "9012687798",
     "nombre": "INGENCYS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2019-03-26",
     "secopRegistradoEn": "2022-11-04",
@@ -305,15 +305,11 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "9008270116",
     "nombre": "Fundación Cumpliendo",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2015-03-06",
     "secopRegistradoEn": "2024-11-13",
-    "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "2081023690"
   },
@@ -323,13 +319,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901306958",
     "nombre": "ASOCIACION DE VOLQUETEROS DE RISARALDA",
+    "notaRegistro": null,
     "pagadoCop": "1922190000",
     "ruesMatriculadoEn": "2019-07-26",
     "secopRegistradoEn": "2026-08-31",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-08-31, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-08-31, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "ACTIVIDAD_DISTINTA",
@@ -345,6 +342,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901169873",
     "nombre": "SDI SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2018-04-06",
     "secopRegistradoEn": "2021-11-08",
@@ -358,13 +356,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901082744",
     "nombre": "MG INGENIERIA ESTRUCTURAL S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2017-05-24",
     "secopRegistradoEn": "2026-10-02",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-10-02, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-10-02, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -376,6 +375,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901847597",
     "nombre": "JL Canteras y Maquinarias SAS",
+    "notaRegistro": null,
     "pagadoCop": "742887999",
     "ruesMatriculadoEn": "2024-07-05",
     "secopRegistradoEn": "2024-10-22",
@@ -389,6 +389,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900387686",
     "nombre": "INCODI",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2010-10-08",
     "secopRegistradoEn": "2020-02-05",
@@ -402,13 +403,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901655627",
     "nombre": "ARQHOSP SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2022-11-21",
     "secopRegistradoEn": "2024-09-18",
     "senales": [
       {
         "codigo": "SIN_RENOVAR",
-        "detalle": "Último año renovado en RUES abierto (c82u-588k): 2025 (anterior a 2026)."
+        "detalle": "Último año renovado en el registro mercantil abierto de Confecámaras: 2025 (anterior a 2026)."
       }
     ],
     "ultimoAnoRenovado": 2025,
@@ -420,15 +422,11 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "901301040",
     "nombre": "GG CM",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2019-07-09",
     "secopRegistradoEn": "2021-05-13",
-    "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "1569904424"
   },
@@ -438,6 +436,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "800251731",
     "nombre": "MOVICON",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1994-12-30",
     "secopRegistradoEn": "2017-10-06",
@@ -451,6 +450,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901390813",
     "nombre": "PSI SOLUTIONS SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2020-06-30",
     "secopRegistradoEn": "2025-04-09",
@@ -464,6 +464,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901371459",
     "nombre": "GRUPO EMPRESARIAL DEL SUR SIGLO XXI S.A.S. E.S.P",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2020-02-27",
     "secopRegistradoEn": "2022-08-22",
@@ -477,6 +478,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900023618",
     "nombre": "CORPORACIÓN PARA EL DESARROLLO SOCIAL Y LA CALIDAD DE VIDA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2005-05-17",
     "secopRegistradoEn": "2017-06-16",
@@ -490,6 +492,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900172681",
     "nombre": "QUANTUM E&D S.A.S.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2007-09-13",
     "secopRegistradoEn": "2024-09-27",
@@ -503,6 +506,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900423752",
     "nombre": "Prensa y Entretenimiento Agencia de Comunicaciones S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2011-03-25",
     "secopRegistradoEn": "2017-10-18",
@@ -521,15 +525,11 @@
     "estadoMatricula": null,
     "nit": "890309152",
     "nombre": "INNOVATECH E.I.C.E.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2021-08-11",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "1282372581"
   },
@@ -539,6 +539,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900124929",
     "nombre": "FERRIOBRAS S.A.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2007-01-02",
     "secopRegistradoEn": "2016-05-02",
@@ -552,6 +553,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901419347",
     "nombre": "CORPOSINERGIA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2020-10-08",
     "secopRegistradoEn": "2021-08-17",
@@ -565,6 +567,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901053135",
     "nombre": "L&M TRADERS SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2017-02-10",
     "secopRegistradoEn": null,
@@ -578,6 +581,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901621440",
     "nombre": "Corporación Nuestra Génesis",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2022-08-09",
     "secopRegistradoEn": "2023-11-23",
@@ -596,15 +600,11 @@
     "estadoMatricula": null,
     "nit": "890000432",
     "nombre": "UNIQUINDIO",
+    "notaRegistro": "sin dato de registro mercantil en la fuente abierta",
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "1000000000"
   },
@@ -614,13 +614,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901329926",
     "nombre": "CORPORACION VIVA COLOMBIA SAC",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2019-10-08",
     "secopRegistradoEn": "2026-11-05",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-11-05, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-11-05, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -632,6 +633,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901632217",
     "nombre": "CRISWILH INGENIEROS SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2022-09-09",
     "secopRegistradoEn": "2024-09-10",
@@ -645,6 +647,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901293527",
     "nombre": "GAV INGENIERIA Y CONSTRUCCION SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2019-06-12",
     "secopRegistradoEn": "2020-01-13",
@@ -658,6 +661,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900146137",
     "nombre": "EMPRESA DE SERVICIOS PUBLICOS DOMICILIARIOS ASEO PLUS PEREIRA S.A. E.S.P.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2007-04-12",
     "secopRegistradoEn": "2020-04-08",
@@ -671,6 +675,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "816001609",
     "nombre": "SERVICIUDAD ESP",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1997-02-18",
     "secopRegistradoEn": null,
@@ -684,6 +689,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "800201735",
     "nombre": "INDUSTRIAS DEL PACIFICO SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1993-07-26",
     "secopRegistradoEn": "2019-02-01",
@@ -697,6 +703,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900474697",
     "nombre": "MPA INGENIERIA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2011-10-31",
     "secopRegistradoEn": "2019-02-05",
@@ -715,6 +722,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901846249",
     "nombre": "CENTRAL SERVICE CR S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "400000000",
     "ruesMatriculadoEn": "2024-07-02",
     "secopRegistradoEn": "2024-10-29",
@@ -728,6 +736,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900426118",
     "nombre": "Ingenieria Sismica y Estructural SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2011-04-02",
     "secopRegistradoEn": "2017-03-01",
@@ -741,15 +750,11 @@
     "estadoMatricula": null,
     "nit": "901442761",
     "nombre": "EDUNA (PROVEEDOR)",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2021-08-02",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "766099102"
   },
@@ -759,6 +764,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901746856",
     "nombre": "O2 ingenieros sas",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2023-08-24",
     "secopRegistradoEn": "2024-11-21",
@@ -772,6 +778,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901147737",
     "nombre": "2 GROUP SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2018-01-19",
     "secopRegistradoEn": "2020-03-26",
@@ -785,6 +792,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901253737",
     "nombre": "Grupo Empresarial Mundial de Pinturas SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2019-02-11",
     "secopRegistradoEn": "2022-09-22",
@@ -798,13 +806,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "902085519",
     "nombre": "CONSTRUCIVILES INGENIERIA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2026-07-15",
     "secopRegistradoEn": "2026-08-19",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-08-19, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-08-19, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "EMPRESA_RECIENTE",
@@ -824,6 +833,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "8002051667",
     "nombre": "ROCALES Y CONCRETOS SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1993-08-20",
     "secopRegistradoEn": "2018-02-20",
@@ -837,14 +847,11 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "900150406",
     "nombre": "Gruas Pereira S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2007-05-17",
     "secopRegistradoEn": null,
     "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      },
       {
         "codigo": "ACTIVIDAD_DISTINTA",
         "detalle": "CIIU principal 4923 (sección H) no corresponde al segmento UNSPSC contratado (22)."
@@ -859,15 +866,11 @@
     "estadoMatricula": null,
     "nit": "901829766",
     "nombre": "EMPRESA DE DESARROLLO Y RENOVACION MUNICIPAL DE SANTA FE DE ANTIOQUIA (PROVEEDOR)",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2024-05-14",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "500000000"
   },
@@ -877,15 +880,11 @@
     "estadoMatricula": null,
     "nit": "813003619",
     "nombre": "ASOJUNTAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2025-12-28",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "490000000"
   },
@@ -895,6 +894,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901109165",
     "nombre": "Fexsa Ingenieria y Servicios S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2017-08-25",
     "secopRegistradoEn": "2018-06-28",
@@ -908,6 +908,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900448470",
     "nombre": "Hierros de Occidente Ferreterias S.A.S.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2011-07-06",
     "secopRegistradoEn": "2018-02-15",
@@ -921,15 +922,11 @@
     "estadoMatricula": null,
     "nit": "811029011",
     "nombre": "ASOCIACION DE JUNTAS DE ACCION COMUNAL Y VIVIENDA COMUNITARIA DE JARDIN",
+    "notaRegistro": "sin dato de registro mercantil en la fuente abierta",
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2021-07-17",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "485766569"
   },
@@ -939,6 +936,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901706982",
     "nombre": "INVERSIONES RAVA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2023-04-25",
     "secopRegistradoEn": "2024-05-17",
@@ -957,15 +955,11 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "900848198",
     "nombre": "INGENIERIA & DISEÑOS INTEGRALES S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2015-05-13",
     "secopRegistradoEn": "2016-08-05",
-    "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "471293374"
   },
@@ -975,13 +969,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901613991",
     "nombre": "JAMG INGENIERIA S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "436200000",
     "ruesMatriculadoEn": "2022-07-14",
     "secopRegistradoEn": "2026-09-14",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-09-14, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-09-14, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "ACTIVIDAD_DISTINTA",
@@ -997,6 +992,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900340672",
     "nombre": "BOOM INDUSTRIAS SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2010-02-16",
     "secopRegistradoEn": "2025-02-27",
@@ -1015,6 +1011,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900415283",
     "nombre": "ASOCIACION CIUDAD FUTURO",
+    "notaRegistro": null,
     "pagadoCop": "85193853",
     "ruesMatriculadoEn": "1972-02-16",
     "secopRegistradoEn": "2019-05-02",
@@ -1028,6 +1025,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901519736",
     "nombre": "LOPEZ CONSTRUYE SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2021-09-09",
     "secopRegistradoEn": "2023-06-04",
@@ -1041,6 +1039,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900202753",
     "nombre": "CORPORACION SOCIAL PARA UNA VIDA MEJOR",
+    "notaRegistro": null,
     "pagadoCop": "136500000",
     "ruesMatriculadoEn": "2008-02-22",
     "secopRegistradoEn": "2021-12-02",
@@ -1054,6 +1053,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901410444",
     "nombre": "CONSTRUTECQ SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2020-09-11",
     "secopRegistradoEn": "2021-03-27",
@@ -1067,6 +1067,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "890803025",
     "nombre": "CAMACOL REGIONAL CALDAS",
+    "notaRegistro": null,
     "pagadoCop": "83408290",
     "ruesMatriculadoEn": "1997-04-01",
     "secopRegistradoEn": "2020-09-23",
@@ -1080,6 +1081,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900978245",
     "nombre": "FUNDACION RAFAEL FE Y ESPERANZA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2016-03-14",
     "secopRegistradoEn": "2022-12-09",
@@ -1093,17 +1095,14 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "800234792",
     "nombre": "FERRO SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1994-07-06",
     "secopRegistradoEn": "2026-10-02",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-10-02, en o después de la fecha del sismo (2026-08-10)."
-      },
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
+        "detalle": "Registrado en SECOP II el 2026-10-02, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "ACTIVIDAD_DISTINTA",
@@ -1119,6 +1118,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "891410635",
     "nombre": "CATERCOL S.A.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1983-02-24",
     "secopRegistradoEn": "2019-04-02",
@@ -1137,13 +1137,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901126435",
     "nombre": "FUNDACION SOLIDARIOS EN ACCION NEIRA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2017-10-24",
     "secopRegistradoEn": "2026-11-18",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-11-18, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-11-18, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "ACTIVIDAD_DISTINTA",
@@ -1159,6 +1160,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901533359",
     "nombre": "Eco Edifica SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2021-10-22",
     "secopRegistradoEn": "2024-11-25",
@@ -1172,15 +1174,11 @@
     "estadoMatricula": null,
     "nit": "890801138",
     "nombre": "ALCALDIA MUNICIPIO DE RIOSUCIO CALDAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "266475776"
   },
@@ -1190,6 +1188,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900932882",
     "nombre": "CONCRESCOR S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2016-01-25",
     "secopRegistradoEn": "2025-02-24",
@@ -1208,6 +1207,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "800011951",
     "nombre": "CENTRO NACIONAL DE CONSULTORÍA S.A.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1987-08-03",
     "secopRegistradoEn": "2015-04-27",
@@ -1221,15 +1221,11 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "900614480",
     "nombre": "UNIITY S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2013-05-03",
     "secopRegistradoEn": "2021-05-21",
-    "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "260000000"
   },
@@ -1239,6 +1235,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901670180",
     "nombre": "CONSTRUCCIONES E&V S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2023-01-11",
     "secopRegistradoEn": "2023-09-21",
@@ -1252,6 +1249,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901668585",
     "nombre": "EASY SOLUCIONES INTEGRALES SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2023-01-03",
     "secopRegistradoEn": "2023-02-14",
@@ -1265,6 +1263,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901309852",
     "nombre": "INVERSORA MONTAR S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2019-08-06",
     "secopRegistradoEn": "2024-05-27",
@@ -1278,6 +1277,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901062772",
     "nombre": "KURVASS DEMARCACIÓN Y SEÑALIZACIÓN VIAL S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2017-03-13",
     "secopRegistradoEn": "2023-02-23",
@@ -1296,6 +1296,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "816005412",
     "nombre": "FUNDACION KAYROS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2001-05-07",
     "secopRegistradoEn": "2016-03-22",
@@ -1309,6 +1310,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "902058799",
     "nombre": "CONSIVIL - CONSULTORIA INTEGRAL EN GESTION EMPRESARIAL E INGENIERIA CIVIL S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2026-04-21",
     "secopRegistradoEn": "2026-06-04",
@@ -1327,6 +1329,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900047440",
     "nombre": "SESPA UNIVERSAL ESP",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2005-09-29",
     "secopRegistradoEn": "2022-03-16",
@@ -1340,13 +1343,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901112254",
     "nombre": "WEKALL SAS BIC",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2017-09-05",
     "secopRegistradoEn": "2026-09-16",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-09-16, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-09-16, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1358,6 +1362,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901394235",
     "nombre": "OPERADOR LOGISTICO CIUDAD INTEGRAL SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2020-07-14",
     "secopRegistradoEn": "2024-04-11",
@@ -1376,6 +1381,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901923472",
     "nombre": "EMPRESA DE DESARROLLO TERRITORIAL PROOCCIDENTE S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2025-03-03",
     "secopRegistradoEn": "2025-04-15",
@@ -1394,15 +1400,11 @@
     "estadoMatricula": null,
     "nit": "901476496",
     "nombre": "EMPRESA DE DESARROLLO URBANO Y RURAL TAMESIS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "197089172"
   },
@@ -1412,6 +1414,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "890399032",
     "nombre": "SOCIEDAD DE ACUEDUCTOS Y ALCANTARILLADOS DEL VALLE DEL CAUCA S.A. - E.S.P.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1959-07-25",
     "secopRegistradoEn": "2025-02-06",
@@ -1425,13 +1428,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900441116",
     "nombre": "AUREA ARQUITECTURA E INGENIERIA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2011-06-03",
     "secopRegistradoEn": "2026-11-07",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-11-07, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-11-07, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1443,6 +1447,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "805003216",
     "nombre": "MUDEXITO LTDA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1996-03-01",
     "secopRegistradoEn": "2021-02-23",
@@ -1456,13 +1461,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901401959",
     "nombre": "UNIVERSAL DE CUBRIMIENTOS E INGENIERIA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2020-08-13",
     "secopRegistradoEn": "2026-09-04",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-09-04, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-09-04, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "ACTIVIDAD_DISTINTA",
@@ -1478,6 +1484,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "810002311",
     "nombre": "DATA3000 S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1998-09-15",
     "secopRegistradoEn": "2019-08-20",
@@ -1491,6 +1498,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901410620",
     "nombre": "BAQU INGENIERIA Y CONSTRUCCIONES S.A.S.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2020-09-11",
     "secopRegistradoEn": "2021-11-23",
@@ -1504,6 +1512,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901749864",
     "nombre": "TRACTO DIESEL PEREIRA SAS",
+    "notaRegistro": null,
     "pagadoCop": "40162769",
     "ruesMatriculadoEn": "2023-09-04",
     "secopRegistradoEn": "2026-06-23",
@@ -1517,15 +1526,11 @@
     "estadoMatricula": null,
     "nit": "891102076",
     "nombre": "BENEMÉRITO CUERPO DE BOMBEROS VOLUNTARIOS DE PITALITO",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2018-06-27",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "145185714"
   },
@@ -1535,6 +1540,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901869158",
     "nombre": "FUNMUNAYCO",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2024-09-11",
     "secopRegistradoEn": "2025-03-17",
@@ -1548,6 +1554,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "9019190305",
     "nombre": "FULLRECARGAS, CONSTRUCCIONES Y TECNOLOGIA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2025-02-19",
     "secopRegistradoEn": "2025-06-25",
@@ -1561,6 +1568,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900394365",
     "nombre": "Obrar + Arq s.a.s.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2010-11-10",
     "secopRegistradoEn": "2020-12-06",
@@ -1574,6 +1582,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900881190",
     "nombre": "CDC CONSTRUCCIONES Y PROYECTOS SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2015-08-24",
     "secopRegistradoEn": "2018-09-27",
@@ -1587,6 +1596,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "9014778982",
     "nombre": "ACEROS GRICAR SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2021-04-20",
     "secopRegistradoEn": "2022-11-01",
@@ -1605,13 +1615,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901682714",
     "nombre": "DINAMICA'SS S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2023-01-24",
     "secopRegistradoEn": "2026-09-10",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-09-10, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-09-10, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "ACTIVIDAD_DISTINTA",
@@ -1627,15 +1638,11 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "901214754",
     "nombre": "SERVICIOS Y EMERGENCIAS COLOMBIA  S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2018-09-18",
     "secopRegistradoEn": "2021-08-20",
-    "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "101985736"
   },
@@ -1645,15 +1652,11 @@
     "estadoMatricula": null,
     "nit": "891900300",
     "nombre": "CAMARA DE COMERCIO DE TULUA",
+    "notaRegistro": "sin dato de registro mercantil en la fuente abierta",
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2021-08-06",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "100132000"
   },
@@ -1663,6 +1666,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900340724",
     "nombre": "JARDINES DEL RENACER S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2010-02-12",
     "secopRegistradoEn": "2018-12-11",
@@ -1681,6 +1685,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901155513",
     "nombre": "COCONI HOTEL CAMPESTRE CENTRO DE CONVENCIONES Y EVENTOS DEL EJE CAFETERO RECREACION SALUD Y DEPORTE SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2018-02-14",
     "secopRegistradoEn": "2020-02-06",
@@ -1694,6 +1699,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901529570",
     "nombre": "Mood Partners S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "30000000",
     "ruesMatriculadoEn": "2021-10-11",
     "secopRegistradoEn": "2024-02-21",
@@ -1707,6 +1713,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901682920",
     "nombre": "FUNDACION DE SERVICIOS Y SOLUCIONES INTEGRALES",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2023-02-14",
     "secopRegistradoEn": "2024-12-26",
@@ -1725,6 +1732,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900578726",
     "nombre": "FONDO MIXTO",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2012-12-19",
     "secopRegistradoEn": "2020-11-19",
@@ -1738,13 +1746,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901657926",
     "nombre": "GRUPO EMPRESARIAL ACQUA S.A.S.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2022-11-23",
     "secopRegistradoEn": "2026-09-29",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-09-29, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-09-29, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1756,6 +1765,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901591785",
     "nombre": "DAFEZA CONSTRUCCION E INGENIERIA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2022-05-05",
     "secopRegistradoEn": "2024-08-02",
@@ -1769,6 +1779,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "830511640",
     "nombre": "CONGUADUA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2004-12-24",
     "secopRegistradoEn": "2016-08-10",
@@ -1787,6 +1798,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900575015",
     "nombre": "H.D GROUP SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2012-12-03",
     "secopRegistradoEn": "2023-04-11",
@@ -1800,15 +1812,11 @@
     "estadoMatricula": null,
     "nit": "800095461",
     "nombre": "MUNICIPIO DE RISARALDA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "80000000"
   },
@@ -1818,6 +1826,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901519601",
     "nombre": "MAXIMA CONSTRUCCIONES SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2021-09-09",
     "secopRegistradoEn": "2023-07-12",
@@ -1831,15 +1840,11 @@
     "estadoMatricula": null,
     "nit": "891380018",
     "nombre": "CAMARA DE COMERCIO DE BUGA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2017-09-11",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "78571429"
   },
@@ -1849,6 +1854,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901060157",
     "nombre": "EL BODEGON MATERIALES PARA LA CONSTRUCCION SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2017-03-06",
     "secopRegistradoEn": "2023-08-15",
@@ -1862,15 +1868,11 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "900715316",
     "nombre": "QPM INGENIERIA INTEGRAL SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2014-03-18",
     "secopRegistradoEn": "2026-03-19",
-    "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "71253904"
   },
@@ -1880,6 +1882,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901918657",
     "nombre": "DACAFE S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2025-02-19",
     "secopRegistradoEn": "2025-05-15",
@@ -1893,6 +1896,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "800059823",
     "nombre": "GER",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1998-04-22",
     "secopRegistradoEn": "2020-06-17",
@@ -1906,15 +1910,11 @@
     "estadoMatricula": null,
     "nit": "810002606",
     "nombre": "JUNTA DE DEFENSA CIVIL DE LA ENEA MUNICIPIO DE MANIZALES",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2020-09-22",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "70000000"
   },
@@ -1924,15 +1924,11 @@
     "estadoMatricula": null,
     "nit": "890802884",
     "nombre": "CUERPO DE BOMBEROS VOLUNTARIOS DE MANIZALES",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2020-05-04",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "70000000"
   },
@@ -1942,6 +1938,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900058406",
     "nombre": "UTAC Fundación Unidad Táctica de Colombia",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2005-12-05",
     "secopRegistradoEn": "2024-05-09",
@@ -1955,6 +1952,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900952473",
     "nombre": "Fundación de Paramédicos Búsqueda y Rescate SER-BYR",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2016-03-18",
     "secopRegistradoEn": "2019-02-22",
@@ -1968,6 +1966,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901956624",
     "nombre": "ITERAR SOLUCIONES SAS",
+    "notaRegistro": null,
     "pagadoCop": "67500000",
     "ruesMatriculadoEn": "2025-06-16",
     "secopRegistradoEn": "2025-06-19",
@@ -1986,13 +1985,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900651302",
     "nombre": "SERVICONSTRUCCION MANIZALES SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2013-09-04",
     "secopRegistradoEn": "2026-09-22",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-09-22, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-09-22, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -2004,6 +2004,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901030756",
     "nombre": "ACOTAR DISEÑO Y CONSTRUCCION SAS BIC",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2016-11-25",
     "secopRegistradoEn": "2025-05-26",
@@ -2022,15 +2023,11 @@
     "estadoMatricula": null,
     "nit": "890801139",
     "nombre": "MUNICIPIO DE ANSERMA CALDAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "63000000"
   },
@@ -2040,6 +2037,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "9008479383",
     "nombre": "JCV JARAMILLO CONSTRUCCIONES DEL VALLE",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2015-05-11",
     "secopRegistradoEn": "2025-05-20",
@@ -2053,6 +2051,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "821003584",
     "nombre": "FUNDACIÓN SANAM SERVICIOS DE SALUD NUTRICIÓN Y AMBIENTE",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2004-05-17",
     "secopRegistradoEn": "2021-09-10",
@@ -2066,6 +2065,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900359695",
     "nombre": "INNOVA PROYECTOS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2010-05-25",
     "secopRegistradoEn": "2018-05-16",
@@ -2079,6 +2079,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900727935",
     "nombre": "PROXIRED SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2014-05-06",
     "secopRegistradoEn": "2026-01-27",
@@ -2092,15 +2093,11 @@
     "estadoMatricula": null,
     "nit": "890802650",
     "nombre": "MUNICIPIO DE BELALCAZAR",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "49473755"
   },
@@ -2110,6 +2107,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "860524654",
     "nombre": "Aseguradora Solidaria de Colombia Entidad Cooperativa.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1992-11-27",
     "secopRegistradoEn": "2015-09-22",
@@ -2123,13 +2121,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "9020635873",
     "nombre": "HUSTERTEK CONSTRUCTORA MODULAR & OBRA CIVIL S.A.S.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2026-05-06",
     "secopRegistradoEn": "2026-10-13",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-10-13, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-10-13, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "EMPRESA_RECIENTE",
@@ -2145,6 +2144,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901037375",
     "nombre": "FERCOM COMERCILAIZADORA Y FERRETERIA SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2016-12-21",
     "secopRegistradoEn": "2022-05-12",
@@ -2158,6 +2158,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900168017",
     "nombre": "PILARIS GROUP SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2007-08-17",
     "secopRegistradoEn": "2022-07-28",
@@ -2176,6 +2177,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900508464",
     "nombre": "Henet S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2012-03-13",
     "secopRegistradoEn": "2017-04-27",
@@ -2189,15 +2191,11 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "900682256",
     "nombre": "CONSTRUCTORA USCATEGUI Y ASOCIADOS S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2013-12-10",
     "secopRegistradoEn": "2021-06-04",
-    "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "39999470"
   },
@@ -2207,6 +2205,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900586163",
     "nombre": "Grupo G.O",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2013-01-23",
     "secopRegistradoEn": "2019-07-25",
@@ -2225,6 +2224,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900927977",
     "nombre": "MANTESEP S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2016-01-20",
     "secopRegistradoEn": "2020-07-28",
@@ -2243,13 +2243,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "902050515",
     "nombre": "ORIUM SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2026-03-25",
     "secopRegistradoEn": "2026-11-10",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-11-10, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-11-10, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "EMPRESA_RECIENTE",
@@ -2269,6 +2270,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901637333",
     "nombre": "ANCAD INGENIERIA S.A.S.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2022-09-26",
     "secopRegistradoEn": "2023-02-15",
@@ -2282,13 +2284,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "9020618370",
     "nombre": "CARPAJACK SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2026-04-23",
     "secopRegistradoEn": "2026-09-14",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-09-14, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-09-14, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "EMPRESA_RECIENTE",
@@ -2304,6 +2307,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900621871",
     "nombre": "FERRETERIA BUCAROS SAS",
+    "notaRegistro": null,
     "pagadoCop": "29753630",
     "ruesMatriculadoEn": "2013-05-29",
     "secopRegistradoEn": "2019-03-14",
@@ -2317,15 +2321,11 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "901161324",
     "nombre": "INVERSIONES LITRUPE SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2018-03-05",
     "secopRegistradoEn": "2021-12-14",
-    "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "28769615"
   },
@@ -2335,6 +2335,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901763712",
     "nombre": "M&C CONSTRUCCIONES Y SERVICIOS SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2023-10-17",
     "secopRegistradoEn": "2023-10-21",
@@ -2348,13 +2349,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900569626",
     "nombre": "ESTIRPE NEGOCIOS INMOBILIARIOS SAS",
+    "notaRegistro": null,
     "pagadoCop": "19483000",
     "ruesMatriculadoEn": "2012-11-13",
     "secopRegistradoEn": "2026-09-21",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-09-21, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-09-21, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -2366,6 +2368,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900038058",
     "nombre": "ASOCIACIÓN CAMINANDO HACIA EL FUTURO",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1999-09-21",
     "secopRegistradoEn": "2020-08-19",
@@ -2379,6 +2382,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900316103",
     "nombre": "EMPRESA DE SERVICIOS VARIOS LA VICTORIA ESP S.A.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2009-10-05",
     "secopRegistradoEn": null,
@@ -2392,6 +2396,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "9020223904",
     "nombre": "Constructora del Eje Ingeniería y Proyectos S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2026-01-07",
     "secopRegistradoEn": "2026-04-27",
@@ -2410,6 +2415,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901841616",
     "nombre": "ANDRES MARIN MARMOLEJO-INGENIERIA S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2024-06-17",
     "secopRegistradoEn": "2025-03-18",
@@ -2428,6 +2434,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900132012",
     "nombre": "SCALA ASCENSORES SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2007-01-18",
     "secopRegistradoEn": "2017-07-07",
@@ -2446,15 +2453,11 @@
     "estadoMatricula": null,
     "nit": "891901997",
     "nombre": "BENEMERITO CUERPO BOMBEROS VOLUTARIOS DE OBANDO",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2021-09-08",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "20000000"
   },
@@ -2464,13 +2467,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "902102818",
     "nombre": "QBX MANTENIMIENTO DISEÑO Y CONTRUCCION SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2026-05-21",
     "secopRegistradoEn": "2026-08-31",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-08-31, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-08-31, en o después de la fecha del sismo (2026-08-10)."
       },
       {
         "codigo": "EMPRESA_RECIENTE",
@@ -2486,6 +2490,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900344843",
     "nombre": "Kavantic SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2010-03-08",
     "secopRegistradoEn": "2018-06-05",
@@ -2499,6 +2504,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900030563",
     "nombre": "RENTABAÑOS SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2005-06-28",
     "secopRegistradoEn": "2018-10-05",
@@ -2517,6 +2523,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901050639",
     "nombre": "INCO INTERVENTORIA Y CONSTRUCCION SAS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2017-02-03",
     "secopRegistradoEn": "2020-02-15",
@@ -2530,13 +2537,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901494066",
     "nombre": "Inversiones Andrade Muñoz",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2021-06-17",
     "secopRegistradoEn": "2026-11-19",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-11-19, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-11-19, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -2548,6 +2556,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "811009788",
     "nombre": "DISTRACOM S.A.",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1997-05-16",
     "secopRegistradoEn": "2015-09-02",
@@ -2561,6 +2570,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901356794",
     "nombre": "JPD ASOCIADOS SAS BIC",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2020-01-20",
     "secopRegistradoEn": "2021-05-06",
@@ -2574,6 +2584,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901699546",
     "nombre": "EDIFICANDO INGENIEROS S.A.S",
+    "notaRegistro": null,
     "pagadoCop": "9734096",
     "ruesMatriculadoEn": "2023-03-31",
     "secopRegistradoEn": "2023-08-10",
@@ -2587,6 +2598,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "901948108",
     "nombre": "FUNDACION PARA LA CONSERVACION DE LA CULTURA Y EL PATRIMONIO",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2025-05-22",
     "secopRegistradoEn": "2025-07-07",
@@ -2605,15 +2617,11 @@
     "estadoMatricula": "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
     "nit": "900894366",
     "nombre": "CORPORACION CONSTRUYENDO FUTUROS PARA UN SANO BIENESTAR",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2015-09-29",
     "secopRegistradoEn": "2025-03-31",
-    "senales": [
-      {
-        "codigo": "MATRICULA_NO_ACTIVA",
-        "detalle": "Estado de matrícula en RUES abierto (c82u-588k): \"MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO\" (distinto de ACTIVA)."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "3500000"
   },
@@ -2623,6 +2631,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "800001520",
     "nombre": "APOSTADORES DE RISARALDA SOCIEDAD ANONIMA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1987-03-10",
     "secopRegistradoEn": "2020-08-04",
@@ -2641,15 +2650,11 @@
     "estadoMatricula": null,
     "nit": "810001159",
     "nombre": "HOSPITAL SAN JOSE",
+    "notaRegistro": "sin dato de registro mercantil en la fuente abierta",
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "0"
   },
@@ -2659,15 +2664,11 @@
     "estadoMatricula": null,
     "nit": "830121208",
     "nombre": "FONDO NACIONAL DE VIVIENDA",
+    "notaRegistro": "sin dato de registro mercantil en la fuente abierta",
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "0"
   },
@@ -2677,15 +2678,11 @@
     "estadoMatricula": null,
     "nit": "890399011",
     "nombre": "SANTIAGO DE CALI DISTRITO ESPECIAL - SECRETARIA DE VIVIENDA SOCIAL Y HABITAT",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2020-03-19",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "0"
   },
@@ -2695,15 +2692,11 @@
     "estadoMatricula": null,
     "nit": "890801042",
     "nombre": "CÁMARA DE COMERCIO DE MANIZALES POR CALDAS",
+    "notaRegistro": "sin dato de registro mercantil en la fuente abierta",
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "0"
   },
@@ -2713,15 +2706,11 @@
     "estadoMatricula": null,
     "nit": "890806001",
     "nombre": "UNIVERSIDAD DE MANIZALES",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": "2017-07-05",
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "0"
   },
@@ -2731,15 +2720,11 @@
     "estadoMatricula": null,
     "nit": "891680011",
     "nombre": "ALCALDIA MUNICIPIO DE QUIBDO",
+    "notaRegistro": "sin dato de registro mercantil en la fuente abierta",
     "pagadoCop": "0",
     "ruesMatriculadoEn": null,
     "secopRegistradoEn": null,
-    "senales": [
-      {
-        "codigo": "SIN_REGISTRO_ABIERTO",
-        "detalle": "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad."
-      }
-    ],
+    "senales": [],
     "ultimoAnoRenovado": null,
     "valorCop": "0"
   },
@@ -2749,6 +2734,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900084777",
     "nombre": "SUPERGIROS",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2006-05-16",
     "secopRegistradoEn": "2016-07-13",
@@ -2762,6 +2748,7 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900321646",
     "nombre": "Fundación Halü Bienestar Humano",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2009-11-05",
     "secopRegistradoEn": "2018-03-12",
@@ -2775,13 +2762,14 @@
     "estadoMatricula": "ACTIVA",
     "nit": "900405318",
     "nombre": "GRUPO CONSULTOR GESTORES DE VIVIENDA",
+    "notaRegistro": null,
     "pagadoCop": "0",
     "ruesMatriculadoEn": "2011-01-04",
     "secopRegistradoEn": "2026-08-21",
     "senales": [
       {
         "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II (qmzu-gj57) el 2026-08-21, en o después de la fecha del sismo (2026-08-10)."
+        "detalle": "Registrado en SECOP II el 2026-08-21, en o después de la fecha del sismo (2026-08-10)."
       }
     ],
     "ultimoAnoRenovado": 2026,

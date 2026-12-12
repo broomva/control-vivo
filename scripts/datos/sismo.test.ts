@@ -5,8 +5,10 @@ import { esMunicipioValido, municipioPorCodigo } from "@control-vivo/ontology";
 import {
   type ContratoInstantanea,
   canonicalizarNitJuridico,
+  clasificarEstadoMatricula,
   type FlujoInstantanea,
   type MetaInstantanea,
+  NOTA_SIN_DATO_REGISTRO,
   type ProveedorInstantanea,
   type SemanaInstantanea,
   type TerritorioInstantanea,
@@ -139,6 +141,7 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
     let pagado = 0n;
     let facturado = 0n;
     const entidades = new Set<string>();
+    const entidadesNit = new Set<string>();
     const municipios = new Set<string>();
     let pn = 0;
 
@@ -147,6 +150,8 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
       pagado += BigInt(c.pagadoCop);
       facturado += BigInt(c.facturadoCop);
       entidades.add(c.entidad.nombre);
+      const idEnt = canonicalizarNitJuridico(c.entidad.nit);
+      entidadesNit.add(idEnt ? idEnt.base9 : c.entidad.nit);
       municipios.add(c.entidad.divipola);
       if (c.proveedor.tipo === "natural") pn += 1;
     }
@@ -156,6 +161,7 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
     expect(meta.totales.pagadoCop).toBe(pagado.toString());
     expect(meta.totales.facturadoCop).toBe(facturado.toString());
     expect(meta.totales.entidades).toBe(entidades.size);
+    expect(meta.totales.entidadesNit).toBe(entidadesNit.size);
     expect(meta.totales.proveedoresJuridicos).toBe(proveedores.length);
     expect(meta.totales.contratosPersonaNatural).toBe(pn);
     expect(meta.totales.municipios).toBe(municipios.size);
@@ -247,5 +253,45 @@ describe("instantánea real del sismo · conservación del dinero en flujo.json"
         expect(salidas.get(n.id) ?? 0n).toBe(esperado);
       }
     }
+  });
+});
+
+describe("instantánea real del sismo · clasificación de señales y texto al visitante", () => {
+  test("todo estadoMatricula publicado está clasificado explícitamente y los traslados activos no disparan MATRICULA_NO_ACTIVA", () => {
+    for (const p of proveedores) {
+      if (p.estadoMatricula !== null) {
+        const clasif = clasificarEstadoMatricula(p.estadoMatricula);
+        expect(clasif.enTabla).toBe(true);
+        const tieneNoActiva = p.senales.some(
+          (s) => s.codigo === "MATRICULA_NO_ACTIVA",
+        );
+        expect(tieneNoActiva).toBe(clasif.categoria === "no_activa");
+      }
+      if (p.notaRegistro != null) {
+        expect(p.notaRegistro).toBe(NOTA_SIN_DATO_REGISTRO);
+        expect(p.senales.some((s) => s.codigo === "SIN_REGISTRO_ABIERTO")).toBe(
+          false,
+        );
+      }
+    }
+  });
+
+  test("meta.advertencias y detalles de señales no exponen nombres de columnas, (null) ni identificadores crudos de conjuntos", () => {
+    const textos = [
+      ...meta.advertencias,
+      ...proveedores.flatMap((p) => p.senales.map((s) => s.detalle)),
+    ];
+    for (const t of textos) {
+      expect(t).not.toMatch(/\btipodocproveedor\b/i);
+      expect(t).not.toMatch(/\(null\)/i);
+      expect(t).not.toMatch(/\b[a-z0-9]{4}-[a-z0-9]{4}\b/);
+    }
+    expect(
+      meta.advertencias.some((a) =>
+        a.includes(
+          `${meta.totales.entidades} unidades contratantes (${meta.totales.entidadesNit} NIT)`,
+        ),
+      ),
+    ).toBe(true);
   });
 });

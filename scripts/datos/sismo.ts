@@ -61,6 +61,8 @@ const COLUMNAS_SECOP_PROVEEDORES = [
   "codigo_categoria_principal",
   "descripcion_categoria_principal",
   "esta_activa",
+  "es_entidad",
+  "tipo_empresa",
 ] as const;
 
 const COLUMNAS_RUES = [
@@ -319,16 +321,16 @@ async function main() {
   ];
 
   const advertenciasExtra: string[] = [
-    "UNGRD Emergencias V2 (2343-nuqp) solo contiene eventos de 2025; el sismo del 10 de agosto de 2026 no figura allí y el conjunto no se mezcla en esta instantánea.",
+    "El conjunto abierto de Emergencias de la UNGRD solo contiene eventos de 2025; el sismo del 10 de agosto de 2026 no figura allí y no se mezcla en esta instantánea.",
   ];
   if (rubros.length === 0) {
     advertenciasExtra.push(
-      "SECOP II Rubros Presupuestales (cwhv-7fnp) no arrojó cruces para los contratos 2026 del conjunto (su histórico abierto cubre hasta 2022).",
+      "La tabla abierta de rubros presupuestales de SECOP II no arrojó cruces para los contratos de 2026 del conjunto porque su histórico abierto cubre hasta 2022.",
     );
   }
   if (adiciones.length > 0) {
     advertenciasExtra.push(
-      `Se observaron ${adiciones.length} registros de adiciones/modificaciones en cb9c-h8sn para los contratos del conjunto.`,
+      `Se observaron ${adiciones.length} registros de adiciones o modificaciones en SECOP II para los contratos del conjunto.`,
     );
   }
 

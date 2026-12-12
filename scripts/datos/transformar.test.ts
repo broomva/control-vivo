@@ -6,11 +6,13 @@ import {
 import {
   type ContratoCrudo,
   canonicalizarNitJuridico,
+  clasificarEstadoMatricula,
   construirInstantanea,
   esMenosDe12MesesAntes,
   esNitPersonaJuridica,
   evaluarActividadDistinta,
   fechaRuesAIso,
+  NOTA_SIN_DATO_REGISTRO,
   normalizarObjeto,
   pesosDesdeDecimal,
   type RegistroRuesCrudo,
@@ -426,13 +428,12 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       "REGISTRO_SECOP_POSTERIOR",
     ]);
 
-    // Empresa B: el respaldo por codigo 7002 traía NIT_EMPRESA_C (contradictorio) -> rechazado, sin REGISTRO_SECOP_POSTERIOR
+    // Empresa B: el respaldo por codigo 7002 traía NIT_EMPRESA_C (contradictorio) -> rechazado,
+    // sin registro SECOP válido ni RUES -> nota neutra en vez de SIN_REGISTRO_ABIERTO
     const p2 = res.proveedores.find((p) => p.nit === NIT_EMPRESA_B);
     expect(p2?.secopRegistradoEn).toBeNull();
-    expect(p2?.senales.map((s) => s.codigo).sort()).toEqual([
-      "SANCION_PREVIA",
-      "SIN_REGISTRO_ABIERTO",
-    ]);
+    expect(p2?.notaRegistro).toBe(NOTA_SIN_DATO_REGISTRO);
+    expect(p2?.senales.map((s) => s.codigo).sort()).toEqual(["SANCION_PREVIA"]);
 
     // Conservación exacta del dinero en las 6 capas del flujo (80 000 000 COP)
     expect(res.meta.totales.valorCop).toBe("80000000");
@@ -529,5 +530,224 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     expect(empB?.senales.some((s) => s.codigo === "EMPRESA_RECIENTE")).toBe(
       false,
     );
+  });
+
+  test("SIN_REGISTRO_ABIERTO solo aplica a sociedades mercantiles; excluye entidad pública, ESAL e indeterminados (con nota neutra)", () => {
+    const nitEsal = "800000040";
+    const nitMercantilSinRues = "900000050";
+    const nitIndeterminado = "900000060";
+    const nitEntidadPorFlag = "890000070";
+
+    const res = construirInstantanea({
+      extraidoEn: "2026-12-12T19:00:00.000Z",
+      corteDatos: "2026-12-12",
+      fuentes: [],
+      contratosCrudos: [
+        // 1) Proveedor cuyo NIT también figura como entidad contratante en el corte (NIT_ENTIDAD_A)
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.101",
+          nit_entidad: NIT_ENTIDAD_B,
+          nombre_entidad: "ENTIDAD FICTICIA B",
+          documento_proveedor: NIT_ENTIDAD_A,
+          proveedor_adjudicado: "ORGANISMO FICTICIO UNO",
+        },
+        // 2) Proveedor marcado es_entidad = "Si" en SECOP II
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.102",
+          nit_entidad: NIT_ENTIDAD_A,
+          nombre_entidad: "ENTIDAD FICTICIA A",
+          documento_proveedor: nitEntidadPorFlag,
+          proveedor_adjudicado: "ORGANISMO FICTICIO DOS",
+        },
+        // 3) Entidad sin ánimo de lucro según tipo_empresa en SECOP II
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.103",
+          nit_entidad: NIT_ENTIDAD_A,
+          nombre_entidad: "ENTIDAD FICTICIA A SECCIONAL",
+          documento_proveedor: nitEsal,
+          proveedor_adjudicado: "ORGANIZACION SOCIAL FICTICIA",
+        },
+        // 4) Sociedad mercantil (SAS) sin fila en RUES -> SÍ dispara SIN_REGISTRO_ABIERTO
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.104",
+          documento_proveedor: nitMercantilSinRues,
+          proveedor_adjudicado: "COMERCIAL FICTICIA SAS",
+        },
+        // 5) Tipo "Otro" en SECOP II sin fila en RUES -> no dispara señal, recibe nota neutra
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.105",
+          documento_proveedor: nitIndeterminado,
+          proveedor_adjudicado: "ENTIDAD FICTICIA SIN TIPO",
+        },
+      ],
+      proveedoresSecop: [
+        {
+          codigo: "8002",
+          nit: nitEntidadPorFlag,
+          es_entidad: "Si",
+          tipo_empresa: "Otro",
+        },
+        {
+          codigo: "8003",
+          nit: nitEsal,
+          es_entidad: "No",
+          tipo_empresa: "Entidades sin ánimo de lucro",
+        },
+        {
+          codigo: "8004",
+          nit: nitMercantilSinRues,
+          es_entidad: "No",
+          tipo_empresa: "Sociedad por acciones simplificada",
+        },
+        {
+          codigo: "8005",
+          nit: nitIndeterminado,
+          es_entidad: "No",
+          tipo_empresa: "Otro",
+        },
+      ],
+      registrosRues: [],
+      sanciones: [],
+    });
+
+    const pEntCorte = res.proveedores.find((p) => p.nit === NIT_ENTIDAD_A);
+    expect(pEntCorte?.senales).toEqual([]);
+    expect(pEntCorte?.notaRegistro).toBeNull();
+
+    const pEntFlag = res.proveedores.find((p) => p.nit === nitEntidadPorFlag);
+    expect(pEntFlag?.senales).toEqual([]);
+    expect(pEntFlag?.notaRegistro).toBeNull();
+
+    const pEsal = res.proveedores.find((p) => p.nit === nitEsal);
+    expect(pEsal?.senales).toEqual([]);
+    expect(pEsal?.notaRegistro).toBeNull();
+
+    const pMerc = res.proveedores.find((p) => p.nit === nitMercantilSinRues);
+    expect(pMerc?.senales.map((s) => s.codigo)).toEqual([
+      "SIN_REGISTRO_ABIERTO",
+    ]);
+    expect(pMerc?.notaRegistro).toBeNull();
+
+    const pInd = res.proveedores.find((p) => p.nit === nitIndeterminado);
+    expect(pInd?.senales).toEqual([]);
+    expect(pInd?.notaRegistro).toBe(NOTA_SIN_DATO_REGISTRO);
+
+    // 4 unidades contratantes sobre 2 NIT distintos -> advertencia explícita y texto limpio
+    expect(res.meta.totales.entidades).toBe(4);
+    expect(res.meta.totales.entidadesNit).toBe(2);
+    expect(
+      res.meta.advertencias.some((a) =>
+        a.includes("4 unidades contratantes (2 NIT)"),
+      ),
+    ).toBe(true);
+  });
+
+  test("MATRICULA_NO_ACTIVA: traslado es activa, cancelada dispara señal y estado desconocido no dispara y aparece en meta.advertencias", () => {
+    const nitTraslado = NIT_EMPRESA_A;
+    const nitCancelada = NIT_EMPRESA_B;
+    const nitDesconocido = NIT_EMPRESA_C;
+
+    const res = construirInstantanea({
+      extraidoEn: "2026-12-12T19:00:00.000Z",
+      corteDatos: "2026-12-12",
+      fuentes: [],
+      contratosCrudos: [
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.201",
+          documento_proveedor: nitTraslado,
+          proveedor_adjudicado: "TRASLADO FICTICIO SAS",
+        },
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.202",
+          documento_proveedor: nitCancelada,
+          proveedor_adjudicado: "CANCELADA FICTICIA SAS",
+        },
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.203",
+          documento_proveedor: nitDesconocido,
+          proveedor_adjudicado: "DESCONOCIDA FICTICIA SAS",
+        },
+      ],
+      proveedoresSecop: [],
+      registrosRues: [
+        // Dos filas mismo año de renovación: debe ganar el traslado activo sobre la cancelada por traslado
+        {
+          codigo_camara: "04",
+          matricula: "000100",
+          numero_identificacion: nitTraslado,
+          digito_verificacion: String(DV_EMPRESA_A),
+          fecha_matricula: "20200101",
+          cod_ciiu_act_econ_pri: "4290",
+          estado_matricula: "MATRÍCULA CANCELADA POR TRASLADO DE DOMICILIO",
+          ultimo_ano_renovado: "2026",
+        },
+        {
+          codigo_camara: "21",
+          matricula: "000200",
+          numero_identificacion: nitTraslado,
+          digito_verificacion: String(DV_EMPRESA_A),
+          fecha_matricula: "20200101",
+          cod_ciiu_act_econ_pri: "4290",
+          estado_matricula: "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
+          ultimo_ano_renovado: "2026",
+        },
+        {
+          codigo_camara: "21",
+          matricula: "000300",
+          numero_identificacion: nitCancelada,
+          digito_verificacion: String(DV_EMPRESA_B),
+          fecha_matricula: "20180101",
+          cod_ciiu_act_econ_pri: "4290",
+          estado_matricula: "CANCELADA",
+          ultimo_ano_renovado: "2026",
+        },
+        {
+          codigo_camara: "21",
+          matricula: "000400",
+          numero_identificacion: nitDesconocido,
+          digito_verificacion: String(digitoVerificacionNit(nitDesconocido)),
+          fecha_matricula: "20180101",
+          cod_ciiu_act_econ_pri: "4290",
+          estado_matricula: "ESTADO_NUEVO_NO_CATALOGADO",
+          ultimo_ano_renovado: "2026",
+        },
+      ],
+      sanciones: [],
+    });
+
+    const pTraslado = res.proveedores.find((p) => p.nit === nitTraslado);
+    expect(pTraslado?.estadoMatricula).toBe(
+      "MATRÍCULA NUEVA, CONSTITUCIÓN POR TRASLADO",
+    );
+    expect(
+      pTraslado?.senales.some((s) => s.codigo === "MATRICULA_NO_ACTIVA"),
+    ).toBe(false);
+
+    const pCancelada = res.proveedores.find((p) => p.nit === nitCancelada);
+    expect(
+      pCancelada?.senales.some((s) => s.codigo === "MATRICULA_NO_ACTIVA"),
+    ).toBe(true);
+
+    const pDesc = res.proveedores.find((p) => p.nit === nitDesconocido);
+    expect(pDesc?.senales.some((s) => s.codigo === "MATRICULA_NO_ACTIVA")).toBe(
+      false,
+    );
+    expect(clasificarEstadoMatricula("ESTADO_NUEVO_NO_CATALOGADO")).toEqual({
+      categoria: "desconocida",
+      enTabla: false,
+    });
+    expect(
+      res.meta.advertencias.some((a) =>
+        a.includes("ESTADO_NUEVO_NO_CATALOGADO"),
+      ),
+    ).toBe(true);
   });
 });
