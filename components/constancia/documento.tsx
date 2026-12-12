@@ -202,11 +202,11 @@ function FraccionFila({ fraccion }: { fraccion: Fraccion }) {
       </div>
       {fraccion.pendiente ? (
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Monto etiqueta="Apartado" valor={fraccion.asignadoCop} />
+          <Monto etiqueta="Apartado" valor={fraccion.apartadoCop} />
         </dl>
       ) : (
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <Monto etiqueta="Contratado" valor={fraccion.asignadoCop} />
+          <Monto etiqueta="Contratado" valor={fraccion.contratadoCop} />
           <Monto etiqueta="Facturado" valor={fraccion.facturadoCop} />
           <Monto etiqueta="En revisión" valor={fraccion.enRevisionCop} />
           <Monto etiqueta="Recibido" valor={fraccion.recibidoCop} />

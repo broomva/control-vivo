@@ -4,15 +4,15 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { DocumentoConstancia } from "@/components/constancia/documento";
 import { Imprimir } from "@/components/constancia/imprimir";
-import { leerPaginaDelAporte, tituloDe } from "@/lib/constancia";
-import { WORKSPACE_DEMO } from "@/lib/sesion";
+import { tituloDe } from "@/lib/constancia";
+import { paginaDeLaSolicitud } from "@/lib/constancia/solicitud";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/constancia/[actorId]">): Promise<Metadata> {
   const { actorId } = await params;
   return {
-    title: tituloDe(await leerPaginaDelAporte(WORKSPACE_DEMO, actorId)),
+    title: tituloDe(await paginaDeLaSolicitud(actorId)),
   };
 }
 
@@ -26,12 +26,12 @@ export default async function PaginaConstancia({
 }: PageProps<"/constancia/[actorId]">) {
   await connection();
   const { actorId } = await params;
-  const pagina = await leerPaginaDelAporte(WORKSPACE_DEMO, actorId);
+  const pagina = await paginaDeLaSolicitud(actorId);
   if (!pagina) {
     notFound();
   }
   if (pagina.tipo === "seguimiento") {
-    redirect(`/constancia/${pagina.seguimiento.actor.actorId}/seguimiento`);
+    redirect(`/constancia/${pagina.actorId}/seguimiento`);
   }
   const { constancia } = pagina;
   return (

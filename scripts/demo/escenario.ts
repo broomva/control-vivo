@@ -156,7 +156,7 @@ export function pasosDelEscenario(dia: string): Paso[] {
   const actor = (
     id: string,
     nombre: string,
-    tipo: "publico" | "privado" | "cooperante",
+    tipo: "publico" | "privado" | "ong" | "cooperante",
     nit: string,
   ): Paso => ({
     id,
@@ -329,7 +329,7 @@ export function pasosDelEscenario(dia: string): Paso[] {
     actor(
       "actor-donante",
       "Fundación Manos Solidarias (demo)",
-      "privado",
+      "ong",
       NIT.donante,
     ),
     actor(

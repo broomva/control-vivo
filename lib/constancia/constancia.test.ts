@@ -16,7 +16,7 @@ import {
 import {
   agrupar,
   type ConstanciaPublica,
-  esPersonaJuridica,
+  esAportanteNombrable,
   estadoDe,
   leerAportantes,
   leerPaginaDelAporte,
@@ -121,6 +121,7 @@ describe("constancia y seguimiento del aporte", () => {
   let otroWs: string;
   let empresa: string;
   let persona: string;
+  let privadoConNit: string;
   let ajeno: string;
   const codigosEmpresa: string[] = [];
   // 2: apartada, factura en revisión, liberada, anulada; retiro; sin aporte.
@@ -161,7 +162,7 @@ describe("constancia y seguimiento del aporte", () => {
       (
         await accion(espacio, "actor.registrar", "coordinador", {
           nombre,
-          tipo: "privado",
+          tipo: "ong",
           nit: nit(numero),
         })
       ).actorId;
@@ -257,9 +258,18 @@ describe("constancia y seguimiento del aporte", () => {
         nit: nit("1012345678"),
       })
     ).actorId;
+    // `privado` con un documento de forma de NIT de empresa: tampoco se nombra.
+    privadoConNit = (
+      await accion(ws, "actor.registrar", "coordinador", {
+        nombre: "Empresa Privada de Prueba S.A.S.",
+        tipo: "privado",
+        nit: nit("901999009"),
+      })
+    ).actorId;
     ajeno = await registrar(otroWs, "Actor de Otra Emergencia", "899999001");
     await comprometer(ws, empresa, "100000000", "Convenio de prueba 01");
     await comprometer(ws, persona, "5000000", "Carta de prueba");
+    await comprometer(ws, privadoConNit, "7000000", "Carta de prueba 09");
     const sello = async () => {
       const c = await constancia(ws, empresa);
       codigosEmpresa.push(c?.codigo ?? "");
@@ -559,11 +569,20 @@ describe("constancia y seguimiento del aporte", () => {
     }
   });
 
-  test("solo personas jurídicas, del mismo espacio, con aporte: si no, 404", async () => {
-    expect(esPersonaJuridica(nit("901999001"))).toBe(true);
-    expect(esPersonaJuridica(nit("1012345678"))).toBe(false);
-    expect(await leerPaginaDelAporte(ws, persona)).toBeNull();
-    expect(await leerSeguimientoPublico(ws, persona)).toBeNull();
+  test("por defecto no se nombra: solo publico, ong y cooperante; si no, 404", async () => {
+    expect(
+      ["publico", "ong", "cooperante", "privado", "persona", ""].map(
+        esAportanteNombrable,
+      ),
+    ).toEqual([true, true, true, false, false, false]);
+    for (const actorId of [persona, privadoConNit]) {
+      expect(await leerPaginaDelAporte(ws, actorId)).toBeNull();
+      expect(await leerSeguimientoPublico(ws, actorId)).toBeNull();
+      expect(await verificarConstancia(ws, actorId, "x")).toBeNull();
+    }
+    expect((await leerAportantes(ws)).map((a) => a.nombre)).toEqual([
+      "Fundación Prueba Trazable",
+    ]);
     expect(await leerPaginaDelAporte(ws, randomUUID())).toBeNull();
     expect(await leerPaginaDelAporte(ws, "no-es-un-id")).toBeNull();
     expect(await leerConstancia(ws, ajeno)).toBeUndefined();
@@ -751,7 +770,7 @@ describe("constancia y seguimiento del aporte", () => {
         f.proveedor,
         f.municipio,
         f.pendiente,
-        f.asignadoCop,
+        f.pendiente ? f.apartadoCop : f.contratadoCop,
       ]),
     ).toEqual([
       ["Proveedor 1", "Municipio no catalogado", true, "10000000"],
@@ -767,6 +786,8 @@ describe("constancia y seguimiento del aporte", () => {
       municipio: "Municipio no catalogado",
       proveedor: "Proveedor 1",
       estado: "pagado",
+      contratadoCop: "0",
+      pagadoCop: "10000000",
     });
     expect(
       agrupar(

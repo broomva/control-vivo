@@ -14,8 +14,10 @@
  *    pagado. No es una constancia y no lleva código.
  *
  * Reglas comunes:
- *   - Solo personas jurídicas (NIT de nueve dígitos que empieza por 8 o 9,
- *     con dígito de verificación). Sin NIT, usuarios ni receptores.
+ *   - Por defecto no se nombra a nadie: solo aportantes cuyo `tipo`
+ *     registrado solo puede ser una persona jurídica (`publico`, `ong`,
+ *     `cooperante`). `privado` y cualquier otro tipo: 404. Nada se infiere
+ *     de la forma del documento. Sin NIT, usuarios ni receptores.
  *   - Ningún texto libre escrito en una acción llega a la página. El único
  *     texto libre publicado es el nombre de la persona jurídica de la que
  *     trata. Rubro, municipio, proveedor y soporte salen de un vocabulario
@@ -38,13 +40,19 @@ import { RUBROS } from "../../packages/kernel/scripts/seed";
 export const TITULO_CONSTANCIA = "Constancia de aporte";
 export const TITULO_SEGUIMIENTO = "Seguimiento del aporte";
 
+const TIPOS_NOMBRABLES: ReadonlySet<string> = new Set<TipoActor>([
+  "publico",
+  "ong",
+  "cooperante",
+]);
+
 /**
- * Persona jurídica en Colombia: NIT de nueve dígitos que empieza por 8 o 9,
- * con dígito de verificación. Una persona natural usa su cédula como NIT; su
- * aporte no se publica.
+ * Si un aportante puede nombrarse en una página pública: solo si su `tipo`
+ * registrado solo puede ser una persona jurídica. `privado` puede ser una
+ * persona natural, y lo desconocido tampoco se nombra.
  */
-export function esPersonaJuridica(nit: string): boolean {
-  return /^[89]\d{8}-\d$/.test(nit.trim());
+export function esAportanteNombrable(tipo: string): boolean {
+  return TIPOS_NOMBRABLES.has(tipo);
 }
 
 // --- Vocabularios fijos ----------------------------------------------------
@@ -230,7 +238,7 @@ export type EstadoFraccion =
 
 export const ESTADOS_FRACCION: Record<EstadoFraccion, string> = {
   pendiente_aprobacion: "Apartado, pendiente de aprobación",
-  asignado: "Contratado",
+  asignado: "Contratado, sin facturar",
   facturado: "Facturado",
   recibido: "Facturado y recibido",
   pagado: "Pagado",
@@ -254,6 +262,14 @@ export function estadoDe(montos: Montos): EstadoFraccion {
   return "asignado";
 }
 
+/**
+ * Contratado, como en el tablero: lo aprobado que aún no se ha pagado. Así
+ * apartado + contratado + pagado cuadra con el tablero.
+ */
+function contratadoDe(a: ConstanciaAsignacion): string {
+  return (BigInt(a.asignadoCop) - BigInt(a.pagadoCop)).toString();
+}
+
 const ORDEN: EstadoFraccion[] = [
   "pendiente_aprobacion",
   "asignado",
@@ -270,7 +286,10 @@ export interface Fraccion {
   proveedor: string;
   /** Asignaciones apartadas: van en su propia fracción, nunca mezcladas. */
   pendiente: boolean;
-  asignadoCop: string;
+  /** Apartado: monto de asignaciones aún sin aprobar. */
+  apartadoCop: string;
+  /** Contratado: lo aprobado que aún no se ha pagado (como el tablero). */
+  contratadoCop: string;
   facturadoCop: string;
   enRevisionCop: string;
   recibidoCop: string;
@@ -317,7 +336,8 @@ export function construirSeguimiento(
   const rubro = (a: ConstanciaAsignacion) =>
     NOMBRES_RUBRO.get(a.rubroCodigo) ?? rubroSinCatalogo(a.rubroId);
 
-  const grupos = agrupar(lectura.asignaciones, (a) => [
+  const asignaciones = lectura.asignaciones ?? [];
+  const grupos = agrupar(asignaciones, (a) => [
     a.rubroId,
     a.municipio,
     a.proveedorId,
@@ -331,7 +351,8 @@ export function construirSeguimiento(
       municipio: municipioPublico(filas[0].municipio),
       proveedor: proveedor(filas[0].proveedorId),
       pendiente,
-      asignadoCop: suma(filas.map((f) => f.asignadoCop)),
+      apartadoCop: pendiente ? suma(filas.map((f) => f.asignadoCop)) : "0",
+      contratadoCop: pendiente ? "0" : suma(filas.map(contratadoDe)),
       facturadoCop: suma(filas.map((f) => f.facturadoCop)),
       enRevisionCop: suma(filas.map((f) => f.enRevisionCop)),
       recibidoCop: suma(filas.map((f) => f.recibidoCop)),
@@ -347,7 +368,7 @@ export function construirSeguimiento(
     };
   });
 
-  const { compromisos, asignaciones } = lectura;
+  const { compromisos } = lectura;
   const aprobadas = asignaciones.filter((a) => a.estado !== "apartada");
   const comprometidoCop = suma(
     compromisos.filter((c) => c.estado === "vigente").map((c) => c.montoCop),
@@ -373,7 +394,7 @@ export function construirSeguimiento(
           .filter((a) => a.estado === "apartada")
           .map((a) => a.asignadoCop),
       ),
-      contratadoCop: suma(aprobadas.map((a) => a.asignadoCop)),
+      contratadoCop: suma(aprobadas.map(contratadoDe)),
       facturadoCop: suma(aprobadas.map((a) => a.facturadoCop)),
       enRevisionCop: suma(aprobadas.map((a) => a.enRevisionCop)),
       recibidoCop: suma(aprobadas.map((a) => a.recibidoCop)),
@@ -388,18 +409,24 @@ export function construirSeguimiento(
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Persona jurídica con algún compromiso (aunque esté retirado) o alguna
+ * Aportante nombrable con algún compromiso (aunque esté retirado) o alguna
  * asignación viva a su nombre; si no, nada se publica (404).
  */
-async function leerPublicable(workspaceId: string, actorId: string) {
+async function leerPublicable(
+  workspaceId: string,
+  actorId: string,
+  conAsignaciones = false,
+) {
   if (!UUID.test(actorId)) {
     return undefined;
   }
-  const lectura = await leerConstancia(workspaceId, actorId);
+  const lectura = await leerConstancia(workspaceId, actorId, {
+    conAsignaciones,
+  });
   if (
     !lectura ||
-    !esPersonaJuridica(lectura.actor.nit) ||
-    (lectura.compromisos.length === 0 && lectura.asignaciones.length === 0)
+    !esAportanteNombrable(lectura.actor.tipo) ||
+    (lectura.compromisos.length === 0 && lectura.asignacionesVivas === 0)
   ) {
     return undefined;
   }
@@ -408,7 +435,7 @@ async function leerPublicable(workspaceId: string, actorId: string) {
 
 export type PaginaDelAporte =
   | { tipo: "constancia"; constancia: ConstanciaPublica }
-  | { tipo: "seguimiento"; seguimiento: SeguimientoPublico }
+  | { tipo: "seguimiento"; actorId: string }
   | null;
 
 /**
@@ -427,10 +454,7 @@ export async function leerPaginaDelAporte(
   const constancia = construirConstancia(lectura, ahora);
   return constancia
     ? { tipo: "constancia", constancia }
-    : {
-        tipo: "seguimiento",
-        seguimiento: construirSeguimiento(lectura, ahora),
-      };
+    : { tipo: "seguimiento", actorId: lectura.actor.actorId };
 }
 
 /** Título de la página según lo que de verdad existe. */
@@ -443,7 +467,7 @@ export async function leerSeguimientoPublico(
   actorId: string,
   ahora = new Date(),
 ): Promise<SeguimientoPublico | null> {
-  const lectura = await leerPublicable(workspaceId, actorId);
+  const lectura = await leerPublicable(workspaceId, actorId, true);
   return lectura ? construirSeguimiento(lectura, ahora) : null;
 }
 
@@ -509,7 +533,7 @@ export async function leerAportantes(
   return actores
     .filter(
       (a) =>
-        esPersonaJuridica(a.nit) &&
+        esAportanteNombrable(a.tipo) &&
         (compromisos.some((c) => c.actorId === a.actorId) ||
           asignaciones.some(
             (s) => s.actorId === a.actorId && s.estado !== "anulada",

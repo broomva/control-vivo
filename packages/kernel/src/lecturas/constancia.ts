@@ -14,6 +14,9 @@
  * Las asignaciones `anulada` no se leen.
  *
  * Identidad: toda comparación de ids es `uuid = uuid`.
+ *
+ * El detalle de asignaciones se lee solo si se pide (el seguimiento); la
+ * constancia solo necesita saber si hay alguna viva.
  */
 import type { TipoActor } from "@control-vivo/ontology";
 import { conLectura } from "../db";
@@ -28,7 +31,6 @@ export interface ConstanciaCompromiso {
 }
 
 export interface ConstanciaAsignacion {
-  asignacionId: string;
   rubroId: string;
   rubroCodigo: string;
   /** Texto libre: lo público solo publica nombres del catálogo DIVIPOLA. */
@@ -47,16 +49,12 @@ export interface ConstanciaAsignacion {
 
 export interface LecturaConstancia {
   workspace: { id: string; nombre: string };
-  actor: {
-    actorId: string;
-    nombre: string;
-    tipo: TipoActor;
-    /** Solo para decidir si es persona jurídica; no se publica. */
-    nit: string;
-  };
+  actor: { actorId: string; nombre: string; tipo: TipoActor };
   compromisos: ConstanciaCompromiso[];
-  /** Asignaciones vivas (no anuladas) a su nombre. */
-  asignaciones: ConstanciaAsignacion[];
+  /** Cuántas asignaciones vivas (no anuladas) hay a su nombre. */
+  asignacionesVivas: number;
+  /** El detalle de esas asignaciones, solo si se pidió. */
+  asignaciones?: ConstanciaAsignacion[];
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -64,6 +62,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function leerConstancia(
   workspaceId: string,
   actorId: string,
+  { conAsignaciones = false }: { conAsignaciones?: boolean } = {},
 ): Promise<LecturaConstancia | undefined> {
   if (!UUID.test(workspaceId) || !UUID.test(actorId)) {
     return Promise.resolve(undefined);
@@ -76,11 +75,10 @@ export function leerConstancia(
       actor_id: string;
       nombre: string;
       tipo: TipoActor;
-      nit: string;
       workspace_id: string;
       workspace_nombre: string;
     }>(
-      `select a.id::text as actor_id, a.nombre, a.tipo, a.nit,
+      `select a.id::text as actor_id, a.nombre, a.tipo,
               w.id::text as workspace_id, w.nombre as workspace_nombre
          from actores a join workspaces w on w.id = a.workspace_id
         where a.workspace_id = $1::uuid and a.id = $2::uuid`,
@@ -106,8 +104,16 @@ export function leerConstancia(
       ids,
     );
 
+    const vivas = await tx.query<{ n: number }>(
+      `select count(*)::int as n from asignaciones
+        where workspace_id = $1::uuid and actor_id = $2::uuid and estado <> 'anulada'`,
+      ids,
+    );
+    if (!conAsignaciones) {
+      return lectura(fila, compromisos.rows, vivas.rows[0].n);
+    }
+
     const asignaciones = await tx.query<{
-      id: string;
       rubro_id: string;
       rubro_codigo: string;
       municipio: string;
@@ -120,7 +126,7 @@ export function leerConstancia(
       recibida_mil: string | null;
       esperada_mil: string | null;
     }>(
-      `select a.id::text as id, r.id::text as rubro_id, r.codigo as rubro_codigo,
+      `select r.id::text as rubro_id, r.codigo as rubro_codigo,
               a.municipio, a.proveedor_id::text as proveedor_id,
               a.estado, a.monto_cop::text, a.pagado_cop::text,
               (select coalesce(sum(f.monto_cop), 0)::text from facturas f
@@ -141,27 +147,13 @@ export function leerConstancia(
     );
 
     return {
-      workspace: { id: fila.workspace_id, nombre: fila.workspace_nombre },
-      actor: {
-        actorId: fila.actor_id,
-        nombre: fila.nombre,
-        tipo: fila.tipo,
-        nit: fila.nit,
-      },
-      compromisos: compromisos.rows.map((c) => ({
-        compromisoId: c.id,
-        montoCop: c.monto_cop,
-        soporte: c.soporte,
-        estado: c.estado,
-        creadoEn: c.creado_en.toISOString(),
-      })),
+      ...lectura(fila, compromisos.rows, vivas.rows[0].n),
       asignaciones: asignaciones.rows.map((a) => {
         const monto = BigInt(a.monto_cop);
         const esperada = a.esperada_mil ? BigInt(a.esperada_mil) : 0n;
         const recibida = a.recibida_mil ? BigInt(a.recibida_mil) : 0n;
         const proporcional = esperada > 0n ? (monto * recibida) / esperada : 0n;
         return {
-          asignacionId: a.id,
           rubroId: a.rubro_id,
           rubroCodigo: a.rubro_codigo,
           municipio: a.municipio,
@@ -176,4 +168,35 @@ export function leerConstancia(
       }),
     };
   });
+}
+
+function lectura(
+  fila: {
+    actor_id: string;
+    nombre: string;
+    tipo: TipoActor;
+    workspace_id: string;
+    workspace_nombre: string;
+  },
+  compromisos: {
+    id: string;
+    monto_cop: string;
+    soporte: string;
+    estado: "vigente" | "retirado";
+    creado_en: Date;
+  }[],
+  asignacionesVivas: number,
+): LecturaConstancia {
+  return {
+    workspace: { id: fila.workspace_id, nombre: fila.workspace_nombre },
+    actor: { actorId: fila.actor_id, nombre: fila.nombre, tipo: fila.tipo },
+    compromisos: compromisos.map((c) => ({
+      compromisoId: c.id,
+      montoCop: c.monto_cop,
+      soporte: c.soporte,
+      estado: c.estado,
+      creadoEn: c.creado_en.toISOString(),
+    })),
+    asignacionesVivas,
+  };
 }

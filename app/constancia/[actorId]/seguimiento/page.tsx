@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { DocumentoSeguimiento } from "@/components/constancia/documento";
-import { leerSeguimientoPublico, TITULO_SEGUIMIENTO } from "@/lib/constancia";
-import { WORKSPACE_DEMO } from "@/lib/sesion";
+import { TITULO_SEGUIMIENTO } from "@/lib/constancia";
+import { seguimientoDeLaSolicitud } from "@/lib/constancia/solicitud";
 
 export const metadata: Metadata = {
   title: `${TITULO_SEGUIMIENTO} · Control Vivo`,
@@ -16,7 +16,7 @@ export default async function PaginaSeguimiento({
 }: PageProps<"/constancia/[actorId]/seguimiento">) {
   await connection();
   const { actorId } = await params;
-  const seguimiento = await leerSeguimientoPublico(WORKSPACE_DEMO, actorId);
+  const seguimiento = await seguimientoDeLaSolicitud(actorId);
   if (!seguimiento) {
     notFound();
   }
