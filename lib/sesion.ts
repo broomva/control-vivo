@@ -131,6 +131,11 @@ async function sesionSinNormalizar(
   const real = await leerSesionReal(cabeceras);
   if (real) {
     const { rol, workspaceId } = real.user;
+    // La identidad del agente solo existe con el token (paso 2). Una sesión
+    // de navegador con rol service_agent no vale, aunque la cuenta exista.
+    if (rol === "service_agent") {
+      return undefined;
+    }
     if (esRol(rol) && typeof workspaceId === "string") {
       return {
         usuario: { id: real.user.id, rol },

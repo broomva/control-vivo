@@ -152,6 +152,26 @@ describe("sesión de Better Auth", () => {
     expect(sesion?.workspaceId).toBe(WORKSPACE_DEMO);
   });
 
+  test("una sesión de navegador con rol service_agent no da sesión", async () => {
+    for (const entorno of [desarrollo, produccion]) {
+      expect(
+        await sesionDesdeCabeceras(
+          cabeceras({}),
+          conSesion("service_agent", WORKSPACE_DEMO),
+          entorno,
+        ),
+      ).toBeUndefined();
+      // Tampoco con cabeceras de demostración: la sesión manda y no vale.
+      expect(
+        await sesionDesdeCabeceras(
+          cabeceras({ "x-demo-rol": "coordinador" }),
+          conSesion("service_agent", WORKSPACE_DEMO),
+          entorno,
+        ),
+      ).toBeUndefined();
+    }
+  });
+
   test("un usuario sin rol válido no tiene sesión", async () => {
     expect(
       await sesionDesdeCabeceras(

@@ -1,42 +1,100 @@
 /**
- * Llave de idempotencia de un envío "Confirmar" desde la interfaz.
+ * Llave de idempotencia de un "Confirmar" desde la interfaz.
  *
- * Si la respuesta de un commit se pierde (red caída, error del servidor sin
- * cuerpo), no sabemos si quedó registrado. Reintentar el mismo formulario sin
- * cambios debe reutilizar la misma llave: el ejecutor devuelve el resultado
- * guardado en vez de hacer una segunda operación. La llave se suelta cuando
- * llega un resultado definitivo o cuando cambian la acción o los datos.
+ * Si la respuesta de un commit no llega o no es definitiva, no sabemos si
+ * quedó registrado. Reintentar con los mismos datos debe llevar la misma
+ * llave, aunque la página se haya recargado o la sesión se haya renovado: el
+ * ejecutor devuelve el resultado guardado en vez de hacer una segunda
+ * operación.
+ *
+ * Por eso esta biblioteca es dueña de la llave pendiente, guardada en un
+ * almacén persistente (`window.localStorage` en el navegador, uno en memoria
+ * en las pruebas). La entrada se identifica por workspace, usuario, acción y
+ * firma del payload, y solo se borra cuando el servidor contestó con una
+ * decisión. El componente no guarda llaves: pide una y avisa el desenlace.
  */
 
-export interface Pendiente {
-  llave: string;
-  firma: string;
+/** Lo mínimo de `Storage` que se usa. */
+export interface Almacen {
+  getItem(llave: string): string | null;
+  setItem(llave: string, valor: string): void;
+  removeItem(llave: string): void;
 }
 
-/** Identifica un envío: misma acción y mismo payload, misma firma. */
+export interface Ambito {
+  workspaceId: string;
+  usuarioId: string;
+}
+
+export type Desenlace = "definitivo" | "incierto";
+
+const PREFIJO = "control-vivo:idempotencia:";
+
+/** Firma de un envío: misma acción y mismo payload, misma firma. */
 export function firmaEnvio(actionId: string, payload: unknown): string {
   return JSON.stringify([actionId, payload ?? null]);
 }
 
-/** La llave para este envío: la pendiente si es el mismo, una nueva si no. */
-export function elegirLlave(
-  pendiente: Pendiente | null,
-  firma: string,
-  nueva: () => string,
-): Pendiente {
-  if (pendiente && pendiente.firma === firma) {
-    return pendiente;
-  }
-  return { llave: nueva(), firma };
+function entrada(ambito: Ambito, actionId: string, payload: unknown): string {
+  return `${PREFIJO}${JSON.stringify([
+    ambito.workspaceId,
+    ambito.usuarioId,
+    firmaEnvio(actionId, payload),
+  ])}`;
 }
 
 /**
- * Qué queda pendiente tras un intento. Definitivo = el servidor respondió con
- * un cuerpo que entendemos (un ResultadoAccion o un error con código).
+ * Definitivo solo si el servidor contestó con una decisión (un
+ * ResultadoAccion, incluso un rechazo del ejecutor). Una red caída, un 5xx
+ * sin cuerpo o un SIN_SESION dejan la duda: la llave se conserva.
  */
-export function trasIntento(
-  usada: Pendiente,
-  definitivo: boolean,
-): Pendiente | null {
-  return definitivo ? null : usada;
+export function desenlaceDe(cuerpo: unknown): Desenlace {
+  return typeof (cuerpo as { decision?: unknown } | null)?.decision === "string"
+    ? "definitivo"
+    : "incierto";
+}
+
+export interface Llavero {
+  /** La llave pendiente para este envío, o una nueva que queda pendiente. */
+  llavePara(actionId: string, payload: unknown): string;
+  /** Avisa cómo terminó el envío. Solo un desenlace definitivo la suelta. */
+  registrar(actionId: string, payload: unknown, desenlace: Desenlace): void;
+}
+
+export function crearLlavero(
+  almacen: Almacen,
+  ambito: Ambito,
+  nueva: () => string = () => crypto.randomUUID(),
+): Llavero {
+  return {
+    llavePara(actionId, payload) {
+      const clave = entrada(ambito, actionId, payload);
+      const guardada = almacen.getItem(clave);
+      if (guardada) {
+        return guardada;
+      }
+      const llave = nueva();
+      almacen.setItem(clave, llave);
+      return llave;
+    },
+    registrar(actionId, payload, desenlace) {
+      if (desenlace === "definitivo") {
+        almacen.removeItem(entrada(ambito, actionId, payload));
+      }
+    },
+  };
+}
+
+/** Almacén en memoria: para pruebas, o si el navegador no deja usar el suyo. */
+export function almacenEnMemoria(): Almacen {
+  const datos = new Map<string, string>();
+  return {
+    getItem: (llave) => datos.get(llave) ?? null,
+    setItem: (llave, valor) => {
+      datos.set(llave, valor);
+    },
+    removeItem: (llave) => {
+      datos.delete(llave);
+    },
+  };
 }

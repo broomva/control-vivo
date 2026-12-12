@@ -2,7 +2,7 @@
 
 import type { Modo, ResultadoAccion } from "@control-vivo/ontology";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { AccionVista, GrupoPieza } from "@/lib/acciones";
 import {
   armarPayload,
@@ -12,10 +12,11 @@ import {
   type Valores,
 } from "@/lib/formulario";
 import {
-  elegirLlave,
-  firmaEnvio,
-  type Pendiente,
-  trasIntento,
+  type Almacen,
+  type Ambito,
+  almacenEnMemoria,
+  crearLlavero,
+  desenlaceDe,
 } from "@/lib/idempotencia";
 import { presentarResultado } from "@/lib/resultado";
 import { ListaDatos } from "./datos";
@@ -183,12 +184,23 @@ function Resultado({ respuesta }: { respuesta: Respuesta }) {
   );
 }
 
+/** El almacén del navegador; si no se puede usar, uno en memoria. */
+function almacenDelNavegador(): Almacen {
+  try {
+    return window.localStorage;
+  } catch {
+    return almacenEnMemoria();
+  }
+}
+
 function Formulario({
   accion,
   opciones,
+  ambito,
 }: {
   accion: AccionVista;
   opciones: Record<Fuente, Opcion[]>;
+  ambito: Ambito;
 }) {
   const router = useRouter();
   const [valores, setValores] = useState<Valores>(() =>
@@ -202,9 +214,6 @@ function Formulario({
   const [enCurso, setEnCurso] = useState<Modo | null>(null);
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
 
-  // Llave del último "Confirmar" sin resultado definitivo (lib/idempotencia).
-  const pendiente = useRef<Pendiente | null>(null);
-
   async function enviar(modo: Modo) {
     const armado = armarPayload(accion.campos, valores);
     if (!armado.ok) {
@@ -213,15 +222,14 @@ function Formulario({
     }
     setErrores({});
     setEnCurso(modo);
-    const firma = firmaEnvio(accion.id, armado.payload);
-    // Simular no guarda nada: siempre una llave nueva y no toca la pendiente.
-    const envio =
-      modo === "commit"
-        ? elegirLlave(pendiente.current, firma, () => crypto.randomUUID())
-        : { llave: crypto.randomUUID(), firma };
-    if (modo === "commit") {
-      pendiente.current = envio;
-    }
+    // La llave de un commit la guarda lib/idempotencia, no este componente:
+    // sobrevive a una recarga y solo se suelta con una decisión del servidor.
+    // Simular no guarda nada: siempre una llave nueva.
+    const llavero =
+      modo === "commit" ? crearLlavero(almacenDelNavegador(), ambito) : null;
+    const llave = llavero
+      ? llavero.llavePara(accion.id, armado.payload)
+      : crypto.randomUUID();
     const sinResultado = (codigo: string) => {
       setRespuesta({
         tipo: "error",
@@ -239,15 +247,13 @@ function Formulario({
         body: JSON.stringify({
           payload: armado.payload,
           mode: modo,
-          idempotencyKey: envio.llave,
+          idempotencyKey: llave,
         }),
       });
       const cuerpo = await res.json().catch(() => null);
       const esResultado = cuerpo && typeof cuerpo.decision === "string";
       const esError = cuerpo && typeof cuerpo.error?.codigo === "string";
-      if (modo === "commit") {
-        pendiente.current = trasIntento(envio, Boolean(esResultado || esError));
-      }
+      llavero?.registrar(accion.id, armado.payload, desenlaceDe(cuerpo));
       if (esResultado) {
         setRespuesta({
           tipo: "resultado",
@@ -257,7 +263,10 @@ function Formulario({
         setRespuesta({
           tipo: "error",
           codigo: cuerpo.error.codigo,
-          mensaje: cuerpo.error.mensaje ?? "",
+          mensaje:
+            modo === "commit"
+              ? `${cuerpo.error.mensaje ?? ""} Si reintentas sin cambiar los datos se usa la misma llave: no se duplica.`
+              : (cuerpo.error.mensaje ?? ""),
         });
       } else {
         sinResultado(`HTTP_${res.status}`);
@@ -352,9 +361,11 @@ function Formulario({
 export function Ejecutor({
   grupos,
   opciones,
+  ambito,
 }: {
   grupos: GrupoPieza<AccionVista>[];
   opciones: Record<Fuente, Opcion[]>;
+  ambito: Ambito;
 }) {
   const [elegida, setElegida] = useState<string | undefined>(
     grupos[0]?.acciones[0]?.id,
@@ -394,7 +405,12 @@ export function Ejecutor({
         ))}
       </nav>
       {accion ? (
-        <Formulario key={accion.id} accion={accion} opciones={opciones} />
+        <Formulario
+          key={accion.id}
+          accion={accion}
+          opciones={opciones}
+          ambito={ambito}
+        />
       ) : null}
     </div>
   );

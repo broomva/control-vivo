@@ -35,7 +35,14 @@ export default async function Acciones() {
             <Etiqueta>Verificaciones DIAN (CUFE) y RUES simuladas</Etiqueta>
           </div>
         </div>
-        <Ejecutor grupos={grupos} opciones={opciones} />
+        <Ejecutor
+          grupos={grupos}
+          opciones={opciones}
+          ambito={{
+            workspaceId: sesion.workspaceId,
+            usuarioId: sesion.usuario.id,
+          }}
+        />
       </section>
       <aside className="flex flex-col gap-3 lg:border-l lg:border-linea lg:pl-8">
         <h2 className="text-[13px] font-semibold uppercase tracking-wide text-tinta-suave">
