@@ -101,14 +101,35 @@ export const ITEMS_REFERENCIA: readonly ItemReferencia[] = [
   },
 ];
 
-/** Minúsculas, sin tildes, cada tramo no alfanumérico a un espacio, sin bordes. No quita nada más. */
-export function normalizarDescripcion(texto: string): string {
-  return texto
+/**
+ * Separadores de catálogo: se vuelven un espacio. Todo otro signo (+, ×, ½,
+ * ², %, °…) dice algo del bien, y volverlo espacio juntaría dos descripciones
+ * distintas en una misma clave: el texto queda sin referencia.
+ */
+const SIGNO_CON_SENTIDO = /[^a-z0-9\s\-\u2010-\u2015_.,:;/*()"'#]/;
+/**
+ * La única secuencia rota que se vio en la fuente: un "–" en UTF-8 leído como
+ * Latin-1 ("â" + U+0080 + U+0093). Sus dos controles se vuelven separador y la
+ * "â" queda, como en la tabla. Ningún otro control C1 se acepta.
+ */
+const GUION_ROTO = /\u00e2\u0080\u0093/g;
+/** Coma o punto decimal, o fracción: "9,5", "1.500", "1/2" no son "9 5". */
+const NUMERO_PARTIDO = /\d[.,/]\d/;
+
+/**
+ * Minúsculas, sin tildes, cada tramo de separadores a un espacio, sin bordes.
+ * No quita nada más. Null si el texto trae un signo con sentido.
+ */
+export function normalizarDescripcion(texto: string): string | null {
+  const minusculas = texto
+    .replace(GUION_ROTO, "\u00e2 ")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  if (SIGNO_CON_SENTIDO.test(minusculas) || NUMERO_PARTIDO.test(minusculas)) {
+    return null;
+  }
+  return minusculas.replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function construirTabla(): ReadonlyMap<string, string> {
@@ -139,7 +160,10 @@ export const TABLA_DESCRIPCIONES: ReadonlyMap<string, string> =
 
 /** La regla única: la clave si el texto entero está en la tabla; si no, null (sin referencia). */
 export function clasificarItem(texto: string): string | null {
-  return TABLA_DESCRIPCIONES.get(normalizarDescripcion(texto)) ?? null;
+  const descripcion = normalizarDescripcion(texto);
+  return descripcion === null
+    ? null
+    : (TABLA_DESCRIPCIONES.get(descripcion) ?? null);
 }
 
 /** Una descripción de la fuente entra a la banda de `item` solo si la tabla dice ese ítem. */
@@ -157,6 +181,9 @@ export function normalizarItem(texto: string): string | null {
 
 const SINONIMOS_UNIDAD: ReadonlyMap<string, string> = new Map([
   ["und", "unidad"],
+  ["unds", "unidad"],
+  ["ud", "unidad"],
+  ["uds", "unidad"],
   ["un", "unidad"],
   ["u", "unidad"],
   ["unidad", "unidad"],
@@ -169,5 +196,5 @@ const SINONIMOS_UNIDAD: ReadonlyMap<string, string> = new Map([
 
 /** "Unidades", "UND" → "unidad". Una unidad desconocida devuelve null. */
 export function normalizarUnidad(texto: string): string | null {
-  return SINONIMOS_UNIDAD.get(normalizarDescripcion(texto)) ?? null;
+  return SINONIMOS_UNIDAD.get(normalizarDescripcion(texto) ?? "") ?? null;
 }
