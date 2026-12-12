@@ -92,22 +92,31 @@ describe("QA · cupo dinámico sobre el juego dorado", () => {
   });
 
   // Brecha T2: cada rubro congelado calcula su rescate por separado y todos
-  // cuentan con la misma Reserva. Esperado: un rescate conjunto de 773 pb
+  // cuentan con la misma Reserva. Esperado: UN rescate conjunto de 773 pb
   // (Agua +158, Alimentación +615) que sale de Reserva 300 y Logística 473.
-  test.failing("T2 (brecha): los rescates de un mismo recorte no piden más Reserva de la que hay", () => {
+  // Cuando exista la función del rescate conjunto, llámela aquí en lugar de
+  // sumar las propuestas por rubro y cambie `test.failing` por `test`.
+  test.failing("T2 (brecha): el rescate de un recorte es conjunto: 773 pb desde Reserva 300 y Logística 473", () => {
     const total = 7_000n * M;
-    const reservaPedida = ["AGUA", "ALIMENTACION"]
-      .map((id) =>
-        proponerRescate(
-          total,
-          DORADO,
-          id,
-          estadoCupo(total, porId(id)).sinRespaldoCop,
-        ),
-      )
-      .flatMap((propuesta) => propuesta.movimientos)
-      .filter((movimiento) => movimiento.desdeRubroId === "RESERVA")
-      .reduce((suma, movimiento) => suma + movimiento.bps, 0);
-    expect(reservaPedida).toBeLessThanOrEqual(porId("RESERVA").topeBps);
+    const propuestas = ["AGUA", "ALIMENTACION"].map((id) =>
+      proponerRescate(
+        total,
+        DORADO,
+        id,
+        estadoCupo(total, porId(id)).sinRespaldoCop,
+      ),
+    );
+    const porFuente = new Map<string, number>();
+    for (const movimiento of propuestas.flatMap((p) => p.movimientos)) {
+      porFuente.set(
+        movimiento.desdeRubroId,
+        (porFuente.get(movimiento.desdeRubroId) ?? 0) + movimiento.bps,
+      );
+    }
+    expect(propuestas.every((p) => p.suficiente)).toBe(true);
+    expect(Object.fromEntries(porFuente)).toEqual({
+      RESERVA: 300,
+      LOGISTICA: 473,
+    });
   });
 });
