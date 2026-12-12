@@ -151,15 +151,23 @@ export default async function VistaCiudadana() {
                     </span>
                     <span className="flex items-center gap-4">
                       <span className="cifra text-[14px] text-tinta-suave">
-                        {aportante.comprometidoCop === "0"
-                          ? "Sin aporte vigente"
-                          : `${formatearCop(aportante.comprometidoCop)} comprometidos`}
+                        {aportante.hayConstancia
+                          ? `${formatearCop(aportante.comprometidoCop)} comprometidos`
+                          : "Sin compromiso vigente"}
                       </span>
+                      {aportante.hayConstancia ? (
+                        <Link
+                          href={`/constancia/${aportante.actorId}`}
+                          className="text-[14px] font-medium underline underline-offset-2"
+                        >
+                          Constancia de aporte →
+                        </Link>
+                      ) : null}
                       <Link
-                        href={`/constancia/${aportante.actorId}`}
+                        href={`/constancia/${aportante.actorId}/seguimiento`}
                         className="text-[14px] font-medium underline underline-offset-2"
                       >
-                        Constancia de aporte →
+                        Seguimiento →
                       </Link>
                     </span>
                   </li>

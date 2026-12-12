@@ -9,7 +9,7 @@ import {
 import { WORKSPACE_DEMO } from "@/lib/sesion";
 
 export const metadata: Metadata = {
-  title: "Verificar constancia · Control Vivo",
+  title: "Verificar un código · Control Vivo",
 };
 
 const RESPUESTAS: Record<
@@ -19,21 +19,21 @@ const RESPUESTAS: Record<
   vigente: {
     titulo: "Vigente",
     texto:
-      "El código coincide con lo que la constancia afirma hoy: mismos montos, estados, eventos y verificaciones.",
+      "El código coincide con la constancia de aporte que existe hoy: mismos compromisos, montos, fechas y soportes.",
     clase: "bg-ok-tenue text-ok",
     glifo: "✓",
   },
   desactualizada: {
     titulo: "Desactualizada",
     texto:
-      "El código tiene la forma de uno de este aportante, pero no coincide con lo que la constancia afirma hoy: algo cambió después (un monto, un estado o un evento) o la copia fue alterada. No acredita nada; consulte la versión de hoy.",
+      "El código tiene la forma correcta, pero no coincide con ninguna constancia que exista hoy para este aportante. No acredita nada.",
     clase: "bg-revision-tenue text-revision",
     glifo: "!",
   },
   desconocida: {
     titulo: "Desconocida",
     texto:
-      "Ese código no corresponde a ningún evento de este aportante. La copia no corresponde a una constancia emitida por esta plataforma.",
+      "Eso no tiene la forma de un código de verificación de esta plataforma.",
     clase: "bg-bloqueo-tenue text-bloqueo",
     glifo: "✕",
   },
@@ -59,15 +59,21 @@ export default async function VerificarConstancia({
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
       <Link
-        href={`/constancia/${actorId}`}
+        href={
+          verificacion.codigoVigente
+            ? `/constancia/${actorId}`
+            : `/constancia/${actorId}/seguimiento`
+        }
         className="text-[14px] font-medium text-tinta-suave hover:text-tinta"
       >
-        {verificacion.hayVigente ? "← Constancia vigente" : "← Historial"}
+        {verificacion.codigoVigente
+          ? "← Constancia de aporte"
+          : "← Seguimiento del aporte"}
       </Link>
       <section className="flex flex-col gap-5 rounded-hoja border border-linea bg-superficie px-6 py-8 sm:px-10">
         <div className="flex flex-col gap-1">
           <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-tinta-suave">
-            Verificación de constancia
+            Verificación de un código
           </span>
           <h1 className="text-[24px] font-bold tracking-tight">
             {verificacion.actor}
@@ -90,11 +96,11 @@ export default async function VerificarConstancia({
             <dd className="font-mono">{buscado || "ninguno"}</dd>
           </div>
           <div className="flex flex-col gap-0.5">
-            <dt className="text-[12px] text-tinta-suave">Constancia vigente</dt>
+            <dt className="text-[12px] text-tinta-suave">Código vigente hoy</dt>
             <dd className="font-mono">
               {verificacion.numeroVigente && verificacion.codigoVigente
                 ? `Nº ${verificacion.numeroVigente} · ${verificacion.codigoVigente}`
-                : "Ninguna: sin aporte vigente"}
+                : "Ninguno: sin compromiso vigente"}
             </dd>
           </div>
         </dl>
