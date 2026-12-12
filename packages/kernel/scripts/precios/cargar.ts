@@ -60,8 +60,11 @@ console.log(
 const descarga = await descargarItems(ITEMS_REFERENCIA);
 for (const [clave, filas] of Object.entries(descarga.descargadas)) {
   const rechazadas = descarga.rechazadas[clave] ?? 0;
+  const enUnidad = descarga.filas.filter(
+    (f) => f.item_clave === clave && f.unidad !== "",
+  ).length;
   console.log(
-    `   ${clave.padEnd(18)} ${String(filas).padStart(5)} filas del prefiltro SoQL, ${String(rechazadas).padStart(4)} rechazadas por descripción, ${String(filas - rechazadas).padStart(5)} aceptadas`,
+    `   ${clave.padEnd(18)} ${String(filas).padStart(5)} filas del prefiltro SoQL, ${String(rechazadas).padStart(4)} rechazadas por descripción, ${String(filas - rechazadas).padStart(5)} aceptadas, ${String(enUnidad).padStart(5)} en la unidad de la banda`,
   );
 }
 console.log(

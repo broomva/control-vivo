@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { ITEMS_REFERENCIA } from "../../src/precios/catalogo";
-import { descargarItems, pesosDesdeDecimal } from "./fuente";
+import { descargarItems, MAX_PAGINAS, pesosDesdeDecimal } from "./fuente";
 
 describe("pesosDesdeDecimal", () => {
   test("redondea a peso entero, la mitad hacia arriba, sin flotantes", () => {
@@ -27,12 +27,12 @@ describe("descargarItems con la fuente simulada (sin red)", () => {
     globalThis.fetch = fetchReal;
   });
 
-  test("solo entran las descripciones que la regla clasifica como el ítem", async () => {
+  test("solo entran las descripciones de la tabla curada para el ítem", async () => {
     const pagina = [
       {
         ":id": "row-1",
         fecha: "2024-03-01T00:00:00.000",
-        item: "GSF01-KIT DE ASEO HOMBRE",
+        item: "GSF01-KIT DE ASEO HOMBRE TIPO 1",
         price: "30000",
         qty: "2",
         unidad_de_medida: "Unidad",
@@ -56,7 +56,7 @@ describe("descargarItems con la fuente simulada (sin red)", () => {
       {
         ":id": "row-4",
         fecha: "2024-03-01T00:00:00.000",
-        item: "KIT DE ASEO MUJER",
+        item: "GSF01 - KIT DE ASEO MUJER",
         price: "31000",
         qty: "1",
         unidad_de_medida: "Caja",
@@ -68,7 +68,7 @@ describe("descargarItems con la fuente simulada (sin red)", () => {
       return new Response(JSON.stringify(pagina), { status: 200 });
     }) as typeof fetch;
     const kit = ITEMS_REFERENCIA.filter((i) => i.clave === "kit_aseo");
-    const descarga = await descargarItems(kit);
+    const descarga = await descargarItems(kit, { pausaMs: 0 });
     expect(pedidos).toHaveLength(1);
     expect(descarga.descargadas).toEqual({ kit_aseo: 4 });
     expect(descarga.rechazadas).toEqual({ kit_aseo: 2 });
@@ -77,5 +77,27 @@ describe("descargarItems con la fuente simulada (sin red)", () => {
       // Aceptada por descripción, pero en una unidad que no forma banda.
       ["row-4", ""],
     ]);
+  });
+
+  test("una fuente que nunca entrega página corta aborta en el tope, sin filas", async () => {
+    const llena = Array.from({ length: 1_000 }, (_, i) => ({
+      ":id": `row-${i}`,
+      fecha: "2024-03-01T00:00:00.000",
+      item: "GSF01 KIT DE ASEO HOMBRE",
+      price: "30000",
+      qty: "1",
+      unidad_de_medida: "Unidad",
+    }));
+    let pedidos = 0;
+    globalThis.fetch = (async () => {
+      pedidos += 1;
+      return new Response(JSON.stringify(llena), { status: 200 });
+    }) as unknown as typeof fetch;
+    const kit = ITEMS_REFERENCIA.filter((i) => i.clave === "kit_aseo");
+    await expect(
+      descargarItems(kit, { maxPaginas: 3, pausaMs: 0 }),
+    ).rejects.toThrow(/3 páginas completas/);
+    expect(pedidos).toBe(3);
+    expect(MAX_PAGINAS).toBeGreaterThan(0);
   });
 });

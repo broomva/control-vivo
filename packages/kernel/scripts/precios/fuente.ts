@@ -14,16 +14,30 @@ import type { FilaCompra } from "../../src/precios/clickhouse";
 
 const PAGINA = 1_000;
 const PAUSA_MS = 350;
+/**
+ * Tope de páginas por ítem (100 000 filas). Si una fuente nunca entrega una
+ * página corta, la descarga se aborta antes de reemplazar nada.
+ */
+export const MAX_PAGINAS = 100;
+
+export interface OpcionesDescarga {
+  maxPaginas?: number;
+  pausaMs?: number;
+}
 
 const esperar = (ms: number) =>
   new Promise((resolver) => setTimeout(resolver, ms));
 
-async function pedir<T>(url: string, parametros: Record<string, string>) {
+async function pedir<T>(
+  url: string,
+  parametros: Record<string, string>,
+  pausaMs = PAUSA_MS,
+) {
   const destino = new URL(url);
   for (const [llave, valor] of Object.entries(parametros)) {
     destino.searchParams.set(llave, valor);
   }
-  await esperar(PAUSA_MS);
+  await esperar(pausaMs);
   const respuesta = await fetch(destino, {
     headers: { Accept: "application/json" },
   });
@@ -72,6 +86,7 @@ export interface Descarga {
 
 export async function descargarItems(
   items: readonly ItemReferencia[],
+  { maxPaginas = MAX_PAGINAS, pausaMs = PAUSA_MS }: OpcionesDescarga = {},
 ): Promise<Descarga> {
   const filas: FilaCompra[] = [];
   const descargadas: Record<string, number> = {};
@@ -80,15 +95,24 @@ export async function descargarItems(
   for (const item of items) {
     descargadas[item.clave] = 0;
     rechazadas[item.clave] = 0;
-    for (let desde = 0; ; desde += PAGINA) {
-      const pagina = await pedir<FilaItemFuente>(FUENTE_TVEC_ITEMS.url, {
-        $select:
-          ":id, orden_de_compra, fecha, item, price, qty, unidad_de_medida, entidad",
-        $where: `(${item.filtroSoql}) and price > 0 and fecha >= '${DESDE_FECHA}'`,
-        $order: ":id",
-        $limit: String(PAGINA),
-        $offset: String(desde),
-      });
+    for (let numero = 0; ; numero += 1) {
+      if (numero >= maxPaginas) {
+        throw new Error(
+          `${item.clave}: ${maxPaginas} páginas completas sin llegar al final de ${FUENTE_TVEC_ITEMS.dataset}. Descarga abortada; no se reemplaza ninguna referencia.`,
+        );
+      }
+      const pagina = await pedir<FilaItemFuente>(
+        FUENTE_TVEC_ITEMS.url,
+        {
+          $select:
+            ":id, orden_de_compra, fecha, item, price, qty, unidad_de_medida, entidad",
+          $where: `(${item.filtroSoql}) and price > 0 and fecha >= '${DESDE_FECHA}'`,
+          $order: ":id",
+          $limit: String(PAGINA),
+          $offset: String(numero * PAGINA),
+        },
+        pausaMs,
+      );
       descargadas[item.clave] += pagina.length;
       for (const fila of pagina) {
         if (!aceptaDescripcion(item, fila.item ?? "")) {

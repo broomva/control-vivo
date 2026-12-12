@@ -51,35 +51,35 @@ llegan las bandas.
 
 ## Ítems
 
-El catálogo está en `packages/kernel/src/precios/catalogo.ts`. Una sola
-función, `clasificarItem`, decide si un texto es un ítem. Juzga igual el
+El catálogo está en `packages/kernel/src/precios/catalogo.ts`; la regla, en
+una tabla curada en `packages/kernel/src/precios/descripciones.ts`. Una sola
+búsqueda, `clasificarItem`, decide si un texto es un ítem. Juzga igual el
 concepto de una asignación (`normalizarItem`) y la descripción de cada fila de
 la fuente (`aceptaDescripcion` exige que el resultado sea ese ítem), así que lo
 que entra a una banda es exactamente lo que después se compara con ella.
 
-La regla solo dice "sí" cuando no queda nada sin explicar:
+**La regla:** después de una normalización fija que no quita nada
+(minúsculas, sin tildes, cada tramo de caracteres no alfanuméricos a un
+espacio, sin espacios en los extremos), el texto entero debe ser literalmente
+igual a una entrada de la tabla `descripción normalizada → clave de ítem`. No
+se quitan códigos, años, palabras vacías ni medidas, y no se interpreta nada.
+Lo que no está en la tabla queda sin referencia. Una prueba agrega un token
+(" x 6 unidades", "n95 + ", " 2000", " hombre") antes y después de cada
+entrada y exige que ninguna coincida: falla si alguien vuelve a quitar algo.
 
-1. **Ruido de catálogo fuera.** Se quitan patrones estructurales, iguales en
-   los dos caminos: el código de línea al inicio ("GSF01 -", "ate01C4S4-080",
-   "C2_EMER_Z1_2"), el número de ítem ("2. "), `cod:` y `REF:` con su código,
-   identificadores de 6 o más cifras, "ZONA 1", "REGION 2", "PL", un año
-   20xx y frases de cobertura ("TODAS LAS REGIONES").
-2. **Medidas exactas.** Se leen las medidas con separador de miles ("1.500 GR"
-   son 1500 g) y deben ser exactamente la presentación del ítem: 500 g para el
-   arroz, 600 ml para el agua, 80 o 90 × 190 (con grosor hasta 20 cm) para la
-   colchoneta, 300 g (y como mucho un tamaño) para la cobija, ninguna para kits
-   y botiquines. Otra medida, como kg, litros o libras, y no hay coincidencia.
-3. **Vocabulario cerrado.** Lo que queda son palabras. Todas deben estar en el
-   vocabulario del ítem o en una lista corta de palabras neutras ("de", "en",
-   "con", "para", "tipo", "unidad"…). Un número suelto o una palabra
-   desconocida, y no hay coincidencia. El vocabulario no lleva marcas: los
-   nombres que trae la fuente no se copian al repositorio.
-4. **El bien va primero.** El texto empieza por el sustantivo del ítem:
-   "MORRAL PARA BOTIQUIN TIPO A" es un morral.
-5. **Sin ambigüedad.** Un texto que sirve para dos ítems no es ninguno.
+**Cómo se armó la tabla.** Se listaron las descripciones normalizadas
+distintas de las filas reales del prefiltro (desde 2023, en la unidad de la
+banda) y una persona las leyó una por una. Entra solo la que quien la lee
+llamaría exactamente ese bien en esa presentación. Quedaron fuera las que
+nombran una marca (los nombres de la fuente no se copian al repositorio),
+pacas y paquetes, otros pesos y tamaños, combos con almohada o sábana, kits
+familiares o de otro uso, gabinetes, accesorios "para" el bien y textos
+ambiguos como "GSF01 KIT DE ASEO" a secas. Cambiarla es agregar o quitar
+líneas en ese archivo, revisadas a ojo.
 
-Lo demás queda sin referencia. Es la dirección segura: una comparación perdida
-es aceptable, un SOBRECOSTO falso sobre un precio justo no.
+Por eso un concepto libre como "Kit de aseo personal para mujer" o "Botiquín
+tipo A" hoy queda sin referencia: solo coincide la descripción del catálogo de
+la Tienda Virtual, tal como la escribe la fuente.
 
 Cada ítem forma banda solo en la unidad de la fuente que es su presentación:
 agua por `Caja`, lo demás por `Unidad`. Las filas aceptadas en otra unidad se
@@ -87,19 +87,23 @@ guardan en ClickHouse, pero no forman banda.
 
 Paso 1 del ensayo (filas desde 2023-01-01):
 
-| Ítem | Prefiltro SoQL | Rechazadas por la regla | Aceptadas |
-|---|---|---|---|
-| agua_pet_600ml | 430 | 430 | 0 |
-| arroz_500g | 249 | 130 | 119 |
-| colchoneta_190cm | 354 | 108 | 246 |
-| cobija_300g | 127 | 8 | 119 |
-| kit_aseo | 666 | 27 | 639 |
-| botiquin_tipo_a | 119 | 45 | 74 |
-| botiquin_tipo_b | 101 | 37 | 64 |
+| Ítem | Descripciones en la tabla | Prefiltro SoQL | Rechazadas | Aceptadas | En la unidad de la banda |
+|---|---|---|---|---|---|
+| agua_pet_600ml | 0 | 430 | 430 | 0 | 0 |
+| arroz_500g | 2 | 249 | 131 | 118 | 67 |
+| colchoneta_190cm | 55 | 354 | 141 | 213 | 213 |
+| cobija_300g | 5 | 127 | 23 | 104 | 104 |
+| kit_aseo | 21 | 666 | 18 | 648 | 648 |
+| botiquin_tipo_a | 18 | 119 | 38 | 81 | 81 |
+| botiquin_tipo_b | 17 | 101 | 35 | 66 | 66 |
 
-**El agua queda sin banda.** Todas sus filas por caja nombran una marca, y una
-marca no entra al vocabulario. Un precio de agua queda sin referencia: no se
-compara, pero tampoco se bloquea.
+**El agua queda sin banda.** Todas sus descripciones por caja nombran una
+marca, y una marca no entra a la tabla. Un precio de agua queda sin
+referencia: no se compara, pero tampoco se bloquea.
+
+La descarga pide páginas de 1 000 filas y para en `MAX_PAGINAS` (100) por
+ítem. Si llega al tope sin una página corta, aborta con error antes de tocar
+ClickHouse o PostgreSQL.
 
 ### Descartados
 
@@ -163,11 +167,10 @@ forma de la frase (con números de prueba, no de la fuente):
 
 En el kernel (`packages/kernel/src/precios/`):
 
-- `normalizarItem(concepto)` lleva el concepto libre a una clave con las
-  mismas reglas que filtran la fuente, sin modelos. Exige la presentación:
-  "Arroz 500 kg", "Tanque de agua de 600 litros", "Manta geotextil" o
-  "Colchonetas para albergue" (sin medidas) devuelven `null`, es decir, sin
-  referencia. Lo ambiguo también devuelve `null`.
+- `normalizarItem(concepto)` busca el concepto normalizado en la misma tabla
+  que filtra la fuente, sin modelos. Lo que no está letra por letra devuelve
+  `null`, es decir, sin referencia: "Arroz 500 kg", "N95 + KIT DE ASEO" o
+  "Colchonetas 80 x 190 cm x 6 unidades".
 - `normalizarUnidad(texto)` lleva "UND" o "Unidades" a `unidad`.
 - `buscarBanda(tx, itemClave, unidad)` lee la banda dentro de la transacción.
 - `listarBandas()` lista todas para la interfaz.
@@ -188,9 +191,10 @@ Para `asignacion.crear`: si la asignación trae `precio_unitario_cop` y
 - Algunas bandas mezclan presentaciones: la cobija de 300 g junta tamaños
   distintos, y el kit de aseo junta versiones de hombre y de mujer con
   distinto número de elementos.
-- El vocabulario cerrado deja fuera filas buenas que nombran una marca (todo
-  el agua, buena parte del arroz). Es el costo de no copiar nombres de la
-  fuente y de no aceptar palabras desconocidas.
-- `normalizarItem` reconoce solo los siete ítems del catálogo. Todo lo demás
-  queda sin referencia, que es lo correcto: un precio sin comparación honesta
-  no se juzga.
+- La tabla deja fuera filas buenas que nombran una marca (todo el agua, buena
+  parte del arroz) y toda variante que nadie leyó. Es el costo de no copiar
+  nombres de la fuente y de no interpretar texto.
+- `normalizarItem` reconoce solo las descripciones de la tabla, que son las
+  del catálogo de la Tienda Virtual. Un concepto escrito a mano rara vez
+  coincide y queda sin referencia, que es lo correcto: un precio sin
+  comparación honesta no se juzga.
