@@ -1,6 +1,6 @@
 import {
   type Alerta,
-  actividadAfinARubro,
+  alertaActividadProveedor,
   facturaParecida,
   facturaRegistrar,
   facturaResolver,
@@ -26,15 +26,13 @@ registrarHandler(facturaRegistrar, async ({ tx, workspace }, entrada) => {
     actividad_ciiu: string;
     codigo: string;
     monto_cop: string;
-    facturado: string;
   }>(
-    `select p.nit, p.actividad_ciiu, r.codigo, a.monto_cop,
-            (select coalesce(sum(monto_cop),0) from facturas
-              where workspace_id = a.workspace_id and asignacion_id = a.id and estado <> 'rechazada') as facturado
+    `select p.nit, p.actividad_ciiu, r.codigo, a.monto_cop
        from asignaciones a
        join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
        join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
-      where a.workspace_id = $1 and a.id = $2 and a.estado = 'contratada'`,
+      where a.workspace_id = $1 and a.id = $2 and a.estado = 'contratada'
+      for update of a`,
     [workspace.id, asignacionId],
   );
   if (!asignacion)
@@ -53,14 +51,21 @@ registrarHandler(facturaRegistrar, async ({ tx, workspace }, entrada) => {
       verificacionDian,
     });
 
-  const previa = await tx.query(
-    `select 1 from facturas where workspace_id = $1
-       and ((nit_emisor = $2 and numero = $3 and tipo = $4) or lower(cufe) = $5) limit 1`,
-    [workspace.id, nitEmisor, numero, tipo, cufe],
+  // Nueva instantánea después de obtener el bloqueo de la asignación.
+  const {
+    rows: [previa],
+  } = await tx.query<{ duplicada: boolean; facturado: string }>(
+    `select exists (
+       select 1 from facturas where workspace_id = $1
+         and ((nit_emisor = $2 and numero_normalizado = $3
+               and tipo_factura_normalizado(tipo) = $4) or lower(cufe) = lower($5))
+     ) as duplicada, coalesce(sum(monto_cop),0) as facturado
+       from facturas where workspace_id = $1 and asignacion_id = $6 and estado <> 'rechazada'`,
+    [workspace.id, nitEmisor, numero, tipo, cufe, asignacionId],
   );
-  if (previa.rowCount) return duplicada();
+  if (previa.duplicada) return duplicada();
 
-  const facturado = BigInt(asignacion.facturado) + BigInt(montoCop);
+  const facturado = BigInt(previa.facturado) + BigInt(montoCop);
   const diferencia = facturado - BigInt(asignacion.monto_cop);
   if (diferencia > 0n)
     return bloquear(
@@ -85,7 +90,8 @@ registrarHandler(facturaRegistrar, async ({ tx, workspace }, entrada) => {
     fecha: string;
   }>(
     `select id, nit_emisor as "nitEmisor", numero, monto_cop as "montoCop", fecha::text
-       from facturas where workspace_id = $1 and nit_emisor = $2 and monto_cop = $3 and numero <> $4
+       from facturas where workspace_id = $1 and nit_emisor = $2 and monto_cop = $3
+        and estado <> 'rechazada' and numero_normalizado <> $4
       order by abs(fecha - $5::date), id limit 1`,
     [workspace.id, nitEmisor, montoCop, numero, fecha],
   );
@@ -99,19 +105,11 @@ registrarHandler(facturaRegistrar, async ({ tx, workspace }, entrada) => {
       datos: { facturaPreviaId: cercana.id },
     });
   }
-  if (
-    actividadAfinARubro(asignacion.actividad_ciiu, asignacion.codigo) === false
-  ) {
-    alertas.push({
-      nivel: "revision",
-      codigo: "PROVEEDOR_ACTIVIDAD_AJENA",
-      mensaje: "La actividad del proveedor no corresponde al rubro.",
-      datos: {
-        actividadCiiu: asignacion.actividad_ciiu,
-        rubroCodigo: asignacion.codigo,
-      },
-    });
-  }
+  const actividad = alertaActividadProveedor(
+    asignacion.actividad_ciiu,
+    asignacion.codigo,
+  );
+  if (actividad) alertas.push(actividad);
   const estado = alertas.length ? "en_revision" : "registrada";
   // ON CONFLICT cubre ambas claves únicas sin abortar la transacción.
   const {

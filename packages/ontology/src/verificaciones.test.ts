@@ -7,6 +7,7 @@ import {
   MAXIMO_ORDINARIO_COP,
   MAXIMO_TARDIO_COP,
   nitValido,
+  normalizarNumeroFactura,
   verificarFacturaDianSimulada,
   verificarProveedorSimulado,
 } from "./verificaciones";
@@ -16,7 +17,14 @@ test("NIT por módulo 11, incluidos residuos cero y uno", () => {
   expect(digitoVerificacionNit("900123455")).toBe(0);
   expect(digitoVerificacionNit("900123459")).toBe(1);
   expect(nitValido("900123456-8")).toBe(true);
-  for (const nit of ["900123456-7", "9001234568", "900.123.456-8", "0-0", ""]) {
+  for (const nit of [
+    "900123456-7",
+    "900123456",
+    "9001234568",
+    "900.123.456-8",
+    "0-0",
+    "",
+  ]) {
     expect(nitValido(nit)).toBe(false);
   }
 });
@@ -32,6 +40,7 @@ const proveedor = {
 test("al cumplir doce meses califica y el máximo baja solo después del séptimo día", () => {
   expect(verificarProveedorSimulado(proveedor, "2026-02-01")).toEqual({
     simulada: true,
+    enListaRestrictiva: false,
     estado: "precalificado",
     hallazgos: [],
     montoMaximoCop: MAXIMO_ORDINARIO_COP,
@@ -65,6 +74,7 @@ test("los hallazgos de la verificación simulada se acumulan incluso en año bis
     ),
   ).toEqual({
     simulada: true,
+    enListaRestrictiva: false,
     estado: "nuevo_en_revision",
     montoMaximoCop: MAXIMO_TARDIO_COP,
     hallazgos: [
@@ -116,4 +126,38 @@ test("facturas parecidas exigen mismo NIT y monto, número distinto y hasta siet
   ]) {
     expect(facturaParecida(a, { ...b, ...cambio })).toBe(false);
   }
+});
+
+test("la similitud descarta variantes del mismo número de factura", () => {
+  const factura = {
+    nitEmisor: proveedor.nit,
+    montoCop: "15000",
+    numero: "FV-1",
+    fecha: "2026-03-01",
+  };
+  for (const numero of ["fv-1", "FV  1", " Fv \t- 1 "]) {
+    expect(facturaParecida(factura, { ...factura, numero })).toBe(false);
+  }
+});
+
+test("la clave de factura unifica guiones, espacios y ceros iniciales de cada parte numérica", () => {
+  for (const numero of ["FE-0123", "fe 123", "FE0123", "FE123"]) {
+    expect(normalizarNumeroFactura(numero)).toBe("FE123");
+  }
+  expect(normalizarNumeroFactura("000")).toBe("0");
+  expect(normalizarNumeroFactura("a-002B-00030")).toBe("A2B30");
+  expect(normalizarNumeroFactura("fe-0124")).toBe("FE124");
+});
+
+test("la lista restrictiva simulada rechaza un NIT ficticio con dígito válido", () => {
+  const nit = "999999999999999-2";
+  expect(nitValido(nit)).toBe(true);
+  expect(
+    verificarProveedorSimulado({ ...proveedor, nit }, "2026-02-01"),
+  ).toMatchObject({
+    simulada: true,
+    enListaRestrictiva: true,
+    estado: "rechazado",
+    hallazgos: ["PROVEEDOR_LISTA_RESTRICTIVA"],
+  });
 });

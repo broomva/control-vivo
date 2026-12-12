@@ -11,6 +11,18 @@ registrarHandler(recibidoRegistrar, async ({ tx, workspace }, entrada) => {
     canal,
     evidencia,
   } = entrada;
+  const {
+    rows: [asignacion],
+  } = await tx.query<{ cantidad: string | null }>(
+    `select cantidad from asignaciones
+      where workspace_id = $1 and id = $2 and estado = 'contratada' for update`,
+    [workspace.id, asignacionId],
+  );
+  if (!asignacion)
+    return bloquear(
+      "ASIGNACION_NO_CONTRATADA",
+      "La asignación no está contratada.",
+    );
   // La cantidad contratada, o en su defecto el primer recibido, fija el denominador.
   const {
     rows: [entrega],
@@ -20,21 +32,19 @@ registrarHandler(recibidoRegistrar, async ({ tx, workspace }, entrada) => {
     parcial: boolean;
     acumulada: string;
   }>(
-    `select coalesce(a.cantidad, max(r.cantidad_esperada), $3::numeric) = $3::numeric as coincide,
-            coalesce(sum(r.cantidad_recibida),0) + $4::numeric > $3::numeric as excede,
-            coalesce(sum(r.cantidad_recibida),0) + $4::numeric < $3::numeric as parcial,
-            coalesce(sum(r.cantidad_recibida),0) + $4::numeric as acumulada
-       from asignaciones a
-       left join recibidos r on r.workspace_id = a.workspace_id and r.asignacion_id = a.id
-      where a.workspace_id = $1 and a.id = $2 and a.estado = 'contratada'
-      group by a.id`,
-    [workspace.id, asignacionId, cantidadEsperada, cantidadRecibida],
+    `select coalesce($5::numeric, max(cantidad_esperada), $3::numeric) = $3::numeric as coincide,
+            coalesce(sum(cantidad_recibida),0) + $4::numeric > $3::numeric as excede,
+            coalesce(sum(cantidad_recibida),0) + $4::numeric < $3::numeric as parcial,
+            coalesce(sum(cantidad_recibida),0) + $4::numeric as acumulada
+       from recibidos where workspace_id = $1 and asignacion_id = $2`,
+    [
+      workspace.id,
+      asignacionId,
+      cantidadEsperada,
+      cantidadRecibida,
+      asignacion.cantidad,
+    ],
   );
-  if (!entrega)
-    return bloquear(
-      "ASIGNACION_NO_CONTRATADA",
-      "La asignación no está contratada.",
-    );
   if (!entrega.coincide)
     return bloquear(
       "CANTIDAD_ESPERADA_NO_COINCIDE",
@@ -89,12 +99,16 @@ registrarHandler(
       rows: [factura],
     } = await tx.query<{
       monto_cop: string;
+      asignado_cop: string;
+      pagado_cop: string;
+      contratada_cop: string;
       asignacion_id: string;
       rubro_id: string;
       solicitada_por: string;
       estado_asignacion: string;
     }>(
-      `select f.monto_cop, f.asignacion_id, a.rubro_id, a.solicitada_por, a.estado as estado_asignacion
+      `select f.monto_cop, f.asignacion_id, a.rubro_id, a.solicitada_por, a.estado as estado_asignacion,
+              a.monto_cop as asignado_cop, a.pagado_cop, r.contratada_cop
        from facturas f
        join asignaciones a on a.id = f.asignacion_id and a.workspace_id = f.workspace_id
        join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
@@ -153,6 +167,20 @@ registrarHandler(
       );
 
     const montoCop = giro.toString();
+    const disponible =
+      BigInt(factura.asignado_cop) - BigInt(factura.pagado_cop);
+    if (giro > disponible)
+      return bloquear(
+        "PAGO_SUPERA_ASIGNADO",
+        "El giro supera el saldo pendiente de la asignación.",
+        { facturaId, montoCop, disponibleCop: disponible.toString() },
+      );
+    if (giro > BigInt(factura.contratada_cop))
+      return bloquear(
+        "PAGO_SUPERA_CONTRATADO",
+        "El giro supera el saldo contratado del rubro.",
+        { facturaId, montoCop, disponibleCop: factura.contratada_cop },
+      );
     const retenidoCop = retenido.toString();
     const {
       rows: [pago],

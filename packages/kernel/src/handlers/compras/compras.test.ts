@@ -13,6 +13,7 @@ import {
   listarPagos,
   listarProveedores,
   listarRecibidos,
+  verificarActividadProveedor,
   verificarCuadre,
   verificarEspina,
 } from "../../index";
@@ -113,7 +114,7 @@ async function compra(
     asignacionId,
     factura,
     recibido,
-    facturar: (cambios: Partial<typeof factura> = {}) =>
+    facturar: (cambios: Partial<typeof factura> & { tipo?: string } = {}) =>
       accion(workspaceId, "factura.registrar", { ...factura, ...cambios }),
     recibir: (
       cantidadRecibida: number | string,
@@ -318,7 +319,9 @@ test(
   "el emisor, el CUFE y la asignación deben corresponder al espacio de trabajo",
   async () => {
     const { facturar, factura } = await compra();
-    bloqueo(await facturar({ nitEmisor: "900123455-0" }), "EMISOR_NO_COINCIDE");
+    for (const nitEmisor of ["900123455-0", "900123456", "900.123.456-8"]) {
+      bloqueo(await facturar({ nitEmisor }), "EMISOR_NO_COINCIDE");
+    }
     bloqueo(await facturar({ cufe: "inválido" }), "CUFE_INVALIDO");
     const otro = await base.crearWorkspace();
     bloqueo(
@@ -534,6 +537,307 @@ test(
     expect(
       alterado.find((f) => f.codigo === "ASIGNADO_SUPERA_TOPE")?.diferenciaCop,
     ).toBe("3");
+  },
+  espera,
+);
+
+test(
+  "las variantes de número y tipo se bloquean incluso con otro CUFE",
+  async () => {
+    const { workspaceId, facturar } = await compra();
+    expect((await facturar({ montoCop: "15000" })).decision).toBe("permitido");
+    for (const variante of [
+      { tipo: "VENTA" },
+      { numero: "fv-1" },
+      { numero: "FV  1" },
+      { numero: " fv \t-  1 " },
+    ]) {
+      bloqueo(
+        await facturar({
+          ...variante,
+          montoCop: "15000",
+          cufe: "b".repeat(96),
+        }),
+        "FACTURA_DUPLICADA",
+      );
+    }
+    expect(await listarFacturas(workspaceId)).toHaveLength(1);
+  },
+  espera,
+);
+
+test(
+  "las variantes concurrentes se guardan una sola vez con número y tipo normalizados",
+  async () => {
+    const { workspaceId, facturar } = await compra();
+    const intentos = await Promise.all([
+      facturar({
+        numero: " fv  1 ",
+        tipo: "  NOTA   Crédito ",
+        montoCop: "15000",
+      }),
+      facturar({
+        numero: "Fv-1",
+        tipo: "nota\tcrédito",
+        cufe: "b".repeat(96),
+        montoCop: "15000",
+      }),
+    ]);
+    expect(intentos.map((r) => r.decision).sort()).toEqual([
+      "bloqueado",
+      "permitido",
+    ]);
+    expect(intentos.find((r) => !r.ok)?.alertas[0].codigo).toBe(
+      "FACTURA_DUPLICADA",
+    );
+    expect(await listarFacturas(workspaceId)).toMatchObject([
+      { numero: "FV1", tipo: "nota crédito" },
+    ]);
+  },
+  espera,
+);
+
+test(
+  "el índice de PostgreSQL detecta variantes de número y tipo con otro CUFE",
+  async () => {
+    const { workspaceId, facturar } = await compra();
+    await facturar({ montoCop: "15000" });
+    const filas = await conLectura((tx) =>
+      tx.query(
+        `insert into facturas (workspace_id,asignacion_id,nit_emisor,numero,tipo,cufe,monto_cop,fecha,estado)
+     select workspace_id,asignacion_id,nit_emisor,' fv   001 ', ' VENTA ',repeat('b',96),monto_cop,fecha,estado
+       from facturas where workspace_id = $1 on conflict do nothing returning id`,
+        [workspaceId],
+      ),
+    );
+    expect(filas.rowCount).toBe(0);
+  },
+  espera,
+);
+
+test(
+  "una factura anterior a la normalización se reconoce antes de verificar el saldo",
+  async () => {
+    const { workspaceId, facturar } = await compra();
+    expect((await facturar()).decision).toBe("permitido");
+    await conTransaccion(async (tx) => {
+      await tx.query(
+        "update facturas set numero = $2, tipo = $3 where workspace_id = $1",
+        [workspaceId, " fv\u00a0 1 ", " VENTA\t"],
+      );
+      return { confirmar: true, valor: null };
+    });
+    bloqueo(await facturar({ cufe: "b".repeat(96) }), "FACTURA_DUPLICADA");
+  },
+  espera,
+);
+
+test(
+  "una factura rechazada no genera similitud ni oculta la vigente más cercana",
+  async () => {
+    const { workspaceId, facturar } = await compra();
+    const vigente = await facturar({ montoCop: "10000" });
+    const previa = await facturar({
+      numero: "FV-2",
+      fecha: "2026-03-08",
+      montoCop: "10000",
+      cufe: "b".repeat(96),
+    });
+    const rechazo = await accion(
+      workspaceId,
+      "factura.resolver",
+      {
+        facturaId: previa.datos.facturaId,
+        decision: "rechazar",
+        motivo: "Anulada por el proveedor",
+      },
+      "aprobador",
+    );
+    expect(rechazo.datos.estado).toBe("rechazada");
+    const reemplazo = await facturar({
+      numero: "FV-3",
+      fecha: "2026-03-15",
+      montoCop: "10000",
+      cufe: "c".repeat(96),
+    });
+    expect(reemplazo).toMatchObject({ decision: "permitido", alertas: [] });
+    const cercana = await facturar({
+      numero: "FV-4",
+      fecha: "2026-03-07",
+      montoCop: "10000",
+      cufe: "d".repeat(96),
+    });
+    expect(cercana.alertas).toMatchObject([
+      {
+        codigo: "FACTURA_PARECIDA",
+        datos: { facturaPreviaId: vigente.datos.facturaId },
+      },
+    ]);
+  },
+  espera,
+);
+
+for (const origen of ["asignación", "rubro"]) {
+  test(
+    `un saldo insuficiente en ${origen} bloquea el pago sin error de PostgreSQL`,
+    async () => {
+      const { workspaceId, facturar, recibir, girar } = await compra();
+      const { facturaId } = (await facturar()).datos;
+      await recibir(30);
+      await conTransaccion(async (tx) => {
+        await tx.query(
+          origen === "asignación"
+            ? "update asignaciones set pagado_cop = 1 where workspace_id = $1"
+            : "update rubros set contratada_cop = contratada_cop - 1 where workspace_id = $1",
+          [workspaceId],
+        );
+        return { confirmar: true, valor: null };
+      });
+      const antes = await saldos(workspaceId);
+      const pago = await girar(facturaId);
+      bloqueo(
+        pago,
+        origen === "asignación"
+          ? "PAGO_SUPERA_ASIGNADO"
+          : "PAGO_SUPERA_CONTRATADO",
+      );
+      expect(pago.eventoId).not.toBeNull();
+      expect(await listarPagos(workspaceId)).toEqual([]);
+      expect(await saldos(workspaceId)).toEqual(antes);
+      expect((await listarFacturas(workspaceId))[0].estado).toBe("registrada");
+    },
+    espera,
+  );
+}
+
+for (const registro of ["factura", "recibido"]) {
+  test(
+    `el registro de ${registro} exige bloqueo exclusivo de la asignación`,
+    async () => {
+      const { asignacionId, facturar, recibir } = await compra();
+      // KEY SHARE permite la validación de la FK y solo frena un FOR UPDATE.
+      const { pendiente, esperando } = await conLectura(async (tx) => {
+        await tx.query(
+          "select id from asignaciones where id = $1 for key share",
+          [asignacionId],
+        );
+        let termino = false;
+        const pendiente = (
+          registro === "factura" ? facturar() : recibir(30)
+        ).finally(() => {
+          termino = true;
+        });
+        const limite = Date.now() + 15000;
+        while (!termino && Date.now() < limite) {
+          const espera = await tx.query(
+            "select 1 from pg_locks where not granted and pg_backend_pid() = any(pg_blocking_pids(pid)) limit 1",
+          );
+          if (espera.rowCount) return { pendiente, esperando: true };
+        }
+        return { pendiente, esperando: false };
+      });
+      expect((await pendiente).decision).toBe("permitido");
+      expect(esperando).toBe(true);
+    },
+    espera,
+  );
+}
+
+test(
+  "FE-0123, fe 123 y FE0123 comparten la clave de PostgreSQL",
+  async () => {
+    const { workspaceId, facturar } = await compra();
+    expect(
+      (await facturar({ numero: "FE-0123", montoCop: "10000" })).decision,
+    ).toBe("permitido");
+    for (const numero of ["fe 123", "FE0123", "FE-0123"]) {
+      bloqueo(
+        await facturar({ numero, montoCop: "10000", cufe: "d".repeat(96) }),
+        "FACTURA_DUPLICADA",
+      );
+    }
+    const filas = await conLectura((tx) =>
+      tx.query(
+        "select numero, numero_normalizado from facturas where workspace_id = $1",
+        [workspaceId],
+      ),
+    );
+    expect(filas.rows).toEqual([
+      { numero: "FE123", numero_normalizado: "FE123" },
+    ]);
+  },
+  espera,
+);
+
+test(
+  "actividad antes de asignar usa el contexto de la transacción y aísla espacios",
+  async () => {
+    const { workspaceId, asignacionId } = await compra("ALOJAMIENTO");
+    const otro = await base.crearWorkspace();
+    await conLectura(async (tx) => {
+      const {
+        rows: [ids],
+      } = await tx.query(
+        "select proveedor_id, rubro_id from asignaciones where id=$1",
+        [asignacionId],
+      );
+      const consultar = (id: string) =>
+        verificarActividadProveedor(
+          { tx, workspace: { id } },
+          ids.proveedor_id,
+          ids.rubro_id,
+        );
+      await tx.query(
+        "update proveedores set actividad_ciiu='3110' where id=$1",
+        [ids.proveedor_id],
+      );
+      expect(await consultar(workspaceId)).toMatchObject({
+        nivel: "revision",
+        codigo: "PROVEEDOR_ACTIVIDAD_AJENA",
+        datos: { actividadCiiu: "3110", rubroCodigo: "ALOJAMIENTO" },
+      });
+      expect(await consultar(otro)).toBeNull();
+      await tx.query(
+        "update proveedores set actividad_ciiu='5511' where id=$1",
+        [ids.proveedor_id],
+      );
+      expect(await consultar(workspaceId)).toBeNull();
+      await tx.query("update rubros set codigo='OTRO' where id=$1", [
+        ids.rubro_id,
+      ]);
+      expect(await consultar(workspaceId)).toBeNull();
+    });
+  },
+  espera,
+);
+
+test(
+  "la lista restrictiva simulada bloquea antes de inscribir y queda en la espina",
+  async () => {
+    const ws = await base.crearWorkspace();
+    const alta = await accion(ws, "proveedor.inscribir", {
+      ...proveedor,
+      nit: "999999999999999-2",
+      enListaRestrictiva: false,
+    });
+    bloqueo(alta, "PROVEEDOR_LISTA_RESTRICTIVA");
+    expect(alta.alertas[0].mensaje).toContain("SIMULADO");
+    expect(alta.datos).toMatchObject({
+      simulada: true,
+      enListaRestrictiva: true,
+    });
+    expect(await listarProveedores(ws)).toEqual([]);
+    expect(await conLectura((tx) => verificarEspina(tx, ws))).toMatchObject({
+      integra: true,
+      eventos: 1,
+    });
+    await accion(ws, "proveedor.inscribir", proveedor);
+    expect(await listarProveedores(ws)).toMatchObject([
+      {
+        enListaRestrictiva: false,
+        verificacion: { simulada: true, enListaRestrictiva: false },
+      },
+    ]);
   },
   espera,
 );

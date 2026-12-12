@@ -1,8 +1,29 @@
 import {
+  type Alerta,
+  alertaActividadProveedor,
   estadoCupo,
   type verificarFacturaDianSimulada,
 } from "@control-vivo/ontology";
-import { conLectura } from "../db";
+import { conLectura, type Tx } from "../db";
+
+/** Reutiliza la transacción de asignacion.crear, incluida su vista de los cambios pendientes. */
+export async function verificarActividadProveedor(
+  ctx: { tx: Tx; workspace: { id: string } },
+  proveedorId: string,
+  rubroId: string,
+): Promise<Alerta | null> {
+  const {
+    rows: [fila],
+  } = await ctx.tx.query<{ actividad_ciiu: string; codigo: string }>(
+    `select p.actividad_ciiu, r.codigo
+       from proveedores p join rubros r on r.workspace_id = p.workspace_id
+      where p.workspace_id = $1 and p.id = $2 and r.id = $3`,
+    [ctx.workspace.id, proveedorId, rubroId],
+  );
+  return fila
+    ? alertaActividadProveedor(fila.actividad_ciiu, fila.codigo)
+    : null;
+}
 
 export function listarProveedores(workspaceId: string) {
   return conLectura(async (tx) => {
@@ -14,12 +35,13 @@ export function listarProveedores(workspaceId: string) {
       actividadCiiu: string;
       estado: "precalificado" | "nuevo_en_revision" | "rechazado";
       montoMaximoCop: string;
+      enListaRestrictiva: boolean;
       verificacion: Record<string, unknown>;
       inscritoEn: string;
     }>(
       `select id as "proveedorId", nit, razon_social as "razonSocial", fecha_constitucion::text as "fechaConstitucion",
               actividad_ciiu as "actividadCiiu", estado, monto_maximo_cop as "montoMaximoCop",
-              verificacion, inscrito_en::text as "inscritoEn"
+              en_lista_restrictiva as "enListaRestrictiva", verificacion, inscrito_en::text as "inscritoEn"
          from proveedores where workspace_id = $1 order by inscrito_en desc, id`,
       [workspaceId],
     );

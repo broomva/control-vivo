@@ -1,3 +1,5 @@
+import type { Alerta } from "./acciones/contrato";
+
 // Parámetros de demostración que fijaría el coordinador, no valores medidos.
 export const DIAS_INSCRIPCION_ORDINARIA = 7;
 export const MAXIMO_ORDINARIO_COP = 500_000_000n;
@@ -22,8 +24,13 @@ export function nitValido(nit: string): boolean {
   return !!partes && digitoVerificacionNit(partes[1]) === Number(partes[2]);
 }
 
+// Único NIT ficticio de la lista de demostración. El solicitante no decide el resultado.
+const NIT_RESTRINGIDO_SIMULADO = "999999999999999-2";
+
 export const HALLAZGOS_PROVEEDOR = {
   NIT_INVALIDO: "El NIT o su dígito de verificación es inválido.",
+  PROVEEDOR_LISTA_RESTRICTIVA:
+    "El proveedor figura en la lista restrictiva (control SIMULADO).",
   EMPRESA_RECIENTE: "La empresa tiene menos de doce meses de constituida.",
   SIN_BENEFICIARIOS_FINALES: "El proveedor no declaró beneficiarios finales.",
   SIN_EXPERIENCIA: "El proveedor no reportó contratos previos.",
@@ -42,6 +49,8 @@ export function verificarProveedorSimulado(
 ) {
   const hallazgos: (keyof typeof HALLAZGOS_PROVEEDOR)[] = [];
   if (!nitValido(input.nit)) hallazgos.push("NIT_INVALIDO");
+  const enListaRestrictiva = input.nit === NIT_RESTRINGIDO_SIMULADO;
+  if (enListaRestrictiva) hallazgos.push("PROVEEDOR_LISTA_RESTRICTIVA");
   const limite = new Date(hoy);
   limite.setUTCFullYear(limite.getUTCFullYear() - 1);
   // El 29 de febrero, el límite del año anterior es el 28, no el 1 de marzo.
@@ -58,12 +67,14 @@ export function verificarProveedorSimulado(
     DIAS_INSCRIPCION_ORDINARIA * DIA_MS;
   return {
     simulada: true,
+    enListaRestrictiva,
     hallazgos,
-    estado: hallazgos.includes("NIT_INVALIDO")
-      ? "rechazado"
-      : hallazgos.length
-        ? "nuevo_en_revision"
-        : "precalificado",
+    estado:
+      enListaRestrictiva || hallazgos.includes("NIT_INVALIDO")
+        ? "rechazado"
+        : hallazgos.length
+          ? "nuevo_en_revision"
+          : "precalificado",
     montoMaximoCop: tardio ? MAXIMO_TARDIO_COP : MAXIMO_ORDINARIO_COP,
   } as const;
 }
@@ -107,6 +118,31 @@ export function actividadAfinARubro(
     : "no determinable";
 }
 
+export function alertaActividadProveedor(
+  actividadCiiu: string,
+  rubroCodigo: string,
+): Alerta | null {
+  if (actividadAfinARubro(actividadCiiu, rubroCodigo) !== false) return null;
+  return {
+    nivel: "revision",
+    codigo: "PROVEEDOR_ACTIVIDAD_AJENA",
+    mensaje: "La actividad del proveedor no corresponde al rubro.",
+    datos: { actividadCiiu, rubroCodigo },
+  };
+}
+
+// La clave de la migración 021 conserva un cero si todo el bloque numérico es cero.
+export function normalizarNumeroFactura(numero: string): string {
+  return numero
+    .toUpperCase()
+    .replace(/[\s-]+/g, "")
+    .replace(/(^|\D)0+(?=\d)/g, "$1");
+}
+
+export function normalizarTipoFactura(tipo: string): string {
+  return tipo.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 interface FacturaComparable {
   nitEmisor: string;
   numero: string;
@@ -120,7 +156,7 @@ export function facturaParecida(
 ): boolean {
   return (
     a.nitEmisor === b.nitEmisor &&
-    a.numero !== b.numero &&
+    normalizarNumeroFactura(a.numero) !== normalizarNumeroFactura(b.numero) &&
     BigInt(a.montoCop) === BigInt(b.montoCop) &&
     Math.abs(Date.parse(a.fecha) - Date.parse(b.fecha)) <= 7 * DIA_MS
   );

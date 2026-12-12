@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  normalizarNumeroFactura,
+  normalizarTipoFactura,
+} from "../verificaciones";
 import { definirAccion, identificador, montoCop } from "./contrato";
 
 const texto = z.string().trim().min(1);
@@ -13,7 +17,7 @@ export const proveedorInscribir = definirAccion({
   id: "proveedor.inscribir",
   titulo: "Inscribir proveedor",
   descripcion:
-    "Verifica el NIT, la antigüedad, los beneficiarios y la experiencia (RUES simulado).",
+    "Verifica el NIT, la antigüedad, los beneficiarios y la experiencia. RUES y lista restrictiva simulados.",
   pieza: 3,
   roles: ["ordenador", "coordinador", "service_agent"],
   entrada: z.object({
@@ -51,8 +55,15 @@ export const facturaRegistrar = definirAccion({
   entrada: z.object({
     asignacionId: identificador,
     nitEmisor: z.string().trim(),
-    numero: texto,
-    tipo: texto.default("venta"),
+    numero: z
+      .string()
+      .transform(normalizarNumeroFactura)
+      .pipe(z.string().min(1)),
+    tipo: z
+      .string()
+      .transform(normalizarTipoFactura)
+      .pipe(z.string().min(1))
+      .default("venta"),
     cufe: z.string().trim().toLowerCase(),
     montoCop: montoCop.refine(
       (valor) => /[1-9]/.test(valor),

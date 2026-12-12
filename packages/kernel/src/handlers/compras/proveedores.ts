@@ -28,8 +28,12 @@ registrarHandler(proveedorInscribir, async ({ tx, workspace }, entrada) => {
     contratosPrevios: entrada.contratosPrevios,
   };
   if (resultado.estado === "rechazado") {
-    return bloquear("NIT_INVALIDO", HALLAZGOS_PROVEEDOR.NIT_INVALIDO, {
+    const codigo = resultado.enListaRestrictiva
+      ? "PROVEEDOR_LISTA_RESTRICTIVA"
+      : "NIT_INVALIDO";
+    return bloquear(codigo, HALLAZGOS_PROVEEDOR[codigo], {
       simulada: true,
+      enListaRestrictiva: resultado.enListaRestrictiva,
     });
   }
   const {
