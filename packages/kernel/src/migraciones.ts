@@ -5,59 +5,56 @@ import { esquema } from "./db";
 
 const CARPETA = join(import.meta.dir, "..", "migrations");
 
-/** El host y la base a los que apunta una URL, o null si no se puede leer. */
-function destino(url: string): { anfitrion: string; base: string } | null {
-  try {
-    const u = new URL(url);
-    const porParametro = u.searchParams.get("host");
-    return {
-      anfitrion: (porParametro || u.hostname).toLowerCase(),
-      base: u.pathname,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/** `ep-abc-pooler.region.proveedor` y `ep-abc.region.proveedor` son el mismo servidor. */
-const sinPooler = (anfitrion: string) =>
-  anfitrion.replace(/-pooler(?=\.|$)/, "");
-
 /**
- * La URL para DDL. Las consultas van siempre por DATABASE_URL; la conexión
- * directa (sin pooler) solo se usa cuando se puede comprobar que es la MISMA
- * base: mismo nombre y mismo host al quitar el sufijo del pooler. En cualquier
- * otro caso el DDL va a donde van las consultas. Así una base local, escrita
- * como sea, nunca se cambia por la alojada que quedó en un `.env.local`.
+ * La URL para DDL es DATABASE_URL: la misma por la que van las consultas. Aquí
+ * no se elige nunca otra base y no se lee ninguna otra variable, así que una
+ * base local nombrada a propósito no puede cambiarse por la alojada.
+ *
+ * Un pooler en modo transacción pierde el `search_path` entre sentencias. Si
+ * la URL pasa por uno, se rechaza (no se redirige) y el mensaje dice qué hacer.
  */
-export function urlDeMigracion(
+export function urlDeDdl(
   entorno: Record<string, string | undefined> = process.env,
-): string | undefined {
-  const url = entorno.DATABASE_URL || undefined;
-  const directa = entorno.DATABASE_URL_UNPOOLED || undefined;
-  if (!url || !directa) {
-    return url ?? directa;
-  }
-  const a = destino(url);
-  const b = destino(directa);
-  const mismaBase =
-    a !== null &&
-    b !== null &&
-    a.anfitrion !== "" &&
-    a.base === b.base &&
-    sinPooler(a.anfitrion) === sinPooler(b.anfitrion);
-  return mismaBase ? directa : url;
-}
-
-/**
- * Aplica en orden los .sql que falten, en el esquema vigente. Usa la conexión
- * directa (sin pooler) cuando existe, porque corre DDL.
- */
-export async function migrar(): Promise<string[]> {
-  const url = urlDeMigracion();
+): string {
+  const url = entorno.DATABASE_URL;
   if (!url) {
     throw new Error("DATABASE_URL no está definida");
   }
+  if (/-pooler\./i.test(url)) {
+    throw new Error(
+      "DATABASE_URL pasa por un pooler y el DDL necesita conexión directa. " +
+        "Base alojada: `bun run db:migrate --directa`. " +
+        "Desarrollo y pruebas: una base local (ver .env.example).",
+    );
+  }
+  return url;
+}
+
+/**
+ * `--directa` es la única forma de migrar por DATABASE_URL_UNPOOLED, y la
+ * escribe a propósito quien migra la base alojada. Devuelve el entorno con el
+ * que debe correr la migración; sin la opción, lo devuelve igual.
+ */
+export function entornoDeMigracion(
+  argumentos: readonly string[],
+  entorno: Record<string, string | undefined> = process.env,
+): Record<string, string | undefined> {
+  if (!argumentos.includes("--directa")) {
+    return entorno;
+  }
+  const directa = entorno.DATABASE_URL_UNPOOLED;
+  if (!directa) {
+    throw new Error("--directa necesita DATABASE_URL_UNPOOLED");
+  }
+  return { ...entorno, DATABASE_URL: directa };
+}
+
+/**
+ * Aplica en orden los .sql que falten, en el esquema vigente de la base que
+ * nombra DATABASE_URL.
+ */
+export async function migrar(): Promise<string[]> {
+  const url = urlDeDdl();
   const nombre = esquema();
   const cliente = new Client({ connectionString: url });
   await cliente.connect();
@@ -104,10 +101,7 @@ export async function borrarEsquemaDePrueba(nombre: string): Promise<void> {
   if (!/^test_[a-z0-9_]{1,50}$/.test(nombre)) {
     throw new Error(`Solo se borran esquemas de prueba: ${nombre}`);
   }
-  const url = urlDeMigracion();
-  if (!url) {
-    throw new Error("DATABASE_URL no está definida");
-  }
+  const url = urlDeDdl();
   const cliente = new Client({ connectionString: url });
   await cliente.connect();
   try {
