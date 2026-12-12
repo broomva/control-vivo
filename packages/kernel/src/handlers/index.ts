@@ -5,3 +5,4 @@
 import "./agente";
 import "./presupuesto";
 import "./sistema";
+import "./compras";
