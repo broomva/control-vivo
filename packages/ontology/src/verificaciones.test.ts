@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   actividadAfinARubro,
   alertaActividadProveedor,
+  bloqueoPorEstadoProveedor,
   cufeValido,
   digitoVerificacionNit,
   facturaParecida,
@@ -12,6 +13,24 @@ import {
   verificarFacturaDianSimulada,
   verificarProveedorSimulado,
 } from "./verificaciones";
+
+test("solo el estado precalificado habilita contratar, validar facturas y pagar", () => {
+  expect(bloqueoPorEstadoProveedor("precalificado")).toBeNull();
+  expect(bloqueoPorEstadoProveedor("nuevo_en_revision")).toEqual({
+    nivel: "bloqueo",
+    codigo: "PROVEEDOR_SIN_PRECALIFICAR",
+    mensaje:
+      "Resuelva primero la revisión del proveedor. Solo se puede contratar o pagar a un proveedor precalificado.",
+  });
+  for (const estado of ["rechazado", null, undefined, "desconocido"]) {
+    expect(bloqueoPorEstadoProveedor(estado)).toEqual({
+      nivel: "bloqueo",
+      codigo: "PROVEEDOR_SIN_PRECALIFICAR",
+      mensaje:
+        "El proveedor no está habilitado. Solo se puede contratar o pagar a un proveedor precalificado.",
+    });
+  }
+});
 
 test("NIT por módulo 11, incluidos residuos cero y uno", () => {
   expect(digitoVerificacionNit("900123456")).toBe(8);

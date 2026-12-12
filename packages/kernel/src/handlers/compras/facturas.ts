@@ -1,6 +1,7 @@
 import {
   type Alerta,
   alertaActividadProveedor,
+  bloqueoPorEstadoProveedor,
   cufeValido,
   facturaParecida,
   facturaRegistrar,
@@ -27,10 +28,13 @@ registrarHandler(
       nit: string;
       juridica: boolean;
       actividad_ciiu: string;
+      estado_proveedor: string;
+      proveedor_id: string;
       codigo: string;
       monto_cop: string;
     }>(
-      `select p.nit, p.verificacion->>'tipoPersona' = 'juridica' as juridica, p.actividad_ciiu, r.codigo, a.monto_cop
+      `select p.nit, p.verificacion->>'tipoPersona' = 'juridica' as juridica, p.actividad_ciiu, r.codigo, a.monto_cop,
+              p.estado as estado_proveedor, p.id as proveedor_id
        from asignaciones a
        join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
        join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
@@ -143,6 +147,23 @@ registrarHandler(
       asignacion.codigo,
     );
     if (actividad) alertas.push(actividad);
+    const bloqueoProveedor = bloqueoPorEstadoProveedor(
+      asignacion.estado_proveedor,
+    );
+    if (bloqueoProveedor) {
+      alertas.push({
+        nivel: "revision",
+        codigo: bloqueoProveedor.codigo,
+        mensaje:
+          asignacion.estado_proveedor === "nuevo_en_revision"
+            ? "La factura queda en revisión porque el proveedor sigue en revisión."
+            : `La factura queda en revisión por el estado del proveedor: ${asignacion.estado_proveedor}.`,
+        datos: {
+          proveedorId: asignacion.proveedor_id,
+          estadoProveedor: asignacion.estado_proveedor,
+        },
+      });
+    }
     const estado = alertas.length ? "en_revision" : "registrada";
     // ON CONFLICT cubre ambas claves únicas sin abortar la transacción.
     const {
@@ -176,17 +197,36 @@ registrarHandler(
 registrarHandler(
   facturaResolver,
   async ({ tx, workspace }, { facturaId, decision, motivo }) => {
-    const estado = decision === "liberar" ? "registrada" : "rechazada";
-    const cambio = await tx.query(
-      `update facturas set estado = $3
-      where workspace_id = $1 and id = $2 and estado = 'en_revision'`,
-      [workspace.id, facturaId, estado],
+    const {
+      rows: [factura],
+    } = await tx.query<{
+      proveedor_id: string | null;
+      estado_proveedor: string | null;
+    }>(
+      `select a.proveedor_id, p.estado as estado_proveedor from facturas f
+         left join asignaciones a on a.id = f.asignacion_id and a.workspace_id = f.workspace_id
+         left join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
+        where f.workspace_id = $1 and f.id = $2 and f.estado = 'en_revision' for update of f`,
+      [workspace.id, facturaId],
     );
-    if (!cambio.rowCount)
+    if (!factura)
       return bloquear(
         "FACTURA_NO_EN_REVISION",
         "La factura no está pendiente de revisión.",
       );
+    if (decision === "liberar") {
+      const alerta = bloqueoPorEstadoProveedor(factura.estado_proveedor);
+      if (alerta)
+        return bloquear(alerta.codigo, alerta.mensaje, {
+          facturaId,
+          proveedorId: factura.proveedor_id,
+        });
+    }
+    const estado = decision === "liberar" ? "registrada" : "rechazada";
+    await tx.query(
+      "update facturas set estado=$3 where workspace_id=$1 and id=$2",
+      [workspace.id, facturaId, estado],
+    );
     return registrar({ facturaId, estado, motivo });
   },
 );
