@@ -1,0 +1,61 @@
+/**
+ * Ingreso de demostración con un clic. Cada rol tiene un usuario ficticio
+ * (migración 030_auth.sql). Su contraseña nunca se guarda en el repositorio:
+ * es un HMAC del secreto de Better Auth y del id del usuario, y su credencial
+ * se crea en el primer ingreso.
+ */
+import { createHmac } from "node:crypto";
+import type { Rol } from "@control-vivo/ontology";
+import { auth } from "./auth";
+
+export function usuarioDemo(rol: Rol): { id: string; email: string } {
+  return { id: `demo-${rol}`, email: `${rol}@demo.control-vivo.example` };
+}
+
+function claveDemo(usuarioId: string): string {
+  const secreto = process.env.BETTER_AUTH_SECRET;
+  if (!secreto) {
+    throw new Error("BETTER_AUTH_SECRET no está definida");
+  }
+  return createHmac("sha256", secreto)
+    .update(`demo:${usuarioId}`)
+    .digest("hex");
+}
+
+/** Inicia la sesión del usuario de demostración del rol. Pone las cookies. */
+export async function entrarComoDemo(rol: Rol, cabeceras: Headers) {
+  const { id, email } = usuarioDemo(rol);
+  const clave = claveDemo(id);
+  const contexto = await auth.$context;
+  const usuario = await contexto.internalAdapter.findUserById(id);
+  if (!usuario) {
+    throw new Error(
+      `No existe el usuario de demostración ${id}. Corre bun run db:migrate.`,
+    );
+  }
+  const credencial = await contexto.internalAdapter.findCredentialAccount(id);
+  if (!credencial) {
+    await contexto.internalAdapter.linkAccount({
+      userId: id,
+      providerId: "credential",
+      accountId: id,
+      password: await contexto.password.hash(clave),
+    });
+  } else if (
+    !credencial.password ||
+    !(await contexto.password.verify({
+      hash: credencial.password,
+      password: clave,
+    }))
+  ) {
+    // El secreto cambió desde el primer ingreso: se rehace la credencial.
+    await contexto.internalAdapter.updatePassword(
+      id,
+      await contexto.password.hash(clave),
+    );
+  }
+  await auth.api.signInEmail({
+    body: { email, password: clave },
+    headers: cabeceras,
+  });
+}

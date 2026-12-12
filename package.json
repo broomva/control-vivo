@@ -17,6 +17,7 @@
   "dependencies": {
     "@control-vivo/kernel": "workspace:*",
     "@control-vivo/ontology": "workspace:*",
+    "better-auth": "^1.7.30",
     "next": "16.5.1",
     "pg": "^8.13.0",
     "react": "19.3.1",

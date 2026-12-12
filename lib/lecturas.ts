@@ -1,0 +1,195 @@
+/**
+ * Lecturas de la Mesa de Control que el kernel aún no expone. Solo leen
+ * (`conLectura`), siempre filtradas por workspace, y los montos salen como
+ * texto en pesos enteros.
+ */
+import { conLectura, verificarEspina } from "@control-vivo/kernel";
+import type { Decision, NivelAlerta } from "@control-vivo/ontology";
+import { formatearCop } from "./formato";
+import type { Fuente, Opcion } from "./formulario";
+
+export interface AlertaFila {
+  id: string;
+  nivel: NivelAlerta;
+  codigo: string;
+  mensaje: string;
+  datos: Record<string, unknown>;
+  estado: "abierta" | "resuelta";
+  creadoEn: string;
+  actionId: string | null;
+}
+
+export async function leerAlertas(
+  workspaceId: string,
+  { soloAbiertas = true, limite = 200 } = {},
+): Promise<AlertaFila[]> {
+  return conLectura(async (tx) => {
+    const filas = await tx.query<{
+      id: string;
+      nivel: NivelAlerta;
+      codigo: string;
+      mensaje: string;
+      datos: Record<string, unknown>;
+      estado: "abierta" | "resuelta";
+      creado_en: Date;
+      action_id: string | null;
+    }>(
+      `select a.id, a.nivel, a.codigo, a.mensaje, a.datos, a.estado, a.creado_en,
+              e.action_id
+         from alertas a
+         left join spine_events e on e.id = a.evento_id
+        where a.workspace_id = $1 and ($2::boolean = false or a.estado = 'abierta')
+        order by a.creado_en desc
+        limit $3`,
+      [workspaceId, soloAbiertas, limite],
+    );
+    return filas.rows.map((fila) => ({
+      id: fila.id,
+      nivel: fila.nivel,
+      codigo: fila.codigo,
+      mensaje: fila.mensaje,
+      datos: fila.datos,
+      estado: fila.estado,
+      creadoEn: fila.creado_en.toISOString(),
+      actionId: fila.action_id,
+    }));
+  });
+}
+
+export interface EventoFila {
+  seq: string;
+  id: string;
+  actionId: string;
+  usuarioId: string;
+  rol: string;
+  decision: Decision;
+  creadoEn: string;
+  hash: string;
+}
+
+export interface Espina {
+  eventos: EventoFila[];
+  total: number;
+  integra: boolean;
+  rotaEnSeq: string | null;
+}
+
+export async function leerEspina(
+  workspaceId: string,
+  limite = 200,
+): Promise<Espina> {
+  return conLectura(async (tx) => {
+    const verificacion = await verificarEspina(tx, workspaceId);
+    const filas = await tx.query<{
+      seq: string;
+      id: string;
+      action_id: string;
+      usuario_id: string;
+      rol: string;
+      decision: Decision;
+      creado_en: Date;
+      hash: string;
+    }>(
+      `select seq::text as seq, id, action_id, usuario_id, rol, decision, creado_en, hash
+         from spine_events where workspace_id = $1
+        order by seq desc limit $2`,
+      [workspaceId, limite],
+    );
+    return {
+      eventos: filas.rows.map((fila) => ({
+        seq: fila.seq,
+        id: fila.id,
+        actionId: fila.action_id,
+        usuarioId: fila.usuario_id,
+        rol: fila.rol,
+        decision: fila.decision,
+        creadoEn: fila.creado_en.toISOString(),
+        hash: fila.hash,
+      })),
+      total: verificacion.eventos,
+      integra: verificacion.integra,
+      rotaEnSeq: verificacion.rotaEnSeq,
+    };
+  });
+}
+
+/** Filas para los selectores del formulario genérico, por tabla. */
+export async function leerOpciones(
+  workspaceId: string,
+): Promise<Record<Fuente, Opcion[]>> {
+  return conLectura(async (tx) => {
+    const consulta = async (sql: string): Promise<Opcion[]> =>
+      (
+        await tx.query<Opcion & { monto?: string }>(sql, [workspaceId])
+      ).rows.map(({ valor, etiqueta, monto }) => ({
+        valor,
+        etiqueta: monto ? `${etiqueta} · ${formatearCop(monto)}` : etiqueta,
+      }));
+    return {
+      rubros: await consulta(
+        `select id::text as valor, codigo || ' · ' || nombre as etiqueta
+           from rubros where workspace_id = $1 order by es_reserva, urgencia, codigo`,
+      ),
+      actores: await consulta(
+        `select id::text as valor, nombre || ' (' || tipo || ')' as etiqueta
+           from actores where workspace_id = $1 order by nombre`,
+      ),
+      proveedores: await consulta(
+        `select id::text as valor, razon_social || ' · ' || estado as etiqueta
+           from proveedores where workspace_id = $1 order by razon_social`,
+      ),
+      asignaciones: await consulta(
+        `select id::text as valor,
+                concepto || ' · ' || municipio || ' · ' || estado as etiqueta,
+                monto_cop::text as monto
+           from asignaciones where workspace_id = $1 order by creado_en desc limit 200`,
+      ),
+      facturas: await consulta(
+        `select id::text as valor,
+                numero || ' · ' || estado as etiqueta, monto_cop::text as monto
+           from facturas where workspace_id = $1 order by creado_en desc limit 200`,
+      ),
+      alertas: await consulta(
+        `select id::text as valor, nivel || ' · ' || codigo || ' · ' || left(mensaje, 60) as etiqueta
+           from alertas where workspace_id = $1 and estado = 'abierta'
+          order by creado_en desc limit 200`,
+      ),
+      compromisos: await consulta(
+        `select c.id::text as valor, a.nombre || ' · ' || c.estado as etiqueta, c.monto_cop::text as monto
+           from compromisos_presupuesto c join actores a on a.id = c.actor_id
+          where c.workspace_id = $1 order by c.creado_en desc limit 200`,
+      ),
+    };
+  });
+}
+
+export interface ResumenPublico {
+  intentosBloqueados: number;
+  accionesRegistradas: number;
+  ultimaAccion: string | null;
+}
+
+/** Conteos agregados para la Vista Ciudadana. Sin datos personales. */
+export async function leerResumenPublico(
+  workspaceId: string,
+): Promise<ResumenPublico> {
+  return conLectura(async (tx) => {
+    const fila = await tx.query<{
+      bloqueados: string;
+      total: string;
+      ultima: Date | null;
+    }>(
+      `select count(*) filter (where decision = 'bloqueado')::text as bloqueados,
+              count(*)::text as total,
+              max(creado_en) as ultima
+         from spine_events where workspace_id = $1`,
+      [workspaceId],
+    );
+    const resumen = fila.rows[0];
+    return {
+      intentosBloqueados: Number(resumen.bloqueados),
+      accionesRegistradas: Number(resumen.total),
+      ultimaAccion: resumen.ultima ? resumen.ultima.toISOString() : null,
+    };
+  });
+}

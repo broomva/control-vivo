@@ -1,0 +1,64 @@
+import { describe, expect, test } from "bun:test";
+import {
+  formatearCop,
+  formatearPorcentaje,
+  mayorCop,
+  normalizarMonto,
+  proporcionBps,
+  sumarCop,
+} from "./formato";
+
+describe("formatearCop", () => {
+  test("agrupa miles con punto, como en Colombia", () => {
+    expect(formatearCop("0")).toBe("$ 0");
+    expect(formatearCop("999")).toBe("$ 999");
+    expect(formatearCop("1000")).toBe("$ 1.000");
+    expect(formatearCop("1234567")).toBe("$ 1.234.567");
+    expect(formatearCop("150000000000")).toBe("$ 150.000.000.000");
+  });
+
+  test("no pierde precisión por encima de Number.MAX_SAFE_INTEGER", () => {
+    expect(formatearCop("900719925474099312")).toBe(
+      "$ 900.719.925.474.099.312",
+    );
+  });
+
+  test("quita ceros a la izquierda, marca negativos y deja igual lo que no es monto", () => {
+    expect(formatearCop("000120")).toBe("$ 120");
+    expect(formatearCop("-2500")).toBe("−$ 2.500");
+    expect(formatearCop("abc")).toBe("abc");
+    expect(formatearCop("12.5")).toBe("12.5");
+  });
+});
+
+describe("montos escritos por una persona", () => {
+  test("normalizarMonto quita puntos, espacios y el signo de pesos", () => {
+    expect(normalizarMonto("$ 1.500.000")).toBe("1500000");
+    expect(normalizarMonto("2 000")).toBe("2000");
+  });
+});
+
+describe("porcentajes y proporciones", () => {
+  test("puntos básicos a porcentaje con coma decimal", () => {
+    expect(formatearPorcentaje(1500)).toBe("15 %");
+    expect(formatearPorcentaje(1250)).toBe("12,5 %");
+    expect(formatearPorcentaje(1)).toBe("0,01 %");
+    expect(formatearPorcentaje(10_000)).toBe("100 %");
+  });
+
+  test("proporcionBps usa BigInt y se queda entre 0 y 10 000", () => {
+    expect(proporcionBps("50", "200")).toBe(2_500);
+    expect(proporcionBps("1", "3")).toBe(3_333);
+    expect(proporcionBps("300", "200")).toBe(10_000);
+    expect(proporcionBps("10", "0")).toBe(0);
+    expect(proporcionBps("900719925474099312", "1801439850948198624")).toBe(
+      5_000,
+    );
+  });
+
+  test("sumarCop y mayorCop operan sobre texto sin flotantes", () => {
+    expect(sumarCop("900719925474099312", "1")).toBe("900719925474099313");
+    expect(mayorCop("10", "9")).toBe("10");
+    expect(mayorCop("10", "11")).toBe("11");
+  });
+});

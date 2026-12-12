@@ -1,18 +1,84 @@
 @import "tailwindcss";
 
+/*
+ * Control Vivo: tokens propios. Dirección: sobria, legible a distancia de
+ * proyector, radios contenidos, sin tarjetas con borde dentro de tarjetas.
+ * Los tres niveles de alerta se distinguen también sin color (forma, glifo
+ * y texto), ver components/nivel.tsx.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --fondo: #fbfaf8;
+  --superficie: #ffffff;
+  --tenue: #f3f1ee;
+  --linea: #e6e2dd;
+  --tinta: #141210;
+  --tinta-suave: #5b5650;
+  --tinta-tenue: #8a847d;
+
+  --pagada: #1c1a17;
+  --contratada: #5b5650;
+  --apartada: #a8a29b;
+  --libre: #eceae6;
+
+  --bloqueo: #b42318;
+  --bloqueo-tenue: #fdecea;
+  --revision: #9a5b00;
+  --revision-tenue: #fff4de;
+  --aviso: #2f4fb5;
+  --aviso-tenue: #eef1fb;
+  --ok: #17703a;
+  --ok-tenue: #e8f5ec;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-tenue: var(--tenue);
+  --color-linea: var(--linea);
+  --color-tinta: var(--tinta);
+  --color-tinta-suave: var(--tinta-suave);
+  --color-tinta-tenue: var(--tinta-tenue);
+  --color-pagada: var(--pagada);
+  --color-contratada: var(--contratada);
+  --color-apartada: var(--apartada);
+  --color-libre: var(--libre);
+  --color-bloqueo: var(--bloqueo);
+  --color-bloqueo-tenue: var(--bloqueo-tenue);
+  --color-revision: var(--revision);
+  --color-revision-tenue: var(--revision-tenue);
+  --color-aviso: var(--aviso);
+  --color-aviso-tenue: var(--aviso-tenue);
+  --color-ok: var(--ok);
+  --color-ok-tenue: var(--ok-tenue);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --radius-ficha: 14px;
+  --radius-hoja: 16px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+.cifra {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Rayado para lo apartado y para lo que quedó sin respaldo. */
+.rayado-apartada {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--apartada) 0 4px,
+    color-mix(in oklab, var(--apartada) 55%, white) 4px 8px
+  );
+}
+
+.rayado-bloqueo {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--bloqueo) 0 4px,
+    color-mix(in oklab, var(--bloqueo) 45%, white) 4px 8px
+  );
 }
