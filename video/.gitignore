@@ -1,0 +1,35 @@
+/.salida/
+capturas/
+
+# Imágenes y capturas
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.avif
+*.heic
+*.heif
+*.bmp
+*.tif
+*.tiff
+*.svg
+
+# Audio y video
+*.wav
+*.mp3
+*.aac
+*.m4a
+*.ogg
+*.opus
+*.flac
+*.aif
+*.aiff
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.avi
+*.m4v
+*.mpeg
+*.mpg
