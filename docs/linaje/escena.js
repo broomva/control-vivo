@@ -740,7 +740,9 @@
     for (const [a, b, f] of ESCENAS) if (t >= a && t < b + 0.001) f(t - a);
   };
   window.__ready = false;
-  Promise.all([
+  // allSettled: si una fuente no carga (por ejemplo desde file://), la escena
+  // se dibuja con la fuente de respaldo en lugar de quedar en blanco.
+  Promise.allSettled([
     document.fonts.load("500 52px G"),
     document.fonts.load("500 20px M"),
   ]).then(async () => {

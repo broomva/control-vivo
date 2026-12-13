@@ -35,6 +35,14 @@ def ts(s):
     return datetime.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
 
 
+def dentro(o, t0, t1):
+    return bool(o.get("timestamp")) and t0 <= ts(o["timestamp"]) <= t1
+
+
+def nombra_proyecto(contenido):
+    return "control-vivo" in json.dumps(contenido, ensure_ascii=False)
+
+
 def claude(dirs, t0, t1, incluir):
     agg = collections.defaultdict(collections.Counter)
     ses = collections.defaultdict(set)
@@ -43,21 +51,27 @@ def claude(dirs, t0, t1, incluir):
         for f in glob.glob(os.path.join(d, "**/*.jsonl"), recursive=True):
             if os.path.getmtime(f) < t0:
                 continue
-            ruta = "control-vivo" in f or any(x in f for x in incluir)
+            # La sesión cuenta por su ruta, su carpeta de trabajo o sus
+            # primeros mensajes del usuario; se decide tras leer el archivo.
+            incluida = "control-vivo" in f or any(x in f for x in incluir)
+            usuarios, candidatos = 0, []
             for linea in open(f, errors="replace"):
-                if '"usage"' not in linea:
-                    continue
                 try:
                     o = json.loads(linea)
                 except ValueError:
                     continue
+                if "control-vivo" in (o.get("cwd") or ""):
+                    incluida = True
                 m = o.get("message") or {}
-                u = m.get("usage")
-                if not u or not o.get("timestamp") or not t0 <= ts(o["timestamp"]) <= t1:
-                    continue
-                cwd = o.get("cwd") or ""
-                if not (ruta or "control-vivo" in cwd):
-                    continue
+                if o.get("type") == "user" and usuarios < 4:
+                    usuarios += 1
+                    incluida = incluida or nombra_proyecto(m.get("content", ""))
+                if m.get("usage") and dentro(o, t0, t1):
+                    candidatos.append(o)
+            if not incluida:
+                continue
+            for o in candidatos:
+                m, u = o["message"], o["message"]["usage"]
                 clave = (m.get("id"), o.get("requestId"))
                 if clave in vistos or m.get("model") == "<synthetic>":
                     continue
@@ -71,14 +85,19 @@ def claude(dirs, t0, t1, incluir):
     return agg, ses
 
 
-def codex(dirs, t0):
+def codex(dirs, t0, t1, incluir):
+    """Suma por evento: cada token_count trae el total acumulado de la sesión; la
+    diferencia con el anterior se atribuye al modelo vigente en ese turno y solo
+    cuenta si el evento cae dentro de la ventana."""
     agg = collections.defaultdict(collections.Counter)
     ses = collections.defaultdict(set)
+    campos = ("input_tokens", "cached_input_tokens", "output_tokens")
     for d in dirs:
         for f in glob.glob(os.path.join(d, "**/*.jsonl"), recursive=True):
             if os.path.getmtime(f) < t0:
                 continue
-            cwd, modelo, ultimo, nombra, n = "", "?", None, False, 0
+            incluida = any(x in f for x in incluir)
+            modelo, previo, n, deltas = "?", dict.fromkeys(campos, 0), 0, []
             for linea in open(f, errors="replace"):
                 try:
                     o = json.loads(linea)
@@ -86,34 +105,40 @@ def codex(dirs, t0):
                     continue
                 p = o.get("payload") or {}
                 if o.get("type") == "session_meta":
-                    cwd = p.get("cwd", "")
+                    incluida = incluida or "control-vivo" in p.get("cwd", "")
                 elif o.get("type") == "turn_context" and p.get("model"):
                     modelo = p["model"]
                 elif o.get("type") == "response_item" and p.get("role") == "user" and n < 4:
                     n += 1
-                    nombra = nombra or "control-vivo" in json.dumps(p.get("content", ""))
+                    incluida = incluida or nombra_proyecto(p.get("content", ""))
                 elif o.get("type") == "event_msg" and p.get("type") == "token_count" and p.get("info"):
-                    ultimo = p["info"].get("total_token_usage")
-            if not ultimo or not ("control-vivo" in cwd or nombra):
+                    total = p["info"].get("total_token_usage") or {}
+                    delta = {k: max(total.get(k, 0) - previo[k], 0) for k in campos}
+                    previo = {k: total.get(k, 0) for k in campos}
+                    if dentro(o, t0, t1):
+                        deltas.append((modelo, delta))
+            if not incluida:
                 continue
-            c = agg[modelo]
-            c["entrada"] += ultimo.get("input_tokens", 0) - ultimo.get("cached_input_tokens", 0)
-            c["cache"] += ultimo.get("cached_input_tokens", 0)
-            c["salida"] += ultimo.get("output_tokens", 0)
-            ses[modelo].add(f)
+            for modelo, delta in deltas:
+                c = agg[modelo]
+                c["entrada"] += delta["input_tokens"] - delta["cached_input_tokens"]
+                c["cache"] += delta["cached_input_tokens"]
+                c["salida"] += delta["output_tokens"]
+                ses[modelo].add(f)
     return agg, ses
 
 
-def gemini(dirs, t0):
+def gemini(dirs, t0, t1, incluir):
     agg = collections.defaultdict(collections.Counter)
     ses = collections.defaultdict(set)
     for d in dirs:
         for f in glob.glob(os.path.join(d, "tmp/*/chats/*.json*")):
             if os.path.getmtime(f) < t0:
                 continue
-            with open(f, errors="replace") as fh:
-                if "control-vivo" not in fh.read(120000):
-                    continue
+            if not any(x in f for x in incluir):
+                with open(f, errors="replace") as fh:
+                    if "control-vivo" not in fh.read(120000):
+                        continue
             vistos = set()
             for linea in open(f, errors="replace"):
                 try:
@@ -121,7 +146,7 @@ def gemini(dirs, t0):
                 except ValueError:
                     continue
                 tk = o.get("tokens")
-                if not tk or not o.get("timestamp") or ts(o["timestamp"]) < t0 or o.get("id") in vistos:
+                if not tk or not dentro(o, t0, t1) or o.get("id") in vistos:
                     continue
                 vistos.add(o.get("id"))
                 c = agg[o.get("model", "?")]
@@ -145,8 +170,8 @@ def main():
     salida = []
     for prov, (agg, ses) in [
         ("Claude", claude(x.claude, t0, t1, x.incluir)),
-        ("Codex", codex(x.codex, t0)),
-        ("Gemini", gemini(x.gemini, t0)),
+        ("Codex", codex(x.codex, t0, t1, x.incluir)),
+        ("Gemini", gemini(x.gemini, t0, t1, x.incluir)),
     ]:
         for modelo, c in agg.items():
             p = PRECIOS.get(modelo)
