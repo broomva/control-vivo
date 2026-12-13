@@ -3,6 +3,7 @@ import {
   listarPagos,
   listarRecibidos,
 } from "@control-vivo/kernel";
+import type { Metadata } from "next";
 import { Emergencia } from "@/components/atlas/emergencia";
 import { Espina } from "@/components/atlas/espina";
 import { Flujo } from "@/components/atlas/flujo";
@@ -15,6 +16,10 @@ import { leerDetalle } from "@/lib/atlas/datos";
 import { contratos } from "@/lib/atlas/grafo";
 import { leerAlertas, leerEspina, leerResumenPublico } from "@/lib/lecturas";
 import { sesionMesa } from "@/lib/mesa";
+
+export const metadata: Metadata = {
+  title: "Atlas operativo · Mesa de Control · Control Vivo",
+};
 
 export default async function AtlasMesa({
   searchParams,

@@ -4,6 +4,14 @@ import { definirAccion } from "./contrato";
 /** Código estable de la alerta tipo aviso generada por agente.nota. */
 export const CODIGO_ALERTA_NOTA_AGENTE = "AGENTE_NOTA";
 
+/**
+ * Cadencia de la ronda de control programada del agente. La programación
+ * (`apps/agente/agent/schedules/ronda-control.ts`) y la Mesa leen esta misma
+ * constante para no contar dos cadencias distintas.
+ */
+export const RONDA_AGENTE_MINUTOS = 10;
+export const CRON_RONDA_AGENTE = `*/${RONDA_AGENTE_MINUTOS} * * * *`;
+
 /** Código estable de la alerta tipo aviso generada por agente.mensaje. */
 export const CODIGO_ALERTA_MENSAJE_AGENTE = "AGENTE_MENSAJE";
 

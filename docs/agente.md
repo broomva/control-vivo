@@ -15,6 +15,7 @@ El agente de Control Vivo vive como un proyecto independiente de **Vercel `eve`*
    - En rondas programadas (`ctx.session.schedule !== undefined`), solo autoriza `agente.nota`, fija el origen a `origen:schedule:ronda-control`, deriva la llave de idempotencia de la marca temporal de la ocurrencia, acota el largo del resumen (`<= 500`) y limita en código a **una sola nota por ocurrencia**.
 8. **Detección de cambios por cursor sin tabla nueva.** `agente.nota` (restringida exclusivamente al rol `service_agent`) acepta `{ resumen, referencias }` acotados y emite una alerta `aviso` (`AGENTE_NOTA`). La ronda lee `ultimaNotaAgente` desde `GET /api/lecturas/alertas?excluirCodigo=AGENTE_NOTA`, compara alertas operativas nuevas contra ese cursor (no contra el reloj local) y compara la huella de rubros congelados contra `estado:<hash>` en `referencias`, evitando ruido en rubros congelados sin cambios o en rondas retrasadas.
 9. **Canal cerrado por defecto.** `apps/agente/agent/channels/eve.ts` usa `auth: [vercelOidc(), localDev()]` - sin `placeholderAuth()` ni `none()`.
+10. **Visible en la Mesa.** El panel «Agente siempre activo» (`apps/web/components/mesa/agente-activo.tsx`) muestra la cadencia de la ronda (`RONDA_AGENTE_MINUTOS` en `@control-vivo/ontology`, la misma constante que fija el cron de `ronda-control.ts`), las últimas notas `agente.nota` del espacio de la sesión (`leerNotasAgente`, hora de Bogotá) y los canales: WhatsApp en vivo para la ciudadanía y avisos proactivos próximamente.
 
 ## Espacio operativo y fuentes
 
