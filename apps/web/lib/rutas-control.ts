@@ -141,7 +141,8 @@ export function textoSinDocumentos(
     url && new URL(url).searchParams.get("noticeUID"),
   ];
   const importe = String.raw`\p{Nd}+(?:(?:[.,]\p{Nd}+)|(?:[ \u00a0]\p{Nd}{3}(?!\p{Nd})))*`;
-  const moneda = String.raw`(?:(?:US\$|\$|\bCOP)[ \u00a0]*${importe}|${importe}[ \u00a0]*(?:COP|pesos|millones)\b)`;
+  const separador = String.raw`[ \u00a0]*(?::[ \u00a0]*)?`;
+  const moneda = String.raw`(?:(?:US\$|\$|\bCOP|(?<!\p{L})[Pp][Ee][Ss][Oo][Ss]?)${separador}${importe}|${importe}${separador}(?:\$|(?:COP|[Pp][Ee][Ss][Oo][Ss]?|millones)\b))`;
   const dia = "(?:0[1-9]|[12][0-9]|3[01])";
   const mes = "(?:0[1-9]|1[0-2])";
   const anio = "(?:19[0-9]{2}|20[0-9]{2}|2100)";
