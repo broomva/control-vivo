@@ -90,6 +90,7 @@ export function IngresoConCorreo() {
 }
 
 export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp: boolean }) {
+  const idErrorWhatsApp = useId();
   const [errorGoogle, avisarGoogle] = useState("");
   const [telefono, cambiar] = useState("");
   const [codigo, escribir] = useState("");
@@ -139,13 +140,14 @@ export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp:
   }
   return (
     <>
-      {whatsapp && <section className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5">
-        <h2 className="font-semibold">Entrar con WhatsApp</h2>
+      {whatsapp && <section aria-labelledby="titulo-whatsapp" className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5">
+        <h2 id="titulo-whatsapp" className="font-semibold">Entrar con WhatsApp</h2>
         <form onSubmit={continuar} className="flex flex-col gap-4">
           <label>
             Teléfono
             <input
               type="tel"
+              aria-describedby={error && !destino ? idErrorWhatsApp : undefined}
               autoComplete="tel"
               required
               className={CAMPO}
@@ -159,6 +161,7 @@ export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp:
               Código de seis dígitos
               <input
                 className={CAMPO}
+                aria-describedby={error ? idErrorWhatsApp : undefined}
                 autoComplete="one-time-code"
                 inputMode="numeric"
                 pattern="[0-9]{6}"
@@ -168,7 +171,7 @@ export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp:
               />
             </label>
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && <p id={idErrorWhatsApp} role="alert">{error}</p>}
           {error === AVISO_WHATSAPP && contacto && (
             <a
               className="underline"
@@ -194,7 +197,7 @@ export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp:
                 avisar("");
               }}
             >
-              Solicitar otro código
+              Cambiar número
             </button>
           )}
         </form>
