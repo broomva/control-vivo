@@ -11,6 +11,7 @@
  */
 import {
   type Alerta,
+  agenteVerificar,
   buscarAccion,
   type Decision,
   type Modo,
@@ -247,7 +248,9 @@ export async function ejecutar(
       tx,
       workspace.id,
       puerto,
-      solicitud.mode === "commit" && solicitud.usuario.rol !== "service_agent",
+      solicitud.mode === "commit" &&
+        (solicitud.usuario.rol !== "service_agent" ||
+          definicion === agenteVerificar),
     );
     await tx.query("savepoint efectos_handler");
     const salida = await handler(
@@ -266,9 +269,10 @@ export async function ejecutar(
       mode: solicitud.mode,
       decision: salida.decision,
       alertas: salida.alertas,
-      datos: consulta.evidencia
-        ? { ...salida.datos, comprobante: consulta.evidencia }
-        : salida.datos,
+      datos:
+        consulta.evidencia && definicion !== agenteVerificar
+          ? { ...salida.datos, comprobante: consulta.evidencia }
+          : salida.datos,
       eventoId: null,
       repetido: false,
     };

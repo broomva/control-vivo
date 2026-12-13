@@ -4,18 +4,47 @@ El agente de Control Vivo vive como un proyecto independiente de **Vercel `eve`*
 
 ## Principios de arquitectura
 
-1. **Sin acceso directo a la base de datos.** El proyecto `apps/agente/` no importa `pg` ni `@control-vivo/kernel`. Toda lectura pasa por `GET /api/lecturas/*` y toda escritura pasa por `POST /api/actions/:actionId`.
+1. **Sin acceso directo a la base de datos.** El proyecto `apps/agente/` no importa `pg` ni `@control-vivo/kernel`. Las lecturas pasan por las rutas HTTP de Control Vivo y toda escritura pasa por `POST /api/actions/:actionId`.
 2. **Identidad exclusiva por token Bearer.** El cliente (`apps/agente/agent/lib/cliente.ts`) envía únicamente `Authorization: Bearer ${CONTROL_VIVO_AGENTE_TOKEN}` y nunca cabeceras de rol ni de workspace. El servidor (`apps/web/lib/sesion.ts`) valida ese token en tiempo constante contra `CONTROL_VIVO_AGENTE_TOKEN` (**mínimo 32 caracteres y sin espacios en blanco**) y asigna el rol `service_agent` junto con el espacio configurado en `CONTROL_VIVO_AGENTE_WORKSPACE`. Si falta `CONTROL_VIVO_AGENTE_TOKEN`, todas las herramientas fallan con `CONFIGURACION_FALTANTE` sin abrir conexiones ni exponer el token.
 3. **Límites de rol sobre actos humanos.** El agente no debe firmar recibidos: `recibido.registrar` es un acto humano.
-4. **Herramientas restringidas (`defaultTools: false`) y límites explícitos de costo.** Se desactivan las herramientas nativas de shell, archivos y navegación web de `eve` (`bash`, `read_file`, `write_file`, `edit_file`, `web_fetch`, `web_search`, `agent`). En `apps/agente/agent/agent.ts` se fijan `limits.sessionTimeoutMs` (`30` minutos) y `limits.sessionUsage` (`100 000` tokens de entrada no cacheados o `16 000` tokens de salida por ventana). Además, el hook `apps/agente/agent/hooks/guarda-y-limites.ts` impone un tope de pasos por turno en `model.requested` (`10` interactivo, `6` programado) y un prechequeo HTTP en `turn.started` que retira la ronda programada con `ctx.end(...)` **antes de cualquier llamada al modelo** cuando no hubo cambios desde el cursor de la última nota.
+4. **Herramientas restringidas (`defaultTools: false`) y límites explícitos de costo.** Se desactivan las herramientas nativas de shell, archivos y navegación web de `eve` (`bash`, `read_file`, `write_file`, `edit_file`, `web_fetch`, `web_search`, `agent`). En `apps/agente/agent/agent.ts` se fijan `limits.sessionTimeoutMs` (`30` minutos) y `limits.sessionUsage` (`100 000` tokens de entrada no cacheados o `16 000` tokens de salida por ventana). Además, el hook `apps/agente/agent/hooks/guarda-y-limites.ts` impone un tope de pasos por turno en `model.requested` (`10` interactivo, `6` programado). La ronda se ejecuta en `turn.started` y termina con `ctx.end(...)` sin llamadas al modelo.
 5. **Descubrimiento dinámico de acciones.** Ninguna acción de compras ni presupuesto está quemada en el código ni en las instrucciones: el agente llama a `leer_acciones` (`GET /api/lecturas/acciones`) para obtener en tiempo de ejecución los identificadores y esquemas JSON que su rol puede ejecutar.
 6. **Simular antes de confirmar con llave de un solo uso generada en código.** `simular_accion` acepta únicamente `{ actionId, payload }` y genera en código la llave de simulación (`sim-<uuid>`). Solo los veredictos `permitido` y `revision` generan una `llaveConfirmacion` única ligada por huella SHA-256 canónica al `(actionId, payload)`. `confirmar_accion` rechaza cualquier confirmación sin simulación previa (`SIMULACION_REQUERIDA`), con payload alterado (`PAYLOAD_NO_COINCIDE`) o ya confirmada (`AUTORIZACION_CONSUMIDA`), admitiendo reutilización de la llave solo como reintento del mismo payload ante un fallo transitorio.
 7. **Aprobación humana y guardas de ronda programada en código.** `confirmar_accion` declara una política de aprobación `eve` (`approval.request`):
    - En sesiones interactivas (`ctx.session.schedule === undefined`), exige `"user-approval"`.
    - En rondas programadas (`ctx.session.schedule !== undefined`), solo autoriza `agente.nota`, fija el origen a `origen:schedule:ronda-control`, deriva la llave de idempotencia de la marca temporal de la ocurrencia, acota el largo del resumen (`<= 500`) y limita en código a **una sola nota por ocurrencia**.
 8. **Detección de cambios por cursor sin tabla nueva.** `agente.nota` (restringida exclusivamente al rol `service_agent`) acepta `{ resumen, referencias }` acotados y emite una alerta `aviso` (`AGENTE_NOTA`). La ronda lee `ultimaNotaAgente` desde `GET /api/lecturas/alertas?excluirCodigo=AGENTE_NOTA`, compara alertas operativas nuevas contra ese cursor (no contra el reloj local) y compara la huella de rubros congelados contra `estado:<hash>` en `referencias`, evitando ruido en rubros congelados sin cambios o en rondas retrasadas.
-9. **Canal cerrado por defecto.** `apps/agente/agent/channels/eve.ts` usa `auth: [vercelOidc(), localDev()]` — sin `placeholderAuth()` ni `none()`.
+9. **Canal cerrado por defecto.** `apps/agente/agent/channels/eve.ts` usa `auth: [vercelOidc(), localDev()]` - sin `placeholderAuth()` ni `none()`.
 10. **Visible en la Mesa.** El panel «Agente siempre activo» (`apps/web/components/mesa/agente-activo.tsx`) muestra la cadencia de la ronda (`RONDA_AGENTE_MINUTOS` en `@control-vivo/ontology`, la misma constante que fija el cron de `ronda-control.ts`), las últimas notas `agente.nota` del espacio de la sesión (`leerNotasAgente`, hora de Bogotá) y los canales: WhatsApp en vivo para la ciudadanía y avisos proactivos próximamente.
+
+## Espacio operativo y fuentes
+
+Configure **el mismo** `CONTROL_VIVO_AGENTE_WORKSPACE` en la web y en el agente. Use el UUID del espacio que recibió la reproducción de contratos reales de SECOP II mediante `db:reproducir`. El servidor decide el espacio del token. Con una credencial válida y un UUID ausente, inválido o del espacio sembrado, responde `503 WORKSPACE_AGENTE_NO_CONFIGURADO`. Un UUID inexistente produce `404 WORKSPACE_DESCONOCIDO` en el tablero y detiene la ronda. Sin espacio operativo local, el canal de WhatsApp reduce el alcance del funcionario a público. La admisión y la auditoría de mensajes siguen necesitando un espacio válido en la web.
+
+Las herramientas ciudadanas y sus plantillas de respaldo usan el corte público de SECOP, las señales de RUES y las reglas publicadas. Los funcionarios pueden consultar el tablero operativo y las verificaciones, con historial aislado por espacio.
+
+### Verificar un proveedor
+
+1. Obtenga el `proveedorId` de los registros del espacio. Consulte primero `leer_verificaciones`. La lectura devuelve el último comprobante vigente por fuente, sin consumir créditos.
+2. Para verificar, indique solo `proveedorId` y `fuente`. El kernel exige un NIT empresarial válido y una declaración jurídica sin contradicciones. En la reproducción v1 que dejó `tipoPersona` nulo, comprueba también el evento de inscripción del importador y su llave estable en ese espacio. La reproducción solo inscribe personas jurídicas de SECOP con registro de RUES.
+3. Las fuentes por NIT son `rues`, `procuraduria` y `secop_sanciones`. Para `dian` se requiere la última factura del proveedor con CUFE válido en el espacio. El corte de SECOP no incluye CUFE. El puerto devuelve `NIT_NO_ADMITIDO` para `contraloria` sin transmitir documentos.
+4. Cada consulta confirmada deja un evento `agente.verificar`, también cuando reutiliza la caché de 24 horas. Solo se presentan fuente, origen, fecha, estado y señales como matrícula activa, antecedentes, conteo de sanciones o coincidencia del emisor. Se omiten documentos, nombres de vinculados y datos de contacto. No cambia la habilitación del proveedor ni mueve dinero.
+
+### Ronda silenciosa
+
+Cada diez minutos la ronda compara las alertas abiertas y la huella de rubros congelados con la última nota. Excluye `AGENTE_NOTA` y `AGENTE_MENSAJE`. Con tablero y alertas disponibles, revisa proveedores aunque no haya cambios operativos. Simula y confirma como máximo una `agente.nota` si detecta cambios, obtiene resultados o encuentra un error nuevo de selección, consulta o cuota. Si solo se repite el error de la última nota, identificado por `error-ronda:<tipo>`, omite la nota y su alerta. Sin novedades tampoco escribe. Registra conteos, fuente, fecha y resultado de cada consulta y referencias `proveedor:<id>` y `alerta:<id>` cuando corresponda. Nunca envía mensajes.
+
+`GET /api/agente/ronda` selecciona personas jurídicas en alertas abiertas o contratos reproducidos en revisión. Omite proveedores con un intento de Croma en las últimas 24 horas, incluso fallido, para evitar reintentos costosos. Ordena por gravedad, cantidad de alertas y monto. La ronda elige una fuente por proveedor entre las tres que admiten NIT, según créditos disponibles. Reserva cinco por fuente para funcionarios y se detiene sin saldo suficiente o ante un error de cuota o HTTP 429. El puerto mantiene el límite independiente de 100 solicitudes por fuente en 24 horas. La inactividad de Croma y la reserva baja solo se mencionan si ya hay una novedad que registrar.
+
+### Configuración en la web
+
+| Variable | Valor |
+|---|---|
+| `CONTROL_VIVO_AGENTE_WORKSPACE` | UUID operativo de la reproducción. |
+| `CONTROL_VIVO_AGENTE_TOKEN` | Mismo secreto de servicio que en el agente, mínimo 32 caracteres sin espacios. |
+| `CROMA_API_KEY` | Secreto de Croma, solo en la web. |
+| `CONTROL_VIVO_VERIFICADOR` | `croma` para consultas reales con la clave configurada. `simulado` desactiva la red. Las pruebas y CI usan respuestas locales. |
+| `CONTROL_VIVO_URL_PUBLICA` | Origen HTTPS público para los enlaces de WhatsApp. |
 
 ## Versiones verificadas
 
@@ -28,11 +57,11 @@ Todos usan `resolverSesion` (responden `401 SIN_SESION` sin sesión), exigen `wo
 
 | Ruta | Descripción | Parámetros |
 |---|---|---|
-| `GET /api/lecturas/tablero` | Cuadre por rubro recalculado con `leerTablero` desde `total_comprometido_cop`. | — |
+| `GET /api/lecturas/tablero` | Cuadre por rubro recalculado con `leerTablero` desde `total_comprometido_cop`. | - |
 | `GET /api/lecturas/alertas` | Alertas abiertas, `ultimaNotaAgente` (cursor de ronda) y exclusión por código (`AGENTE_NOTA`). | `?desde=<iso>&estado=abierta\|resuelta\|todas&excluirCodigo=<COD>&limite=1..200` |
-| `GET /api/lecturas/pendientes` | Asignaciones en `apartada`/`contratada` y facturas en `registrada`/`en_revision`, aisladas por workspace. | — |
+| `GET /api/lecturas/pendientes` | Asignaciones en `apartada`/`contratada` y facturas en `registrada`/`en_revision`, aisladas por workspace. | - |
 | `GET /api/lecturas/proveedores` | Proveedores inscritos con lista blanca de verificación (identidad empresarial y estado; sin representantes legales ni propietarios). | `?nit=<nit>&estado=precalificado\|nuevo_en_revision\|rechazado` |
-| `GET /api/lecturas/acciones` | Acciones registradas en la ontología que el rol autenticado puede ejecutar, con su esquema JSON de entrada. | — |
+| `GET /api/lecturas/acciones` | Acciones registradas en la ontología que el rol autenticado puede ejecutar, con su esquema JSON de entrada. | - |
 
 ## Herramientas del agente (`apps/agente/agent/tools/`)
 
@@ -43,6 +72,8 @@ Todos usan `resolverSesion` (responden `401 SIN_SESION` sin sesión), exigen `wo
 | `leer_alertas` | `GET /api/lecturas/alertas` | Excluye `AGENTE_NOTA` por defecto; calcula `evaluacionRonda` |
 | `leer_pendientes` | `GET /api/lecturas/pendientes` | Solo lectura |
 | `leer_proveedores` | `GET /api/lecturas/proveedores` | Solo lectura (verificación con lista blanca) |
+| `leer_verificaciones` | `GET /api/actions/agente.verificar?proveedorId=<uuid>` | Funcionario o ronda, solo caché |
+| `verificar_proveedor` | `POST /api/actions/agente.verificar` | Funcionario o ronda, consulta auditada con el token de servicio |
 | `simular_accion` | `POST /api/actions/:actionId` (`mode: "simulate"`) | Genera `llaveConfirmacion` de un solo uso si `permitido`/`revision` |
 | `confirmar_accion` | `POST /api/actions/:actionId` (`mode: "commit"`) | Exige `llaveConfirmacion` válida + aprobación `eve`; consume en commit |
 
@@ -52,6 +83,8 @@ Todos usan `resolverSesion` (responden `401 SIN_SESION` sin sesión), exigen `wo
 
 | Variable | Requerida | Propósito |
 |---|---|---|
+| `CONTROL_VIVO_AGENTE_WORKSPACE` | Sí | Mismo UUID operativo que en la web. |
+| `CONTROL_VIVO_RONDA_MAX_VERIFICACIONES` | Opcional | Entero de 0 a 5, por defecto 2. Cero desactiva las consultas y solo registra cambios operativos. El máximo permite incluir cada comprobante en 500 caracteres. |
 | `ANTHROPIC_API_KEY` | Sí | Credencial para `eve/models/anthropic`. |
 | `CONTROL_VIVO_AGENTE_TOKEN` | Sí | Token Bearer enviado en `Authorization: Bearer` hacia Control Vivo; debe tener al menos 32 caracteres y ningún espacio en blanco. |
 | `CONTROL_VIVO_URL` | Sí en producción (default local `http://127.0.0.1:3000`) | URL base de la aplicación Next.js de Control Vivo (usada también por `apps/agente/agent/lib/enlaces.ts` para enlaces públicos `/`, `/constancia/...`, `/atlas` y autenticados `/mesa/...`). |
@@ -68,12 +101,12 @@ Todos usan `resolverSesion` (responden `401 SIN_SESION` sin sesión), exigen `wo
 - **Webhook a registrar en Kapso**: `POST https://<proyecto-agente>.vercel.app/eve/v1/whatsapp/webhook`
 - **Eventos a suscribir**: `whatsapp.message.received` (formato v2; soporta sobres individuales y por lotes `batch: true`). Todo evento distinto o mensaje que no sea texto entrante se ignora devolviendo `200`.
 - **Sesión, identidad y memoria durable por persona, alcance y rol**:
-  - Cada persona tiene su propia sesión durable de `eve` particionada por `<destinatarioHash>:<waScope>:<waRol>`, donde `destinatarioHash = HMAC-SHA256(CONTROL_VIVO_WA_HASH_KEY, telefonoNormalizado)`. El número crudo vive solo en memoria local para llamar a Kapso y nunca entra en BD, logs, sesión, memoria ni `spine_events`.
+  - Cada persona tiene su propia sesión durable de `eve` particionada por `<destinatarioHash>:<waScope>:<waRol>` y, para funcionarios, el sufijo `:<workspaceId>`, donde `destinatarioHash = HMAC-SHA256(CONTROL_VIVO_WA_HASH_KEY, telefonoNormalizado)`. El número crudo vive solo en memoria local para llamar a Kapso y nunca entra en BD, logs, sesión, memoria ni `spine_events`.
   - El canal (nunca el modelo) fija `auth.current` en `{ principalType: "user", authenticator: "kapso-whatsapp", principalId: destinatarioHash, attributes: { channel: "whatsapp", waScope, waRol, workspaceId } }` a partir de `resolverRolWhatsApp`.
   - **Memoria durable (`apps/agente/agent/memory/file.ts`, `fileMemory()` de `eve/memory/file`)**: un documento Markdown privado en Vercel Blob por ámbito `[workspaceId, waScope, waRol, byPrincipal(ctx)]` (y `null` para sesiones sin autenticación WhatsApp). Incluir alcance y rol en ambos evita filtraciones si un teléfono se retira de `CONTROL_VIVO_WA_FUNCIONARIOS` (degradación a público). Envuelta por `conGuardaPrivacidadMemoria` (`validarEntradaMemoria`), que valida en código cada escritura en `save_memory` con normalización NFKC + eliminación de caracteres invisibles + transliteración arábigo-índica y rechaza teléfonos, documentos (NIT/cédula), credenciales/tokens y códigos internos de rubro antes de persistir; el texto entrante también se sanea (`sanearTextoEntranteParaSesion`) antes de entrar al historial durable de la sesión.
 - **Herramientas por alcance (leídas exclusivamente desde `auth`, nunca desde entrada del modelo)**:
   - **Público (`whatsapp_publico`)**: `consultar_resumen_publico`, `consultar_contratos_publicos`, `consultar_proveedores_publicos`, `consultar_municipios_publicos` y `consultar_reglas_publicas` sobre `GET /api/agente/datos?seccion=...` (detrás de `exigirAgente`, usando datos públicos reales de SECOP/RUES, `reglas.json`, `partePublica` y enlaces cerrados de `apps/web/lib/agente/enlaces.ts`). Cero herramientas del espacio de trabajo.
-  - **Funcionario (`whatsapp_funcionario`)**: además dispone de `leer_tablero`, `leer_alertas`, `leer_pendientes`, `leer_proveedores`, `leer_acciones` y `simular_accion` para su espacio de trabajo. Una simulación exitosa registra una autorización pendiente en el estado de sesión de `eve` (`estadoAgente`), pero **`confirmar_accion` está deshabilitada en código en WhatsApp** (`herramientaPermitidaParaAlcance`), por lo que nunca puede confirmarse desde el chat; tras simular comparte el enlace cerrado `/mesa/acciones` para confirmar en la Mesa.
+  - **Funcionario (`whatsapp_funcionario`)**: además dispone de `leer_tablero`, `leer_alertas`, `leer_pendientes`, `leer_proveedores`, `leer_verificaciones`, `verificar_proveedor`, `leer_acciones` y `simular_accion` para su espacio de trabajo. Una simulación exitosa registra una autorización pendiente en el estado de sesión de `eve` (`estadoAgente`), pero **`confirmar_accion` está deshabilitada en código en WhatsApp** (`herramientaPermitidaParaAlcance`), por lo que nunca puede confirmarse desde el chat; tras simular comparte el enlace cerrado `/mesa/acciones` para confirmar en la Mesa.
 - **Guarda de salida sensible al rol en el servidor antes de Kapso (`POST /api/agente/envio-conversacional`, `apps/web/lib/agente/guarda-salida.ts`)**:
   - Normaliza primero con NFKC, elimina caracteres invisibles/de ancho cero y translitera dígitos arábigo-índicos (`٠-٩`, `۰-۹`) a ASCII. Bloquea: (1) números de documento (NIT con o sin etiqueta, cédula) y teléfonos crudos (`+57 300 123 45 67`, etc.), (2) credenciales o cadenas tipo token (`sk-`, `ghp_`, `xox`, >=24 caracteres tipo llave, `clave:`, `token:`, `api key:`, `secret:`), (3) códigos internos de rubro en variantes de caja o separador (`AGU-01`, `agu-01`, `AGU_01`, `AGU 01`) para rol público (permitidos para roles de funcionario), (4) palabras y formas verbales acusatorias (`estafó`, `sospechoso`, `mafia`, `corrupto`) y referencias a «demo»/«demostración», (5) enlaces o dominios con cualquier TLD (`evil.site/x`) fuera de los 7 tipos cerrados sobre la URL base del producto, y (6) cualquier cifra numérica de cualquier tamaño (`347`, `87 %`, montos) que no provenga de valores numéricos reales de las herramientas de este turno (sin respaldo falso por fechas; evidencia extraída sin estado desde `delivery.stream()` / hechos `call.settled`).
   - La nota de corrección nunca incrusta el texto bloqueado; solo indica los tipos de contenido detenidos. Ante una violación (`422 GUARDA_RECHAZADA`), el canal regenera **una sola vez**. Si vuelve a fallar (o ante error del modelo o presupuesto agotado), cae automáticamente al **respaldo de plantilla** (`clasificador.ts` + `POST /api/agente/envio`). Divide respuestas largas al límite legible de WhatsApp (`partirMensajeWhatsApp`).
@@ -89,7 +122,7 @@ Todos usan `resolverSesion` (responden `401 SIN_SESION` sin sesión), exigen `wo
 - **Límites elegidos para WhatsApp**:
   - Tasa durable por conversación en `agente_mensajes` (ventana deslizante de 10 minutos): **6 mensajes / 10 min** para público, **20 mensajes / 10 min** para funcionario, con **como máximo 1 aviso saliente de límite por remitente y ventana**.
   - Presupuesto diario por espacio de trabajo: **200 turnos de usuario / 24 h** (`CONTROL_VIVO_WA_LIMITE_MODELO_DIARIO`, contado por turno de usuario, no por paso interno del modelo).
-  - Pasos máximos del modelo por turno (`model.requested`): **5 pasos** para WhatsApp público, **6 pasos** para WhatsApp funcionario, **6 pasos** para ronda programada, **10 pasos** para canal interno `eve`.
+  - Pasos máximos del modelo por turno (`model.requested`): **5 pasos** para WhatsApp público, **6 pasos** para WhatsApp funcionario, **cero llamadas** en la ronda programada, **10 pasos** para canal interno `eve`.
   - Tokens y tiempo de sesión: `sessionTimeoutMs = 30 min`, `sessionUsage = 100 000` tokens de entrada no cacheados o `16 000` de salida por ventana.
 - **Documentación oficial de Kapso consultada**:
   - `https://docs.kapso.ai/docs/platform/webhooks/overview`
@@ -129,6 +162,8 @@ El agente se despliega como un **proyecto de Vercel separado** apuntando al subd
    - `ANTHROPIC_API_KEY`
    - `CONTROL_VIVO_URL`
    - `CONTROL_VIVO_AGENTE_TOKEN`
+   - `CONTROL_VIVO_AGENTE_WORKSPACE`
+   - `CONTROL_VIVO_RONDA_MAX_VERIFICACIONES` (opcional)
    - `CONTROL_VIVO_AGENTE_MODELO` (opcional)
 3. Desde `apps/agente/` con Node 24 activo:
    ```sh

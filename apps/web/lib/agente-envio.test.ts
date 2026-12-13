@@ -228,9 +228,7 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.datos.intencionEfectiva).toBe("resumen");
-    expect(res.datos.cuerpo).toContain(
-      "https://control-vivo.example/vista#vista",
-    );
+    expect(res.datos.cuerpo).toContain("https://control-vivo.example/atlas");
     expect(cuerpoDeTraza(res.datos.segmentos, res.datos.hechos)).toBe(
       res.datos.cuerpo,
     );

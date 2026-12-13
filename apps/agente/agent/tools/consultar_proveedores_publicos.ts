@@ -8,7 +8,7 @@ import {
 
 const herramienta = defineTool({
   description:
-    "Consulta proveedores en los datos públicos reales (GET /api/agente/datos?seccion=proveedores): contratos y valor acumulado en SECOP más proveedores de la plataforma cuando hay espacio operativo. Todos los nombres pasan por partePublica y nunca se devuelven documentos.",
+    "Consulta únicamente proveedores del corte público de SECOP, sus contratos y su valor acumulado (GET /api/agente/datos?seccion=proveedores). Todos los nombres pasan por partePublica y nunca se devuelven documentos.",
   inputSchema: z.object({
     consulta: z
       .string()
