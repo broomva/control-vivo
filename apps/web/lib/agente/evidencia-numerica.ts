@@ -142,7 +142,11 @@ export function crearEvidenciaNumerica() {
       porcentaje: new Set<string>(),
     },
     fechasExactas: new Set<string>(),
-    cifrasWeb: new Set<string>(),
+    web: {
+      conteo: new Set<string>(),
+      porcentaje: new Set<string>(),
+      moneda: new Set<string>(),
+    },
     cifrasTexto: new Set<string>(),
     magnitudes: new Set<string>(),
     grupos: [] as Medida[][],
@@ -170,6 +174,17 @@ export function registrarTexto(e: Evidencia, texto: string) {
   }
 }
 
+// La misma gramática clasifica la cifra de la fuente y la de la respuesta.
+const citas =
+  /(?:(US\$|[$€£]|\b(?:COP|USD|EUR|GBP))\s*)?(\d+(?:[.,]\d+)*)(?:\s+(mil\s+millones|millones|mill[oó]n|billones|bill[oó]n|mil)\b)?(?:\s*(%|por\s+ciento\b|(?:de\s+)?(?:COP|pesos|USD|d[oó]lares|EUR|euros|GBP|libras)\b))?/gi;
+
+function moneda(marca: string) {
+  if (/USD|US\$|d[oó]lares/i.test(marca)) return "USD";
+  if (/EUR|€/i.test(marca)) return "EUR";
+  if (/GBP|£|libras/i.test(marca)) return "GBP";
+  return "COP";
+}
+
 export function registrarFragmento(e: Evidencia, texto: string) {
   // Las fechas se respaldan completas. Sus componentes no acreditan precios ni conteos.
   const sinFechas = texto
@@ -181,13 +196,20 @@ export function registrarFragmento(e: Evidencia, texto: string) {
       e.fechasExactas.add(fechaCanonica(dia, mes, anio));
       return " ";
     });
-  for (const cita of sinFechas.matchAll(
-    /(?<![\p{L}\d])-?\d+(?:[.,]\d+)*(?![\p{L}\d])/gu,
-  )) {
-    const numero = cita[0]
-      .replace(/\.(?=\d{3}(?:[.,]|$))/g, "")
-      .replace(",", ".");
-    e.cifrasWeb.add(decimal(numero));
+  for (const cita of sinFechas.matchAll(citas)) {
+    const [, prefijo, crudo, escala, unidad] = cita;
+    const antes = sinFechas.slice(0, cita.index);
+    const despues = sinFechas.slice(cita.index + cita[0].length);
+    if (escala || /[\p{L}\d]$/u.test(antes) || /^[\p{L}\d]/u.test(despues))
+      continue;
+    const signo = /[-−]\s*$/.test(antes) ? "-" : "";
+    const valor = decimal(
+      signo + crudo.replace(/\.(?=\d{3}(?:[.,]|$))/g, "").replace(",", "."),
+    );
+    if (unidad && /%|ciento/i.test(unidad)) e.web.porcentaje.add(valor);
+    else if (prefijo || unidad)
+      e.web.moneda.add(moneda(unidad || prefijo) + ":" + valor);
+    else e.web.conteo.add(valor);
   }
 }
 
@@ -340,7 +362,11 @@ export function cifrasRespaldadas(
       if (
         !Object.values(e.numeros).some((valores) => valores.has(digitos)) &&
         !e.cifrasTexto.has(digitos) &&
-        !e.cifrasWeb.has(digitos) &&
+        !e.web.conteo.has(digitos) &&
+        !e.web.porcentaje.has(digitos) &&
+        !["COP", "USD", "GBP", "EUR"].some((m) =>
+          e.web.moneda.has(m + ":" + digitos),
+        ) &&
         !montoDerivado(e, digitos)
       ) {
         if (secuenciasValidas) rechazar(fuente, inicio, secuencia);
@@ -351,8 +377,6 @@ export function cifrasRespaldadas(
   );
   if (!secuenciasValidas) return false;
 
-  const citas =
-    /(?:(\$|\bCOP)\s*)?(\d+(?:[.,]\d+)*)(?:\s+(mil\s+millones|millones|mill[oó]n|billones|bill[oó]n|mil)\b)?(?:\s*(%|por\s+ciento\b|(?:de\s+)?(?:COP|pesos)\b))?/gi;
   for (const m of resto.matchAll(citas)) {
     const [, prefijo, crudo, escala, unidad] = m;
     const antes = resto.slice(0, m.index);
@@ -361,7 +385,6 @@ export function cifrasRespaldadas(
     const cifra = crudo.replace(/\.(?=\d{3}(?:[.,]|$))/g, "").replace(",", ".");
     if (!/^\d+(?:\.\d+)?$/.test(cifra)) return rechazar(resto, m.index, m[0]);
     const valor = decimal(signo + cifra);
-    if (!escala && e.cifrasWeb.has(valor)) continue;
     if (unidad && /%|ciento/i.test(unidad)) {
       const contexto =
         /^\s*(?:(?:del?\s+)?(?:valor|monto)\s+)?(?:pagad[oa]s?|facturad[oa]s?)\b/i.exec(
@@ -371,7 +394,10 @@ export function cifrasRespaldadas(
           antes,
         )?.[0] ??
         "";
-      if (!respaldaPorcentaje(e, valor, contexto))
+      if (
+        !(!escala && e.web.porcentaje.has(valor)) &&
+        !respaldaPorcentaje(e, valor, contexto)
+      )
         return rechazar(resto, m.index, m[0]);
     } else if (/magnitud\s*$/i.test(antes)) {
       if (!e.magnitudes.has(valor)) return rechazar(resto, m.index, m[0]);
@@ -399,7 +425,12 @@ export function cifrasRespaldadas(
       } else if (!montoEscalado(e, cifra, ceros))
         return rechazar(resto, m.index, m[0]);
     } else if (prefijo || unidad) {
-      if (!e.numeros.cop.has(valor) && !montoDerivado(e, valor))
+      const divisa = moneda(unidad || prefijo);
+      if (
+        !e.web.moneda.has(divisa + ":" + valor) &&
+        (divisa !== "COP" ||
+          (!e.numeros.cop.has(valor) && !montoDerivado(e, valor)))
+      )
         return rechazar(resto, m.index, m[0]);
     } else if (
       /^(?:19|20)\d{2}$/.test(crudo) &&
@@ -408,7 +439,11 @@ export function cifrasRespaldadas(
       )
     ) {
       verificarFecha(crudo, m[0], m.index, resto);
-    } else if (!e.numeros.conteo.has(valor) && !e.cifrasTexto.has(valor))
+    } else if (
+      !e.web.conteo.has(valor) &&
+      !e.numeros.conteo.has(valor) &&
+      !e.cifrasTexto.has(valor)
+    )
       return rechazar(resto, m.index, m[0]);
   }
   return fechasValidas;

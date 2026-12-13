@@ -45,7 +45,7 @@ test("búsqueda y lectura usan los contratos v2 y acotan el texto recibido", asy
         titulo: "Mercado",
         url,
         dominio: "mercado.example",
-        fragmento: "ABC" + "x".repeat(597),
+        fragmento: "A B C " + "x".repeat(594),
       },
     ]);
     expect(Date.parse(resultado.consultadoEn)).toBeFinite();
@@ -107,4 +107,35 @@ test("solo permite la URL exacta devuelta en la búsqueda del turno", () => {
   expect(guarda("mafia").violaciones.map((v) => v.codigo)).toContain(
     "PALABRA_ACUSATORIA",
   );
+});
+
+async function comprobarFragmento(texto: string) {
+  const salida = await buscarEnWeb(
+    { consulta, url },
+    crypto.randomUUID(),
+    async () => Response.json({ success: true, data: { markdown: texto } }),
+  );
+  return (respuesta: string) =>
+    evaluarGuardaSalida({
+      texto: respuesta,
+      resultadosHerramientas: [{ herramienta: "buscar_en_la_web", salida }],
+      urlBase: "https://control.example",
+    }).ok;
+}
+test("la limpieza separa los números a ambos lados del salto", async () => {
+  const permite = await comprobarFragmento("Precio: 25\n30 unidades");
+  expect(permite("25 unidades")).toBe(true);
+  expect(permite("30 unidades")).toBe(true);
+  expect(permite("2530 unidades")).toBe(false);
+});
+test("la cifra web conserva su clase y su moneda", async () => {
+  const conteo = await comprobarFragmento("Hay 25 proveedores");
+  expect(conteo("25%")).toBe(false);
+  expect(conteo("$ 25")).toBe(false);
+  const porcentaje = await comprobarFragmento("25%");
+  expect(porcentaje("25%")).toBe(true);
+  const precio = await comprobarFragmento("$ 25.000");
+  expect(precio("$ 25.000")).toBe(true);
+  expect(precio("25.000 unidades")).toBe(false);
+  expect(precio("USD 25.000")).toBe(false);
 });

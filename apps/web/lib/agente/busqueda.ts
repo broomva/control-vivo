@@ -37,7 +37,7 @@ const lectura = z.object({
 
 function limpio(texto: string, limite: number) {
   return texto
-    .replace(/[\p{Cc}\p{Cf}]/gu, "")
+    .replace(/[\p{Cc}\p{Cf}]/gu, " ")
     .trim()
     .slice(0, limite);
 }
