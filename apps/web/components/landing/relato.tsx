@@ -1,0 +1,442 @@
+import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
+import type { Corte, Retiro } from "./datos";
+import { Controles, Grafo } from "./grafo";
+import { Movimiento } from "./movimiento";
+
+// Activar con la URL del canal verificado cuando esté disponible.
+export const WHATSAPP: string | null = null;
+
+function Escena({
+  id,
+  titulo,
+  fuente = "Demostración · datos ficticios",
+  pie,
+  siguiente,
+  children,
+}: {
+  id: string;
+  titulo: string;
+  fuente?: ReactNode;
+  pie: string;
+  siguiente: string;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} aria-label={titulo}>
+      <div className="cv-plano">
+        <header>
+          <a href="#inicio" className="cv-marca">
+            <svg aria-hidden="true" viewBox="0 0 48 48">
+              <rect width="48" height="48" rx="13" fill="currentColor" />
+              <path
+                d="M8 24h8l5-11 6 22 5-11h8"
+                fill="none"
+                stroke="var(--papel)"
+                strokeWidth="4.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Control Vivo
+          </a>
+          <span>{titulo}</span>
+          <div>{fuente}</div>
+        </header>
+        <div className="cv-escena">{children}</div>
+        <footer>
+          <span>{pie}</span>
+          <a
+            href={`#${siguiente}`}
+            aria-label={
+              siguiente === "inicio"
+                ? "Volver al inicio"
+                : "Continuar el recorrido"
+            }
+          >
+            {siguiente === "inicio" ? "↑" : "↓"}
+          </a>
+        </footer>
+      </div>
+    </section>
+  );
+}
+
+function Fuente({ corte }: { corte: Corte }) {
+  return corte ? (
+    <a href={corte.fuente} target="_blank" rel="noreferrer">
+      Datos reales · SECOP II <span>· Corte {corte.corte} ↗</span>
+    </a>
+  ) : (
+    "Sin corte publicado"
+  );
+}
+
+function Cifras({ corte }: { corte: Corte }) {
+  if (!corte)
+    return (
+      <p>
+        El corte de SECOP II aún no está disponible.
+        <i data-guia="" />
+      </p>
+    );
+  return (
+    <div className="cv-cifras">
+      <small>Contratos relacionados con el sismo</small>
+      <strong>{corte.directa} %</strong>
+      <p>por contratación directa, incluidas las ofertas.</p>
+      <div
+        className="cv-tira"
+        style={
+          { "--fraccion": corte.directos / corte.cantidad } as CSSProperties
+        }
+      />
+      <dl>
+        <div>
+          <dt>Contratos</dt>
+          <dd>{corte.cantidad}</dd>
+        </div>
+        <div>
+          <dt>Total contratado</dt>
+          <dd>{corte.monto}</dd>
+        </div>
+      </dl>
+      <i data-guia="" />
+    </div>
+  );
+}
+
+function Cupo({ retiro: r }: { retiro: Retiro }) {
+  return (
+    <div
+      className="cv-cupo cv-cristal"
+      style={{ "--nuevo": r?.proporcion, "--uso": r?.uso } as CSSProperties}
+    >
+      <small>Simulación de retiro</small>
+      <h3>
+        {r
+          ? `${r.rubro} · ${r.porcentaje} del fondo`
+          : "El porcentaje del rubro se mantiene"}
+      </h3>
+      {r && (
+        <p>
+          Si se retiran {r.retiro}, el fondo pasa de {r.total} a {r.nuevoTotal}.
+        </p>
+      )}
+      <div className="cv-renglon">
+        <span>Tope inicial</span>
+        <b>{r?.tope}</b>
+      </div>
+      <div className="cv-barra" />
+      <div className="cv-renglon">
+        <span>Tope tras el retiro</span>
+        <b>{r?.nuevoTope}</b>
+      </div>
+      <div className="cv-barra cv-menor">
+        <i data-guia="" />
+      </div>
+      <div className="cv-renglon">
+        <span>Ya usado</span>
+        <b>{r?.usado}</b>
+      </div>
+      <div className="cv-barra cv-usado" />
+      <div className="cv-renglon cv-falta">
+        <strong>Sin respaldo</strong>
+        <b>{r?.faltante}</b>
+      </div>
+      {!r && <small>Ejemplo ilustrativo sin cifras</small>}
+    </div>
+  );
+}
+
+function Telefono({ corte }: { corte: Corte }) {
+  return (
+    <div className="cv-telefono cv-cristal">
+      <strong>
+        <i data-guia="" />
+        Control Vivo
+      </strong>
+      <small>WhatsApp · ejemplo ilustrativo</small>
+      <p>Contratos del sismo en SECOP</p>
+      <div className="cv-respuesta">
+        {corte ? (
+          <>
+            Registros públicos de SECOP, corte {corte.corte}.<br />
+            Contratos: {corte.cantidad}.<br />
+            Valor contratado: {corte.monto}.
+          </>
+        ) : (
+          "El corte aún no está disponible."
+        )}
+        <Link href="/atlas" prefetch={false}>
+          Ver en el Atlas ↗
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function Casa({ escena }: { escena: "techo" | "umbral" }) {
+  return (
+    <div className="cv-foto" data-foto={escena} aria-hidden="true">
+      <div />
+    </div>
+  );
+}
+
+export function Relato({ corte, retiro }: { corte: Corte; retiro: Retiro }) {
+  const fuente = <Fuente corte={corte} />;
+  return (
+    <main className="cv-relato">
+      <Movimiento sedes={corte?.sedes ?? []} />
+      <Escena
+        id="inicio"
+        titulo="Atlas / Colombia"
+        fuente={fuente}
+        siguiente="ema"
+        pie="La IA sigue cada compra desde el primer aporte."
+      >
+        <div className="cv-mundo">
+          <canvas
+            role="img"
+            aria-label="Colombia y las sedes municipales de las entidades contratantes del corte de SECOP II"
+          />
+          <i data-guia="" />
+        </div>
+        <div className="cv-intro">
+          <small>Reconstrucción</small>
+          <h1>
+            Comprar hoy.
+            <br />
+            Revisar a tiempo.
+          </h1>
+          <p>No frena lo urgente, lo hace seguro.</p>
+          <a href="#cierre">
+            Ir al producto <span>↘</span>
+          </a>
+        </div>
+      </Escena>
+      <Escena
+        id="ema"
+        titulo="La emergencia / Doña Ema"
+        fuente="Personaje ilustrativo"
+        siguiente="problema"
+        pie="La ayuda tiene que llegar hoy."
+      >
+        <Casa escena="umbral" />
+        <div className="cv-voz">
+          <small>Doña Ema · personaje ilustrativo</small>
+          <h2>
+            «Desde el temblor, mis nietos y yo dormimos donde mi hermana».
+          </h2>
+          <p>En una emergencia hay que comprar de inmediato.</p>
+          <small>Imagen ilustrativa generada con IA</small>
+          <i data-guia="" />
+        </div>
+      </Escena>
+      <Escena
+        id="problema"
+        titulo="Atlas / Contratos del sismo"
+        fuente={fuente}
+        siguiente="plan"
+        pie="La IA reúne los contratos publicados en SECOP II."
+      >
+        <div className="cv-texto">
+          <h2>¿Quién revisa antes de pagar?</h2>
+          <p>
+            Cuando se simplifican los trámites, el control puede llegar después
+            del pago. Los datos públicos no dicen quién revisó.
+          </p>
+          <Link href="/atlas" prefetch={false}>
+            Explorar la fuente en el Atlas ↗
+          </Link>
+        </div>
+        <Cifras corte={corte} />
+      </Escena>
+      <Escena
+        id="plan"
+        titulo="Plan / Aportes"
+        siguiente="cupo"
+        pie="Leo los aportes y señalo qué falta por cubrir."
+      >
+        <div className="cv-texto">
+          <h2>Un solo tablero para la ayuda.</h2>
+          <p>
+            El municipio y los donantes suman sus aportes al mismo plan. Cada
+            rubro muestra cuánto hay, quién aporta y qué falta.
+          </p>
+        </div>
+        <div className="cv-plan">
+          <div>
+            <span>Municipio</span>
+            <span>Donantes</span>
+          </div>
+          <svg
+            viewBox="0 0 400 78"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M100 0C100 50 200 18 200 78M300 0C300 50 200 18 200 78"
+              pathLength="1"
+            />
+          </svg>
+          <div className="cv-fondo">
+            Fondo de emergencia
+            <i data-guia="" />
+          </div>
+          <ul>
+            {["Alojamiento temporal", "Agua y saneamiento", "Educación"].map(
+              (r, i) => (
+                <li key={r} style={{ "--i": i } as CSSProperties}>
+                  {r}
+                </li>
+              ),
+            )}
+          </ul>
+        </div>
+      </Escena>
+      <Escena
+        id="cupo"
+        titulo="Plan / Cupo dinámico"
+        siguiente="ontologia"
+        pie="Detecto el faltante. Quien coordina puede reasignar parte de la reserva."
+      >
+        <div className="cv-texto">
+          <h2>
+            Sale un aporte.
+            <br />
+            Cambia el cupo.
+          </h2>
+          <p>
+            El tope de cada rubro es un porcentaje del fondo vigente. Si lo
+            usado supera el nuevo tope, el rubro se congela para nuevas
+            asignaciones. Lo contratado se conserva.
+          </p>
+          {retiro && (
+            <Link href="/vista" prefetch={false}>
+              Vista Ciudadana · Corte {retiro.corte} ↗
+            </Link>
+          )}
+        </div>
+        <Cupo retiro={retiro} />
+      </Escena>
+      <Escena
+        id="ontologia"
+        titulo="Ontología / Modelo de la compra"
+        siguiente="controles"
+        pie="Conecto la compra con su rubro, su proveedor y sus reglas."
+      >
+        <h2>Una compra, todos sus vínculos.</h2>
+        <Grafo />
+      </Escena>
+      <Escena
+        id="controles"
+        titulo="Controles / Factura y entrega"
+        siguiente="agente"
+        pie="Una asignación quedó en revisión: el proveedor seguía en revisión."
+      >
+        <div className="cv-texto">
+          <h2>Antes de mover el dinero.</h2>
+          <p>
+            La IA ayuda a revisar. Las reglas de Control Vivo detienen una
+            factura repetida y protegen el pago.
+          </p>
+          <small>Consultas DIAN y RUES simuladas</small>
+        </div>
+        <Controles />
+      </Escena>
+      <Escena
+        id="agente"
+        titulo="Agente de IA / Consulta"
+        fuente={fuente}
+        siguiente="comunidad"
+        pie="Reviso alertas y dejo una nota en la Mesa de Control si algo cambia."
+      >
+        <div className="cv-texto">
+          <h2>El agente que te acompañó.</h2>
+          <p>Vigila las alertas. No mueve dinero por su cuenta.</p>
+          <p>
+            Por WhatsApp responderá según quién consulte, con un enlace a la
+            fuente. La ciudadanía verá datos públicos. Quien aprueba, recibe o
+            coordina podrá consultar sus pendientes.
+          </p>
+          {WHATSAPP ? (
+            <a href={WHATSAPP}>Consultar por WhatsApp ↗</a>
+          ) : (
+            <small>Canal aún no disponible</small>
+          )}
+        </div>
+        <Telefono corte={corte} />
+      </Escena>
+      <Escena
+        id="comunidad"
+        titulo="Vista Ciudadana / Trazabilidad"
+        siguiente="cierre"
+        pie="Sigo el rastro de cada decisión hasta su origen."
+      >
+        <div className="cv-texto">
+          <h2>Una compra a la vista de todos.</h2>
+          <p>
+            La Junta de Acción Comunal, el municipio, el departamento y los
+            donantes pueden consultar cada compra.
+          </p>
+          <p>
+            Cada decisión queda en un registro encadenado. Cualquier cambio se
+            nota.
+          </p>
+        </div>
+        <ol className="cv-cadena">
+          {["Asignación", "Contrato", "Factura", "Recibido", "Pago"].map(
+            (paso, i) => (
+              <li key={paso} style={{ "--i": i } as CSSProperties}>
+                <i data-guia="" />
+                <strong>{paso}</strong>
+                <small>Registro enlazado</small>
+              </li>
+            ),
+          )}
+        </ol>
+      </Escena>
+      <Escena
+        id="cierre"
+        titulo="Control Vivo / J&C"
+        siguiente="inicio"
+        pie="Imagen ilustrativa generada con IA. No acredita una entrega."
+      >
+        <Casa escena="techo" />
+        <div className="cv-voz">
+          <p>Doña Ema pregunta «¿Cuándo entregan el alojamiento?»</p>
+          <p>
+            El contrato ya está en la Vista Ciudadana. La entrega sigue sin
+            registrarse. Aún no hay fecha confirmada.
+          </p>
+          <h2>Control previo, a tiempo y para la gente.</h2>
+          <nav aria-label="Entrar al producto">
+            <Link href="/vista" prefetch={false}>
+              Vista Ciudadana ↗
+            </Link>
+            <Link href="/entrar" prefetch={false}>
+              Mesa de Control ↗
+            </Link>
+            <Link href="/atlas" prefetch={false}>
+              Atlas ↗
+            </Link>
+          </nav>
+          <i data-guia="" />
+        </div>
+      </Escena>
+      <aside className="cv-creditos">
+        Cartografía de{" "}
+        <a href="https://www.naturalearthdata.com/">Natural Earth</a> (dominio
+        público) y{" "}
+        <a href="https://www.datos.gov.co/d/gdxc-w37w">DANE DIVIPOLA</a>{" "}
+        (cabeceras adaptadas bajo{" "}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+          CC BY-SA 4.0
+        </a>
+        ).
+      </aside>
+    </main>
+  );
+}
