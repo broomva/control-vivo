@@ -6,7 +6,7 @@ import {
   formatearPorcentaje,
   proporcionBps,
 } from "@/lib/formato";
-import { usePausa } from "./base";
+import { coloresLienzo, observarTema, usePausa } from "./base";
 
 export function Cintas({
   pasos,
@@ -28,9 +28,6 @@ export function Cintas({
     const caja = canvas?.parentElement;
     if (!ctx || !canvas || !caja) return;
     let frame = 0;
-    const estilo = getComputedStyle(canvas);
-    const token = (nombre: string) => estilo.getPropertyValue(nombre).trim();
-    const tinta = token("--tinta");
     const nodos = new Map(
       [...caja.querySelectorAll<HTMLElement>("[data-fondo]")].map((n) => [
         n.dataset.fondo,
@@ -39,6 +36,8 @@ export function Cintas({
     );
     let rutas: { linea: Path2D; ancho: number; paso: Paso }[] = [];
     const dibujar = () => {
+      const token = coloresLienzo(canvas);
+      const tinta = token("--tinta");
       cancelAnimationFrame(frame);
       const rect = canvas.getBoundingClientRect(),
         dpr = Math.min(2, devicePixelRatio);
@@ -68,7 +67,9 @@ export function Cintas({
             (proporcionBps(paso.valorCop, total) * factor) / 10000,
           );
           const velocidad =
-            proporcionBps(paso.pagadoCop, paso.valorCop) / 10000;
+            paso.pagadoCop === null
+              ? null
+              : proporcionBps(paso.pagadoCop, paso.valorCop) / 10000;
           const activo = !resaltadas || resaltadas.has(paso);
           const color =
             paso.destino === pagado
@@ -120,6 +121,7 @@ export function Cintas({
             (!r.paso.cambio || pausa || t - inicio >= 1450)
           )
             continue;
+          if (r.velocidad === null) continue;
           ctx.fillStyle = tinta;
           const n = Math.ceil(r.ancho / 7);
           for (let i = 0; i < n; i++) {
@@ -181,11 +183,13 @@ export function Cintas({
     const ocultar = () => mostrar(undefined);
     canvas.addEventListener("pointermove", mover);
     canvas.addEventListener("pointerleave", ocultar);
+    const dejarTema = observarTema(dibujar);
     const observador = new ResizeObserver(dibujar);
     observador.observe(caja);
     for (const nodo of nodos.values()) observador.observe(nodo);
     return () => {
       cancelAnimationFrame(frame);
+      dejarTema();
       observador.disconnect();
       canvas.removeEventListener("pointermove", mover);
       canvas.removeEventListener("pointerleave", ocultar);

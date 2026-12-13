@@ -13,6 +13,7 @@ test("el flujo conserva el total, el gasto y los pagos del tablero en pesos ente
     alertasAbiertas: 0,
     totalComprometidoCop: "9007199254740993",
     facturadoCop: "15",
+    facturadoEnRevisionCop: "0",
     rubros: ["Agua", "Salud"].map((nombre) => ({
       nombre,
       rubroId: nombre,

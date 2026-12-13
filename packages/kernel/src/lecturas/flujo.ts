@@ -8,11 +8,14 @@
  * es un espacio cuyo total quedó por debajo de lo ya asignado (un retiro sin
  * respaldo): ahí las capas desde el rubro suman lo asignado.
  *
- * Dinero en pesos enteros (`bigint`), entregado como texto. Las personas
- * naturales nunca aparecen con nombre ni documento: van juntas en un nodo.
+ * Dinero en pesos enteros (`bigint`), entregado como texto. Solo una parte
+ * declarada persona jurídica aparece con nombre (`partePublica`, ontología);
+ * las demás van juntas en el nodo «Personas naturales», sin nombre ni documento.
  */
+import { partePublica, type RegistroParte } from "@control-vivo/ontology";
 import type { Tx } from "../db";
-import { conLectura } from "../db";
+import { conInstantanea } from "../db";
+import { facturaCuentaComoFacturada, facturaEnRevision } from "./facturado";
 
 export const CAPAS_FLUJO = [
   "aportante",
@@ -24,7 +27,12 @@ export const CAPAS_FLUJO = [
 export type CapaFlujo = (typeof CAPAS_FLUJO)[number];
 
 export interface NodoFlujo {
-  /** `<capa>:<slug>`. */
+  /**
+   * `<capa>:<slug>`. El slug nunca lleva un documento de identidad; dos
+   * nombres que dan el mismo slug se distinguen con un contador (`-2`, `-3`).
+   * Los nodos sin asignar de rubro y proveedor usan `_disponible`, que ningún
+   * slug puede producir.
+   */
   id: string;
   capa: CapaFlujo;
   etiqueta: string;
@@ -62,18 +70,9 @@ export const ETAPAS_FLUJO = [
 type Etapa = (typeof ETAPAS_FLUJO)[number][0];
 
 const PERSONAS_NATURALES = "personas-naturales";
-const ETIQUETA_PERSONAS_NATURALES = "Personas naturales";
 const DISPONIBLE = "disponible";
-
-/**
- * NIT de persona jurídica: nueve dígitos que empiezan por 8 o 9 (sin el
- * dígito de verificación). Cualquier otro documento se trata como persona
- * natural: en la duda, no se muestra el nombre.
- */
-export function esPersonaJuridica(nit: string): boolean {
-  const base = nit.split("-")[0].replace(/\D/g, "");
-  return /^[89]\d{8}$/.test(base);
-}
+/** Slug reservado: `slugFlujo` solo produce `[a-z0-9-]`, nunca `_`. */
+const SIN_ASIGNAR = "_disponible";
 
 export function slugFlujo(texto: string): string {
   const slug = texto
@@ -103,27 +102,62 @@ class Acumulado<T> {
   }
 }
 
-/** Identidad pública de un actor o proveedor: nombre si es persona jurídica. */
+/**
+ * Slugs únicos dentro de una capa. La clave es el id persistido del actor o
+ * proveedor: dos registros distintos nunca comparten nodo, aunque su
+ * documento coincida. Ni la clave ni el documento llegan al slug.
+ */
+class Slugs {
+  private readonly porClave = new Map<string, string>();
+  private readonly ocupados: Set<string>;
+  constructor(reservados: string[] = []) {
+    this.ocupados = new Set(reservados);
+  }
+  para(clave: string, texto: string): string {
+    const previo = this.porClave.get(clave);
+    if (previo !== undefined) return previo;
+    const base = slugFlujo(texto);
+    let slug = base;
+    for (let n = 2; this.ocupados.has(slug); n++) slug = `${base}-${n}`;
+    this.ocupados.add(slug);
+    this.porClave.set(clave, slug);
+    return slug;
+  }
+}
+
+/**
+ * Identidad de un actor o proveedor en el flujo. El slug se reserva para
+ * toda parte, publicable o no, así un homónimo no hereda un id cuando otra
+ * parte cambia de visibilidad; el nodo se emite con nombre solo si
+ * `partePublica` lo permite.
+ */
 function identidad(
-  nombre: string,
-  nit: string,
-  usados: Map<string, string>,
+  registro: RegistroParte,
+  slugs: Slugs,
 ): { slug: string; etiqueta: string } {
-  if (!esPersonaJuridica(nit)) {
-    return { slug: PERSONAS_NATURALES, etiqueta: ETIQUETA_PERSONAS_NATURALES };
-  }
-  let slug = slugFlujo(nombre);
-  const nitBase = nit.split("-")[0].replace(/\D/g, "");
-  const previo = usados.get(slug);
-  if (
-    (previo !== undefined && previo !== nitBase) ||
-    slug === PERSONAS_NATURALES ||
-    slug === DISPONIBLE
-  ) {
-    slug = `${slug}-${nitBase}`;
-  }
-  usados.set(slug, nitBase);
-  return { slug, etiqueta: nombre };
+  const slug = slugs.para(registro.id, registro.nombre);
+  const parte = partePublica(registro);
+  return parte.publica
+    ? { slug, etiqueta: parte.nombre }
+    : { slug: PERSONAS_NATURALES, etiqueta: parte.nombre };
+}
+
+/** El registro crudo de una fila: la decisión la toma solo la ontología. */
+function registro(fila: {
+  capa: "aportante" | "proveedor";
+  id: string;
+  nombre: string;
+  tipo: unknown;
+  verificacion: unknown;
+}): RegistroParte {
+  return fila.capa === "aportante"
+    ? { clase: "aportante", id: fila.id, nombre: fila.nombre, tipo: fila.tipo }
+    : {
+        clase: "proveedor",
+        id: fila.id,
+        nombre: fila.nombre,
+        verificacion: fila.verificacion,
+      };
 }
 
 interface FilaAsignacion {
@@ -132,8 +166,9 @@ interface FilaAsignacion {
   estado: "apartada" | "contratada" | "pagada";
   monto_cop: string;
   pagado_cop: string;
+  proveedor_id: string;
   razon_social: string;
-  nit: string;
+  verificacion: unknown;
   proveedor_bloqueado: boolean;
   esperada: string | null;
   recibida: string | null;
@@ -160,24 +195,32 @@ export function etapasDeAsignacion(a: {
 }): Map<Etapa, bigint> {
   const monto = a.montoCop;
   const pagado = minimo(a.pagadoCop, monto);
+  // Lo pagado ya fue facturado; lo recibido solo cuenta hasta lo facturado
+  // con soporte validado: una factura retenida no avanza por un recibido.
+  const hastaFacturado = maximo(pagado, minimo(monto, a.facturadoCop));
   const valorRecibido =
     a.esperada !== null && a.esperada > 0n && a.recibida !== null
       ? minimo(monto, (monto * a.recibida) / a.esperada)
       : 0n;
-  const hastaRecibido = maximo(pagado, valorRecibido);
-  const hastaFacturado = maximo(hastaRecibido, minimo(monto, a.facturadoCop));
+  const hastaRecibido = maximo(pagado, minimo(valorRecibido, hastaFacturado));
   const resto = monto - hastaFacturado;
   const etapas = new Map<Etapa, bigint>([
     ["pagado", pagado],
     ["recibido", hastaRecibido - pagado],
     ["facturado", hastaFacturado - hastaRecibido],
   ]);
+  // Las facturas retenidas se reservan primero, también con el proveedor
+  // bloqueado: así el tramo de facturas retenidas coincide con lo que el
+  // tablero cuenta en revisión. La etapa "en revisión" del flujo puede ser
+  // mayor: también lleva una reserva apartada que espera revisión sin
+  // factura (por ejemplo, PROVEEDOR_ACTIVIDAD_AJENA).
+  const enRevision = minimo(resto, a.facturaEnRevisionCop);
   if (a.proveedorBloqueado) {
-    etapas.set("bloqueado", resto);
+    etapas.set("en-revision", enRevision);
+    etapas.set("bloqueado", resto - enRevision);
   } else if (a.apartadaEnRevision) {
     etapas.set("en-revision", resto);
   } else {
-    const enRevision = minimo(resto, a.facturaEnRevisionCop);
     etapas.set("en-revision", enRevision);
     etapas.set("asignado", resto - enRevision);
   }
@@ -188,8 +231,6 @@ async function leerFlujo(
   tx: Tx,
   workspaceId: string,
 ): Promise<FlujoFondo | undefined> {
-  // Una sola instantánea para todas las consultas: las capas cuadran entre sí.
-  await tx.query("set transaction isolation level repeatable read, read only");
   const {
     rows: [ws],
   } = await tx.query<{
@@ -203,17 +244,35 @@ async function leerFlujo(
   if (!ws) return undefined;
 
   const aportes = await tx.query<{
+    id: string;
     nombre: string;
-    nit: string;
+    tipo: unknown;
     valor: string;
     compromisos: number;
   }>(
-    `select a.nombre, a.nit, sum(c.monto_cop)::text as valor, count(*)::int as compromisos
+    `select a.id, a.nombre, a.tipo, sum(c.monto_cop)::text as valor, count(*)::int as compromisos
        from compromisos_presupuesto c
        join actores a on a.id = c.actor_id and a.workspace_id = c.workspace_id
       where c.workspace_id = $1 and c.estado = 'vigente'
-      group by a.id, a.nombre, a.nit
+      group by a.id, a.nombre, a.tipo
       order by sum(c.monto_cop) desc, a.nombre`,
+    [workspaceId],
+  );
+  // Todos los actores y proveedores del espacio, en orden de registro: así el
+  // contador de un nombre repetido no cambia cuando cambian los montos.
+  const registrados = await tx.query<{
+    capa: "aportante" | "proveedor";
+    id: string;
+    nombre: string;
+    tipo: unknown;
+    verificacion: unknown;
+  }>(
+    `select 'aportante' as capa, id, nombre, tipo, null::jsonb as verificacion, creado_en as registro
+       from actores where workspace_id = $1
+     union all
+     select 'proveedor', id, razon_social, null, verificacion, inscrito_en
+       from proveedores where workspace_id = $1
+     order by registro, id`,
     [workspaceId],
   );
   const rubros = await tx.query<{ id: string; codigo: string; nombre: string }>(
@@ -222,7 +281,7 @@ async function leerFlujo(
   );
   const asignaciones = await tx.query<FilaAsignacion>(
     `select a.id, a.rubro_id, a.estado, a.monto_cop::text, a.pagado_cop::text,
-            p.razon_social, p.nit,
+            p.id as proveedor_id, p.razon_social, p.verificacion,
             (p.estado = 'rechazado' or coalesce(p.en_lista_restrictiva, false)) as proveedor_bloqueado,
             rec.esperada, rec.recibida,
             coalesce(fac.facturado, 0)::text as facturado_cop,
@@ -241,8 +300,8 @@ async function leerFlujo(
           where r.workspace_id = a.workspace_id and r.asignacion_id = a.id
        ) rec on true
        left join lateral (
-         select sum(f.monto_cop) filter (where f.estado in ('registrada', 'pagada')) as facturado,
-                sum(f.monto_cop) filter (where f.estado = 'en_revision') as en_revision
+         select sum(f.monto_cop) filter (where ${facturaCuentaComoFacturada()}) as facturado,
+                sum(f.monto_cop) filter (where ${facturaEnRevision()}) as en_revision
            from facturas f
           where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
        ) fac on true
@@ -283,13 +342,25 @@ async function leerFlujo(
       contratos,
     );
 
+  const slugsActores = new Slugs([PERSONAS_NATURALES]);
+  const slugsProveedores = new Slugs([PERSONAS_NATURALES, SIN_ASIGNAR]);
+  for (const r of registrados.rows) {
+    identidad(
+      registro(r),
+      r.capa === "aportante" ? slugsActores : slugsProveedores,
+    );
+  }
+
   // Aportantes → fondo, por sus compromisos vigentes.
-  const usadosActores = new Map<string, string>();
   for (const aporte of aportes.rows) {
     const { slug, etiqueta } = identidad(
-      aporte.nombre,
-      aporte.nit,
-      usadosActores,
+      {
+        clase: "aportante",
+        id: aporte.id,
+        nombre: aporte.nombre,
+        tipo: aporte.tipo,
+      },
+      slugsActores,
     );
     enlazar(
       nodo("aportante", slug, etiqueta),
@@ -307,8 +378,13 @@ async function leerFlujo(
   });
 
   // Fondo → rubro → proveedor → etapa, por asignación.
-  const rubroPorId = new Map(rubros.rows.map((r) => [r.id, r]));
-  const usadosProveedores = new Map<string, string>();
+  const slugsRubros = new Slugs([SIN_ASIGNAR]);
+  const rubroPorId = new Map(
+    rubros.rows.map((r) => [
+      r.id,
+      { nombre: r.nombre, slug: slugsRubros.para(r.id, r.codigo) },
+    ]),
+  );
   let asignado = 0n;
   for (const fila of asignaciones.rows) {
     const monto = BigInt(fila.monto_cop);
@@ -316,13 +392,17 @@ async function leerFlujo(
     const rubro = rubroPorId.get(fila.rubro_id);
     const idRubro = nodo(
       "rubro",
-      slugFlujo(rubro?.codigo ?? fila.rubro_id),
+      rubro?.slug ?? slugsRubros.para(fila.rubro_id, fila.rubro_id),
       rubro?.nombre ?? "Rubro",
     );
     const { slug, etiqueta } = identidad(
-      fila.razon_social,
-      fila.nit,
-      usadosProveedores,
+      {
+        clase: "proveedor",
+        id: fila.proveedor_id,
+        nombre: fila.razon_social,
+        verificacion: fila.verificacion,
+      },
+      slugsProveedores,
     );
     const idProveedor = nodo("proveedor", slug, etiqueta);
     enlazar(fondo, idRubro, monto);
@@ -348,8 +428,8 @@ async function leerFlujo(
   // Lo comprometido y sin asignar sigue por nodos "disponible" en cada capa.
   const disponible = total - asignado;
   if (disponible > 0n) {
-    const idRubro = nodo("rubro", DISPONIBLE, "Disponible, sin asignar");
-    const idProveedor = nodo("proveedor", DISPONIBLE, "Sin proveedor todavía");
+    const idRubro = nodo("rubro", SIN_ASIGNAR, "Disponible, sin asignar");
+    const idProveedor = nodo("proveedor", SIN_ASIGNAR, "Sin proveedor todavía");
     const idEtapa = nodo("etapa", DISPONIBLE, "Disponible");
     enlazar(fondo, idRubro, disponible, 0);
     enlazar(idRubro, idProveedor, disponible, 0);
@@ -376,8 +456,8 @@ async function leerFlujo(
         return (ordenEtapa.get(a.id) ?? 0) - (ordenEtapa.get(b.id) ?? 0);
       }
       // Los "disponible" al final de su capa; los demás de mayor a menor valor.
-      const disponibleA = a.id.endsWith(`:${DISPONIBLE}`);
-      const disponibleB = b.id.endsWith(`:${DISPONIBLE}`);
+      const disponibleA = a.id.endsWith(`:${SIN_ASIGNAR}`);
+      const disponibleB = b.id.endsWith(`:${SIN_ASIGNAR}`);
       if (disponibleA !== disponibleB) return disponibleA ? 1 : -1;
       if (a.valor !== b.valor) return a.valor > b.valor ? -1 : 1;
       return a.etiqueta.localeCompare(b.etiqueta, "es");
@@ -404,5 +484,6 @@ async function leerFlujo(
 export async function flujoDelFondo(
   workspaceId: string,
 ): Promise<FlujoFondo | undefined> {
-  return conLectura((tx) => leerFlujo(tx, workspaceId));
+  // Una sola instantánea para todas las consultas: las capas cuadran entre sí.
+  return conInstantanea((tx) => leerFlujo(tx, workspaceId));
 }

@@ -2,6 +2,8 @@
 import { useMemo, useState } from "react";
 import {
   type ContratoSecop,
+  conFactura,
+  conPago,
   enlacePublico,
   proveedor,
   type Reproduccion,
@@ -56,7 +58,12 @@ export function Registros({
                 {c.tipoContrato} · {c.firmadoEn.slice(0, 10)}
               </small>
               <p>{cop(c.valorCop)} contratados</p>
-              <p className="ok">{cop(c.pagadoCop)} pagados</p>
+              {!conPago(c) ? (
+                <p>Pago · Sin información</p>
+              ) : (
+                <p className="ok">{cop(c.pagadoCop)} pagados</p>
+              )}
+              {!conFactura(c) && <p>Facturación · Sin información</p>}
               {c.objeto && c.proveedor.tipo === "juridica" && (
                 <details>
                   <summary>Objeto del contrato</summary>
@@ -68,7 +75,8 @@ export function Registros({
               )}
               {url ? (
                 <a href={url} rel="noopener noreferrer" target="_blank">
-                  {c.id} · Ver en SECOP II ↗
+                  {c.id} · Ver en{" "}
+                  {c.plataforma === "secop_i" ? "SECOP I" : "SECOP II"} ↗
                 </a>
               ) : (
                 <small>{c.id}</small>

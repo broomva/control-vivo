@@ -1,6 +1,6 @@
 # Control Vivo
 
-La interfaz de gasto de emergencia usa el sistema claro de Croma. La Vista ciudadana y la Mesa de Control comparten Geist Sans y Geist Mono del layout raíz, el vocabulario de la ontología y los tokens de [app/globals.css](app/globals.css). Los nombres de utilidad de Tailwind traducen esos tokens al dominio. El Atlas se integra en ambas navegaciones. Sus lienzos y mapas leen las mismas variables que los textos.
+La interfaz de gasto de emergencia usa los temas de Croma según la preferencia del sistema, con el tema claro por defecto. El atributo `data-theme` en la raíz permite fijar `light` o `dark`. La Vista ciudadana y la Mesa de Control comparten Geist Sans y Geist Mono del layout raíz, el vocabulario de la ontología y los tokens de [app/globals.css](app/globals.css). Los nombres de utilidad de Tailwind traducen esos tokens al dominio. El Atlas se integra en ambas navegaciones. Sus lienzos y mapas leen las mismas variables que los textos.
 
 ## Estructura
 
@@ -10,7 +10,7 @@ Hay cuatro formas de agrupar información.
 
 1. **Banda.** Una sección transparente entre líneas de 1 px, con marcas de registro en las intersecciones. Ordena los totales, la secuencia de eventos y el lienzo.
 2. **Ficha tonal.** Fondo de `--croma-bg-raised` al 50 % sobre el papel, radio de 14 px y relleno de 14–16 px. Sin borde ni sombra. Sirve para elementos repetidos. En listas densas bastan separadores finos.
-3. **Hoja elevada.** Una por región. Fondo de panel blanco, radio de 16 px, relleno de 16–20 px, línea fina y `--croma-ring-sm`. Los paneles de detalle que ocupan una columna y el indicador de total en el flujo usan esta hoja. Evitar hojas anidadas.
+3. **Hoja elevada.** Una por región. Fondo de panel `--croma-panel`, radio de 16 px, relleno de 16–20 px, línea fina y `--croma-ring-sm`. Los paneles de detalle que ocupan una columna y el indicador de total en el flujo usan esta hoja. Evitar hojas anidadas.
 4. **Superficie flotante.** Solo para enfocar la atención sobre una visualización. Aplicar las reglas de Liquid glass.
 
 Los radios siguen la escala de 4 px para marcas, 8 px para campos interiores, 14 px para fichas, 16 px para hojas, 22–26 px para vidrio y 9999 px para píldoras.

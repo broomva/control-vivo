@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { fondoPrueba } from "./__fixtures__/fondo";
 import { muestra } from "./__fixtures__/sismo";
-import { proveedorMesa } from "./datos";
+import { actorMesa, proveedorMesa } from "./datos";
 import { agruparProveedores } from "./flujo";
 import { esLectura } from "./fondo";
 import { compactar, fondos } from "./fondos";
@@ -126,14 +126,25 @@ test("la consulta del fondo rechaza respuestas incompletas y montos no enteros",
     expect(esLectura(d)).toBe(false);
 });
 test("la Mesa descarta nombres antes de enviar las compras y consolida las personas naturales", () => {
-  const proveedores = ["1234", "5678", "900123456-0"].map((nit, i) =>
+  const proveedores = [
+    {},
+    { tipoPersona: "natural" },
+    { tipoPersona: "juridica" },
+  ].map((verificacion, i) =>
     proveedorMesa({
-      nit,
+      verificacion,
       proveedorId: String(i),
       razonSocial: "Nombre de prueba",
     }),
   );
-  expect(proveedores[0].nombre).toBe("Personas naturales");
+  expect(proveedores[0]).toEqual({
+    proveedorId: "0",
+    natural: true,
+    nombre: "Personas naturales",
+  });
+  expect(
+    actorMesa({ actorId: "A", nombre: "Nombre privado", tipo: "privado" }),
+  ).toEqual({ actorId: "A", nombre: "Personas naturales" });
   expect(proveedores[2].nombre).toBe("Nombre de prueba");
   const grupos = agruparProveedores({
     proveedores,
@@ -150,4 +161,19 @@ test("la Mesa descarta nombres antes de enviar las compras y consolida las perso
   });
   expect(grupos).toHaveLength(2);
   expect(grupos[0].compras).toHaveLength(2);
+});
+test("los límites de la simulación no exponen comandos, funciones ni identificadores", () => {
+  expect(limiteLegible("motorCommit. bun run datos:reproducir")).toContain(
+    "reglas vigentes",
+  );
+  expect(limiteLegible("El motor usa now()")).toContain(
+    "fecha de la simulación",
+  );
+  for (const valor of [
+    "otraFuncion()",
+    "objeto_interno",
+    "VARIABLE_INTERNA",
+    "datos:reproducir",
+  ])
+    expect(limiteLegible(valor)).not.toContain(valor);
 });

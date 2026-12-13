@@ -1,8 +1,66 @@
 import { z } from "zod";
 import { mismoCorte } from "./reproduccion";
-import type { ContratoSecop } from "./sismo";
+import type { ContratoSecop, Fuente } from "./sismo";
 
 const pesos = z.string().regex(/^\d+$/);
+// Un dato de registro opcional dañado no invalida el resto de la ficha.
+const esquemaSenal = z.object({
+  codigo: z.string().trim().min(1),
+  detalle: z.string().trim().min(1),
+  fuente: z.string().optional().catch(undefined),
+  fechaFuente: z.iso.date().optional().catch(undefined),
+});
+export const esquemaEmpresa = z.object({
+  nit: z.string(),
+  nombre: z.string(),
+  contratos: z.int().nonnegative(),
+  contratosConPagoReportado: z.int().nonnegative().optional(),
+  valorCop: pesos,
+  pagadoCop: pesos,
+  secopRegistradoEn: z.string().nullable(),
+  ruesMatriculadoEn: z.string().nullable(),
+  ciiu: z.string().nullable(),
+  estadoMatricula: z.string().nullable(),
+  ultimoAnoRenovado: z.union([z.string(), z.number()]).nullable(),
+  notaRegistro: z.string().trim().min(1).optional().catch(undefined),
+  senales: z.array(esquemaSenal),
+});
+
+// Una señal dañada no debe descartar las demás ni al proveedor.
+const ficha = esquemaEmpresa.extend({ senales: z.unknown().optional() });
+export function validarProveedores(valor: unknown, fuentes: Fuente[]) {
+  const ids = new Set(fuentes.map((f) => f.id));
+  const descartados = { proveedores: 0, senales: 0 };
+  function filas(datos: unknown, campo: keyof typeof descartados): unknown[] {
+    if (Array.isArray(datos)) return datos;
+    descartados[campo]++;
+    return [];
+  }
+  const empresas = filas(valor, "proveedores").flatMap((fila) => {
+    const empresa = ficha.safeParse(fila);
+    if (!empresa.success) {
+      descartados.proveedores++;
+      return [];
+    }
+    const { senales = [], ...datos } = empresa.data;
+    const validas = filas(senales, "senales").flatMap((s) => {
+      const resultado = esquemaSenal.safeParse(s);
+      if (!resultado.success) {
+        descartados.senales++;
+        return [];
+      }
+      const senal = resultado.data;
+      if (senal.fuente !== undefined && !ids.has(senal.fuente))
+        delete senal.fuente;
+      return [senal];
+    });
+    return [{ ...datos, senales: validas }];
+  });
+  if (descartados.proveedores || descartados.senales)
+    console.warn("Atlas · registros descartados", descartados);
+  return empresas;
+}
+
 const grupo = z.object({ n: z.int().nonnegative(), valorCop: pesos });
 const evaluacion = z.object({
   id: z.string(),
