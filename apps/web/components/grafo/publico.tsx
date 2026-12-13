@@ -43,8 +43,13 @@ export function recorridoSecop(
   if (corteDatos !== corte) return null;
   const caso = seleccionarCaso(reservados, contrato, entidad);
   if (!caso) return null;
+  // Un enlace a un contrato que no está en este corte no muestra otro en
+  // silencio: la vista lo dice antes de presentar el reemplazo.
+  const contratoAusente =
+    contrato && caso.id !== contrato ? contrato : undefined;
   return {
     caso,
+    contratoAusente,
     ejemplos: [caso, ...ejemplos.filter((c) => c.id !== caso.id)],
   };
 }

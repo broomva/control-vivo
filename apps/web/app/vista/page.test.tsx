@@ -127,6 +127,27 @@ test("el recorrido conserva el pago de un contrato y lo abre en su grafo", async
   );
 });
 
+test("un contrato ausente del corte se anuncia y el grafo abre el contrato mostrado", async () => {
+  const html = renderToStaticMarkup(
+    await Vista({
+      searchParams: Promise.resolve({ contrato: "CO1.NO-EXISTE.0" }),
+    }),
+  );
+  const recorrido = html.slice(
+    html.indexOf('id="recorrido"'),
+    html.indexOf('id="actores"'),
+  );
+  expect(recorrido).toContain(
+    "El contrato CO1.NO-EXISTE.0 no está en este corte.",
+  );
+  const mostrado = /Se\s+muestra el contrato ([^<\s]+)\.<\/output>/.exec(
+    recorrido,
+  )?.[1];
+  if (!mostrado) throw Error("Falta el contrato mostrado");
+  expect(recorrido).toContain(`/vista?contrato=${mostrado}&amp;relaciones=1`);
+  expect(recorrido).not.toContain("contrato=CO1.NO-EXISTE.0");
+});
+
 test("la lista pagina en el servidor y conserva el orden, las facturas y la búsqueda", async () => {
   const datos = await instantanea();
   if (!datos) throw Error("Falta el corte");

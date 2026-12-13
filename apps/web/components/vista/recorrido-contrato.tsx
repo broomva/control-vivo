@@ -53,6 +53,12 @@ export function RecorridoContrato({
       </header>
       {caso && datos ? (
         <>
+          {datos.contratoAusente && (
+            <output className={`block ${nota}`}>
+              El contrato {datos.contratoAusente} no está en este corte. Se
+              muestra el contrato {caso.id}.
+            </output>
+          )}
           <form
             action="/vista#recorrido"
             className="flex flex-wrap items-center gap-2"
