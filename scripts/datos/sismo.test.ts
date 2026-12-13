@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { esMunicipioValido, municipioPorCodigo } from "@control-vivo/ontology";
 import {
@@ -144,6 +144,7 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
     const entidadesNit = new Set<string>();
     const municipios = new Set<string>();
     let pn = 0;
+    let formaNoVerificada = 0;
 
     for (const c of contratos) {
       valor += BigInt(c.valorCop);
@@ -153,7 +154,13 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
       const idEnt = canonicalizarNitJuridico(c.entidad.nit);
       if (idEnt) entidadesNit.add(idEnt.base9);
       municipios.add(c.entidad.divipola);
-      if (c.proveedor.tipo === "natural") pn += 1;
+      if (c.proveedor.tipo === "natural") {
+        if (c.proveedor.motivoAnonimizacion === "forma_no_verificada") {
+          formaNoVerificada += 1;
+        } else {
+          pn += 1;
+        }
+      }
     }
 
     expect(meta.totales.contratos).toBe(contratos.length);
@@ -164,6 +171,7 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
     expect(meta.totales.entidadesNit).toBe(entidadesNit.size);
     expect(meta.totales.proveedoresJuridicos).toBe(proveedores.length);
     expect(meta.totales.contratosPersonaNatural).toBe(pn);
+    expect(meta.totales.contratosFormaNoVerificada).toBe(formaNoVerificada);
     expect(meta.totales.municipios).toBe(municipios.size);
     expect(territorio.length).toBe(municipios.size);
 
@@ -271,6 +279,10 @@ describe("instantánea real del sismo · clasificación de señales y texto al v
         expect(idsFuentes.has(s.fuente)).toBe(true);
         expect(esFechaCalendarioIso(s.fechaFuente)).toBe(true);
         expect(s.fechaFuente >= "1950-01-01").toBe(true);
+        expect(["registro", "corte"]).toContain(s.tipoFechaFuente);
+        if (s.codigo === "REGISTRO_SECOP_POSTERIOR") {
+          expect(s.tipoFechaFuente).toBe("corte");
+        }
       }
       if (p.notaRegistro != null) {
         const esSinDato = p.notaRegistro === notaSinDatoEsperada;
@@ -305,5 +317,65 @@ describe("instantánea real del sismo · clasificación de señales y texto al v
         ),
       ),
     ).toBe(true);
+  });
+
+  test("privacidad cruzada sobre todos los JSON publicados en public/datos/sismo/: ningún proveedor anonimizado aparece fuera de campos explícitos de entidad contratante", () => {
+    const anonContratos = contratos.filter(
+      (c) => c.proveedor.tipo === "natural",
+    );
+    const idsAnon = new Set(anonContratos.map((c) => c.id));
+    const nitsPublicados = new Set(proveedores.map((p) => p.nit));
+
+    // Todo contrato anonimizado lleva motivoAnonimizacion explícito, id opaco pn-NNNN, nombre null y objeto null
+    for (const c of anonContratos) {
+      const motivo = c.proveedor.motivoAnonimizacion;
+      expect(
+        motivo === "persona_natural" || motivo === "forma_no_verificada",
+      ).toBe(true);
+      expect(c.proveedor.id).toMatch(/^pn-\d{4}$/);
+      expect(c.proveedor.nombre).toBeNull();
+      expect(c.objeto).toBeNull();
+    }
+
+    // Ningún nodo de flujo.json puede llevar un id opaco pn-NNNN
+    for (const nodo of flujo.nodos) {
+      expect(nodo.id).not.toMatch(/\bpn-\d{4}\b/);
+    }
+
+    // Ningún archivo JSON publicado fuera de contratos.json puede contener un id opaco pn-NNNN,
+    // y los archivos de ejecución/proveedores/sanciones/agregados nunca mencionan un id de contrato anonimizado.
+    const archivosJson = readdirSync(DIR_SISMO)
+      .filter((f) => f.endsWith(".json"))
+      .sort();
+    expect(archivosJson.length).toBeGreaterThanOrEqual(6);
+
+    const archivosIndiceContratos = new Set([
+      "adiciones.json",
+      "competencia.json",
+      "contratos.json",
+      "inversion.json",
+      "reproduccion.json",
+    ]);
+
+    for (const archivo of archivosJson) {
+      const texto = readFileSync(join(DIR_SISMO, archivo), "utf8");
+      if (archivo !== "contratos.json") {
+        expect(texto).not.toMatch(/\bpn-\d{4}\b/);
+      }
+      if (!archivosIndiceContratos.has(archivo)) {
+        const idsEnArchivo = texto.match(/CO1\.PCCNTR\.\d+/g) ?? [];
+        for (const id of idsEnArchivo) {
+          expect(idsAnon.has(id)).toBe(false);
+        }
+      }
+    }
+
+    // Los NIT en proveedores.json son exactamente los publicados como persona jurídica en contratos.json
+    const nitsEnContratos = new Set(
+      contratos
+        .filter((c) => c.proveedor.tipo === "juridica")
+        .map((c) => c.proveedor.id),
+    );
+    expect(nitsPublicados).toEqual(nitsEnContratos);
   });
 });

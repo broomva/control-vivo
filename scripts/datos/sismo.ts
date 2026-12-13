@@ -77,6 +77,7 @@ const COLUMNAS_RUES = [
   "estado_matricula",
   "ultimo_ano_renovado",
   "organizacion_juridica",
+  "categoria_matricula",
 ] as const;
 
 const COLUMNAS_RUBROS = [

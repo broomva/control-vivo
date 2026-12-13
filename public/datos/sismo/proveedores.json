@@ -126,7 +126,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-11-25, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -217,25 +218,12 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-11-25, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
     "valorCop": "3300091590"
-  },
-  {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "891410902",
-    "nombre": "AREA METROPOLITANA CENTRO OCCIDENTE",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2023-08-01",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "3000000000"
   },
   {
     "ciiu": "3312",
@@ -308,7 +296,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-08-31, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -343,7 +332,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-10-02, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -574,7 +564,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-11-05, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -749,13 +740,15 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-08-19, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       },
       {
         "codigo": "EMPRESA_RECIENTE",
         "detalle": "Matrícula en RUES abierto del 2026-07-15, menos de 12 meses antes de su primer contrato en el conjunto (2026-08-21).",
         "fechaFuente": "2026-07-16",
-        "fuente": "c82u-588k"
+        "fuente": "c82u-588k",
+        "tipoFechaFuente": "registro"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -874,7 +867,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-09-14, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -993,7 +987,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-10-02, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1028,7 +1023,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-11-18, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1175,7 +1171,8 @@
         "codigo": "EMPRESA_RECIENTE",
         "detalle": "Matrícula en RUES abierto del 2026-04-21, menos de 12 meses antes de su primer contrato en el conjunto (2026-10-02).",
         "fechaFuente": "2026-08-25",
-        "fuente": "c82u-588k"
+        "fuente": "c82u-588k",
+        "tipoFechaFuente": "registro"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1210,7 +1207,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-09-16, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1273,7 +1271,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-11-07, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1308,7 +1307,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-09-04, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1455,7 +1455,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-09-10, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1560,7 +1561,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-09-29, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1777,7 +1779,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-09-22, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1882,13 +1885,15 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-10-13, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       },
       {
         "codigo": "EMPRESA_RECIENTE",
         "detalle": "Matrícula en RUES abierto del 2026-05-06, menos de 12 meses antes de su primer contrato en el conjunto (2026-11-06).",
         "fechaFuente": "2026-10-19",
-        "fuente": "c82u-588k"
+        "fuente": "c82u-588k",
+        "tipoFechaFuente": "registro"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -1993,13 +1998,15 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-11-10, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       },
       {
         "codigo": "EMPRESA_RECIENTE",
         "detalle": "Matrícula en RUES abierto del 2026-03-25, menos de 12 meses antes de su primer contrato en el conjunto (2026-11-10).",
         "fechaFuente": "2026-07-31",
-        "fuente": "c82u-588k"
+        "fuente": "c82u-588k",
+        "tipoFechaFuente": "registro"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -2034,13 +2041,15 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-09-14, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       },
       {
         "codigo": "EMPRESA_RECIENTE",
         "detalle": "Matrícula en RUES abierto del 2026-04-23, menos de 12 meses antes de su primer contrato en el conjunto (2026-09-18).",
         "fechaFuente": "2026-07-23",
-        "fuente": "c82u-588k"
+        "fuente": "c82u-588k",
+        "tipoFechaFuente": "registro"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -2103,7 +2112,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-09-21, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -2152,7 +2162,8 @@
         "codigo": "EMPRESA_RECIENTE",
         "detalle": "Matrícula en RUES abierto del 2026-01-07, menos de 12 meses antes de su primer contrato en el conjunto (2026-11-27).",
         "fechaFuente": "2026-11-26",
-        "fuente": "c82u-588k"
+        "fuente": "c82u-588k",
+        "tipoFechaFuente": "registro"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -2215,13 +2226,15 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-08-31, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       },
       {
         "codigo": "EMPRESA_RECIENTE",
         "detalle": "Matrícula en RUES abierto del 2026-05-21, menos de 12 meses antes de su primer contrato en el conjunto (2026-09-01).",
         "fechaFuente": "2026-09-10",
-        "fuente": "c82u-588k"
+        "fuente": "c82u-588k",
+        "tipoFechaFuente": "registro"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -2284,7 +2297,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-11-19, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,
@@ -2445,7 +2459,8 @@
         "codigo": "REGISTRO_SECOP_POSTERIOR",
         "detalle": "Registrado en SECOP II el 2026-08-21, en o después de la fecha del sismo (2026-08-10).",
         "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57"
+        "fuente": "qmzu-gj57",
+        "tipoFechaFuente": "corte"
       }
     ],
     "ultimoAnoRenovado": 2026,

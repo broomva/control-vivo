@@ -25,6 +25,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0001",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -59,6 +60,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0002",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -127,6 +129,7 @@
     "pagadoCop": "10250000",
     "proveedor": {
       "id": "pn-0003",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -161,6 +164,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0004",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -195,6 +199,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0005",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -263,6 +268,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0006",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -297,6 +303,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0007",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -331,6 +338,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0008",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -365,6 +373,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0009",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -399,6 +408,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0010",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -433,6 +443,7 @@
     "pagadoCop": "7100000",
     "proveedor": {
       "id": "pn-0011",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -467,6 +478,7 @@
     "pagadoCop": "5000000",
     "proveedor": {
       "id": "pn-0012",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -501,6 +513,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0013",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -535,6 +548,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0014",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -569,6 +583,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0015",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -603,6 +618,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0016",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -705,6 +721,7 @@
     "pagadoCop": "2000000",
     "proveedor": {
       "id": "pn-0017",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -739,6 +756,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0018",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -773,6 +791,7 @@
     "pagadoCop": "3500000",
     "proveedor": {
       "id": "pn-0019",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -807,6 +826,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0020",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -841,6 +861,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0021",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -909,6 +930,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0022",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -943,6 +965,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0023",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -977,6 +1000,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0024",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1045,6 +1069,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0025",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1079,6 +1104,7 @@
     "pagadoCop": "0",
     "proveedor": {
       "id": "pn-0026",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1109,12 +1135,13 @@
     "id": "CO1.PCCNTR.10025307",
     "justificacion": "Contratos o convenios Interadministrativos (valor cero)",
     "modalidad": "Contratación directa",
-    "objeto": "PRESTACION DEL SERVICIO PUBLICO DE GESTION CATASTRAL PARA LA EJECUCION DEL PROCESO DE CONSERVACION Y DIFUSION DE LA INFORMACION CATASTRAL DEL MUNICIPIO DE PEREIRA CON ENFOQUE MULTIPROPOSITO; INCLUYENDO PREDIOS PRIORIZADOS EN EL MARCO DE LA EMERGENCIA GENERADA POR EL SISMO DEL 10…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "891410902",
-      "nombre": "AREA METROPOLITANA CENTRO OCCIDENTE",
-      "tipo": "juridica"
+      "id": "pn-0027",
+      "motivoAnonimizacion": "forma_no_verificada",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81102202",
@@ -1146,7 +1173,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0027",
+      "id": "pn-0028",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1180,7 +1208,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0028",
+      "id": "pn-0029",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1214,7 +1243,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0029",
+      "id": "pn-0030",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1248,7 +1278,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0030",
+      "id": "pn-0031",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1282,7 +1313,8 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0031",
+      "id": "pn-0032",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1316,7 +1348,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0032",
+      "id": "pn-0033",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1384,7 +1417,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0033",
+      "id": "pn-0034",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1486,7 +1520,8 @@
     "objeto": null,
     "pagadoCop": "4797640",
     "proveedor": {
-      "id": "pn-0034",
+      "id": "pn-0035",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1520,7 +1555,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0035",
+      "id": "pn-0036",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1554,7 +1590,8 @@
     "objeto": null,
     "pagadoCop": "2400000",
     "proveedor": {
-      "id": "pn-0036",
+      "id": "pn-0037",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1588,7 +1625,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0037",
+      "id": "pn-0038",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1622,7 +1660,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0038",
+      "id": "pn-0039",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1690,7 +1729,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0039",
+      "id": "pn-0040",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1724,7 +1764,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0040",
+      "id": "pn-0041",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1758,7 +1799,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0041",
+      "id": "pn-0042",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1792,7 +1834,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0042",
+      "id": "pn-0043",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1894,7 +1937,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0043",
+      "id": "pn-0044",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1962,7 +2006,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0044",
+      "id": "pn-0045",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1996,7 +2041,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0045",
+      "id": "pn-0046",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2098,7 +2144,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0046",
+      "id": "pn-0047",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2132,7 +2179,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0047",
+      "id": "pn-0048",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2166,7 +2214,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0048",
+      "id": "pn-0049",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2200,7 +2249,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0049",
+      "id": "pn-0050",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2234,7 +2284,8 @@
     "objeto": null,
     "pagadoCop": "3700000",
     "proveedor": {
-      "id": "pn-0050",
+      "id": "pn-0051",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2268,7 +2319,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0051",
+      "id": "pn-0052",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2302,7 +2354,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0052",
+      "id": "pn-0053",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2370,7 +2423,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0053",
+      "id": "pn-0054",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2404,7 +2458,8 @@
     "objeto": null,
     "pagadoCop": "8000000",
     "proveedor": {
-      "id": "pn-0054",
+      "id": "pn-0055",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2472,7 +2527,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0055",
+      "id": "pn-0056",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2506,7 +2562,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0056",
+      "id": "pn-0057",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2540,7 +2597,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0057",
+      "id": "pn-0058",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2574,7 +2632,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0058",
+      "id": "pn-0059",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2608,7 +2667,8 @@
     "objeto": null,
     "pagadoCop": "3000000",
     "proveedor": {
-      "id": "pn-0059",
+      "id": "pn-0060",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2642,7 +2702,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0060",
+      "id": "pn-0061",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2676,7 +2737,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0061",
+      "id": "pn-0062",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2710,7 +2772,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0062",
+      "id": "pn-0063",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2744,7 +2807,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0063",
+      "id": "pn-0064",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2778,7 +2842,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0064",
+      "id": "pn-0065",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2812,7 +2877,8 @@
     "objeto": null,
     "pagadoCop": "5250000",
     "proveedor": {
-      "id": "pn-0065",
+      "id": "pn-0066",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2846,7 +2912,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0066",
+      "id": "pn-0067",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2880,7 +2947,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0067",
+      "id": "pn-0068",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2914,7 +2982,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0068",
+      "id": "pn-0069",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2948,7 +3017,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0069",
+      "id": "pn-0070",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3016,7 +3086,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0070",
+      "id": "pn-0071",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3050,7 +3121,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0071",
+      "id": "pn-0072",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3084,7 +3156,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0072",
+      "id": "pn-0073",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3152,7 +3225,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0073",
+      "id": "pn-0074",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3186,7 +3260,8 @@
     "objeto": null,
     "pagadoCop": "2952394",
     "proveedor": {
-      "id": "pn-0074",
+      "id": "pn-0075",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3220,7 +3295,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0075",
+      "id": "pn-0076",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3254,7 +3330,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0076",
+      "id": "pn-0077",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3288,7 +3365,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0077",
+      "id": "pn-0078",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3322,7 +3400,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0078",
+      "id": "pn-0079",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3356,7 +3435,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0079",
+      "id": "pn-0080",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3390,7 +3470,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0080",
+      "id": "pn-0081",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3424,7 +3505,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0081",
+      "id": "pn-0082",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3526,7 +3608,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0082",
+      "id": "pn-0083",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3560,7 +3643,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0083",
+      "id": "pn-0084",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3594,7 +3678,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0084",
+      "id": "pn-0085",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3628,7 +3713,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0085",
+      "id": "pn-0086",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3662,7 +3748,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0086",
+      "id": "pn-0087",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3696,7 +3783,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0087",
+      "id": "pn-0088",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3798,7 +3886,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0088",
+      "id": "pn-0089",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3866,7 +3955,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0089",
+      "id": "pn-0090",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3900,7 +3990,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0090",
+      "id": "pn-0091",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3934,7 +4025,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0091",
+      "id": "pn-0092",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3968,7 +4060,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0092",
+      "id": "pn-0093",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4002,7 +4095,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0093",
+      "id": "pn-0094",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4070,7 +4164,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0094",
+      "id": "pn-0095",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4104,7 +4199,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0095",
+      "id": "pn-0096",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4138,7 +4234,8 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0096",
+      "id": "pn-0097",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4172,7 +4269,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0097",
+      "id": "pn-0098",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4206,7 +4304,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0098",
+      "id": "pn-0099",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4240,7 +4339,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0099",
+      "id": "pn-0100",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4274,7 +4374,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0100",
+      "id": "pn-0101",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4308,7 +4409,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0101",
+      "id": "pn-0102",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4410,7 +4512,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0102",
+      "id": "pn-0103",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4478,7 +4581,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0103",
+      "id": "pn-0104",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4512,7 +4616,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0104",
+      "id": "pn-0105",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4546,7 +4651,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0105",
+      "id": "pn-0106",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4580,7 +4686,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0106",
+      "id": "pn-0107",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4648,7 +4755,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0107",
+      "id": "pn-0108",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4750,7 +4858,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0108",
+      "id": "pn-0109",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4818,7 +4927,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0109",
+      "id": "pn-0110",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4852,7 +4962,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0110",
+      "id": "pn-0111",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4886,7 +4997,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0111",
+      "id": "pn-0112",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4920,7 +5032,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0112",
+      "id": "pn-0113",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5019,7 +5132,7 @@
     "id": "CO1.PCCNTR.10119273",
     "justificacion": "Presupuesto inferior al 10% de la menor cuantía",
     "modalidad": "Mínima cuantía",
-    "objeto": "CONTRATACIÓN DE PÓLIZAS DE SEGURO QUE AMPAREN BIENES Y PATRIMONIO DEL MUNICIPIO DE BELALCÁZAR CALDAS O POR LOS QUE SEA LEGALMENTE RESPONSABLE; DE ACUERDO A PÓLIZAS DE SEGUROS INDIVIDUALES QUE CONTENGAN LAS SIGUIENTES COBERTURAS: TODO RIESGO DAÑOS MATERIALES (INCENDIO Y ANEXOS; T…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
       "id": "860524654",
@@ -5090,7 +5203,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0113",
+      "id": "pn-0114",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5124,7 +5238,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0114",
+      "id": "pn-0115",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5192,7 +5307,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0115",
+      "id": "pn-0116",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5226,7 +5342,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0116",
+      "id": "pn-0117",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5260,7 +5377,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0117",
+      "id": "pn-0118",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5294,7 +5412,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0118",
+      "id": "pn-0119",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5328,7 +5447,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0119",
+      "id": "pn-0120",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5396,7 +5516,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0120",
+      "id": "pn-0121",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5430,7 +5551,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0121",
+      "id": "pn-0122",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5532,7 +5654,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0122",
+      "id": "pn-0123",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5566,7 +5689,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0123",
+      "id": "pn-0124",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5600,7 +5724,8 @@
     "objeto": null,
     "pagadoCop": "3000000",
     "proveedor": {
-      "id": "pn-0124",
+      "id": "pn-0125",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5668,7 +5793,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0125",
+      "id": "pn-0126",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5702,7 +5828,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0126",
+      "id": "pn-0127",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5736,7 +5863,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0127",
+      "id": "pn-0128",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5770,7 +5898,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0128",
+      "id": "pn-0129",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5804,7 +5933,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0129",
+      "id": "pn-0130",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5838,7 +5968,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0130",
+      "id": "pn-0131",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5872,7 +6003,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0131",
+      "id": "pn-0132",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5940,7 +6072,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0132",
+      "id": "pn-0133",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5974,7 +6107,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0133",
+      "id": "pn-0134",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6042,7 +6176,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0134",
+      "id": "pn-0135",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6076,7 +6211,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0135",
+      "id": "pn-0136",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6110,7 +6246,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0136",
+      "id": "pn-0137",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6144,7 +6281,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0137",
+      "id": "pn-0138",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6178,7 +6316,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0138",
+      "id": "pn-0139",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6246,7 +6385,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0139",
+      "id": "pn-0140",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6280,7 +6420,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0140",
+      "id": "pn-0141",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6314,7 +6455,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0141",
+      "id": "pn-0142",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6348,7 +6490,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0142",
+      "id": "pn-0143",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6382,7 +6525,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0143",
+      "id": "pn-0144",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6416,7 +6560,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0144",
+      "id": "pn-0145",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6450,7 +6595,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0145",
+      "id": "pn-0146",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6484,7 +6630,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0146",
+      "id": "pn-0147",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6518,7 +6665,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0147",
+      "id": "pn-0148",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6552,7 +6700,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0148",
+      "id": "pn-0149",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6586,7 +6735,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0149",
+      "id": "pn-0150",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6620,7 +6770,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0150",
+      "id": "pn-0151",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6654,7 +6805,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0151",
+      "id": "pn-0152",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6688,7 +6840,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0152",
+      "id": "pn-0153",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6722,7 +6875,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0153",
+      "id": "pn-0154",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6756,7 +6910,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0154",
+      "id": "pn-0155",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6790,7 +6945,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0155",
+      "id": "pn-0156",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6824,7 +6980,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0156",
+      "id": "pn-0157",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6858,7 +7015,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0157",
+      "id": "pn-0158",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6892,7 +7050,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0158",
+      "id": "pn-0159",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6926,7 +7085,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0159",
+      "id": "pn-0160",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6960,7 +7120,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0160",
+      "id": "pn-0161",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6994,7 +7155,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0161",
+      "id": "pn-0162",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7028,7 +7190,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0162",
+      "id": "pn-0163",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7062,7 +7225,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0163",
+      "id": "pn-0164",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7130,7 +7294,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0164",
+      "id": "pn-0165",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7164,7 +7329,8 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0165",
+      "id": "pn-0166",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7198,7 +7364,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0166",
+      "id": "pn-0167",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7266,7 +7433,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0167",
+      "id": "pn-0168",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7300,7 +7468,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0168",
+      "id": "pn-0169",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7334,7 +7503,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0169",
+      "id": "pn-0170",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7368,7 +7538,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0170",
+      "id": "pn-0171",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7402,7 +7573,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0171",
+      "id": "pn-0172",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7436,7 +7608,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0172",
+      "id": "pn-0173",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7470,7 +7643,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0173",
+      "id": "pn-0174",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7504,7 +7678,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0174",
+      "id": "pn-0175",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7538,7 +7713,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0175",
+      "id": "pn-0176",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7572,7 +7748,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0176",
+      "id": "pn-0177",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7606,7 +7783,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0177",
+      "id": "pn-0178",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7640,7 +7818,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0178",
+      "id": "pn-0179",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7674,7 +7853,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0179",
+      "id": "pn-0180",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7708,7 +7888,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0180",
+      "id": "pn-0181",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7776,7 +7957,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0181",
+      "id": "pn-0182",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7810,7 +7992,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0182",
+      "id": "pn-0183",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7844,7 +8027,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0183",
+      "id": "pn-0184",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7878,7 +8062,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0184",
+      "id": "pn-0185",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7912,7 +8097,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0185",
+      "id": "pn-0186",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7946,7 +8132,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0186",
+      "id": "pn-0187",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7980,7 +8167,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0187",
+      "id": "pn-0188",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8014,7 +8202,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0188",
+      "id": "pn-0189",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8048,7 +8237,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0189",
+      "id": "pn-0190",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8082,7 +8272,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0190",
+      "id": "pn-0191",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8116,7 +8307,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0191",
+      "id": "pn-0192",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8150,7 +8342,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0192",
+      "id": "pn-0193",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8184,7 +8377,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0193",
+      "id": "pn-0194",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8218,7 +8412,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0194",
+      "id": "pn-0195",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8252,7 +8447,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0195",
+      "id": "pn-0196",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8286,7 +8482,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0196",
+      "id": "pn-0197",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8320,7 +8517,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0197",
+      "id": "pn-0198",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8354,7 +8552,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0198",
+      "id": "pn-0199",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8388,7 +8587,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0199",
+      "id": "pn-0200",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8422,7 +8622,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0200",
+      "id": "pn-0201",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8456,7 +8657,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0201",
+      "id": "pn-0202",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8490,7 +8692,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0202",
+      "id": "pn-0203",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8524,7 +8727,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0203",
+      "id": "pn-0204",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8592,7 +8796,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0204",
+      "id": "pn-0205",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8626,7 +8831,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0205",
+      "id": "pn-0206",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8660,7 +8866,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0206",
+      "id": "pn-0207",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8694,7 +8901,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0207",
+      "id": "pn-0208",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8728,7 +8936,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0208",
+      "id": "pn-0209",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8762,7 +8971,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0209",
+      "id": "pn-0210",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8796,7 +9006,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0210",
+      "id": "pn-0211",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8830,7 +9041,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0211",
+      "id": "pn-0212",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8864,7 +9076,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0212",
+      "id": "pn-0213",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8898,7 +9111,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0213",
+      "id": "pn-0214",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8932,7 +9146,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0214",
+      "id": "pn-0215",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8963,7 +9178,7 @@
     "id": "CO1.PCCNTR.10163731",
     "justificacion": "Urgencia manifiesta",
     "modalidad": "Contratación directa",
-    "objeto": "EJECUTAR LAS OBRAS E INTERVENCIONES DE REPARACIÓN Y RECUPERACIÓN DE LA INFRAESTRUCTURA FÍSICA EN LAS SEDES DONDE OPERA EL ÁREA METROPOLITANA CENTRO OCCIDENTE (AMCO); UBICADAS EN EL EDIFICIO UNIDAD ADMINISTRATIVA EL LAGO CALLE 25 # 7-48; CON EL PROPÓSITO DE RESTABLECER SUS CONDIC…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
       "id": "901082744",
@@ -9000,7 +9215,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0215",
+      "id": "pn-0216",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9034,7 +9250,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0216",
+      "id": "pn-0217",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9068,7 +9285,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0217",
+      "id": "pn-0218",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9102,7 +9320,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0218",
+      "id": "pn-0219",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9136,7 +9355,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0219",
+      "id": "pn-0220",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9170,7 +9390,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0220",
+      "id": "pn-0221",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9204,7 +9425,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0221",
+      "id": "pn-0222",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9238,7 +9460,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0222",
+      "id": "pn-0223",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9272,7 +9495,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0223",
+      "id": "pn-0224",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9306,7 +9530,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0224",
+      "id": "pn-0225",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9374,7 +9599,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0225",
+      "id": "pn-0226",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9408,7 +9634,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0226",
+      "id": "pn-0227",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9442,7 +9669,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0227",
+      "id": "pn-0228",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9476,7 +9704,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0228",
+      "id": "pn-0229",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9510,7 +9739,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0229",
+      "id": "pn-0230",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9544,7 +9774,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0230",
+      "id": "pn-0231",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9578,7 +9809,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0231",
+      "id": "pn-0232",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9612,7 +9844,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0232",
+      "id": "pn-0233",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9680,7 +9913,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0233",
+      "id": "pn-0234",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9714,7 +9948,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0234",
+      "id": "pn-0235",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9748,7 +9983,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0235",
+      "id": "pn-0236",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9782,7 +10018,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0236",
+      "id": "pn-0237",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9816,7 +10053,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0237",
+      "id": "pn-0238",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9850,7 +10088,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0238",
+      "id": "pn-0239",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9884,7 +10123,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0239",
+      "id": "pn-0240",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9918,7 +10158,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0240",
+      "id": "pn-0241",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9986,7 +10227,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0241",
+      "id": "pn-0242",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10020,7 +10262,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0242",
+      "id": "pn-0243",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10054,7 +10297,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0243",
+      "id": "pn-0244",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10088,7 +10332,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0244",
+      "id": "pn-0245",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10122,7 +10367,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0245",
+      "id": "pn-0246",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10156,7 +10402,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0246",
+      "id": "pn-0247",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10190,7 +10437,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0247",
+      "id": "pn-0248",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10292,7 +10540,8 @@
     "objeto": null,
     "pagadoCop": "4500000",
     "proveedor": {
-      "id": "pn-0248",
+      "id": "pn-0249",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10326,7 +10575,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0249",
+      "id": "pn-0250",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10360,7 +10610,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0250",
+      "id": "pn-0251",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10394,7 +10645,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0251",
+      "id": "pn-0252",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10428,7 +10680,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0252",
+      "id": "pn-0253",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10462,7 +10715,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0253",
+      "id": "pn-0254",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10496,7 +10750,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0254",
+      "id": "pn-0255",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10530,7 +10785,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0255",
+      "id": "pn-0256",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10564,7 +10820,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0256",
+      "id": "pn-0257",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10598,7 +10855,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0257",
+      "id": "pn-0258",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10632,7 +10890,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0258",
+      "id": "pn-0259",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10666,7 +10925,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0259",
+      "id": "pn-0260",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10700,7 +10960,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0260",
+      "id": "pn-0261",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10734,7 +10995,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0261",
+      "id": "pn-0262",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10768,7 +11030,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0262",
+      "id": "pn-0263",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10802,7 +11065,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0263",
+      "id": "pn-0264",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10836,7 +11100,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0264",
+      "id": "pn-0265",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10870,7 +11135,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0265",
+      "id": "pn-0266",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10904,7 +11170,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0266",
+      "id": "pn-0267",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10938,7 +11205,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0267",
+      "id": "pn-0268",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10972,7 +11240,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0268",
+      "id": "pn-0269",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11040,7 +11309,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0269",
+      "id": "pn-0270",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11074,7 +11344,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0270",
+      "id": "pn-0271",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11108,7 +11379,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0271",
+      "id": "pn-0272",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11142,7 +11414,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0272",
+      "id": "pn-0273",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11210,7 +11483,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0273",
+      "id": "pn-0274",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11244,7 +11518,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0274",
+      "id": "pn-0275",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11278,7 +11553,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0275",
+      "id": "pn-0276",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11312,7 +11588,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0276",
+      "id": "pn-0277",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11346,7 +11623,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0277",
+      "id": "pn-0278",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11380,7 +11658,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0278",
+      "id": "pn-0279",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11414,7 +11693,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0279",
+      "id": "pn-0280",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11448,7 +11728,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0280",
+      "id": "pn-0281",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11482,7 +11763,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0281",
+      "id": "pn-0282",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11516,7 +11798,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0282",
+      "id": "pn-0283",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11550,7 +11833,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0283",
+      "id": "pn-0284",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11584,7 +11868,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0284",
+      "id": "pn-0285",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11618,7 +11903,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0285",
+      "id": "pn-0286",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11652,7 +11938,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0286",
+      "id": "pn-0287",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11686,7 +11973,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0287",
+      "id": "pn-0288",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11720,7 +12008,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0288",
+      "id": "pn-0289",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11754,7 +12043,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0289",
+      "id": "pn-0290",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11788,7 +12078,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0290",
+      "id": "pn-0291",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11822,7 +12113,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0291",
+      "id": "pn-0292",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11924,7 +12216,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0292",
+      "id": "pn-0293",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11958,7 +12251,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0293",
+      "id": "pn-0294",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11992,7 +12286,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0294",
+      "id": "pn-0295",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12026,7 +12321,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0295",
+      "id": "pn-0296",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12060,7 +12356,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0296",
+      "id": "pn-0297",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12128,7 +12425,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0297",
+      "id": "pn-0298",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12196,7 +12494,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0298",
+      "id": "pn-0299",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12230,7 +12529,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0299",
+      "id": "pn-0300",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12264,7 +12564,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0300",
+      "id": "pn-0301",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12298,7 +12599,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0301",
+      "id": "pn-0302",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12332,7 +12634,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0302",
+      "id": "pn-0303",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12366,7 +12669,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0303",
+      "id": "pn-0304",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12400,7 +12704,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0304",
+      "id": "pn-0305",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12434,7 +12739,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0305",
+      "id": "pn-0306",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12468,7 +12774,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0306",
+      "id": "pn-0307",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12502,7 +12809,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0307",
+      "id": "pn-0308",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12536,7 +12844,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0308",
+      "id": "pn-0309",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12570,7 +12879,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0309",
+      "id": "pn-0310",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12638,7 +12948,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0310",
+      "id": "pn-0311",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12672,7 +12983,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0311",
+      "id": "pn-0312",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12706,7 +13018,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0312",
+      "id": "pn-0313",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12774,7 +13087,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0313",
+      "id": "pn-0314",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12808,7 +13122,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0314",
+      "id": "pn-0315",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12876,7 +13191,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0315",
+      "id": "pn-0316",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12944,7 +13260,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0316",
+      "id": "pn-0317",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13080,7 +13397,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0317",
+      "id": "pn-0318",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13114,7 +13432,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0318",
+      "id": "pn-0319",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13148,7 +13467,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0319",
+      "id": "pn-0320",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13182,7 +13502,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0320",
+      "id": "pn-0321",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13250,7 +13571,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0321",
+      "id": "pn-0322",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13284,7 +13606,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0322",
+      "id": "pn-0323",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13318,7 +13641,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0323",
+      "id": "pn-0324",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13352,7 +13676,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0324",
+      "id": "pn-0325",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13454,7 +13779,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0325",
+      "id": "pn-0326",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13488,7 +13814,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0326",
+      "id": "pn-0327",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13556,7 +13883,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0327",
+      "id": "pn-0328",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13590,7 +13918,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0328",
+      "id": "pn-0329",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13624,7 +13953,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0329",
+      "id": "pn-0330",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13692,7 +14022,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0330",
+      "id": "pn-0331",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13726,7 +14057,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0331",
+      "id": "pn-0332",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13760,7 +14092,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0332",
+      "id": "pn-0333",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13794,7 +14127,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0333",
+      "id": "pn-0334",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13828,7 +14162,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0334",
+      "id": "pn-0335",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13862,7 +14197,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0335",
+      "id": "pn-0336",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13896,7 +14232,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0336",
+      "id": "pn-0337",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13930,7 +14267,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0337",
+      "id": "pn-0338",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13964,7 +14302,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0338",
+      "id": "pn-0339",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13998,7 +14337,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0339",
+      "id": "pn-0340",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14032,7 +14372,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0340",
+      "id": "pn-0341",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14066,7 +14407,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0341",
+      "id": "pn-0342",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14100,7 +14442,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0342",
+      "id": "pn-0343",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14134,7 +14477,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0343",
+      "id": "pn-0344",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14168,7 +14512,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0344",
+      "id": "pn-0345",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14202,7 +14547,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0345",
+      "id": "pn-0346",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14236,7 +14582,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0346",
+      "id": "pn-0347",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14270,7 +14617,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0347",
+      "id": "pn-0348",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14304,7 +14652,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0348",
+      "id": "pn-0349",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14338,7 +14687,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0349",
+      "id": "pn-0350",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14372,7 +14722,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0350",
+      "id": "pn-0351",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14406,7 +14757,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0351",
+      "id": "pn-0352",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14440,7 +14792,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0352",
+      "id": "pn-0353",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14474,7 +14827,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0353",
+      "id": "pn-0354",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14508,7 +14862,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0354",
+      "id": "pn-0355",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14542,7 +14897,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0355",
+      "id": "pn-0356",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14576,7 +14932,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0356",
+      "id": "pn-0357",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14610,7 +14967,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0357",
+      "id": "pn-0358",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14644,7 +15002,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0358",
+      "id": "pn-0359",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14678,7 +15037,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0359",
+      "id": "pn-0360",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14712,7 +15072,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0360",
+      "id": "pn-0361",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14746,7 +15107,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0361",
+      "id": "pn-0362",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14780,7 +15142,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0362",
+      "id": "pn-0363",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14814,7 +15177,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0363",
+      "id": "pn-0364",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14848,7 +15212,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0364",
+      "id": "pn-0365",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14882,7 +15247,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0365",
+      "id": "pn-0366",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14916,7 +15282,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0366",
+      "id": "pn-0367",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14950,7 +15317,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0367",
+      "id": "pn-0368",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14984,7 +15352,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0368",
+      "id": "pn-0369",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15018,7 +15387,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0369",
+      "id": "pn-0370",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15052,7 +15422,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0370",
+      "id": "pn-0371",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15086,7 +15457,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0371",
+      "id": "pn-0372",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15120,7 +15492,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0372",
+      "id": "pn-0373",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15154,7 +15527,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0373",
+      "id": "pn-0374",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15188,7 +15562,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0374",
+      "id": "pn-0375",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15222,7 +15597,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0375",
+      "id": "pn-0376",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15256,7 +15632,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0376",
+      "id": "pn-0377",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15290,7 +15667,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0377",
+      "id": "pn-0378",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15324,7 +15702,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0378",
+      "id": "pn-0379",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15358,7 +15737,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0379",
+      "id": "pn-0380",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15392,7 +15772,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0380",
+      "id": "pn-0381",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15426,7 +15807,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0381",
+      "id": "pn-0382",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15460,7 +15842,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0382",
+      "id": "pn-0383",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15494,7 +15877,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0383",
+      "id": "pn-0384",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15528,7 +15912,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0384",
+      "id": "pn-0385",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15562,7 +15947,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0385",
+      "id": "pn-0386",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15596,7 +15982,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0386",
+      "id": "pn-0387",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15630,7 +16017,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0387",
+      "id": "pn-0388",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15664,7 +16052,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0388",
+      "id": "pn-0389",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15698,7 +16087,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0389",
+      "id": "pn-0390",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15732,7 +16122,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0390",
+      "id": "pn-0391",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15766,7 +16157,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0391",
+      "id": "pn-0392",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15800,7 +16192,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0392",
+      "id": "pn-0393",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15834,7 +16227,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0393",
+      "id": "pn-0394",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15868,7 +16262,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0394",
+      "id": "pn-0395",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15902,7 +16297,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0395",
+      "id": "pn-0396",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15936,7 +16332,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0396",
+      "id": "pn-0397",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15970,7 +16367,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0397",
+      "id": "pn-0398",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16004,7 +16402,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0398",
+      "id": "pn-0399",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16038,7 +16437,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0399",
+      "id": "pn-0400",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16072,7 +16472,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0400",
+      "id": "pn-0401",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16106,7 +16507,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0401",
+      "id": "pn-0402",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16140,7 +16542,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0402",
+      "id": "pn-0403",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16174,7 +16577,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0403",
+      "id": "pn-0404",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16208,7 +16612,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0404",
+      "id": "pn-0405",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16242,7 +16647,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0405",
+      "id": "pn-0406",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16276,7 +16682,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0406",
+      "id": "pn-0407",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16310,7 +16717,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0407",
+      "id": "pn-0408",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16344,7 +16752,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0408",
+      "id": "pn-0409",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16378,7 +16787,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0409",
+      "id": "pn-0410",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16446,7 +16856,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0410",
+      "id": "pn-0411",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16480,7 +16891,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0411",
+      "id": "pn-0412",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16514,7 +16926,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0412",
+      "id": "pn-0413",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16548,7 +16961,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0413",
+      "id": "pn-0414",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16582,7 +16996,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0414",
+      "id": "pn-0415",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16616,7 +17031,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0415",
+      "id": "pn-0416",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16650,7 +17066,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0416",
+      "id": "pn-0417",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16684,7 +17101,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0417",
+      "id": "pn-0418",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16718,7 +17136,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0418",
+      "id": "pn-0419",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16752,7 +17171,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0419",
+      "id": "pn-0420",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16786,7 +17206,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0420",
+      "id": "pn-0421",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16820,7 +17241,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0421",
+      "id": "pn-0422",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16854,7 +17276,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0422",
+      "id": "pn-0423",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16888,7 +17311,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0423",
+      "id": "pn-0424",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16922,7 +17346,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0424",
+      "id": "pn-0425",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16956,7 +17381,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0425",
+      "id": "pn-0426",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16990,7 +17416,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0426",
+      "id": "pn-0427",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17024,7 +17451,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0427",
+      "id": "pn-0428",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17058,7 +17486,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0428",
+      "id": "pn-0429",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17092,7 +17521,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0429",
+      "id": "pn-0430",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17126,7 +17556,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0430",
+      "id": "pn-0431",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17160,7 +17591,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0431",
+      "id": "pn-0432",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17194,7 +17626,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0432",
+      "id": "pn-0433",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17228,7 +17661,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0433",
+      "id": "pn-0434",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17262,7 +17696,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0434",
+      "id": "pn-0435",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17296,7 +17731,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0435",
+      "id": "pn-0436",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17330,7 +17766,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0436",
+      "id": "pn-0437",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17364,7 +17801,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0437",
+      "id": "pn-0438",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17398,7 +17836,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0438",
+      "id": "pn-0439",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17432,7 +17871,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0439",
+      "id": "pn-0440",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17466,7 +17906,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0440",
+      "id": "pn-0441",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17500,7 +17941,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0441",
+      "id": "pn-0442",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17534,7 +17976,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0442",
+      "id": "pn-0443",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17568,7 +18011,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0443",
+      "id": "pn-0444",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17602,7 +18046,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0444",
+      "id": "pn-0445",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17636,7 +18081,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0445",
+      "id": "pn-0446",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17670,7 +18116,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0446",
+      "id": "pn-0447",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17704,7 +18151,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0447",
+      "id": "pn-0448",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17738,7 +18186,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0448",
+      "id": "pn-0449",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17772,7 +18221,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0449",
+      "id": "pn-0450",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17806,7 +18256,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0450",
+      "id": "pn-0451",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17874,7 +18325,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0451",
+      "id": "pn-0452",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17942,7 +18394,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0452",
+      "id": "pn-0453",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17976,7 +18429,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0453",
+      "id": "pn-0454",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18010,7 +18464,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0454",
+      "id": "pn-0455",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18044,7 +18499,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0455",
+      "id": "pn-0456",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18078,7 +18534,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0456",
+      "id": "pn-0457",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18112,7 +18569,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0457",
+      "id": "pn-0458",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18146,7 +18604,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0458",
+      "id": "pn-0459",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18214,7 +18673,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0459",
+      "id": "pn-0460",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18248,7 +18708,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0460",
+      "id": "pn-0461",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18282,7 +18743,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0461",
+      "id": "pn-0462",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18316,7 +18778,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0462",
+      "id": "pn-0463",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18384,7 +18847,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0463",
+      "id": "pn-0464",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18418,7 +18882,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0464",
+      "id": "pn-0465",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18486,7 +18951,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0465",
+      "id": "pn-0466",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18520,7 +18986,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0466",
+      "id": "pn-0467",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18554,7 +19021,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0467",
+      "id": "pn-0468",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18588,7 +19056,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0468",
+      "id": "pn-0469",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18622,7 +19091,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0469",
+      "id": "pn-0470",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18656,7 +19126,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0470",
+      "id": "pn-0471",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18690,7 +19161,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0471",
+      "id": "pn-0472",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18724,7 +19196,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0472",
+      "id": "pn-0473",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18758,7 +19231,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0473",
+      "id": "pn-0474",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18792,7 +19266,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0474",
+      "id": "pn-0475",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18826,7 +19301,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0475",
+      "id": "pn-0476",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18860,7 +19336,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0476",
+      "id": "pn-0477",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18894,7 +19371,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0477",
+      "id": "pn-0478",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18928,7 +19406,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0478",
+      "id": "pn-0479",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18962,7 +19441,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0479",
+      "id": "pn-0480",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18996,7 +19476,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0480",
+      "id": "pn-0481",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19030,7 +19511,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0481",
+      "id": "pn-0482",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19064,7 +19546,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0482",
+      "id": "pn-0483",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19098,7 +19581,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0483",
+      "id": "pn-0484",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19132,7 +19616,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0484",
+      "id": "pn-0485",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19166,7 +19651,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0485",
+      "id": "pn-0486",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19200,7 +19686,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0486",
+      "id": "pn-0487",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19234,7 +19721,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0487",
+      "id": "pn-0488",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19268,7 +19756,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0488",
+      "id": "pn-0489",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19302,7 +19791,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0489",
+      "id": "pn-0490",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19336,7 +19826,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0490",
+      "id": "pn-0491",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19370,7 +19861,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0491",
+      "id": "pn-0492",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19404,7 +19896,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0492",
+      "id": "pn-0493",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19438,7 +19931,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0493",
+      "id": "pn-0494",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19472,7 +19966,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0494",
+      "id": "pn-0495",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19506,7 +20001,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0495",
+      "id": "pn-0496",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19540,7 +20036,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0496",
+      "id": "pn-0497",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19574,7 +20071,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0497",
+      "id": "pn-0498",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19608,7 +20106,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0498",
+      "id": "pn-0499",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19676,7 +20175,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0499",
+      "id": "pn-0500",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19710,7 +20210,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0500",
+      "id": "pn-0501",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19744,7 +20245,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0501",
+      "id": "pn-0502",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19778,7 +20280,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0502",
+      "id": "pn-0503",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19812,7 +20315,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0503",
+      "id": "pn-0504",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19846,7 +20350,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0504",
+      "id": "pn-0505",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19880,7 +20385,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0505",
+      "id": "pn-0506",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19914,7 +20420,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0506",
+      "id": "pn-0507",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19982,7 +20489,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0507",
+      "id": "pn-0508",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20016,7 +20524,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0508",
+      "id": "pn-0509",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20084,7 +20593,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0509",
+      "id": "pn-0510",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20118,7 +20628,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0510",
+      "id": "pn-0511",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20186,7 +20697,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0511",
+      "id": "pn-0512",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20220,7 +20732,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0512",
+      "id": "pn-0513",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20254,7 +20767,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0513",
+      "id": "pn-0514",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20288,7 +20802,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0514",
+      "id": "pn-0515",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20322,7 +20837,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0515",
+      "id": "pn-0516",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20356,7 +20872,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0516",
+      "id": "pn-0517",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20390,7 +20907,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0517",
+      "id": "pn-0518",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20424,7 +20942,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0518",
+      "id": "pn-0519",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20458,7 +20977,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0519",
+      "id": "pn-0520",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20492,7 +21012,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0520",
+      "id": "pn-0521",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20526,7 +21047,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0521",
+      "id": "pn-0522",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20594,7 +21116,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0522",
+      "id": "pn-0523",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20628,7 +21151,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0523",
+      "id": "pn-0524",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20662,7 +21186,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0524",
+      "id": "pn-0525",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20696,7 +21221,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0525",
+      "id": "pn-0526",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20730,7 +21256,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0526",
+      "id": "pn-0527",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20798,7 +21325,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0527",
+      "id": "pn-0528",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20832,7 +21360,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0528",
+      "id": "pn-0529",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20866,7 +21395,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0529",
+      "id": "pn-0530",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20900,7 +21430,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0530",
+      "id": "pn-0531",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20934,7 +21465,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0531",
+      "id": "pn-0532",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20968,7 +21500,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0532",
+      "id": "pn-0533",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21002,7 +21535,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0533",
+      "id": "pn-0534",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21036,7 +21570,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0534",
+      "id": "pn-0535",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21070,7 +21605,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0535",
+      "id": "pn-0536",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21104,7 +21640,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0536",
+      "id": "pn-0537",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21138,7 +21675,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0537",
+      "id": "pn-0538",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21206,7 +21744,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0538",
+      "id": "pn-0539",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21240,7 +21779,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0539",
+      "id": "pn-0540",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21274,7 +21814,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0540",
+      "id": "pn-0541",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21308,7 +21849,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0541",
+      "id": "pn-0542",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21376,7 +21918,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0542",
+      "id": "pn-0543",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21410,7 +21953,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0543",
+      "id": "pn-0544",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21444,7 +21988,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0544",
+      "id": "pn-0545",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21546,7 +22091,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0545",
+      "id": "pn-0546",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21614,7 +22160,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0546",
+      "id": "pn-0547",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21682,7 +22229,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0547",
+      "id": "pn-0548",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21818,7 +22366,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0548",
+      "id": "pn-0549",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21852,7 +22401,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0549",
+      "id": "pn-0550",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21886,7 +22436,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0550",
+      "id": "pn-0551",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21920,7 +22471,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0551",
+      "id": "pn-0552",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21954,7 +22506,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0552",
+      "id": "pn-0553",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21988,7 +22541,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0553",
+      "id": "pn-0554",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22022,7 +22576,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0554",
+      "id": "pn-0555",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22056,7 +22611,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0555",
+      "id": "pn-0556",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22090,7 +22646,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0556",
+      "id": "pn-0557",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22124,7 +22681,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0557",
+      "id": "pn-0558",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22192,7 +22750,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0558",
+      "id": "pn-0559",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22226,7 +22785,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0559",
+      "id": "pn-0560",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22260,7 +22820,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0560",
+      "id": "pn-0561",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22294,7 +22855,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0561",
+      "id": "pn-0562",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22328,7 +22890,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0562",
+      "id": "pn-0563",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22362,7 +22925,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0563",
+      "id": "pn-0564",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22396,7 +22960,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0564",
+      "id": "pn-0565",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22430,7 +22995,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0565",
+      "id": "pn-0566",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22532,7 +23098,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0566",
+      "id": "pn-0567",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22566,7 +23133,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0567",
+      "id": "pn-0568",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22600,7 +23168,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0568",
+      "id": "pn-0569",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22634,7 +23203,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0569",
+      "id": "pn-0570",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22668,7 +23238,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0570",
+      "id": "pn-0571",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22702,7 +23273,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0571",
+      "id": "pn-0572",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22736,7 +23308,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0572",
+      "id": "pn-0573",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22770,7 +23343,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0573",
+      "id": "pn-0574",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22906,7 +23480,8 @@
     "objeto": null,
     "pagadoCop": "2548000",
     "proveedor": {
-      "id": "pn-0574",
+      "id": "pn-0575",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22940,7 +23515,8 @@
     "objeto": null,
     "pagadoCop": "8000000",
     "proveedor": {
-      "id": "pn-0575",
+      "id": "pn-0576",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22974,7 +23550,8 @@
     "objeto": null,
     "pagadoCop": "21170000",
     "proveedor": {
-      "id": "pn-0576",
+      "id": "pn-0577",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23008,7 +23585,8 @@
     "objeto": null,
     "pagadoCop": "3528000",
     "proveedor": {
-      "id": "pn-0577",
+      "id": "pn-0578",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23076,7 +23654,8 @@
     "objeto": null,
     "pagadoCop": "4723437",
     "proveedor": {
-      "id": "pn-0578",
+      "id": "pn-0579",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23110,7 +23689,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0579",
+      "id": "pn-0580",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23178,7 +23758,8 @@
     "objeto": null,
     "pagadoCop": "15600000",
     "proveedor": {
-      "id": "pn-0580",
+      "id": "pn-0581",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23246,7 +23827,8 @@
     "objeto": null,
     "pagadoCop": "6000000",
     "proveedor": {
-      "id": "pn-0581",
+      "id": "pn-0582",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23280,7 +23862,8 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0582",
+      "id": "pn-0583",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23314,7 +23897,8 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0583",
+      "id": "pn-0584",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23348,7 +23932,8 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0584",
+      "id": "pn-0585",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23416,7 +24001,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0585",
+      "id": "pn-0586",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23450,7 +24036,8 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0586",
+      "id": "pn-0587",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23484,7 +24071,8 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0587",
+      "id": "pn-0588",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23518,7 +24106,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0588",
+      "id": "pn-0589",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23552,7 +24141,8 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0589",
+      "id": "pn-0590",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23586,7 +24176,8 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0590",
+      "id": "pn-0591",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23654,7 +24245,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0591",
+      "id": "pn-0592",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23722,7 +24314,8 @@
     "objeto": null,
     "pagadoCop": "39990000",
     "proveedor": {
-      "id": "pn-0592",
+      "id": "pn-0593",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23756,7 +24349,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0593",
+      "id": "pn-0594",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23858,7 +24452,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0594",
+      "id": "pn-0595",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23892,7 +24487,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0595",
+      "id": "pn-0596",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23926,7 +24522,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0596",
+      "id": "pn-0597",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23960,7 +24557,8 @@
     "objeto": null,
     "pagadoCop": "10500000",
     "proveedor": {
-      "id": "pn-0597",
+      "id": "pn-0598",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23994,7 +24592,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0598",
+      "id": "pn-0599",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24028,7 +24627,8 @@
     "objeto": null,
     "pagadoCop": "2925000",
     "proveedor": {
-      "id": "pn-0599",
+      "id": "pn-0600",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24062,7 +24662,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0600",
+      "id": "pn-0601",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24368,7 +24969,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0601",
+      "id": "pn-0602",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24402,7 +25004,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0602",
+      "id": "pn-0603",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24504,7 +25107,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0603",
+      "id": "pn-0604",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24538,7 +25142,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0604",
+      "id": "pn-0605",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24572,7 +25177,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0605",
+      "id": "pn-0606",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24742,7 +25348,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0606",
+      "id": "pn-0607",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24776,7 +25383,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0607",
+      "id": "pn-0608",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24810,7 +25418,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0608",
+      "id": "pn-0609",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24844,7 +25453,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0609",
+      "id": "pn-0610",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24878,7 +25488,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0610",
+      "id": "pn-0611",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24912,7 +25523,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0611",
+      "id": "pn-0612",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24946,7 +25558,8 @@
     "objeto": null,
     "pagadoCop": "6198000",
     "proveedor": {
-      "id": "pn-0612",
+      "id": "pn-0613",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24980,7 +25593,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0613",
+      "id": "pn-0614",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25014,7 +25628,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0614",
+      "id": "pn-0615",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25048,7 +25663,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0615",
+      "id": "pn-0616",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25082,7 +25698,8 @@
     "objeto": null,
     "pagadoCop": "2260000",
     "proveedor": {
-      "id": "pn-0616",
+      "id": "pn-0617",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25218,7 +25835,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0617",
+      "id": "pn-0618",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25286,7 +25904,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0618",
+      "id": "pn-0619",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25320,7 +25939,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0619",
+      "id": "pn-0620",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25354,7 +25974,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0620",
+      "id": "pn-0621",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25388,7 +26009,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0621",
+      "id": "pn-0622",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25422,7 +26044,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0622",
+      "id": "pn-0623",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25524,7 +26147,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0623",
+      "id": "pn-0624",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25558,7 +26182,8 @@
     "objeto": null,
     "pagadoCop": "8730000",
     "proveedor": {
-      "id": "pn-0624",
+      "id": "pn-0625",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25592,7 +26217,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0625",
+      "id": "pn-0626",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25626,7 +26252,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0626",
+      "id": "pn-0627",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25660,7 +26287,8 @@
     "objeto": null,
     "pagadoCop": "4132000",
     "proveedor": {
-      "id": "pn-0627",
+      "id": "pn-0628",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25694,7 +26322,8 @@
     "objeto": null,
     "pagadoCop": "3518000",
     "proveedor": {
-      "id": "pn-0628",
+      "id": "pn-0629",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26034,7 +26663,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0629",
+      "id": "pn-0630",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26068,7 +26698,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0630",
+      "id": "pn-0631",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26102,7 +26733,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0631",
+      "id": "pn-0632",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26204,7 +26836,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0632",
+      "id": "pn-0633",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26238,7 +26871,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0633",
+      "id": "pn-0634",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26306,7 +26940,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0634",
+      "id": "pn-0635",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26374,7 +27009,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0635",
+      "id": "pn-0636",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26646,7 +27282,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0636",
+      "id": "pn-0637",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26680,7 +27317,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0637",
+      "id": "pn-0638",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26714,7 +27352,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0638",
+      "id": "pn-0639",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26748,7 +27387,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0639",
+      "id": "pn-0640",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26816,7 +27456,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0640",
+      "id": "pn-0641",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26850,7 +27491,8 @@
     "objeto": null,
     "pagadoCop": "9200000",
     "proveedor": {
-      "id": "pn-0641",
+      "id": "pn-0642",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26884,7 +27526,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0642",
+      "id": "pn-0643",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26918,7 +27561,8 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0643",
+      "id": "pn-0644",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26952,7 +27596,8 @@
     "objeto": null,
     "pagadoCop": "10000000",
     "proveedor": {
-      "id": "pn-0644",
+      "id": "pn-0645",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26986,7 +27631,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0645",
+      "id": "pn-0646",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27020,7 +27666,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0646",
+      "id": "pn-0647",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27054,7 +27701,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0647",
+      "id": "pn-0648",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27088,7 +27736,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0648",
+      "id": "pn-0649",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27122,7 +27771,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0649",
+      "id": "pn-0650",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27156,7 +27806,8 @@
     "objeto": null,
     "pagadoCop": "6000000",
     "proveedor": {
-      "id": "pn-0650",
+      "id": "pn-0651",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27190,7 +27841,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0651",
+      "id": "pn-0652",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27258,7 +27910,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0652",
+      "id": "pn-0653",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27292,7 +27945,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0653",
+      "id": "pn-0654",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27360,7 +28014,8 @@
     "objeto": null,
     "pagadoCop": "4800000",
     "proveedor": {
-      "id": "pn-0654",
+      "id": "pn-0655",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27428,7 +28083,8 @@
     "objeto": null,
     "pagadoCop": "6252430",
     "proveedor": {
-      "id": "pn-0655",
+      "id": "pn-0656",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27530,7 +28186,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0656",
+      "id": "pn-0657",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27598,7 +28255,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0657",
+      "id": "pn-0658",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27632,7 +28290,8 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0658",
+      "id": "pn-0659",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27666,7 +28325,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0659",
+      "id": "pn-0660",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27700,7 +28360,8 @@
     "objeto": null,
     "pagadoCop": "2400000",
     "proveedor": {
-      "id": "pn-0660",
+      "id": "pn-0661",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27734,7 +28395,8 @@
     "objeto": null,
     "pagadoCop": "4900000",
     "proveedor": {
-      "id": "pn-0661",
+      "id": "pn-0662",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27768,7 +28430,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0662",
+      "id": "pn-0663",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27802,7 +28465,8 @@
     "objeto": null,
     "pagadoCop": "2800000",
     "proveedor": {
-      "id": "pn-0663",
+      "id": "pn-0664",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27836,7 +28500,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0664",
+      "id": "pn-0665",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27904,7 +28569,8 @@
     "objeto": null,
     "pagadoCop": "2400000",
     "proveedor": {
-      "id": "pn-0665",
+      "id": "pn-0666",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27938,7 +28604,8 @@
     "objeto": null,
     "pagadoCop": "4603539",
     "proveedor": {
-      "id": "pn-0666",
+      "id": "pn-0667",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27972,7 +28639,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0667",
+      "id": "pn-0668",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28006,7 +28674,8 @@
     "objeto": null,
     "pagadoCop": "5600000",
     "proveedor": {
-      "id": "pn-0668",
+      "id": "pn-0669",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28040,7 +28709,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0669",
+      "id": "pn-0670",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28074,7 +28744,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0670",
+      "id": "pn-0671",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28108,7 +28779,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0671",
+      "id": "pn-0672",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28142,7 +28814,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0672",
+      "id": "pn-0673",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28176,7 +28849,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0673",
+      "id": "pn-0674",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28210,7 +28884,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0674",
+      "id": "pn-0675",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28244,7 +28919,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0675",
+      "id": "pn-0676",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28312,7 +28988,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0676",
+      "id": "pn-0677",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28346,7 +29023,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0677",
+      "id": "pn-0678",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28414,7 +29092,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0678",
+      "id": "pn-0679",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28448,7 +29127,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0679",
+      "id": "pn-0680",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28482,7 +29162,8 @@
     "objeto": null,
     "pagadoCop": "4400000",
     "proveedor": {
-      "id": "pn-0680",
+      "id": "pn-0681",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28584,7 +29265,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0681",
+      "id": "pn-0682",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28618,7 +29300,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0682",
+      "id": "pn-0683",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28686,7 +29369,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0683",
+      "id": "pn-0684",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28720,7 +29404,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0684",
+      "id": "pn-0685",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28890,7 +29575,8 @@
     "objeto": null,
     "pagadoCop": "1463379312",
     "proveedor": {
-      "id": "pn-0685",
+      "id": "pn-0686",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28992,7 +29678,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0686",
+      "id": "pn-0687",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29026,7 +29713,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0687",
+      "id": "pn-0688",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29060,7 +29748,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0688",
+      "id": "pn-0689",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29094,7 +29783,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0689",
+      "id": "pn-0690",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29128,7 +29818,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0690",
+      "id": "pn-0691",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29162,7 +29853,8 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0691",
+      "id": "pn-0692",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29196,7 +29888,8 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0692",
+      "id": "pn-0693",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29230,7 +29923,8 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0693",
+      "id": "pn-0694",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29264,7 +29958,8 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0694",
+      "id": "pn-0695",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29298,7 +29993,8 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0695",
+      "id": "pn-0696",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29332,7 +30028,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0696",
+      "id": "pn-0697",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29366,7 +30063,8 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0697",
+      "id": "pn-0698",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29400,7 +30098,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0698",
+      "id": "pn-0699",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29434,7 +30133,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0699",
+      "id": "pn-0700",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29468,7 +30168,8 @@
     "objeto": null,
     "pagadoCop": "2200000",
     "proveedor": {
-      "id": "pn-0700",
+      "id": "pn-0701",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29502,7 +30203,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0701",
+      "id": "pn-0702",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29536,7 +30238,8 @@
     "objeto": null,
     "pagadoCop": "2800000",
     "proveedor": {
-      "id": "pn-0702",
+      "id": "pn-0703",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29570,7 +30273,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0703",
+      "id": "pn-0704",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29604,7 +30308,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0704",
+      "id": "pn-0705",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29638,7 +30343,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0705",
+      "id": "pn-0706",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29672,7 +30378,8 @@
     "objeto": null,
     "pagadoCop": "10000000",
     "proveedor": {
-      "id": "pn-0706",
+      "id": "pn-0707",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29706,7 +30413,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0707",
+      "id": "pn-0708",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29740,7 +30448,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0708",
+      "id": "pn-0709",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29808,7 +30517,8 @@
     "objeto": null,
     "pagadoCop": "7400000",
     "proveedor": {
-      "id": "pn-0709",
+      "id": "pn-0710",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29842,7 +30552,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0710",
+      "id": "pn-0711",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29876,7 +30587,8 @@
     "objeto": null,
     "pagadoCop": "7000000",
     "proveedor": {
-      "id": "pn-0711",
+      "id": "pn-0712",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29944,7 +30656,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0712",
+      "id": "pn-0713",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30046,7 +30759,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0713",
+      "id": "pn-0714",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30080,7 +30794,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0714",
+      "id": "pn-0715",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30114,7 +30829,8 @@
     "objeto": null,
     "pagadoCop": "5600000",
     "proveedor": {
-      "id": "pn-0715",
+      "id": "pn-0716",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30148,7 +30864,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0716",
+      "id": "pn-0717",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30182,7 +30899,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0717",
+      "id": "pn-0718",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30216,7 +30934,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0718",
+      "id": "pn-0719",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30284,7 +31003,8 @@
     "objeto": null,
     "pagadoCop": "2200000",
     "proveedor": {
-      "id": "pn-0719",
+      "id": "pn-0720",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30318,7 +31038,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0720",
+      "id": "pn-0721",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30352,7 +31073,8 @@
     "objeto": null,
     "pagadoCop": "4800000",
     "proveedor": {
-      "id": "pn-0721",
+      "id": "pn-0722",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30386,7 +31108,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0722",
+      "id": "pn-0723",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30420,7 +31143,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0723",
+      "id": "pn-0724",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30454,7 +31178,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0724",
+      "id": "pn-0725",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30488,7 +31213,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0725",
+      "id": "pn-0726",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30556,7 +31282,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0726",
+      "id": "pn-0727",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30590,7 +31317,8 @@
     "objeto": null,
     "pagadoCop": "2400000",
     "proveedor": {
-      "id": "pn-0727",
+      "id": "pn-0728",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30624,7 +31352,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0728",
+      "id": "pn-0729",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30658,7 +31387,8 @@
     "objeto": null,
     "pagadoCop": "2900000",
     "proveedor": {
-      "id": "pn-0729",
+      "id": "pn-0730",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30692,7 +31422,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0730",
+      "id": "pn-0731",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30726,7 +31457,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0731",
+      "id": "pn-0732",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30760,7 +31492,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0732",
+      "id": "pn-0733",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30794,7 +31527,8 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0733",
+      "id": "pn-0734",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30828,7 +31562,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0734",
+      "id": "pn-0735",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30896,7 +31631,8 @@
     "objeto": null,
     "pagadoCop": "2400000",
     "proveedor": {
-      "id": "pn-0735",
+      "id": "pn-0736",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30930,7 +31666,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0736",
+      "id": "pn-0737",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30964,7 +31701,8 @@
     "objeto": null,
     "pagadoCop": "2200000",
     "proveedor": {
-      "id": "pn-0737",
+      "id": "pn-0738",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30998,7 +31736,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0738",
+      "id": "pn-0739",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31066,7 +31805,8 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0739",
+      "id": "pn-0740",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31100,7 +31840,8 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0740",
+      "id": "pn-0741",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31168,7 +31909,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0741",
+      "id": "pn-0742",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31236,7 +31978,8 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0742",
+      "id": "pn-0743",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31304,7 +32047,8 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0743",
+      "id": "pn-0744",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31338,7 +32082,8 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0744",
+      "id": "pn-0745",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31372,7 +32117,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0745",
+      "id": "pn-0746",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31406,7 +32152,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0746",
+      "id": "pn-0747",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31440,7 +32187,8 @@
     "objeto": null,
     "pagadoCop": "2800000",
     "proveedor": {
-      "id": "pn-0747",
+      "id": "pn-0748",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31474,7 +32222,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0748",
+      "id": "pn-0749",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31508,7 +32257,8 @@
     "objeto": null,
     "pagadoCop": "2900000",
     "proveedor": {
-      "id": "pn-0749",
+      "id": "pn-0750",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31542,7 +32292,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0750",
+      "id": "pn-0751",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31576,7 +32327,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0751",
+      "id": "pn-0752",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31610,7 +32362,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0752",
+      "id": "pn-0753",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31644,7 +32397,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0753",
+      "id": "pn-0754",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31678,7 +32432,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0754",
+      "id": "pn-0755",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31712,7 +32467,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0755",
+      "id": "pn-0756",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31746,7 +32502,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0756",
+      "id": "pn-0757",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31814,7 +32571,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0757",
+      "id": "pn-0758",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31882,7 +32640,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0758",
+      "id": "pn-0759",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31984,7 +32743,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0759",
+      "id": "pn-0760",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32086,7 +32846,8 @@
     "objeto": null,
     "pagadoCop": "2800000",
     "proveedor": {
-      "id": "pn-0760",
+      "id": "pn-0761",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32120,7 +32881,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0761",
+      "id": "pn-0762",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32154,7 +32916,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0762",
+      "id": "pn-0763",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32222,7 +32985,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0763",
+      "id": "pn-0764",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32256,7 +33020,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0764",
+      "id": "pn-0765",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32290,7 +33055,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0765",
+      "id": "pn-0766",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32324,7 +33090,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0766",
+      "id": "pn-0767",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32358,7 +33125,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0767",
+      "id": "pn-0768",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32426,7 +33194,8 @@
     "objeto": null,
     "pagadoCop": "10000000",
     "proveedor": {
-      "id": "pn-0768",
+      "id": "pn-0769",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32460,7 +33229,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0769",
+      "id": "pn-0770",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32494,7 +33264,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0770",
+      "id": "pn-0771",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32562,7 +33333,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0771",
+      "id": "pn-0772",
+      "motivoAnonimizacion": "forma_no_verificada",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32596,7 +33368,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0772",
+      "id": "pn-0773",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32664,7 +33437,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0773",
+      "id": "pn-0774",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32698,7 +33472,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0774",
+      "id": "pn-0775",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32732,7 +33507,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0775",
+      "id": "pn-0776",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32800,7 +33576,8 @@
     "objeto": null,
     "pagadoCop": "6000000",
     "proveedor": {
-      "id": "pn-0776",
+      "id": "pn-0777",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32834,7 +33611,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0777",
+      "id": "pn-0778",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32936,7 +33714,8 @@
     "objeto": null,
     "pagadoCop": "9350000",
     "proveedor": {
-      "id": "pn-0778",
+      "id": "pn-0779",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32970,7 +33749,8 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0779",
+      "id": "pn-0780",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33004,7 +33784,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0780",
+      "id": "pn-0781",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33038,7 +33819,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0781",
+      "id": "pn-0782",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33072,7 +33854,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0782",
+      "id": "pn-0783",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33106,7 +33889,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0783",
+      "id": "pn-0784",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33174,7 +33958,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0784",
+      "id": "pn-0785",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33208,7 +33993,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0785",
+      "id": "pn-0786",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33242,7 +34028,8 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0786",
+      "id": "pn-0787",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33276,7 +34063,8 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0787",
+      "id": "pn-0788",
+      "motivoAnonimizacion": "persona_natural",
       "nombre": null,
       "tipo": "natural"
     },

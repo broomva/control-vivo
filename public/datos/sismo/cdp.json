@@ -1,7 +1,7 @@
 {
   "fuente": {
     "corteDatos": "2026-12-12",
-    "extraidoEn": "2026-12-13T00:12:36.847Z",
+    "extraidoEn": "2026-12-13T00:36:52.154Z",
     "plataforma": "SECOP II",
     "conjuntos": [
       {
@@ -16,8 +16,8 @@
     "SECOP informa el estado de la solicitud. No se verificó directamente la disponibilidad presupuestal en SIIF."
   ],
   "total": { "filas": 953, "contratos": 917 },
-  "personasNaturales": { "filas": 757, "contratos": 731, "sumaFilasCop": null },
-  "contratosConRegistro": 186,
+  "personasNaturales": { "filas": 758, "contratos": 732, "sumaFilasCop": null },
+  "contratosConRegistro": 185,
   "registros": [
     {
       "id": "CO1.PCCNTR.10000738",
@@ -46,11 +46,6 @@
     },
     {
       "id": "CO1.PCCNTR.10023584",
-      "registradoEnSiif": false,
-      "estadoSiif": "No iniciado"
-    },
-    {
-      "id": "CO1.PCCNTR.10025307",
       "registradoEnSiif": false,
       "estadoSiif": "No iniciado"
     },

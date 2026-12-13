@@ -1,6 +1,6 @@
 {
   "corteDatos": "2026-12-12",
-  "motorCommit": "b9c38d5f44bc2e97d8f23bc8b4fc52f5e33f5220",
+  "motorCommit": "3d18321abf3429dfb039c30ea3fe524a1f22d60c",
   "rubrosHuella": "ba7114fb9271d318e9b5cc9b007473d7408c6a48",
   "totales": {
     "contratos": 979,
@@ -17,9 +17,9 @@
       "n": 934,
       "valorCop": "215743062509",
       "porMotivo": {
-        "PERSONA_NATURAL": { "n": 782, "valorCop": "64664888933" },
+        "PERSONA_NATURAL": { "n": 761, "valorCop": "26409750963" },
         "SIN_MAPEO": { "n": 127, "valorCop": "134952818580" },
-        "REGISTRO_INCOMPLETO": { "n": 12, "valorCop": "16125354996" },
+        "REGISTRO_INCOMPLETO": { "n": 33, "valorCop": "54380492966" },
         "MONTO_CERO": { "n": 13, "valorCop": "0" }
       }
     }
@@ -1182,7 +1182,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "766099102",
       "alertas": []
     },
@@ -1722,7 +1722,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "50000000",
       "alertas": []
     },
@@ -2024,7 +2024,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "500000000",
       "alertas": []
     },
@@ -2484,7 +2484,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "200000000",
       "alertas": []
     },
@@ -2527,7 +2527,7 @@
       "rubro": "VIAS",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "5500000000",
       "alertas": []
     },
@@ -3054,7 +3054,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "8000000000",
       "alertas": []
     },
@@ -3171,7 +3171,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "500000000",
       "alertas": []
     },
@@ -3644,7 +3644,7 @@
       "rubro": "SALUD",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "24228800",
       "alertas": []
     },
@@ -3903,7 +3903,7 @@
       "rubro": "ALOJAMIENTO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "485766569",
       "alertas": []
     },
@@ -4205,7 +4205,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "100132000",
       "alertas": []
     },
@@ -4266,7 +4266,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "1000000000",
       "alertas": []
     },
@@ -4602,7 +4602,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "145500000",
       "alertas": []
     },
@@ -4961,7 +4961,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "80000000",
       "alertas": []
     },
@@ -4970,7 +4970,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "175683164",
       "alertas": []
     },
@@ -5069,7 +5069,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "90792612",
       "alertas": []
     },
@@ -6222,7 +6222,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "49473755",
       "alertas": []
     },
@@ -6249,7 +6249,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "63000000",
       "alertas": []
     },
@@ -6402,7 +6402,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "197089172",
       "alertas": []
     },
@@ -6420,7 +6420,7 @@
       "rubro": "ALIMENTACION",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "19670038736",
       "alertas": []
     },
@@ -6949,7 +6949,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "608334560",
       "alertas": []
     },
@@ -7384,7 +7384,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "PERSONA_NATURAL",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "48999500",
       "alertas": []
     },
@@ -9884,6 +9884,6 @@
     "La fuente pública omite representantes y beneficiarios finales. La experiencia solo incluye contratos anteriores de esta instantánea. La inscripción simulada queda en revisión por falta de beneficiarios publicados. Por eso ningún contrato puede resultar permitido en esta reproducción.",
     "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
     "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
-    "El motor evaluó 45 de 979 contratos y dejó 934 sin evaluar (782 por anonimización de personas naturales, 127 por falta de un rubro compatible, 12 por datos de registro incompletos y 13 por valor cero)."
+    "El motor evaluó 45 de 979 contratos y dejó 934 sin evaluar (761 por anonimización de personas naturales, 127 por falta de un rubro compatible, 33 por datos de registro incompletos y 13 por valor cero)."
   ]
 }

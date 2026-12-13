@@ -69,6 +69,7 @@ export interface RegistroRuesCrudo {
   estado_matricula?: string | null;
   ultimo_ano_renovado?: string | null;
   organizacion_juridica?: string | null;
+  categoria_matricula?: string | null;
 }
 
 export interface SancionCruda {
@@ -88,6 +89,8 @@ export interface FuenteMeta {
   filas: number;
 }
 
+export type MotivoAnonimizacion = "persona_natural" | "forma_no_verificada";
+
 export interface ContratoInstantanea {
   id: string;
   url: string | null;
@@ -104,6 +107,7 @@ export interface ContratoInstantanea {
     tipo: "juridica" | "natural" | "otro";
     id: string;
     nombre: string | null;
+    motivoAnonimizacion?: MotivoAnonimizacion;
   };
   modalidad: string;
   justificacion: string;
@@ -129,11 +133,14 @@ export type CodigoSenalProveedor =
   | "SIN_REGISTRO_ABIERTO"
   | "SANCION_PREVIA";
 
+export type TipoFechaFuente = "registro" | "corte";
+
 export interface SenalProveedor {
   codigo: CodigoSenalProveedor;
   detalle: string;
   fuente: string;
   fechaFuente: string;
+  tipoFechaFuente: TipoFechaFuente;
 }
 
 export interface ProveedorInstantanea {
@@ -214,6 +221,7 @@ export interface MetaInstantanea {
     entidadesNit?: number;
     proveedoresJuridicos: number;
     contratosPersonaNatural: number;
+    contratosFormaNoVerificada: number;
     municipios: number;
   };
   advertencias: string[];
@@ -603,56 +611,127 @@ export const TIPOS_EMPRESA_NO_MERCANTILES = new Set<string>([
 ]);
 
 /**
- * Formas jurídicas de entidad reconocidas en SECOP II Proveedores
- * (`tipo_empresa`, normalizado). Excluye "OTRO" y "PERSONA NATURAL COLOMBIANA".
+ * Lista estrecha y exclusiva para autorizar publicación de identidad desde
+ * SECOP II (`tipo_empresa`, normalizado). Solo contiene formas que son personas
+ * jurídicas: excluye consorcios, uniones temporales, patrimonios autónomos,
+ * "Otro", valores vacíos y persona natural.
  */
-export const TIPOS_EMPRESA_ENTIDAD_SECOP = new Set<string>([
-  ...TIPOS_EMPRESA_MERCANTILES,
-  ...[...TIPOS_EMPRESA_NO_MERCANTILES].filter(
-    (t) => t !== "PERSONA NATURAL COLOMBIANA",
-  ),
+export const TIPOS_EMPRESA_PERSONA_JURIDICA_PUBLICACION = new Set<string>([
+  "SOCIEDAD POR ACCIONES SIMPLIFICADA",
+  "SOCIEDAD ANONIMA ABIERTA COLOMBIANA",
+  "SOCIEDAD ANONIMA CERRADA COLOMBIANA",
+  "SOCIEDAD DE RESPONSABILIDAD LIMITADA COLOMBIANA",
+  "EMPRESA UNIPERSONAL COLOMBIANA",
+  "SOCIEDAD EN COMANDITA SIMPLE COLOMBIANA",
+  "SOCIEDAD EN COMANDITA POR ACCIONES COLOMBIANA",
+  "SOCIEDAD COLECTIVA COLOMBIANA",
+  "SUCURSAL DE SOCIEDAD EXTRANJERA",
+  "ENTIDAD ESTATAL DE ACUERDO CON LA DEFINICION DEL DECRETO 1082 DE 2015",
+  "OTRAS ENTIDADES PUBLICAS",
+  "ENTIDADES SIN ANIMO DE LUCRO",
+  "ASOCIACIONES",
+  "CORPORACIONES",
+  "FUNDACIONES",
+  "COOPERATIVAS",
+  "INSTITUCION DE EDUCACION SUPERIOR",
+  "ORGANISMOS DE DERECHO INTERNACIONAL",
+]);
+
+const TIPOS_DOC_PERSONA_NATURAL = new Set<string>([
+  "CEDULA DE CIUDADANIA",
+  "CEDULA DE EXTRANJERIA",
+  "TARJETA DE IDENTIDAD",
+  "PASAPORTE",
+  "PERMISO POR PROTECCION TEMPORAL",
 ]);
 
 const RUES_ORG_NO_MERCANTIL =
   /SIN [AÁ]NIMO DE LUCRO|ENTIDAD.*P[UÚ]BLICA|CORPORACI[OÓ]N|FUNDACI[OÓ]N|ASOCIACI[OÓ]N|COOPERATIVA|COMUNIDADES IND[IÍ]GENAS/i;
 
+function esFilaRuesPersonaNatural(fila: RegistroRuesCrudo): boolean {
+  return (
+    /PERSONA NATURAL/i.test(String(fila.organizacion_juridica ?? "")) ||
+    /PERSONA NATURAL/i.test(String(fila.categoria_matricula ?? ""))
+  );
+}
+
+function esFilaRuesCorporativaLimpia(fila: RegistroRuesCrudo): boolean {
+  if (esFilaRuesPersonaNatural(fila)) return false;
+  const org = normalizarClaveTexto(String(fila.organizacion_juridica ?? ""));
+  return org.length > 0 && ORGANIZACIONES_JURIDICAS_RUES_PERMITIDAS.has(org);
+}
+
 /**
  * Única función de decisión para autorizar la publicación de nombre, documento
- * y objeto de un proveedor como persona jurídica (Ley 1581 de 2012):
- *  - Nunca infiere personalidad jurídica a partir de la forma del documento ni
- *    del rol de comprador en el corte.
- *  - Si RUES marca PERSONA NATURAL, anonimiza siempre.
- *  - Publica únicamente cuando:
- *    (a) RUES aporta una `organizacion_juridica` presente en
- *        `ORGANIZACIONES_JURIDICAS_RUES_PERMITIDAS`, o
- *    (b) SECOP II Proveedores declara que es una entidad (`es_entidad = Sí` sin
- *        tipo persona natural, o `tipo_empresa` en `TIPOS_EMPRESA_ENTIDAD_SECOP`).
- *  - Todo lo demás queda indeterminado y toma la ruta de anonimización (`pn-NNNN`).
+ * y objeto de un proveedor como persona jurídica (Ley 1581 de 2012). Tiene
+ * exactamente dos caminos positivos y ningún atajo por `es_entidad` ni por rol
+ * de comprador:
+ *  (a) RUES: existe al menos una fila cuya `organizacion_juridica` esté en
+ *      `ORGANIZACIONES_JURIDICAS_RUES_PERMITIDAS` y cuya `categoria_matricula`
+ *      no sea de persona natural. Si alguna fila indica persona natural en
+ *      cualquiera de los dos campos, hace falta otra fila distinta que sea
+ *      limpiamente societaria; si no existe, la respuesta es no.
+ *  (b) SECOP II: un `tipo_empresa` en `TIPOS_EMPRESA_PERSONA_JURIDICA_PUBLICACION`
+ *      (nunca consorcio, unión temporal, patrimonio autónomo, "Otro", vacío ni
+ *      persona natural; y nunca por `es_entidad`).
  */
 export function tieneEvidenciaPositivaPersonaJuridica(entrada: {
   tipoDoc: string;
   identidadNit: IdentidadNitJuridico | null;
-  ruesMarcaNatural: boolean;
   filasRues: readonly RegistroRuesCrudo[];
   filasSecop: readonly ProveedorSecopCrudo[];
 }): boolean {
   if (entrada.tipoDoc !== "NIT" || !entrada.identidadNit) return false;
-  if (entrada.ruesMarcaNatural) return false;
 
-  const ruesReconocida = entrada.filasRues.some((r) => {
-    const clave = normalizarClaveTexto(String(r.organizacion_juridica ?? ""));
-    return (
-      clave.length > 0 && ORGANIZACIONES_JURIDICAS_RUES_PERMITIDAS.has(clave)
-    );
-  });
-  if (ruesReconocida) return true;
+  if (entrada.filasRues.some(esFilaRuesCorporativaLimpia)) {
+    return true;
+  }
+
+  if (entrada.filasRues.some(esFilaRuesPersonaNatural)) {
+    return false;
+  }
 
   return entrada.filasSecop.some((f) => {
     const tipo = normalizarClaveTexto(String(f.tipo_empresa ?? ""));
-    if (tipo === "PERSONA NATURAL COLOMBIANA") return false;
-    if (normalizarClaveTexto(String(f.es_entidad ?? "")) === "SI") return true;
-    return tipo.length > 0 && TIPOS_EMPRESA_ENTIDAD_SECOP.has(tipo);
+    return (
+      tipo.length > 0 && TIPOS_EMPRESA_PERSONA_JURIDICA_PUBLICACION.has(tipo)
+    );
   });
+}
+
+/**
+ * Clasifica el motivo de anonimización de un proveedor no publicado:
+ * - `"persona_natural"` solo cuando hay declaración positiva (documento de
+ *   persona natural, fila RUES de persona natural o `tipo_empresa` de persona
+ *   natural en SECOP II);
+ * - `"forma_no_verificada"` cuando la forma jurídica simplemente no pudo
+ *   verificarse como persona jurídica en las fuentes abiertas.
+ */
+export function motivoAnonimizacionProveedor(entrada: {
+  tipoDoc: string;
+  ruesMarcaNaturalCrudo: boolean;
+  filasRues: readonly RegistroRuesCrudo[];
+  filasSecop: readonly ProveedorSecopCrudo[];
+}): MotivoAnonimizacion {
+  if (TIPOS_DOC_PERSONA_NATURAL.has(normalizarClaveTexto(entrada.tipoDoc))) {
+    return "persona_natural";
+  }
+  if (
+    entrada.ruesMarcaNaturalCrudo ||
+    entrada.filasRues.some(esFilaRuesPersonaNatural)
+  ) {
+    return "persona_natural";
+  }
+  if (
+    entrada.filasSecop.some(
+      (f) =>
+        normalizarClaveTexto(String(f.tipo_empresa ?? "")) ===
+        "PERSONA NATURAL COLOMBIANA",
+    )
+  ) {
+    return "persona_natural";
+  }
+  return "forma_no_verificada";
 }
 
 /**
@@ -1043,8 +1122,7 @@ export function construirInstantanea(
   const ruesPorBase9 = new Map<string, RegistroRuesCrudo[]>();
 
   for (const r of entrada.registrosRues) {
-    const org = String(r.organizacion_juridica ?? "").trim();
-    const esPnRues = /PERSONA NATURAL/i.test(org);
+    const esPnRues = esFilaRuesPersonaNatural(r);
     const docNum = String(r.numero_identificacion ?? "").trim();
     const docNit = String(r.nit ?? "").trim();
     if (esPnRues) {
@@ -1063,7 +1141,7 @@ export function construirInstantanea(
   }
 
   // Índice SECOP II proveedores antes de emitir contratos para resolver identidad
-  // únicamente con evidencia positiva de forma jurídica o condición de entidad.
+  // únicamente con evidencia positiva de forma jurídica.
   const secopPorBase9 = new Map<string, ProveedorSecopCrudo[]>();
   const secopPorCodigo = new Map<string, ProveedorSecopCrudo[]>();
   for (const p of entrada.proveedoresSecop) {
@@ -1112,11 +1190,13 @@ export function construirInstantanea(
   let secuenciaPn = 0;
   let resueltosPorEntidad = 0;
   let noNitNoCc = 0;
-  let nitPersonaNatural = 0;
+  let nitAnonimizado = 0;
 
   const contratos: ContratoInstantanea[] = [];
   const codigosProveedorPorBase9 = new Map<string, Set<string>>();
   const nitPublicadoPorBase9 = new Map<string, string>();
+  const nombresAnonimizadosNorm = new Set<string>();
+  const docsAnonimizados = new Set<string>();
 
   for (const r of crudosOrdenados) {
     const id = String(r.id_contrato).trim();
@@ -1127,7 +1207,7 @@ export function construirInstantanea(
 
     const identidad =
       tipoDoc === "NIT" ? canonicalizarNitJuridico(docCrudo) : null;
-    const ruesMarcaNatural =
+    const ruesMarcaNaturalCrudo =
       ruesPersonaNaturalCrudo.has(docCrudo) ||
       (identidad !== null && ruesPersonaNaturalCrudo.has(identidad.base9));
     const filasRuesProv = identidad
@@ -1139,13 +1219,12 @@ export function construirInstantanea(
     const esNitJuridico = tieneEvidenciaPositivaPersonaJuridica({
       tipoDoc,
       identidadNit: identidad,
-      ruesMarcaNatural,
       filasRues: filasRuesProv,
       filasSecop: filasSecopProv,
     });
 
     if (tipoDoc === "NIT" && !esNitJuridico) {
-      nitPersonaNatural += 1;
+      nitAnonimizado += 1;
     } else if (tipoDoc !== "NIT" && tipoDoc !== "Cédula de Ciudadanía") {
       noNitNoCc += 1;
     }
@@ -1173,11 +1252,40 @@ export function construirInstantanea(
       }
     } else {
       secuenciaPn += 1;
+      const motivoAnonimizacion = motivoAnonimizacionProveedor({
+        tipoDoc,
+        ruesMarcaNaturalCrudo,
+        filasRues: filasRuesProv,
+        filasSecop: filasSecopProv,
+      });
       proveedor = {
         tipo: "natural",
         id: `pn-${String(secuenciaPn).padStart(4, "0")}`,
         nombre: null,
+        motivoAnonimizacion,
       };
+      const nombreAnonNorm = normalizarClaveTexto(
+        String(r.proveedor_adjudicado ?? ""),
+      );
+      const palabrasAnon = nombreAnonNorm.split(" ").filter(Boolean);
+      if (
+        nombreAnonNorm.length >= 6 &&
+        palabrasAnon.length >= 2 &&
+        nombreAnonNorm !== "PERSONA NATURAL" &&
+        nombreAnonNorm !== "NO DEFINIDO" &&
+        nombreAnonNorm !== "SIN DESCRIPCION" &&
+        nombreAnonNorm !== "NO APLICA"
+      ) {
+        nombresAnonimizadosNorm.add(nombreAnonNorm);
+      }
+      const soloDigitos = docCrudo.replace(/\D/g, "");
+      if (soloDigitos.length >= 6) {
+        docsAnonimizados.add(soloDigitos);
+      }
+      if (identidad) {
+        docsAnonimizados.add(identidad.base9);
+        docsAnonimizados.add(identidad.conDv);
+      }
     }
 
     const objeto = normalizarObjeto(r.objeto_del_contrato, !esNitJuridico);
@@ -1220,6 +1328,36 @@ export function construirInstantanea(
         propios: pesosDesdeDecimal(r.recursos_propios).toString(),
       },
     });
+  }
+
+  // Si el nombre o documento de un proveedor anonimizado aparece en el objeto de
+  // otro contrato, se anula ese objeto para evitar fugas cruzadas (Ley 1581).
+  let objetosAnuladosPorPrivacidad = 0;
+  if (nombresAnonimizadosNorm.size > 0 || docsAnonimizados.size > 0) {
+    for (const c of contratos) {
+      if (!c.objeto) continue;
+      const objNorm = normalizarClaveTexto(c.objeto);
+      const objDigitos = c.objeto.replace(/\D/g, " ");
+      let fuga = false;
+      for (const nombre of nombresAnonimizadosNorm) {
+        if (objNorm.includes(nombre)) {
+          fuga = true;
+          break;
+        }
+      }
+      if (!fuga) {
+        for (const doc of docsAnonimizados) {
+          if (objDigitos.includes(doc)) {
+            fuga = true;
+            break;
+          }
+        }
+      }
+      if (fuga) {
+        c.objeto = null;
+        objetosAnuladosPorPrivacidad += 1;
+      }
+    }
   }
 
   // Índice de sanciones por base9 canónica
@@ -1311,9 +1449,9 @@ export function construirInstantanea(
         )
         .sort((a, b) => a.fecha.localeCompare(b.fecha));
       const ruesMatriculadoEn = filasConMatricula[0]?.fecha ?? null;
-      const fechaFuenteMatricula =
-        fechaRuesAIso(filasConMatricula[0]?.fila.fecha_actualizacion) ??
-        fechaExtraccion;
+      const fechaFilaMatricula = fechaRuesAIso(
+        filasConMatricula[0]?.fila.fecha_actualizacion,
+      );
 
       // La fecha de actualización de la nota de renovación proviene de la misma fila que el año mostrado.
       const fechaActVigente = fechaRuesAIso(filaVigente?.fecha_actualizacion);
@@ -1342,6 +1480,7 @@ export function construirInstantanea(
           detalle: `Registrado en SECOP II el ${secopRegistradoEn}, en o después de la fecha del sismo (${FECHA_SISMO}).`,
           fuente: "qmzu-gj57",
           fechaFuente: fechaExtraccion,
+          tipoFechaFuente: "corte",
         });
       }
 
@@ -1353,6 +1492,7 @@ export function construirInstantanea(
               "NIT de sociedad mercantil no encontrado en el registro mercantil abierto de Confecámaras; esto no constituye prueba de irregularidad.",
             fuente: "c82u-588k",
             fechaFuente: fechaExtraccion,
+            tipoFechaFuente: "corte",
           });
         } else if (obligacion === "indeterminado") {
           notaRegistro = notaSinDatoRegistro(fechaExtraccion);
@@ -1373,7 +1513,8 @@ export function construirInstantanea(
             codigo: "EMPRESA_RECIENTE",
             detalle: `Matrícula en RUES abierto del ${ruesMatriculadoEn}, menos de 12 meses antes de su primer contrato en el conjunto (${p.primeraFirma}).`,
             fuente: "c82u-588k",
-            fechaFuente: fechaFuenteMatricula,
+            fechaFuente: fechaFilaMatricula ?? fechaExtraccion,
+            tipoFechaFuente: fechaFilaMatricula ? "registro" : "corte",
           });
         }
       }
@@ -1391,11 +1532,13 @@ export function construirInstantanea(
       }
       if (sancionesUnicas.size > 0) {
         fechasSancion.sort();
+        const fechaFilaSancion = fechasSancion.at(-1) ?? null;
         senales.push({
           codigo: "SANCION_PREVIA",
           detalle: `Registra ${sancionesUnicas.size} sanción(es) en el registro de Multas y Sanciones de SECOP I.`,
           fuente: "4n4q-k399",
-          fechaFuente: fechasSancion.at(-1) ?? fechaExtraccion,
+          fechaFuente: fechaFilaSancion ?? fechaExtraccion,
+          tipoFechaFuente: fechaFilaSancion ? "registro" : "corte",
         });
       }
 
@@ -1532,7 +1675,7 @@ export function construirInstantanea(
   const entidadesUnicas = new Set<string>();
   const nitsEntidadUnicos = new Set<string>();
   let contratosPersonaNatural = 0;
-
+  let contratosFormaNoVerificada = 0;
   for (const c of contratos) {
     totalValor += BigInt(c.valorCop);
     totalPagado += BigInt(c.pagadoCop);
@@ -1540,7 +1683,13 @@ export function construirInstantanea(
     entidadesUnicas.add(c.entidad.nombre);
     const idEnt = canonicalizarNitJuridico(c.entidad.nit);
     if (idEnt) nitsEntidadUnicos.add(idEnt.base9);
-    if (c.proveedor.tipo === "natural") contratosPersonaNatural += 1;
+    if (c.proveedor.tipo === "natural") {
+      if (c.proveedor.motivoAnonimizacion === "forma_no_verificada") {
+        contratosFormaNoVerificada += 1;
+      } else {
+        contratosPersonaNatural += 1;
+      }
+    }
   }
 
   const advertencias: string[] = [...(entrada.advertenciasExtra ?? [])];
@@ -1557,19 +1706,26 @@ export function construirInstantanea(
       `${resueltosPorEntidad} contratos llegaron de SECOP II con ciudad o departamento "No Definido" y se resolvieron al municipio oficial DIVIPOLA según el nombre o sede de la entidad contratante.`,
     );
   }
-  if (nitPersonaNatural > 0) {
+  if (nitAnonimizado > 0) {
     advertencias.push(
-      `${nitPersonaNatural} contratos registrados en SECOP II con tipo NIT no cuentan con forma jurídica verificada en el registro mercantil abierto ni en SECOP II Proveedores (o corresponden a persona natural) y se anonimizaron (Ley 1581 de 2012).`,
+      `${nitAnonimizado} contratos registrados en SECOP II con tipo NIT no cuentan con forma jurídica verificada en el registro mercantil abierto ni en SECOP II Proveedores (o corresponden a persona natural) y se anonimizaron (Ley 1581 de 2012).`,
     );
   }
   if (noNitNoCc > 0) {
     advertencias.push(
-      `${noNitNoCc} contratos con tipo de documento del proveedor distinto de NIT y de cédula de ciudadanía se anonimizaron como persona natural (Ley 1581 de 2012).`,
+      `${noNitNoCc} contratos con tipo de documento del proveedor distinto de NIT y de cédula de ciudadanía se anonimizaron (Ley 1581 de 2012).`,
     );
   }
-  if (contratosPersonaNatural > 0) {
+  const totalAnonimizados =
+    contratosPersonaNatural + contratosFormaNoVerificada;
+  if (totalAnonimizados > 0) {
     advertencias.push(
-      `La descripción del objeto se omite por defecto en todos los ${contratosPersonaNatural} contratos de persona natural (Ley 1581 de 2012).`,
+      `La descripción del objeto se omite en ${totalAnonimizados} contratos anonimizados (${contratosPersonaNatural} de persona natural declarada y ${contratosFormaNoVerificada} con forma jurídica sin verificar; Ley 1581 de 2012).`,
+    );
+  }
+  if (objetosAnuladosPorPrivacidad > 0) {
+    advertencias.push(
+      `${objetosAnuladosPorPrivacidad} contratos adicionales tuvieron su objeto omitido por mencionar el nombre o documento de un proveedor anonimizado (Ley 1581 de 2012).`,
     );
   }
 
@@ -1587,6 +1743,7 @@ export function construirInstantanea(
       entidadesNit: nitsEntidadUnicos.size,
       proveedoresJuridicos: proveedores.length,
       contratosPersonaNatural,
+      contratosFormaNoVerificada,
       municipios: territorio.length,
     },
     advertencias,

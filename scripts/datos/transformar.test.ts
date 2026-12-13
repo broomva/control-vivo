@@ -230,86 +230,119 @@ describe("seleccionarRegistroRuesVigente (desempate determinista con múltiples 
 describe("tieneEvidenciaPositivaPersonaJuridica", () => {
   const idA = canonicalizarNitJuridico(NIT_EMPRESA_A);
 
-  test("publica solo con forma jurídica reconocida en RUES o declaración de entidad en SECOP II", () => {
-    // 1) Forma jurídica reconocida en RUES (lista blanca)
-    expect(
-      tieneEvidenciaPositivaPersonaJuridica({
-        tipoDoc: "NIT",
-        identidadNit: idA,
-        ruesMarcaNatural: false,
-        filasRues: [
-          {
-            organizacion_juridica: "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
-          },
-        ],
-        filasSecop: [],
-      }),
-    ).toBe(true);
+  const casos: Array<{
+    nombre: string;
+    filasRues: RegistroRuesCrudo[];
+    filasSecop: Array<{
+      es_entidad?: string | null;
+      tipo_empresa?: string | null;
+    }>;
+    esperado: boolean;
+  }> = [
+    {
+      nombre: "es_entidad = Sí con tipo_empresa vacío -> no",
+      filasRues: [],
+      filasSecop: [{ es_entidad: "Sí", tipo_empresa: "" }],
+      esperado: false,
+    },
+    {
+      nombre: "es_entidad = Sí con tipo_empresa = OTRO -> no",
+      filasRues: [],
+      filasSecop: [{ es_entidad: "Sí", tipo_empresa: "Otro" }],
+      esperado: false,
+    },
+    {
+      nombre: "CONSORCIO en SECOP -> no",
+      filasRues: [],
+      filasSecop: [{ es_entidad: "No", tipo_empresa: "Consorcio" }],
+      esperado: false,
+    },
+    {
+      nombre: "UNION TEMPORAL en SECOP -> no",
+      filasRues: [],
+      filasSecop: [{ es_entidad: "No", tipo_empresa: "Unión Temporal" }],
+      esperado: false,
+    },
+    {
+      nombre: "PATRIMONIOS AUTONOMOS en SECOP -> no",
+      filasRues: [],
+      filasSecop: [{ es_entidad: "No", tipo_empresa: "Patrimonios Autónomos" }],
+      esperado: false,
+    },
+    {
+      nombre:
+        "fila RUES con organizacion_juridica permitida y categoria_matricula PERSONA NATURAL sola -> no",
+      filasRues: [
+        {
+          organizacion_juridica: "OTRAS SOCIEDADES",
+          categoria_matricula: "PERSONA NATURAL",
+        },
+      ],
+      filasSecop: [],
+      esperado: false,
+    },
+    {
+      nombre:
+        "fila RUES con categoria PERSONA NATURAL más otra fila limpiamente societaria -> sí",
+      filasRues: [
+        {
+          organizacion_juridica: "OTRAS SOCIEDADES",
+          categoria_matricula: "PERSONA NATURAL",
+        },
+        {
+          organizacion_juridica: "SOCIEDAD ANONIMA",
+          categoria_matricula: "SOCIEDAD ó PERSONA JURIDICA PRINCIPAL ó ESAL",
+        },
+      ],
+      filasSecop: [],
+      esperado: true,
+    },
+    {
+      nombre: "SAS en SECOP únicamente -> sí",
+      filasRues: [],
+      filasSecop: [
+        {
+          es_entidad: "No",
+          tipo_empresa: "Sociedad por acciones simplificada",
+        },
+      ],
+      esperado: true,
+    },
+    {
+      nombre: "persona natural en RUES sin nada societario -> no",
+      filasRues: [{ organizacion_juridica: "PERSONA NATURAL" }],
+      filasSecop: [],
+      esperado: false,
+    },
+    {
+      nombre:
+        "persona natural en SECOP con número con forma societaria y RUES NO ASIGNADO -> no",
+      filasRues: [{ organizacion_juridica: "NO ASIGNADO" }],
+      filasSecop: [
+        { es_entidad: "No", tipo_empresa: "Persona Natural colombiana" },
+      ],
+      esperado: false,
+    },
+    {
+      nombre: "sin fila en RUES ni fila en SECOP -> no",
+      filasRues: [],
+      filasSecop: [],
+      esperado: false,
+    },
+  ];
 
-    // 1b) SECOP II declara condición de entidad (es_entidad = Sí o tipo_empresa reconocido)
-    expect(
-      tieneEvidenciaPositivaPersonaJuridica({
-        tipoDoc: "NIT",
-        identidadNit: idA,
-        ruesMarcaNatural: false,
-        filasRues: [],
-        filasSecop: [{ es_entidad: "Si", tipo_empresa: "Otro" }],
-      }),
-    ).toBe(true);
-    expect(
-      tieneEvidenciaPositivaPersonaJuridica({
-        tipoDoc: "NIT",
-        identidadNit: idA,
-        ruesMarcaNatural: false,
-        filasRues: [],
-        filasSecop: [{ tipo_empresa: "Entidades sin ánimo de lucro" }],
-      }),
-    ).toBe(true);
-
-    // 2) RUES con "NO ASIGNADO" NO autoriza publicación (tampoco si SECOP dice persona natural)
-    expect(
-      tieneEvidenciaPositivaPersonaJuridica({
-        tipoDoc: "NIT",
-        identidadNit: idA,
-        ruesMarcaNatural: false,
-        filasRues: [{ organizacion_juridica: "NO ASIGNADO" }],
-        filasSecop: [{ tipo_empresa: "Persona Natural colombiana" }],
-      }),
-    ).toBe(false);
-    expect(
-      tieneEvidenciaPositivaPersonaJuridica({
-        tipoDoc: "NIT",
-        identidadNit: idA,
-        ruesMarcaNatural: false,
-        filasRues: [{ organizacion_juridica: "NO ASIGNADO" }],
-        filasSecop: [],
-      }),
-    ).toBe(false);
-
-    // 3) Sin fila en RUES y sin fila en SECOP II (aunque el número tenga forma de NIT de 9 dígitos)
-    expect(
-      tieneEvidenciaPositivaPersonaJuridica({
-        tipoDoc: "NIT",
-        identidadNit: idA,
-        ruesMarcaNatural: false,
-        filasRues: [],
-        filasSecop: [],
-      }),
-    ).toBe(false);
-
-    // 4) SECOP II dice Persona Natural colombiana con un número con forma societaria (y sin RUES societario)
-    expect(
-      tieneEvidenciaPositivaPersonaJuridica({
-        tipoDoc: "NIT",
-        identidadNit: idA,
-        ruesMarcaNatural: false,
-        filasRues: [],
-        filasSecop: [
-          { es_entidad: "No", tipo_empresa: "Persona Natural colombiana" },
-        ],
-      }),
-    ).toBe(false);
-  });
+  for (const caso of casos) {
+    test(caso.nombre, () => {
+      expect(
+        tieneEvidenciaPositivaPersonaJuridica({
+          tipoDoc: "NIT",
+          identidadNit: idA,
+          filasRues: caso.filasRues,
+          filasSecop: caso.filasSecop,
+        }),
+      ).toBe(caso.esperado);
+    });
+  }
 });
 
 describe("construirInstantanea (fixture puramente sintético sin red)", () => {
@@ -487,12 +520,13 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       "CO1.PCCNTR.FICT.003",
     ]);
 
-    // Privacidad estricta en persona natural (objeto siempre null)
+    // Privacidad estricta en persona natural (objeto siempre null y motivo explícito)
     const pn = res.contratos[1];
     expect(pn.proveedor).toEqual({
       tipo: "natural",
       id: "pn-0001",
       nombre: null,
+      motivoAnonimizacion: "persona_natural",
     });
     expect(pn.objeto).toBeNull();
     const texto = JSON.stringify(res);
@@ -599,8 +633,9 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       sanciones: [],
     });
 
-    // Los 3 primeros contratos deben quedar anonimizados como persona natural con objeto = null
-    expect(res.meta.totales.contratosPersonaNatural).toBe(3);
+    // Los 3 primeros contratos quedan anonimizados: 1 persona natural (por RUES) y 2 forma_no_verificada
+    expect(res.meta.totales.contratosPersonaNatural).toBe(1);
+    expect(res.meta.totales.contratosFormaNoVerificada).toBe(2);
     expect(res.meta.totales.proveedoresJuridicos).toBe(1);
     for (const c of res.contratos.slice(0, 3)) {
       expect(c.proveedor.tipo).toBe("natural");
@@ -833,17 +868,22 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     expect(cCompradorSolo?.objeto).toBeNull();
     expect(res.proveedores.some((p) => p.nit === NIT_ENTIDAD_A)).toBe(false);
 
-    // es_entidad = Sí sin tipo mercantil -> publicado, excluido ("no")
-    const pEntFlag = res.proveedores.find((p) => p.nit === nitEntidadPorFlag);
-    expect(pEntFlag?.senales).toEqual([]);
-    expect(pEntFlag?.notaRegistro).toBeNull();
+    // es_entidad = Sí con tipo_empresa = "Otro" NO autoriza publicación -> anonimizado como forma_no_verificada
+    const cEntFlag = res.contratos.find((c) => c.id === "CO1.PCCNTR.FICT.102");
+    expect(cEntFlag?.proveedor.tipo).toBe("natural");
+    expect(cEntFlag?.proveedor.motivoAnonimizacion).toBe("forma_no_verificada");
+    expect(cEntFlag?.proveedor.nombre).toBeNull();
+    expect(cEntFlag?.objeto).toBeNull();
+    expect(res.proveedores.some((p) => p.nit === nitEntidadPorFlag)).toBe(
+      false,
+    );
 
     // ESAL -> publicado, excluido ("no")
     const pEsal = res.proveedores.find((p) => p.nit === nitEsal);
     expect(pEsal?.senales).toEqual([]);
     expect(pEsal?.notaRegistro).toBeNull();
 
-    // SAS comercial con es_entidad = Sí y rol comprador -> forma mercantil prevalece, dispara señal fechada con ID de fuente
+    // SAS comercial con es_entidad = Sí y rol comprador -> forma mercantil prevalece, dispara señal fechada con ID de fuente y tipoFechaFuente = "corte"
     const pMerc = res.proveedores.find(
       (p) => p.nit === nitSasConEsEntidadYComprador,
     );
@@ -852,6 +892,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     ]);
     expect(pMerc?.senales[0]?.fuente).toBe("c82u-588k");
     expect(pMerc?.senales[0]?.fechaFuente).toBe("2026-12-12");
+    expect(pMerc?.senales[0]?.tipoFechaFuente).toBe("corte");
     expect(pMerc?.notaRegistro).toBeNull();
 
     // Indeterminado con nota de ausencia que nombra la fuente consultada y su fecha de corte
@@ -870,5 +911,149 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
         a.includes("5 unidades contratantes (3 NIT)"),
       ),
     ).toBe(true);
+  });
+
+  test("privacidad cruzada: anula el objeto de otro contrato que mencione a un proveedor anonimizado y no filtra nombre ni documento fuera de campos de entidad contratante", () => {
+    const nitAnonComprador = NIT_ENTIDAD_A;
+    const nitSas = NIT_EMPRESA_A;
+    const nombreAnon = "CONSORCIO ANONIMO SINTETICO";
+    const nombrePn = "MARIA PRIVADA SINTETICA";
+
+    const res = construirInstantanea({
+      extraidoEn: "2026-12-12T19:00:00.000Z",
+      corteDatos: "2026-12-12",
+      fuentes: [],
+      contratosCrudos: [
+        // 1) Proveedor anonimizado (forma_no_verificada) cuyo NIT también es entidad contratante de otro contrato
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.501",
+          nit_entidad: NIT_ENTIDAD_B,
+          nombre_entidad: "ENTIDAD CONTRATANTE PUBLICA B",
+          documento_proveedor: nitAnonComprador,
+          proveedor_adjudicado: nombreAnon,
+          objeto_del_contrato: "Objeto propio del proveedor anonimizado",
+        },
+        // 2) Persona natural declarada (Cédula de Ciudadanía)
+        {
+          ...fixtureContratos[0],
+          id_contrato: "CO1.PCCNTR.FICT.502",
+          nit_entidad: nitAnonComprador,
+          nombre_entidad: "ENTIDAD CONTRATANTE PUBLICA A",
+          documento_proveedor: CEDULA_FICTICIA_10,
+          proveedor_adjudicado: nombrePn,
+        },
+        // 3) Contrato jurídico cuyo objeto menciona el nombre de MARIA PRIVADA SINTETICA -> su objeto debe quedar null
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.503",
+          nit_entidad: NIT_ENTIDAD_B,
+          nombre_entidad: "ENTIDAD CONTRATANTE PUBLICA B",
+          documento_proveedor: nitSas,
+          proveedor_adjudicado: "EMPRESA VALIDA SINTETICA SAS",
+          objeto_del_contrato: `Interventoría del contrato de ${nombrePn} en Pereira`,
+        },
+      ],
+      proveedoresSecop: [
+        {
+          codigo: "501",
+          nit: nitAnonComprador,
+          es_entidad: "No",
+          tipo_empresa: "Consorcio",
+        },
+        {
+          codigo: "503",
+          nit: nitSas,
+          es_entidad: "No",
+          tipo_empresa: "Sociedad por acciones simplificada",
+        },
+      ],
+      registrosRues: [],
+      sanciones: [],
+    });
+
+    // El objeto del contrato 503 fue anulado por mencionar a la persona natural anonimizada
+    const c503 = res.contratos.find((c) => c.id === "CO1.PCCNTR.FICT.503");
+    expect(c503?.objeto).toBeNull();
+    expect(
+      res.meta.advertencias.some((a) =>
+        a.includes("1 contratos adicionales tuvieron su objeto omitido"),
+      ),
+    ).toBe(true);
+
+    // Recorrer TODOS los archivos generados excluyendo únicamente campos explícitos de entidad contratante
+    const sensibles = [
+      nombreAnon,
+      nombrePn,
+      nitAnonComprador,
+      CEDULA_FICTICIA_10,
+    ];
+    const fugas: string[] = [];
+    function esCampoEntidadContratante(
+      archivo: string,
+      ruta: string,
+      valor: string,
+      padre: Record<string, unknown> | undefined,
+    ): boolean {
+      if (
+        archivo === "contratos" &&
+        /^\[\d+\]\.entidad\.(nit|nombre)$/.test(ruta)
+      ) {
+        return true;
+      }
+      if (
+        archivo === "flujo" &&
+        /^nodos\[\d+\]\.(id|etiqueta)$/.test(ruta) &&
+        padre?.capa === "entidad"
+      ) {
+        return true;
+      }
+      if (
+        archivo === "flujo" &&
+        /^enlaces\[\d+\]\.(origen|destino)$/.test(ruta) &&
+        valor.startsWith("entidad:")
+      ) {
+        return true;
+      }
+      return false;
+    }
+
+    function recorrer(
+      archivo: string,
+      valor: unknown,
+      ruta: string,
+      padre?: Record<string, unknown>,
+    ) {
+      if (typeof valor === "string") {
+        if (esCampoEntidadContratante(archivo, ruta, valor, padre)) return;
+        for (const s of sensibles) {
+          if (valor.toUpperCase().includes(s.toUpperCase())) {
+            fugas.push(`${archivo}:${ruta}`);
+          }
+        }
+      } else if (Array.isArray(valor)) {
+        for (let i = 0; i < valor.length; i++) {
+          recorrer(archivo, valor[i], `${ruta}[${i}]`);
+        }
+      } else if (valor && typeof valor === "object") {
+        const obj = valor as Record<string, unknown>;
+        for (const [k, v] of Object.entries(obj)) {
+          recorrer(archivo, v, ruta ? `${ruta}.${k}` : k, obj);
+        }
+      }
+    }
+
+    for (const [archivo, contenido] of Object.entries({
+      contratos: res.contratos,
+      proveedores: res.proveedores,
+      flujo: res.flujo,
+      territorio: res.territorio,
+      semanas: res.semanas,
+      meta: res.meta,
+    })) {
+      recorrer(archivo, contenido, "");
+    }
+
+    expect(fugas).toEqual([]);
   });
 });

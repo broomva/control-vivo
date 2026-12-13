@@ -138,6 +138,7 @@ const tarde: ProveedorInstantanea = {
       detalle: "Registro posterior",
       fuente: "qmzu-gj57",
       fechaFuente: "2026-12-12",
+      tipoFechaFuente: "corte",
     },
   ],
 };
@@ -152,6 +153,7 @@ const reciente: ProveedorInstantanea = {
       detalle: "Matrícula reciente",
       fuente: "c82u-588k",
       fechaFuente: "2026-12-12",
+      tipoFechaFuente: "registro",
     },
   ],
 };
@@ -165,6 +167,7 @@ const inactiva: ProveedorInstantanea = {
       detalle: "Sanción previa",
       fuente: "4n4q-k399",
       fechaFuente: "2026-12-12",
+      tipoFechaFuente: "registro",
     },
   ],
 };
@@ -179,6 +182,7 @@ const sinDatos: ProveedorInstantanea = {
       detalle: "Sin cruce",
       fuente: "c82u-588k",
       fechaFuente: "2026-12-12",
+      tipoFechaFuente: "corte",
     },
   ],
 };
@@ -308,6 +312,31 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
   expect(r.contratos[10]).toMatchObject({
     motivo: "REGISTRO_INCOMPLETO",
     senalesRegistro: ["SIN_REGISTRO_ABIERTO"],
+  });
+
+  // Un proveedor anonimizado por forma_no_verificada vuelve a REGISTRO_INCOMPLETO (no PERSONA_NATURAL)
+  const rNoVerificada = await reproducir(
+    {
+      corteDatos: "2026-09-01",
+      motorCommit: "motor de prueba",
+      proveedores: [],
+      contratos: [
+        contrato("NV", normal, {
+          proveedor: {
+            id: "pn-0099",
+            nombre: null,
+            tipo: "natural",
+            motivoAnonimizacion: "forma_no_verificada",
+          },
+          objeto: null,
+        }),
+      ],
+    },
+    randomUUID(),
+  );
+  expect(rNoVerificada.contratos[0]).toMatchObject({
+    decision: "no_evaluado",
+    motivo: "REGISTRO_INCOMPLETO",
   });
   expect(r.totales.noEvaluados.porMotivo).toEqual({
     PERSONA_NATURAL: { n: 1, valorCop: "9007199254740993" },

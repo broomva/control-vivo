@@ -28,6 +28,7 @@ export interface Meta {
     entidades: number;
     proveedoresJuridicos: number;
     contratosPersonaNatural: number;
+    contratosFormaNoVerificada?: number;
     municipios: number;
   };
   advertencias: string[];
@@ -52,6 +53,7 @@ export interface ContratoSecop {
     tipo: "juridica" | "natural" | "otro";
     id: string;
     nombre: string | null;
+    motivoAnonimizacion?: "persona_natural" | "forma_no_verificada";
   };
   modalidad: string;
   justificacion: string;
@@ -144,9 +146,12 @@ export function conFactura(
   );
 }
 export function proveedor(c: ContratoSecop) {
-  return c.proveedor.tipo === "natural"
-    ? "Persona natural"
-    : (c.proveedor.nombre ?? "Sin nombre publicado");
+  if (c.proveedor.tipo === "natural") {
+    return c.proveedor.motivoAnonimizacion === "forma_no_verificada"
+      ? "Proveedor anonimizado (forma jurídica sin verificar)"
+      : "Persona natural";
+  }
+  return c.proveedor.nombre ?? "Sin nombre publicado";
 }
 
 const dominios = new Set([
