@@ -1,4 +1,5 @@
 import type { Alerta } from "./acciones/contrato";
+import { formatearCop } from "./precios";
 
 // Parámetros de demostración que fijaría el coordinador, no valores medidos.
 export const DIAS_INSCRIPCION_ORDINARIA = 7;
@@ -262,4 +263,198 @@ export function facturaParecida(
     BigInt(a.montoCop) === BigInt(b.montoCop) &&
     Math.abs(Date.parse(a.fecha) - Date.parse(b.fecha)) <= 7 * DIA_MS
   );
+}
+
+/**
+ * Identidad determinística para facturas de SECOP II publicadas sin CUFE ni
+ * número de factura. Nunca genera un CUFE sintético; queda marcada como `sin_cufe`.
+ */
+export function claveFacturaSinCufe(entrada: {
+  contratoId: string;
+  fecha: string | null;
+  montoCop: string;
+  secuencia: number;
+}): string {
+  const fecha = entrada.fecha ? entrada.fecha.slice(0, 10) : "sin-fecha";
+  return `sin_cufe:${entrada.contratoId.trim()}:${fecha}:${entrada.montoCop.trim()}:${entrada.secuencia}`;
+}
+
+export function esFacturaSinCufe(clave: string): boolean {
+  return clave.startsWith("sin_cufe:");
+}
+
+export function clavePagoSecop(entrada: {
+  contratoId: string;
+  fecha: string | null;
+  montoCop: string;
+  secuencia: number;
+}): string {
+  const fecha = entrada.fecha ? entrada.fecha.slice(0, 10) : "sin-fecha";
+  return `pago_secop:${entrada.contratoId.trim()}:${fecha}:${entrada.montoCop.trim()}:${entrada.secuencia}`;
+}
+
+export interface EvaluacionFacturaSecop {
+  claveSecop: string;
+  contratoId: string;
+  montoCop: bigint;
+  facturadoPrevioCop: bigint;
+  valorContratoCop: bigint;
+  fechaFactura: string | null;
+  fechaInicioContrato: string;
+  fechaFinContrato?: string | null;
+  duplicadoMismaFechaMonto: boolean;
+}
+
+/**
+ * Evalúa una factura de SECOP II sin CUFE como hecho observado con fuente y fecha.
+ * Reutiliza `FACTURADO_SUPERA_ASIGNADO` y `FACTURA_PARECIDA`, y agrega
+ * `FACTURA_FUERA_DE_VIGENCIA` cuando la fecha queda fuera de la vigencia conocida.
+ */
+export function evaluarFacturaSecop(entrada: EvaluacionFacturaSecop): Alerta[] {
+  const alertas: Alerta[] = [];
+  const {
+    claveSecop,
+    contratoId,
+    montoCop,
+    facturadoPrevioCop,
+    valorContratoCop,
+    fechaFactura,
+    fechaInicioContrato,
+    fechaFinContrato = null,
+    duplicadoMismaFechaMonto,
+  } = entrada;
+  const fechaTexto = fechaFactura
+    ? ` del ${fechaFactura}`
+    : " sin fecha registrada";
+  const baseDatos = {
+    origen: "secop_sin_cufe",
+    sinCufe: true,
+    claveSecop,
+    contratoId,
+    fechaFactura,
+    montoCop: montoCop.toString(),
+  };
+
+  const acumulado = facturadoPrevioCop + montoCop;
+  if (montoCop > 0n && acumulado > valorContratoCop) {
+    const diferencia = acumulado - valorContratoCop;
+    alertas.push({
+      nivel: "bloqueo",
+      codigo: "FACTURADO_SUPERA_ASIGNADO",
+      mensaje: `Factura de SECOP II sin CUFE (${claveSecop})${fechaTexto}: el facturado acumulado (${formatearCop(acumulado)}) supera el valor del contrato (${formatearCop(valorContratoCop)}) en ${formatearCop(diferencia)}.`,
+      datos: {
+        ...baseDatos,
+        facturadoCop: acumulado.toString(),
+        valorContratoCop: valorContratoCop.toString(),
+        diferenciaCop: diferencia.toString(),
+      },
+    });
+  }
+
+  if (fechaFactura !== null) {
+    if (fechaFactura < fechaInicioContrato) {
+      alertas.push({
+        nivel: "revision",
+        codigo: "FACTURA_FUERA_DE_VIGENCIA",
+        mensaje: `Factura de SECOP II sin CUFE (${claveSecop}) fechada el ${fechaFactura}, anterior a la firma del contrato (${fechaInicioContrato}).`,
+        datos: {
+          ...baseDatos,
+          fechaInicioContrato,
+          motivoVigencia: "anterior_a_inicio",
+        },
+      });
+    } else if (fechaFinContrato !== null && fechaFactura > fechaFinContrato) {
+      alertas.push({
+        nivel: "revision",
+        codigo: "FACTURA_FUERA_DE_VIGENCIA",
+        mensaje: `Factura de SECOP II sin CUFE (${claveSecop}) fechada el ${fechaFactura}, posterior al fin del contrato (${fechaFinContrato}).`,
+        datos: {
+          ...baseDatos,
+          fechaFinContrato,
+          motivoVigencia: "posterior_a_fin",
+        },
+      });
+    }
+  }
+
+  if (montoCop > 0n && fechaFactura !== null && duplicadoMismaFechaMonto) {
+    alertas.push({
+      nivel: "revision",
+      codigo: "FACTURA_PARECIDA",
+      mensaje: `Posible duplicado en SECOP II sin CUFE (${claveSecop}): existe otra factura en el mismo contrato por ${formatearCop(montoCop)} con fecha ${fechaFactura}; requiere revisión.`,
+      datos: baseDatos,
+    });
+  }
+
+  return alertas;
+}
+
+export interface EvaluacionPagoSecop {
+  clavePago: string;
+  contratoId: string;
+  montoCop: bigint;
+  estadoSecop: string;
+  fechaReal: string | null;
+  facturadoTotalCop: bigint;
+  pagadoPrevioActivoCop: bigint;
+  tieneFacturaPositiva: boolean;
+}
+
+/**
+ * Evalúa un pago de SECOP II frente a las facturas registradas del contrato.
+ * Los pagos marcados como "Rechazado" no ejecutan desembolso activo.
+ */
+export function evaluarPagoSecop(entrada: EvaluacionPagoSecop): Alerta[] {
+  const {
+    clavePago,
+    contratoId,
+    montoCop,
+    estadoSecop,
+    fechaReal,
+    facturadoTotalCop,
+    pagadoPrevioActivoCop,
+    tieneFacturaPositiva,
+  } = entrada;
+  if (montoCop <= 0n || estadoSecop.trim().toLowerCase() === "rechazado") {
+    return [];
+  }
+  const alertas: Alerta[] = [];
+  const fechaTexto = fechaReal ? ` del ${fechaReal}` : "";
+  const baseDatos = {
+    origen: "secop_sin_cufe",
+    sinCufe: true,
+    clavePago,
+    contratoId,
+    fechaReal,
+    estadoSecop,
+    montoCop: montoCop.toString(),
+  };
+
+  if (!tieneFacturaPositiva) {
+    alertas.push({
+      nivel: "bloqueo",
+      codigo: "PAGO_SIN_FACTURA",
+      mensaje: `Pago en SECOP II (${clavePago}) por ${formatearCop(montoCop)}${fechaTexto} (${estadoSecop}) sin factura con valor positivo registrada en el mismo contrato.`,
+      datos: baseDatos,
+    });
+    return alertas;
+  }
+
+  const acumulado = pagadoPrevioActivoCop + montoCop;
+  if (acumulado > facturadoTotalCop) {
+    const diferencia = acumulado - facturadoTotalCop;
+    alertas.push({
+      nivel: "bloqueo",
+      codigo: "PAGADO_SUPERA_FACTURADO",
+      mensaje: `Pago en SECOP II (${clavePago})${fechaTexto} (${estadoSecop}): lo pagado acumulado (${formatearCop(acumulado)}) supera lo facturado en SECOP (${formatearCop(facturadoTotalCop)}) en ${formatearCop(diferencia)}.`,
+      datos: {
+        ...baseDatos,
+        pagadoCop: acumulado.toString(),
+        facturadoCop: facturadoTotalCop.toString(),
+        diferenciaCop: diferencia.toString(),
+      },
+    });
+  }
+
+  return alertas;
 }
