@@ -9910,6 +9910,6 @@
     "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
     "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
     "El motor evaluó 43 de 979 contratos y dejó 936 sin evaluar (761 por tratarse de personas naturales, 124 por falta de un rubro compatible, 38 por datos de registro incompletos y 13 por valor cero).",
-    "Las 813 facturas (529 contratos) y 590 filas de pagos (186 pagadas con fecha real, 342 planeadas, 51 pendientes de registro y 11 rechazadas, en 354 contratos) de SECOP II pasaron por el ejecutor con clave determinística marcada como sin_cufe (sin inventar CUFE). El corte no publica fecha de fin del contrato y omite alertas por fila cuando el contrato tiene filas sin fecha, en cero o sin asociación única fecha-monto."
+    "Las 813 facturas (529 contratos) y 590 filas de pagos (186 pagadas con fecha real, 342 planeadas, 51 pendientes de registro y 11 rechazadas, en 354 contratos) de SECOP II pasaron por el ejecutor con clave determinística marcada sin CUFE (sin inventar CUFE). El corte no publica fecha de fin del contrato y omite alertas por fila cuando el contrato tiene filas sin fecha, en cero o sin asociación única fecha-monto."
   ]
 }
