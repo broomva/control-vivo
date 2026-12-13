@@ -40,6 +40,14 @@ function cacheDeSolicitud<A extends unknown[], R>(fn: (...args: A) => R) {
 }
 let lecturas = 0;
 const leerReal = kernel.leerConstancia;
+// Los módulos reales, copiados antes de reemplazarlos: `mock.module` cambia
+// el módulo para todo el proceso, así que al terminar se devuelven tal cual.
+const reales = {
+  react: { ...React },
+  "next/headers": { ...nextHeaders },
+  "next/server": { ...nextServer },
+  "@control-vivo/kernel": { ...kernel },
+} as const;
 mock.module("react", () => ({ ...React, cache: cacheDeSolicitud }));
 mock.module("next/headers", () => ({
   ...nextHeaders,
@@ -177,6 +185,9 @@ describe("constancia y seguimiento sobre el escenario de demostración", () => {
 
   afterAll(async () => {
     await base.cerrar();
+    for (const [nombre, real] of Object.entries(reales)) {
+      mock.module(nombre, () => real);
+    }
   });
 
   test("apartado, contratado y pagado cuadran con el tablero, rubro por rubro", async () => {
@@ -235,6 +246,20 @@ describe("constancia y seguimiento sobre el escenario de demostración", () => {
     expect(BigInt(seg.totales.contratadoCop)).toBeLessThan(asignado);
   });
 
+  test("recibido parcial: 1.200 de 2.000 mercados de 90 M son 54 M, sin truncar la fracción", async () => {
+    const lectura = await leerReal(
+      WORKSPACE_DEMO,
+      actores["Fundación Manos Solidarias (demo)"],
+      { conAsignaciones: true },
+    );
+    const mercados = lectura?.asignaciones?.filter(
+      (a) => a.rubroCodigo === "ALIMENTACION",
+    );
+    expect(mercados?.map((a) => [a.asignadoCop, a.recibidoCop])).toEqual([
+      ["90000000", "54000000"],
+    ]);
+  });
+
   test("una solicitud, una lectura: título y cuerpo describen el mismo documento", async () => {
     const manos = actores["Fundación Manos Solidarias (demo)"];
     const a = await pedir("constancia", manos);
@@ -280,5 +305,24 @@ describe("constancia y seguimiento sobre el escenario de demostración", () => {
       const r = await pedir(ruta, actores.privado);
       expect([ruta, r.estado, r.lecturas]).toEqual([ruta, 404, 1]);
     }
+  });
+});
+
+// Corre después del `afterAll` de arriba: si los reemplazos se fugaran, el
+// resto del proceso (otros archivos de prueba) vería módulos falsos.
+describe("sin fugas: los módulos reemplazados vuelven a ser los reales", () => {
+  test("Next, React y el kernel responden como fuera de una solicitud", async () => {
+    const servidor = await import("next/server");
+    await expect((async () => servidor.connection())()).rejects.toThrow(
+      "outside a request scope",
+    );
+    const encabezados = await import("next/headers");
+    await expect((async () => encabezados.headers())()).rejects.toThrow(
+      "outside a request scope",
+    );
+    expect((await import("react")).cache).toBe(reales.react.cache);
+    expect((await import("@control-vivo/kernel")).leerConstancia).toBe(
+      leerReal,
+    );
   });
 });
