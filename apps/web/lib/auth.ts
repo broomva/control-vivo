@@ -33,9 +33,14 @@ export interface OpcionesAuth {
 /** Intentos de ingreso con clave por IP y minuto, antes de pedir esperar. */
 export const MAXIMO_INTENTOS_POR_MINUTO = 5;
 
+function idEsperaWhatsapp(telefono: string) {
+  return `wa-espera-${createHash("sha256").update(telefono).digest("hex")}`;
+}
+
 export function crearAuth(opciones: OpcionesAuth = {}) {
   const pool = opciones.pool ?? obtenerPoolAuth();
   const google = googleConfigurado();
+  const enviarOTP = opciones.enviarOTP ?? ((datos) => enviarCodigo(datos));
   return betterAuth({
     appName: "Control Vivo",
     database: pool,
@@ -49,8 +54,7 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
         )
           return;
         // Reservar antes de que el complemento reemplace el código todavía válido.
-        const id =
-          "wa-espera-" + createHash("sha256").update(telefono).digest("hex");
+        const id = idEsperaWhatsapp(telefono);
         const reserva = await pool.query(
           `insert into auth_verification (id, identifier, value, "expiresAt")
            values ($1, $1, 'espera', now() + interval '60 seconds')
@@ -106,10 +110,21 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
     verification: { modelName: "auth_verification" },
     plugins: [
       phoneNumber({
-        sendOTP: opciones.enviarOTP ?? ((datos) => enviarCodigo(datos)),
+        sendOTP: async (datos) => {
+          try {
+            await enviarOTP(datos);
+          } catch (error) {
+            await pool
+              .query("delete from auth_verification where id = $1", [
+                idEsperaWhatsapp(datos.phoneNumber),
+              ])
+              .catch(() => {});
+            throw error;
+          }
+        },
         phoneNumberValidator: (n) => normalizarTelefono(n) === n,
         signUpOnVerification: {
-          getTempEmail: (n) => n.slice(1) + "@telefono.invalid",
+          getTempEmail: (n) => `${n.slice(1)}@telefono.invalid`,
           getTempName: () => "Ciudadano",
         },
         otpLength: 6,

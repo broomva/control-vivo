@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { Pool } from "pg";
 import { aprovisionarCuentas } from "../../../packages/kernel/scripts/cuentas";
 import { prepararBaseDePrueba } from "../../../packages/kernel/src/pruebas";
+import { enviarCodigo } from "./acceso-proveedores";
 import { crearAuth } from "./auth";
 import { sesionDesdeCabeceras } from "./sesion";
 
@@ -232,6 +233,55 @@ test("dos envíos simultáneos al mismo teléfono reservan un solo minuto", asyn
   );
   expect((await enviar()).status).toBe(200);
   expect(enviados).toBe(2);
+});
+
+test("un envío fallido libera la espera para reintentar de inmediato", async () => {
+  let exitosos = 0;
+  let fallar = true;
+  const envKapso = { KAPSO_API_KEY: "test", KAPSO_PHONE_NUMBER_ID: "test" };
+  const instancia = crearAuth({
+    pool,
+    limitarIntentos: false,
+    enviarOTP: async (datos) => {
+      if (fallar) {
+        fallar = false;
+        await enviarCodigo(
+          datos,
+          envKapso,
+          Object.assign(async () => new Response(null, { status: 400 }), {
+            preconnect: fetch.preconnect,
+          }),
+        );
+        return;
+      }
+      await enviarCodigo(
+        datos,
+        envKapso,
+        Object.assign(
+          async () => {
+            exitosos++;
+            return new Response();
+          },
+          { preconnect: fetch.preconnect },
+        ),
+      );
+    },
+  });
+  const enviar = () =>
+    instancia.handler(
+      new Request(`${ORIGEN}/api/auth/phone-number/send-otp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGEN },
+        body: JSON.stringify({ phoneNumber: "+573001234569" }),
+      }),
+    );
+  const primero = await enviar();
+  expect(primero.status).toBe(502);
+  expect((await primero.json()).code).toBe("ENVIO_WHATSAPP");
+  const segundo = await enviar();
+  expect(segundo.status).toBe(200);
+  expect((await enviar()).status).toBe(429);
+  expect(exitosos).toBe(1);
 });
 
 test("Google vincula únicamente el correo verificado y conserva el rol existente", async () => {
