@@ -160,3 +160,47 @@ test.each([
     "SECRETO_O_CREDENCIAL",
   );
 });
+
+test("descarta fuentes con parámetros o fragmentos antes de autorizar su URL", async () => {
+  const privadas = [`${url}?api_key=${crypto.randomUUID()}`, `${url}#AGU-01`];
+  for (const fuente of privadas) {
+    const guarda = evaluarGuardaSalida({
+      texto: fuente,
+      urlBase: "https://control.example",
+      resultadosHerramientas: [
+        {
+          herramienta: "buscar_en_la_web",
+          salida: { resultados: [{ titulo: "Fuente", url: fuente }] },
+        },
+      ],
+    });
+    expect(guarda.violaciones.map((v) => v.codigo)).toContain(
+      "ENLACE_NO_AUTORIZADO",
+    );
+  }
+  const resultado = await buscarEnWeb(
+    { consulta },
+    crypto.randomUUID(),
+    async () =>
+      Response.json({
+        success: true,
+        data: {
+          web: [...privadas, url].map((url) => ({ url, title: "Fuente" })),
+        },
+      }),
+  );
+  expect(resultado.resultados).toEqual([{ titulo: "Fuente", url }]);
+});
+
+test("admite puntuación de cierre solo en citas de la URL exacta", () => {
+  const evaluar = (texto: string) =>
+    evaluarGuardaSalida({
+      texto,
+      resultadosHerramientas: evidencia,
+      urlBase: "https://control.example",
+    }).ok;
+  for (const cita of [`${url}.`, `${url},`, `${url})`, `(${url}).`])
+    expect(evaluar(cita)).toBe(true);
+  for (const cita of [`${url}/otra.`, `${url}?a=1,`, `${url}#AGU-01)`])
+    expect(evaluar(cita)).toBe(false);
+});

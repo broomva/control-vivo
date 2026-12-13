@@ -3,7 +3,7 @@ import { z } from "zod";
 const urlWeb = z.url({ protocol: /^https?$/ }).refine((valor) => {
   if (!/^https?:\/\//i.test(valor) || !URL.canParse(valor)) return false;
   const url = new URL(valor);
-  return !url.username && !url.password && !/[\p{Cc}\p{Cf}\s]/u.test(valor);
+  return !url.username && !url.password && !/[?#\p{Cc}\p{Cf}\s]/u.test(valor);
 });
 // Las palabras pueden llevar puntuación, pero un dominio o una secuencia
 // larga de dígitos separados no son términos de búsqueda públicos.

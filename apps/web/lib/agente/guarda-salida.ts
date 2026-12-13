@@ -342,9 +342,16 @@ export function evaluarGuardaSalida(params: {
 
   // Comparamos el enlace externo original, antes de normalizar el texto.
   const externas: string[] = [];
+  const autorizadas = [...evidencia.urlsWeb];
   const sinExternas = params.texto.replace(/\S+/gu, (cita) => {
-    if (!evidencia.urlsWeb.has(cita)) return cita;
-    externas.push(cita);
+    const sinApertura = cita.replace(/^\(+/u, "");
+    const url = autorizadas.find(
+      (fuente) =>
+        sinApertura.startsWith(fuente) &&
+        /^[.,)]*$/u.test(sinApertura.slice(fuente.length)),
+    );
+    if (!url) return cita;
+    externas.push(url);
     return " · ";
   });
   const textoSinEnlacesValidos = normalizarTextoGuarda(sinExternas).replace(
