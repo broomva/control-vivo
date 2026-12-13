@@ -1,12 +1,17 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Emergencia } from "@/components/atlas/emergencia";
 import { Fondos } from "@/components/atlas/fondos";
 import { Registros } from "@/components/atlas/registros";
-import { ListaSenales, Territorio } from "@/components/atlas/territorio";
+import {
+  contratosDeProveedores,
+  ListaSenales,
+  Territorio,
+} from "@/components/atlas/territorio";
 import { sumarCop } from "@/lib/formato";
 import { muestra } from "./__fixtures__/sismo";
 import { cobertura, fondos, pagosInformados } from "./fondos";
+import { instantanea } from "./instantanea";
 import { validarProveedores } from "./opcionales";
 import { textoPublico } from "./reproduccion";
 import type { ContratoSecop, Reproduccion, Sismo } from "./sismo";
@@ -191,7 +196,7 @@ test("advertencias y señales explican la fuente sin identificadores técnicos e
       ...muestra.meta,
       fuentes: [
         ...muestra.meta.fuentes,
-        { ...muestra.meta.fuentes[0], id: "2343-nuqp", nombre: "Emergencias" },
+
         {
           ...muestra.meta.fuentes[0],
           id: "cb9c-h8sn",
@@ -199,8 +204,8 @@ test("advertencias y señales explican la fuente sin identificadores técnicos e
         },
       ],
       advertencias: [
-        "Emergencias (2343-nuqp) cubre 2024-2025.",
-        "Registro externo (test-otro) solo contiene eventos de 2025.",
+        "UNGRD Emergencias V2 (2343-nuqp) cubre 2024-2025.",
+        "Emergencias (2343-nuqp) solo contiene eventos de 2025.",
         "Se observaron 287 adiciones en cb9c-h8sn para el conjunto.",
         "4 contratos con tipodocproveedor distinto de NIT.",
         "El campo objeto se omite (null) por defecto.",
@@ -221,14 +226,12 @@ test("advertencias y señales explican la fuente sin identificadores técnicos e
   const flujo = renderToStaticMarkup(<Fondos datos={datos} />);
   expect(flujo).not.toMatch(/2343-nuqp|cb9c-h8sn|tipodocproveedor|\(null\)/);
   expect(flujo).toContain("287 adiciones en SECOP II - Adiciones");
-  expect(flujo).toContain("Emergencias cubre 2024-2025.");
-  expect(flujo).toContain(
-    "Fuente excluida · Registro externo (test-otro)</strong>",
-  );
+  expect(flujo).toContain("UNGRD Emergencias V2 cubre 2024-2025.");
+  expect(flujo).toContain("Emergencias solo contiene eventos de 2025.");
   const proveedores = renderToStaticMarkup(
     <Territorio datos={datos} senales />,
   );
-  expect(proveedores).toContain("el 2026-08-21.");
+  expect(proveedores).toContain("Registrado en SECOP II el 2026-08-21.");
   expect(proveedores).not.toContain("(qmzu-gj57)");
   expect(proveedores).toContain("https://www.datos.gov.co/d/qmzu-gj57");
 });
@@ -353,6 +356,21 @@ test("una nota sin señal se puede consultar y no incrementa el número con señ
     `<option value="${empresa.nit}">${empresa.nombre}</option>`,
   );
   expect(html).toContain("1 con señales");
+  const seleccion = contratosDeProveedores(
+    datos.contratos,
+    [muestra.proveedores[0]],
+    empresa.nit,
+  );
+  expect(seleccion.map((c) => c.id)).toEqual(["nota"]);
+  expect(
+    renderToStaticMarkup(
+      <ListaSenales
+        empresasLocales={[empresa]}
+        locales={seleccion}
+        fuentes={datos.meta.fuentes}
+      />,
+    ),
+  ).toBe("");
   expect(html).not.toContain(notaRegistro);
   expect(html).not.toContain(`<p class="revision">${notaRegistro}</p>`);
   expect(
@@ -470,6 +488,7 @@ test("sin indicadores por fila el conteo publicado no demuestra cobertura", () =
     />,
   );
   expect(html).toContain("Cobertura de pago desconocida");
+  expect(html).toContain("<small>Cobertura desconocida</small>");
   expect(html).not.toContain("2 de 2 contratos con pago reportado");
 });
 
@@ -521,4 +540,45 @@ test("la fuente de una señal solo puede elegir un identificador publicado en el
     expect(html).toContain(muestra.meta.fuentes[valida ? 0 : 1].nombre);
     if (!valida) expect(html).not.toContain(fuente);
   }
+});
+
+test("la instantánea conserva fichas incompletas y cuenta descartes sin publicar su contenido", async () => {
+  const empresa = muestra.proveedores[0];
+  const archivos = {
+    ...muestra,
+    proveedores: [
+      { ...empresa, senales: [{ detalle: "incompleta" }, ...empresa.senales] },
+      { ...conNota, senales: undefined },
+      null,
+    ],
+  };
+  const aviso = spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    const datos = await instantanea(async (archivo) =>
+      JSON.stringify(archivos[archivo]),
+    );
+    expect(datos?.proveedores).toHaveLength(2);
+    expect(datos?.proveedores[0].senales).toEqual(empresa.senales);
+    expect(datos?.proveedores[1].senales).toEqual([]);
+    expect(aviso).toHaveBeenCalledWith("Atlas · registros descartados", {
+      proveedores: 1,
+      senales: 1,
+    });
+  } finally {
+    aviso.mockRestore();
+  }
+});
+
+test("un proveedor con nota y señales se identifica una sola vez en el panel", () => {
+  const empresa = {
+    ...muestra.proveedores[0],
+    notaRegistro: "Registro consultado.",
+  };
+  const html = renderToStaticMarkup(
+    <Territorio datos={{ ...muestra, proveedores: [empresa] }} senales />,
+  );
+  expect(html.split(`<strong>${empresa.nombre}</strong>`)).toHaveLength(2);
+  expect(html).toContain("Registro consultado.");
+  expect(html).toContain(empresa.senales[0].detalle);
+  expect(html).toContain("Las señales orientan");
 });

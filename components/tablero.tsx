@@ -216,10 +216,18 @@ export function CabeceraTotal({ tablero }: { tablero: Tablero }) {
       </div>
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div>
-          <dt className="text-[12px] text-tinta-suave">Facturado</dt>
+          <dt className="text-[12px] text-tinta-suave">
+            Facturado con soporte validado
+          </dt>
           <dd className="cifra text-xl font-semibold">
             {formatearCop(tablero.facturadoCop)}
           </dd>
+          {BigInt(tablero.facturadoEnRevisionCop) > 0n && (
+            <dd className="text-[12px] text-tinta-suave">
+              Más {formatearCop(tablero.facturadoEnRevisionCop)} en facturas en
+              revisión
+            </dd>
+          )}
         </div>
         <div>
           <dt className="text-[12px] text-tinta-suave">Pagado</dt>

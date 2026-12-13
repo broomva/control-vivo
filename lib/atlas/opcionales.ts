@@ -4,6 +4,12 @@ import type { ContratoSecop, Fuente } from "./sismo";
 
 const pesos = z.string().regex(/^\d+$/);
 // Un dato de registro opcional dañado no invalida el resto de la ficha.
+const esquemaSenal = z.object({
+  codigo: z.string().trim().min(1),
+  detalle: z.string().trim().min(1),
+  fuente: z.string().optional().catch(undefined),
+  fechaFuente: z.iso.date().optional().catch(undefined),
+});
 export const esquemaEmpresa = z.object({
   nit: z.string(),
   nombre: z.string(),
@@ -17,27 +23,42 @@ export const esquemaEmpresa = z.object({
   estadoMatricula: z.string().nullable(),
   ultimoAnoRenovado: z.union([z.string(), z.number()]).nullable(),
   notaRegistro: z.string().trim().min(1).optional().catch(undefined),
-  senales: z.array(
-    z.object({
-      codigo: z.string(),
-      detalle: z.string(),
-      fuente: z.string().optional().catch(undefined),
-      fechaFuente: z.iso.date().optional().catch(undefined),
-    }),
-  ),
+  senales: z.array(esquemaSenal),
 });
 
+// Una señal dañada no debe descartar las demás ni al proveedor.
+const ficha = esquemaEmpresa.extend({ senales: z.unknown().optional() });
 export function validarProveedores(valor: unknown, fuentes: Fuente[]) {
   const ids = new Set(fuentes.map((f) => f.id));
-  if (!Array.isArray(valor)) return [];
-  return valor.flatMap((fila) => {
-    const empresa = esquemaEmpresa.safeParse(fila);
-    if (!empresa.success) return [];
-    for (const s of empresa.data.senales) {
-      if (s.fuente !== undefined && !ids.has(s.fuente)) delete s.fuente;
+  const descartados = { proveedores: 0, senales: 0 };
+  function filas(datos: unknown, campo: keyof typeof descartados): unknown[] {
+    if (Array.isArray(datos)) return datos;
+    descartados[campo]++;
+    return [];
+  }
+  const empresas = filas(valor, "proveedores").flatMap((fila) => {
+    const empresa = ficha.safeParse(fila);
+    if (!empresa.success) {
+      descartados.proveedores++;
+      return [];
     }
-    return [empresa.data];
+    const { senales = [], ...datos } = empresa.data;
+    const validas = filas(senales, "senales").flatMap((s) => {
+      const resultado = esquemaSenal.safeParse(s);
+      if (!resultado.success) {
+        descartados.senales++;
+        return [];
+      }
+      const senal = resultado.data;
+      if (senal.fuente !== undefined && !ids.has(senal.fuente))
+        delete senal.fuente;
+      return [senal];
+    });
+    return [{ ...datos, senales: validas }];
   });
+  if (descartados.proveedores || descartados.senales)
+    console.warn("Atlas · registros descartados", descartados);
+  return empresas;
 }
 
 const grupo = z.object({ n: z.int().nonnegative(), valorCop: pesos });
