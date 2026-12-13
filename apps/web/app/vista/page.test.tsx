@@ -27,6 +27,9 @@ for (const q of ["", "CALIMA", ["CALIMA", "PEREIRA"]]) {
         searchParams: Promise.resolve({ q }),
       }),
     );
+    expect(html).toContain(
+      `Totales del corte completo · ${contratos.length} contratos`,
+    );
     const esperados = q ? calima : contratos;
     expect(calima.length).toBeGreaterThan(0);
     expect(calima.length).toBeLessThan(contratos.length);

@@ -50,6 +50,9 @@ export async function VistaSecop({
             contratos ajenos a la emergencia.
           </p>
         </div>
+        <p className="text-sm font-semibold">
+          Totales del corte completo · {meta.totales.contratos} contratos
+        </p>
         <dl className="grid gap-4 border-y border-linea py-5 md:grid-cols-3">
           {(
             [
