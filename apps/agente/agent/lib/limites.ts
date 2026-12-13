@@ -1,4 +1,5 @@
 import { leerLectura, type OpcionesHttp } from "./cliente";
+import { LIMITE_LECTURA_ALERTAS } from "./etiquetas-alertas";
 import type { AlcanceSesion } from "./permisos-sesion";
 import { ejecutarRonda } from "./ronda";
 import {
@@ -118,6 +119,7 @@ export async function prechequearRondaAntesDelModelo(
       {
         estado: "abierta",
         excluirCodigo: CODIGOS_EXCLUIDOS_RONDA.join(","),
+        limite: LIMITE_LECTURA_ALERTAS,
       },
       http,
     ),
