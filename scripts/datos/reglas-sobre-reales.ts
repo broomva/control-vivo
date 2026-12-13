@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
   actividadAfinARubro,
+  actividadDeOtraSeccion,
   alertaActividadProveedor,
   BPS_TOTAL,
   copDesdeTexto,
@@ -185,6 +186,7 @@ type Ejemplo = {
   proveedor: string;
   valor: string;
   hecho: string;
+  hechoCorto: string;
   fecha: string;
   conjunto: string;
   fuente: { conjunto: string; url: string };
@@ -204,6 +206,7 @@ function marcar(
   r: ReturnType<typeof regla>,
   c: Contrato,
   hecho: string,
+  hechoCorto: string,
   conjunto = "jbjy-vk9h",
 ) {
   r.marcados++;
@@ -216,6 +219,7 @@ function marcar(
     proveedor: c.proveedor.nombre,
     valor: c.valorCop,
     hecho,
+    hechoCorto,
     fecha: c.firmadoEn,
     conjunto,
     fuente: { conjunto, url: `https://www.datos.gov.co/d/${conjunto}` },
@@ -245,6 +249,7 @@ function proveedores(d: Corte) {
         r,
         c,
         `Matrícula en RUES del ${fecha}, menos de doce meses antes de la primera firma del corte (${c.firmadoEn}).`,
+        `Matrícula en RUES del ${fecha}. Primera firma del corte el ${c.firmadoEn}.`,
         "c82u-588k",
       );
   }
@@ -256,9 +261,9 @@ function proveedores(d: Corte) {
       };
 }
 
-function cupo(d: Corte) {
+function cobertura(d: Corte) {
   const r = regla(
-    "CUPO_EXCEDIDO",
+    "COBERTURA_FUENTES",
     "Cobertura de la financiación",
     "Compara el contrato con el total desagregado de sus fuentes de financiación. Se omiten contratos sin valor positivo o sin desglose de financiación. Es una comparación de cobertura, sin inferir el tope oficial del rubro.",
   );
@@ -277,11 +282,12 @@ function cupo(d: Corte) {
       valor,
     );
     r.evaluados++;
-    if (!decision.permitido && decision.motivo === r.regla)
+    if (!decision.permitido && decision.motivo === "CUPO_EXCEDIDO")
       marcar(
         r,
         c,
         `Las fuentes desagregadas en SECOP suman ${formatearCop(total)}. La diferencia con el valor contratado es de ${formatearCop(decision.faltanteCop)}.`,
+        `Diferencia entre el contrato y sus fuentes declaradas en SECOP: ${formatearCop(decision.faltanteCop)}.`,
       );
   }
   return r.evaluados
@@ -328,6 +334,8 @@ function facturas(d: Corte, insumos: Insumos) {
       "Identidad de la factura",
       `Control Vivo compara el CUFE o el emisor, número y tipo. De ${d.facturas.length} filas revisadas, ${conNumero} tienen número. En ${distintos} grupos coinciden el proveedor y el número normalizado con fechas u horas de emisión distintas.`,
     ),
+    revisados: d.facturas.length,
+    motivoCorto: "Faltan CUFE, emisor fiscal y tipo para confirmar duplicados.",
     motivo:
       "SECOP no informa el CUFE, el emisor fiscal ni el tipo. La coincidencia de números no confirma una factura duplicada.",
   };
@@ -337,14 +345,19 @@ function actividad(d: Corte) {
   const r = regla(
     "PROVEEDOR_ACTIVIDAD_AJENA",
     "Actividad registrada del proveedor",
-    "Se compara la actividad principal del RUES con el rubro estimado por Control Vivo a partir de la clasificación o tipo de contrato de SECOP. La comparación orienta la revisión humana.",
+    "Se compara la actividad principal del RUES con el rubro estimado por Control Vivo a partir de la clasificación o tipo de contrato de SECOP. Solo se marcan actividades asociadas a otro rubro y de una sección CIIU distinta a todas las previstas para el rubro estimado. Se excluyen los casos ambiguos.",
   );
   const proveedores = new Map(d.proveedores.map((p) => [p.nit, p]));
   for (const c of d.contratos) {
     if (c.proveedor.tipo !== "juridica") continue;
     const ciiu = proveedores.get(c.proveedor.id)?.ciiu;
     const rubro = rubroDe(c);
-    if (!ciiu || actividadAfinARubro(ciiu, rubro) === "no determinable")
+    if (!ciiu) continue;
+    const afin = actividadAfinARubro(ciiu, rubro);
+    if (
+      afin === "no determinable" ||
+      (!afin && !actividadDeOtraSeccion(ciiu, rubro))
+    )
       continue;
     r.evaluados++;
     const alerta = alertaActividadProveedor(ciiu, rubro);
@@ -355,6 +368,7 @@ function actividad(d: Corte) {
       r,
       c,
       `La actividad principal CIIU ${ciiu} del RUES no figura entre las afinidades de Control Vivo para «${nombre}», rubro estimado del contrato.`,
+      `CIIU ${ciiu} y rubro estimado «${nombre}» en secciones distintas.`,
       "c82u-588k",
     );
   }
@@ -406,6 +420,7 @@ function recibidos(d: Corte, insumos: Insumos) {
         r,
         c,
         `SECOP registra ${recibida.data} de ${cantidad.data} unidades. La proporción recibida permitiría pagar ${formatearCop(pagable)} de ${formatearCop(valor)} facturados.`,
+        `SECOP registra ${recibida.data} de ${cantidad.data} unidades recibidas.`,
       );
   }
   return r.evaluados
@@ -440,11 +455,13 @@ export async function generar(datos?: Corte, cache?: Insumos) {
       proveedores(d),
       {
         ...precio,
+        motivoCorto:
+          "Faltan precios unitarios comparables para el mismo artículo y unidad.",
         motivo: `El corte no publica precios unitarios comparables. El catálogo reconoce ${conceptos} objetos contractuales y ${articulos} recepciones con artículo y unidad.`,
       },
       facturas(d, insumos),
       recibidos(d, insumos),
-      cupo(d),
+      cobertura(d),
       actividad(d),
     ],
   };

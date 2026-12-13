@@ -1,6 +1,26 @@
 import { expect, test } from "bun:test";
+import {
+  actividadAfinARubro,
+  alertaActividadProveedor,
+} from "@control-vivo/ontology";
 import { leerPublicado } from "./publicar";
 import { generar, leerCorte } from "./reglas-sobre-reales";
+import { rubroDe } from "./rubros";
+
+test("los contratos reales de demolición con CIIU 4290 no generan una alerta de actividad", async () => {
+  const d = await leerCorte();
+  const proveedores = new Map(d.proveedores.map((p) => [p.nit, p.ciiu]));
+  const casos = d.contratos.filter(
+    (c) =>
+      proveedores.get(c.proveedor.id) === "4290" && rubroDe(c) === "ESCOMBROS",
+  );
+  expect(casos.length).toBeGreaterThan(0);
+  for (const c of casos) {
+    expect(c.objeto).toMatch(/demolici[oó]n/i);
+    expect(actividadAfinARubro("4290", rubroDe(c))).toBe(true);
+    expect(alertaActividadProveedor("4290", rubroDe(c))).toBeNull();
+  }
+});
 
 test("regenera el archivo publicado sin red ni espacio sembrado y verifica cada ejemplo", async () => {
   const datos = await leerCorte();
@@ -15,7 +35,7 @@ test("regenera el archivo publicado sin red ni espacio sembrado y verifica cada 
     "SOBRECOSTO",
     "FACTURA_DUPLICADA",
     "ENTREGA_PARCIAL",
-    "CUPO_EXCEDIDO",
+    "COBERTURA_FUENTES",
     "PROVEEDOR_ACTIVIDAD_AJENA",
   ]);
   const porId = new Map(datos.contratos.map((c) => [c.id, c]));
@@ -23,7 +43,14 @@ test("regenera el archivo publicado sin red ni espacio sembrado y verifica cada 
     expect(r.nombre.trim()).toBeTruthy();
     expect(r.marcados).toBeLessThanOrEqual(r.evaluados);
     expect(r.ejemplos).toHaveLength(Math.min(3, r.marcados));
-    if (!r.evaluados) expect("motivo" in r && Boolean(r.motivo)).toBe(true);
+    if (!r.evaluados) {
+      if (!("motivo" in r) || !r.motivo) throw new Error("Falta motivo");
+      const { motivoCorto, motivo }: { motivoCorto?: string; motivo: string } =
+        r;
+      const breve = motivoCorto ?? motivo;
+      expect(breve.length).toBeGreaterThan(0);
+      expect(breve.length).toBeLessThanOrEqual(90);
+    }
     for (const e of r.ejemplos) {
       const c = porId.get(e.contrato);
       if (!c?.proveedor.nombre || !c.url)
@@ -36,7 +63,9 @@ test("regenera el archivo publicado sin red ni espacio sembrado y verifica cada 
       expect(e.fuente_url).toBe(c.url);
       expect(e.fuente.conjunto).toBe(e.conjunto);
       expect(e.fuente.url).toBe(`https://www.datos.gov.co/d/${e.conjunto}`);
-      expect(e.hecho).not.toMatch(
+      expect(e.hechoCorto.length).toBeGreaterThan(0);
+      expect(e.hechoCorto.length).toBeLessThanOrEqual(90);
+      expect(`${e.hecho} ${e.hechoCorto}`).not.toMatch(
         /\b(fraude|corrupción|culpable|delito|ilegal|demo)\b/i,
       );
     }
@@ -47,6 +76,7 @@ test("la coincidencia parcial de números no confirma duplicados y el total del 
   const d = await leerCorte();
   const { reglas } = await generar(d);
   const factura = reglas.find((r) => r.regla === "FACTURA_DUPLICADA");
+  expect(factura).toMatchObject({ revisados: d.facturas.length });
   expect(factura?.descripcion).toContain(
     `${d.facturas.length} filas revisadas`,
   );
@@ -62,16 +92,16 @@ test("la coincidencia parcial de números no confirma duplicados y el total del 
   expect(recibo?.evaluados).toBeLessThan(d.entregas.length);
 });
 
-test("mutación del corte en memoria: al retirar el desglose de financiación cambia el conteo de cupo", async () => {
+test("mutación del corte en memoria: al retirar el desglose de financiación cambia el conteo de cobertura", async () => {
   const d = await leerCorte();
-  const cupo = async () => {
+  const cobertura = async () => {
     const r = (await generar(d)).reglas.find(
-      (r) => r.regla === "CUPO_EXCEDIDO",
+      (r) => r.regla === "COBERTURA_FUENTES",
     );
-    if (!r) throw new Error("Falta la regla de cupo");
+    if (!r) throw new Error("Falta la regla de cobertura");
     return r;
   };
-  const previo = await cupo();
+  const previo = await cobertura();
   const id = previo.ejemplos[0].contrato;
   const c = d.contratos.find((c) => c.id === id);
   if (!c) throw new Error("Falta contrato marcado");
@@ -79,7 +109,7 @@ test("mutación del corte en memoria: al retirar el desglose de financiación ca
   // Retirar solo el desglose evita confundir ausencia de datos con saldo cero.
   for (const key of Object.keys(c.fuentes) as (keyof typeof c.fuentes)[])
     c.fuentes[key] = "0";
-  const posterior = await cupo();
+  const posterior = await cobertura();
   expect(posterior.marcados).toBe(previo.marcados - 1);
   expect(posterior.evaluados).toBe(previo.evaluados - 1);
   expect(posterior.ejemplos.some((e) => e.contrato === id)).toBe(false);

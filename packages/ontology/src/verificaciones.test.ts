@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   actividadAfinARubro,
+  actividadDeOtraSeccion,
   alertaActividadProveedor,
   bloqueoPorEstadoProveedor,
   cufeValido,
@@ -126,6 +127,23 @@ test("la actividad normaliza espacios y mayúsculas del rubro antes de comparar 
     codigo: "PROVEEDOR_ACTIVIDAD_AJENA",
     datos: { actividadCiiu: "3110", rubroCodigo: "ALOJAMIENTO" },
   });
+});
+
+test("la construcción es afín a demolición y obras viales, incluido el caso real 4290", () => {
+  for (const codigo of ["ESCOMBROS", "VIAS"]) {
+    for (const ciiu of ["4111", "4290", "4311"]) {
+      expect(actividadAfinARubro(ciiu, codigo)).toBe(true);
+      expect(alertaActividadProveedor(ciiu, codigo)).toBeNull();
+    }
+  }
+});
+
+test("para un rubro estimado se descartan actividades cercanas o sin afinidad conocida", () => {
+  expect(actividadDeOtraSeccion("3600", "ESCOMBROS")).toBe(false);
+  expect(actividadDeOtraSeccion("4390", "SERVICIOS")).toBe(false);
+  expect(actividadDeOtraSeccion("5511", "ALIMENTACION")).toBe(false);
+  expect(actividadDeOtraSeccion("9499", "ALIMENTACION")).toBe(false);
+  expect(actividadDeOtraSeccion("4390", "ALIMENTACION")).toBe(true);
 });
 
 test("los guiones Unicode no cambian la identidad de la factura", () => {
