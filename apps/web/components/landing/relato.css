@@ -1003,34 +1003,116 @@
   background: #fdfcfcd9;
   padding-top: 1.5svh;
 }
-.cv-resultados summary {
+/* El informe se abre en la capa superior para conservar la posición del relato. */
+.cv-abrir {
+  text-wrap: balance;
+}
+.cv-pesos {
+  white-space: nowrap;
+}
+.cv-abrir,
+.cv-resultados button {
+  text-align: left;
   cursor: pointer;
-  font-weight: 600;
   color: #3848c1;
+  font-weight: 600;
+}
+.cv-abrir:hover,
+.cv-resultados button:hover {
+  text-decoration: underline;
+}
+.cv-resultados {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(96vw, 820px);
+  max-height: 90svh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 clamp(18px, 3.3vw, 42px) 24px;
+  color: var(--tinta);
+  background: var(--papel);
+  font-size: clamp(15px, 1.2vw, 18px);
+  border-radius: 20px;
+  box-shadow: 0 20px 100px #0003;
+}
+.cv-resultados::backdrop {
+  background: #09090b77;
+}
+.cv-tapa {
+  position: sticky;
+  top: 0;
+  background: var(--papel);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 0;
+}
+.cv-resultados h3 {
+  font-size: clamp(26px, 3.2vw, 40px);
+  text-wrap: balance;
 }
 .cv-resultados p {
   font-size: inherit;
-  margin-block: 0.6em;
+  margin-block: 0.7em;
+  color: #484440;
 }
-.cv-resultados li {
-  display: flex;
-  align-items: center;
-  gap: 0.75em;
-  flex-wrap: wrap;
-  padding-block: 0.5em;
+.cv-resultados details {
   border-top: 1px solid var(--linea);
 }
+.cv-resultados summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: inherit;
+  padding: 0.95em 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.cv-resultados summary::before {
+  content: "+";
+  color: #3848c1;
+}
+.cv-resultados details[open] summary::before {
+  content: "−";
+}
+.cv-resultados summary span {
+  margin-left: auto;
+  color: var(--gris);
+  font-size: 0.88em;
+}
 .cv-resultados strong {
-  text-transform: capitalize;
   letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.cv-resultados .cv-limite {
+  color: #8f3d0a;
+  font-weight: 600;
+}
+.cv-resultados .cv-caso {
+  padding: 1em;
+  background: #f4f2ef;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.cv-resultados small {
+  display: block;
+  max-width: none;
+  font-size: 13px;
 }
 .cv-resultados a {
-  font-weight: 600;
+  display: inline-block;
+  margin: 10px 14px 0 0;
+  color: #3848c1;
+  font-weight: 550;
 }
 #controles .cv-estado {
   display: none;
 }
-.cv-senal small {
+.cv-senal > small {
   max-width: 24ch;
 }
 .cv-origen a {
@@ -1300,7 +1382,7 @@
     padding-top: 0;
     font-size: 13px;
   }
-  .cv-senal small {
+  .cv-senal > small {
     max-width: none;
     font-size: 11px;
   }

@@ -24,6 +24,55 @@ function medir() {
   };
 }
 
+async function verificarReglas(pagina, width) {
+  const respuesta = await pagina.request.get(
+    new URL("/datos/sismo/reglas.json", url).href,
+  );
+  const abrir = pagina.locator("#controles .cv-abrir");
+  if (respuesta.status() === 404) {
+    assert.equal(await abrir.count(), 0);
+    return;
+  }
+  assert.equal(respuesta.status(), 200);
+  const informe = await respuesta.json();
+  assert.equal(await abrir.count(), 1);
+  await pagina
+    .locator("#controles")
+    .evaluate((el) =>
+      window.scrollTo(
+        0,
+        el.offsetTop +
+          (el.offsetHeight - el.firstElementChild.offsetHeight) / 2,
+      ),
+    );
+  await abrir.click();
+  const panel = pagina.locator("#cv-reglas");
+  assert.equal(await panel.isVisible(), true);
+  assert.equal(await panel.locator("h3").innerText(), informe.rotulo);
+  const filas = panel.locator("details");
+  assert.equal(await filas.count(), informe.reglas.length);
+  await pagina.screenshot({ path: join(salida, `${width}-reglas.png`) });
+  for (const [i, dato] of informe.reglas.entries()) {
+    const fila = filas.nth(i);
+    if (!(await fila.evaluate((el) => el.open)))
+      await fila.locator("summary").click();
+    const visible = await fila.innerText();
+    assert.ok(visible.includes(dato.descripcion));
+    if (!dato.evaluados) {
+      assert.ok(visible.includes(dato.motivoCorto ?? dato.motivo));
+      assert.doesNotMatch(visible, /sin hallazgos|duplicados comprobados/i);
+    }
+    if (dato.revisados !== undefined && dato.regla === "FACTURA_DUPLICADA")
+      assert.ok(visible.includes(`Filas revisadas · ${dato.revisados}`));
+    assert.equal(await fila.locator(".cv-caso").count(), dato.ejemplos.length);
+    for (const ejemplo of dato.ejemplos)
+      assert.ok(visible.includes(ejemplo.hechoCorto ?? ejemplo.hecho));
+    assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  }
+  await pagina.keyboard.press("Escape");
+  assert.equal(await panel.isVisible(), false);
+}
+
 async function verificar(width, height) {
   const pagina = await navegador.newPage({ viewport: { width, height } });
   const errores = [];
@@ -128,6 +177,7 @@ async function verificar(width, height) {
   const fin = await pagina.evaluate(medir);
   assert.ok(fin.secuencias > 0);
   console.log({ width, height, inicio, lcp, fin });
+  await verificarReglas(pagina, width);
   await pagina.emulateMedia({ reducedMotion: "reduce" });
   await pagina.evaluate(() => window.scrollTo(0, 0));
   await pagina.waitForFunction(

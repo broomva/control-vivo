@@ -4,6 +4,7 @@ import type { Corte } from "./datos";
 import { Controles, Grafo, Plan, Ronda, Trazabilidad } from "./grafo";
 import { Movimiento } from "./movimiento";
 import type { Resultado } from "./reglas";
+import { Resultados } from "./resultados";
 
 // Activar con la URL del canal verificado cuando esté disponible.
 export const WHATSAPP: string | null = null;
@@ -201,39 +202,6 @@ function Casa({ escena }: { escena: "techo" | "umbral" }) {
   );
 }
 
-function Resultados({ reglas }: { reglas: Resultado[] }) {
-  if (!reglas.length)
-    return (
-      <span>La señal indica qué revisar. La decisión queda registrada.</span>
-    );
-  return (
-    <details className="cv-resultados">
-      <summary>
-        Reglas de Control Vivo aplicadas a registros públicos reales
-      </summary>
-      <p>
-        Señales del corte completo. No acreditan una irregularidad ni un bloqueo
-        en SECOP.
-      </p>
-      <ul>
-        {reglas.map(({ codigo, evaluados, marcados, enlaces }) => (
-          <li key={codigo}>
-            <strong>{codigo.toLowerCase().replaceAll("_", " ")}</strong>
-            <span>
-              {marcados} de {evaluados} registros para revisión
-            </span>
-            {enlaces.map((enlace) => (
-              <a key={enlace} href={enlace} target="_blank" rel="noreferrer">
-                Ver registro ↗
-              </a>
-            ))}
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
 export function Relato({
   corte,
   reglas = [],
@@ -369,7 +337,7 @@ export function Relato({
         </div>
         <Controles />
         <div className="cv-senal">
-          <Resultados reglas={reglas} />
+          <Resultados reglas={reglas} corte={corte?.corte} />
           <small>Consultas DIAN y RUES simuladas</small>
         </div>
       </Escena>

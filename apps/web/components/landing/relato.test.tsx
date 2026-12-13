@@ -7,8 +7,9 @@ import { instantanea } from "@/lib/atlas/instantanea";
 import { conFactura, conPago, proveedor, type Sismo } from "@/lib/atlas/sismo";
 import { formatearCop } from "@/lib/formato";
 import { resumirCorte } from "./datos";
-import { leerReglas } from "./reglas";
+import { leerReglas, ROTULO_REGLAS } from "./reglas";
 import { Relato, WHATSAPP } from "./relato";
+import { Resultados } from "./resultados";
 
 async function publicado() {
   const datos = await instantanea((archivo) =>
@@ -203,48 +204,139 @@ test("sin corte se mantienen la explicación y los controles, sin atribuir cifra
     expect(texto).toContain(parte);
 });
 
-test("las reglas solo muestran marcas positivas con fuente del mismo corte", async () => {
+test("distingue la identidad fiscal de las coincidencias en las filas revisadas", async () => {
   const datos = await publicado();
-  const { id, url } = datos.contratos[0];
   const base = {
-    codigo: "FACTURA_DUPLICADA",
+    regla: "FACTURA_DUPLICADA",
+    nombre: "Identidad de la factura",
+    descripcion: "Coinciden números en distintas fechas.",
+    evaluados: 0,
+    marcados: 0,
+    motivo: "Falta el CUFE.",
+    ejemplos: [],
+  };
+  const render = async (cambios: object) => {
+    const reglas = await leerReglas(datos, async () =>
+      JSON.stringify({
+        rotulo: ROTULO_REGLAS,
+        corteDatos: datos.meta.corteDatos,
+        reglas: [{ ...base, ...cambios }],
+      }),
+    );
+    return renderToStaticMarkup(
+      <Resultados reglas={reglas} corte={datos.meta.corteDatos} />,
+    );
+  };
+  const sinIdentidad = await render({});
+  expect(sinIdentidad).toContain(ROTULO_REGLAS);
+  expect(sinIdentidad).toContain(base.descripcion);
+  expect(sinIdentidad).toContain(base.motivo);
+  expect(sinIdentidad).toContain("El corte no trae el campo");
+  expect(sinIdentidad).not.toMatch(
+    /sin hallazgos|duplicados comprobados|filas revisadas/i,
+  );
+  const revisadas = await render({
+    revisados: 37,
+    motivoCorto: "Falta identidad fiscal.",
+  });
+  expect(revisadas).toContain("Falta identidad fiscal.");
+  expect(revisadas).not.toContain(base.motivo);
+  expect(revisadas).toContain("Filas revisadas · 37");
+  expect(revisadas).not.toContain("Duplicados comprobados");
+  const conIdentidad = await render({
+    evaluados: 12,
+    marcados: 2,
+    revisados: 37,
+    motivo: undefined,
+  });
+  expect(conIdentidad).toContain("Duplicados comprobados · 2");
+  expect(conIdentidad).not.toContain("Falta información");
+  expect(await render({ motivo: undefined })).not.toContain(ROTULO_REGLAS);
+  expect(await render({ regla: "SOBRECOSTO", revisados: 37 })).not.toContain(
+    "Filas revisadas",
+  );
+});
+
+test("las marcas, los pesos y las dos fuentes pertenecen al mismo corte", async () => {
+  const datos = await publicado();
+  const c = datos.contratos[0];
+  const conjunto = "jbjy-vk9h";
+  const ejemplo = {
+    contrato: c.id,
+    fecha: c.firmadoEn,
+    valor: c.valorCop,
+    entidad: c.entidad.nombre,
+    proveedor: "Nombre no publicado",
+    hecho: "Diferencia de financiación",
+    conjunto,
+    fuente: { conjunto, url: "https://www.datos.gov.co/d/jbjy-vk9h" },
+    fuente_url: c.url,
+  };
+  const base = {
+    regla: "COBERTURA_FUENTES",
+    nombre: "Cobertura de la financiación",
+    descripcion: "Compara el valor del contrato y sus fuentes.",
     evaluados: 14,
     marcados: 2,
-    ejemplos: [{ id, url }],
+    ejemplos: [ejemplo],
   };
-  const cargar = (fila: object, corteDatos = datos.meta.corteDatos) =>
+  const cargar = (cambios: object, corteDatos = datos.meta.corteDatos) =>
     leerReglas(datos, async () =>
-      JSON.stringify({ corteDatos, reglas: [fila] }),
+      JSON.stringify({
+        rotulo: ROTULO_REGLAS,
+        corteDatos,
+        reglas: [{ ...base, ...cambios }],
+      }),
     );
-  const render = async (fila: object) =>
+  const render = async (cambios: object) =>
     renderToStaticMarkup(
-      <Relato corte={resumirCorte(datos)} reglas={await cargar(fila)} />,
+      <Resultados
+        reglas={await cargar(cambios)}
+        corte={datos.meta.corteDatos}
+      />,
     );
-  const resultado = await render(base);
-  expect(resultado).toContain(
-    "Reglas de Control Vivo aplicadas a registros públicos reales",
+  const resultado = await render({});
+  expect(resultado).toContain("2 de 14 para revisión");
+  expect(resultado).toContain(c.url.replaceAll("&", "&amp;"));
+  expect(resultado).toContain(ejemplo.fuente.url);
+  expect(resultado).toContain(ejemplo.hecho);
+  expect(
+    await render({ ejemplos: [{ ...ejemplo, hechoCorto: "Hecho breve" }] }),
+  ).toContain("Hecho breve");
+  expect(resultado).toContain(formatearCop(c.valorCop));
+  expect(resultado).toContain(proveedor(c));
+  expect(resultado).not.toContain(ejemplo.proveedor);
+  expect(await render({ marcados: 1, evaluados: 30 })).toContain(
+    "1 de 30 para revisión",
   );
-  expect(resultado).toContain("2 de 14 registros");
-  expect(resultado).toContain(url.replaceAll("&", "&amp;"));
-  expect(await render({ ...base, marcados: 1, evaluados: 30 })).toContain(
-    "1 de 30 registros",
+  expect(await render({ marcados: 0, ejemplos: [] })).not.toContain(
+    "para revisión",
   );
-  for (const campos of [
+  for (const regla of [
+    "EMPRESA_RECIENTE",
+    "PROVEEDOR_ACTIVIDAD_AJENA",
+    "CUPO_EXCEDIDO",
+    "ENTREGA_PARCIAL",
+  ]) {
+    expect(await cargar({ regla })).toHaveLength(1);
+  }
+  for (const cambio of [
     { marcados: 0 },
     { marcados: 15 },
     { evaluados: -2 },
     { marcados: 0.5 },
-    { ejemplos: [] },
-    { ejemplos: [{ id, url: "javascript:alert(1)" }] },
-    { ejemplos: [{ id, url: datos.contratos[1].url }] },
-    { ejemplos: [{ id: "no-publicado" }] },
-  ]) {
-    expect(await cargar({ ...base, ...campos })).toEqual([]);
-  }
-  expect(await cargar(base, "1999-01-01")).toEqual([]);
-  expect(await render({ ...base, marcados: 0 })).not.toContain(
-    "aplicadas a registros",
-  );
+    { regla: "OTRA" },
+    ...[
+      { fuente_url: "javascript:alert(1)" },
+      { fuente_url: datos.contratos[1].url },
+      { contrato: "ausente" },
+      { valor: "1.2" },
+      { fecha: "1999-01-01" },
+      { fuente: { conjunto, url: "https://example.org" } },
+    ].map((campos) => ({ ejemplos: [{ ...ejemplo, ...campos }] })),
+  ])
+    expect(await cargar(cambio)).toEqual([]);
+  expect(await cargar({}, "1999-01-01")).toEqual([]);
   expect(await leerReglas(datos, async () => "{")).toEqual([]);
   expect(
     await leerReglas(datos, async () => {
