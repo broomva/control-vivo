@@ -6,11 +6,12 @@ import { estadoAgente } from "../lib/estado";
 import {
   herramientaPermitidaParaAlcance,
   resolverAlcanceSesion,
+  resolverTurnoIdEnSesion,
 } from "../lib/permisos-sesion";
-import { registrarVistaEnTurno } from "../lib/registro-enlaces-turno";
+import { obtenerTurno } from "../lib/registro-enlaces-turno";
 import type { SnapshotTablero } from "../lib/simulacion";
 
-function crearHerramienta(principalId?: string) {
+function crearHerramienta(turnoId?: string) {
   return defineTool({
     description:
       "Consulta el tablero vigente de Control Vivo (GET /api/lecturas/tablero): total comprometido, rubros con topes dinámicos recalculados en COP enteros, saldos apartada/contratada/pagada, cupo disponible, sin respaldo y conteo de alertas abiertas.",
@@ -25,7 +26,7 @@ function crearHerramienta(principalId?: string) {
           ...actual,
           ultimoTablero: tablero,
         }));
-        registrarVistaEnTurno(principalId, { kind: "mesa", key: null });
+        obtenerTurno(turnoId)?.registrarVista({ kind: "mesa", key: null });
       }
       return {
         ...respuesta,
@@ -40,6 +41,6 @@ export default defineDynamic((ctx) =>
     "leer_tablero",
     resolverAlcanceSesion(ctx.session.auth.current),
   )
-    ? crearHerramienta(ctx.session.auth.current?.principalId)
+    ? crearHerramienta(resolverTurnoIdEnSesion(ctx.session.auth.current))
     : null,
 );

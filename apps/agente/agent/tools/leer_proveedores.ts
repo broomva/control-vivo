@@ -5,10 +5,11 @@ import { enlaceMesa } from "../lib/enlaces";
 import {
   herramientaPermitidaParaAlcance,
   resolverAlcanceSesion,
+  resolverTurnoIdEnSesion,
 } from "../lib/permisos-sesion";
-import { registrarVistaEnTurno } from "../lib/registro-enlaces-turno";
+import { obtenerTurno } from "../lib/registro-enlaces-turno";
 
-function crearHerramienta(principalId?: string) {
+function crearHerramienta(turnoId?: string) {
   return defineTool({
     description:
       "Consulta los proveedores inscritos en Control Vivo (GET /api/lecturas/proveedores), incluyendo estado de validación simulada (RUES), tope máximo y monto comprometido. Los nombres pasan por privacidad canónica sin devolver números de documento.",
@@ -23,7 +24,10 @@ function crearHerramienta(principalId?: string) {
         estado: input.estado,
       });
       if (respuesta.ok) {
-        registrarVistaEnTurno(principalId, { kind: "mesa_atlas", key: null });
+        obtenerTurno(turnoId)?.registrarVista({
+          kind: "mesa_atlas",
+          key: null,
+        });
       }
       return {
         ...respuesta,
@@ -38,6 +42,6 @@ export default defineDynamic((ctx) =>
     "leer_proveedores",
     resolverAlcanceSesion(ctx.session.auth.current),
   )
-    ? crearHerramienta(ctx.session.auth.current?.principalId)
+    ? crearHerramienta(resolverTurnoIdEnSesion(ctx.session.auth.current))
     : null,
 );

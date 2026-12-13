@@ -5,10 +5,11 @@ import {
   SECCIONES_ATLAS_PUBLICO,
   vistaAtlasParaSeccion,
 } from "../lib/atlas-publico";
-import { registrarLecturaPublicaEnTurno } from "../lib/registro-enlaces-turno";
+import { resolverTurnoIdEnSesion } from "../lib/permisos-sesion";
+import { obtenerTurno } from "../lib/registro-enlaces-turno";
 
 export default defineDynamic((ctx) => {
-  const principalId = ctx.session.auth.current?.principalId;
+  const turnoId = resolverTurnoIdEnSesion(ctx.session.auth.current);
   return defineTool({
     description:
       "Consulta únicamente los datos públicos del Atlas de Control Vivo (`/datos/sismo/*.json`: `meta`, `flujo`, `territorio`, `necesidad`, `proveedores` jurídicos y `contratos` anonimizados). Nunca expone nombres ni documentos de personas naturales ni números de documento.",
@@ -38,8 +39,7 @@ export default defineDynamic((ctx) => {
     async execute(input) {
       const resultado = await leerAtlasPublico(input);
       if (resultado.ok) {
-        registrarLecturaPublicaEnTurno(
-          principalId,
+        obtenerTurno(turnoId)?.registrarLecturaPublica(
           resultado.datos,
           vistaAtlasParaSeccion(input.seccion),
         );

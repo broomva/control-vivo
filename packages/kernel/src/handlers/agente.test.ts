@@ -239,6 +239,29 @@ describe("acción agente.mensaje (Class A cero texto/URL cruda + Class C máquin
     });
     expect(reclamo.ok).toBe(true);
 
+    const enviando = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "saliente",
+        rol: "publico",
+        destinatarioHash: HASH_DESTINATARIO,
+        idProveedor,
+        estadoEntrega: "enviando",
+        intencion: "consulta_publica",
+        longitudTexto: formateada.longitudTexto,
+        hashRespuesta: formateada.hashRespuesta,
+        enlaces: formateada.paresAuditables,
+        tokenReclamo,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("clase-a-enviando"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(enviando.ok).toBe(true);
+    expect(enviando.datos.intencionEnvioRegistrada).toBe(true);
+
     const cierre = await ejecutar({
       workspaceId,
       actionId: "agente.mensaje",
@@ -460,8 +483,58 @@ describe("acción agente.mensaje (Class A cero texto/URL cruda + Class C máquin
     expect(mientrasVivo.datos.duplicado).toBe(true);
     expect(mientrasVivo.datos.reclamable).toBe(false);
 
-    // 5. El ganador cierra en estado terminal `respondido`
+    // 5. M4: saltar `enviando` (`en_proceso` → `respondido` directo) queda RECHAZADO por CAS
     const hashFinal = createHash("sha256").update("ok", "utf8").digest("hex");
+    const sinIntencion = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "saliente",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idCaida,
+        estadoEntrega: "respondido",
+        intencion: "consulta_publica",
+        longitudTexto: 42,
+        hashRespuesta: hashFinal,
+        enlaces: [{ kind: "atlas", key: null }],
+        idSalidaProveedor: "wamid.out.sin-intencion",
+        tokenReclamo: tokenGanador,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("cas-respondido-sin-enviando"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(sinIntencion.ok).toBe(false);
+    expect(sinIntencion.decision).toBe("bloqueado");
+    expect(sinIntencion.alertas[0]?.codigo).toBe("TRANSICION_NO_PERMITIDA");
+
+    // 5b. Graba intención de envío `enviando` antes del proveedor, luego cierra en `respondido`
+    const intencionEnv = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "saliente",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idCaida,
+        estadoEntrega: "enviando",
+        intencion: "consulta_publica",
+        longitudTexto: 42,
+        hashRespuesta: hashFinal,
+        enlaces: [{ kind: "atlas", key: null }],
+        tokenReclamo: tokenGanador,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("cas-enviando-1"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(intencionEnv.ok).toBe(true);
+    expect(intencionEnv.datos.intencionEnvioRegistrada).toBe(true);
+    expect(intencionEnv.datos.envioIniciadoEn).toBeTruthy();
+
     const respondido = await ejecutar({
       workspaceId,
       actionId: "agente.mensaje",
@@ -586,6 +659,137 @@ describe("acción agente.mensaje (Class A cero texto/URL cruda + Class C máquin
     expect(reclamo2.ok).toBe(true);
     expect(reclamo2.datos.reclamado).toBe(true);
     expect(reclamo2.datos.intentos).toBe(2);
+
+    // 8. M4: mensaje en `enviando` cuyo arrendamiento expira se cierra como `fallido` (`arrendamiento_expirado`)
+    //    y un redelivery posterior NO lo reenvía (`duplicado: true`, `reclamable: false`)
+    const idEnvExpirado = "wamid.m4.enviando.expirado";
+    const tokenEnv = randomUUID();
+    await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idEnvExpirado,
+        estadoEntrega: "recibido",
+        intencion: "consulta_publica",
+        longitudTexto: 16,
+        enlaces: [],
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("m4-exp-admitir"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idEnvExpirado,
+        estadoEntrega: "en_proceso",
+        intencion: "consulta_publica",
+        longitudTexto: 16,
+        enlaces: [],
+        tokenReclamo: tokenEnv,
+        arrendamientoMs: 10_000,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("m4-exp-reclamar"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    const envReg = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "saliente",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idEnvExpirado,
+        estadoEntrega: "enviando",
+        intencion: "consulta_publica",
+        longitudTexto: 30,
+        hashRespuesta: hashFinal,
+        enlaces: [{ kind: "atlas", key: null }],
+        tokenReclamo: tokenEnv,
+        arrendamientoMs: 100,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("m4-exp-enviando"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(envReg.ok).toBe(true);
+    await Bun.sleep(150);
+
+    // Al llegar un redelivery, el barrido cierra el `enviando` vencido como `fallido` (`arrendamiento_expirado`)
+    const trasExpirar = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idEnvExpirado,
+        estadoEntrega: "recibido",
+        intencion: "consulta_publica",
+        longitudTexto: 16,
+        enlaces: [],
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("m4-exp-redelivery"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(trasExpirar.ok).toBe(true);
+    expect(trasExpirar.datos.duplicado).toBe(true);
+    expect(trasExpirar.datos.reclamable).toBe(false);
+    expect(trasExpirar.datos.estadoEntrega).toBe("fallido");
+    expect(trasExpirar.datos.intencion).toBe("arrendamiento_expirado");
+    expect(trasExpirar.datos.expiradosCerrados).toBeGreaterThanOrEqual(1);
+  });
+
+  test("migración 050 + 051: idempotente en re-ejecución y conserva filas previas de 050", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const dirMig = join(import.meta.dir, "../../migrations");
+    const sql050 = readFileSync(
+      join(dirMig, "050_agente_mensajes.sql"),
+      "utf8",
+    );
+    const sql051 = readFileSync(
+      join(dirMig, "051_agente_mensajes_estado.sql"),
+      "utf8",
+    );
+
+    // Re-ejecutar 050 y 051 sobre el esquema ya migrado con filas existentes es 100% idempotente
+    const conteoAntes = await conLectura(async (tx) => {
+      const r = await tx.query<{ n: number }>(
+        "select count(*)::int as n from agente_mensajes where workspace_id = $1",
+        [workspaceId],
+      );
+      return r.rows[0].n;
+    });
+    expect(conteoAntes).toBeGreaterThan(0);
+
+    await conLectura(async (tx) => {
+      await tx.query(sql050);
+      await tx.query(sql051);
+      await tx.query(sql051);
+    });
+
+    const conteoDespues = await conLectura(async (tx) => {
+      const r = await tx.query<{ n: number }>(
+        "select count(*)::int as n from agente_mensajes where workspace_id = $1",
+        [workspaceId],
+      );
+      return r.rows[0].n;
+    });
+    expect(conteoDespues).toBe(conteoAntes);
   });
 
   test("cuota durable de 6 mensajes en ventana de 10 min, aviso único de límite y registro de mensaje antiguo (2020)", async () => {

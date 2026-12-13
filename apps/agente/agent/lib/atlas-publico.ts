@@ -1,8 +1,11 @@
+import {
+  ETIQUETA_PERSONAS_NATURALES,
+  partePublica,
+} from "@control-vivo/ontology";
 import { urlBaseControlVivo } from "./cliente";
 import { enlacePublicoEstatico, type ParEnlace } from "./enlaces";
 
 const TIMEOUT_PUBLICO_MS = 15_000;
-const ETIQUETA_PERSONAS_NATURALES = "Personas naturales";
 
 export const SECCIONES_ATLAS_PUBLICO = [
   "meta",
@@ -54,14 +57,27 @@ function esRegistro(valor: unknown): valor is Record<string, unknown> {
 }
 
 /**
- * Regla de privacidad (Class D / Ley 1581 de 2012): falla cerrada.
- * Solo expone el nombre del proveedor cuando existe una declaración explícita
- * `tipo === "juridica"` (o `esPersonaJuridica === true` emitido por el servidor
- * vía `partePublica`). Nunca devuelve números de documento (`nit`, cédula) ni
- * nombres cuando falta el marcador explícito de persona jurídica.
+ * Delega la decisión de privacidad de proveedores a la ÚNICA función canónica
+ * del proyecto (`partePublica` en `@control-vivo/ontology`). Cualquier campo
+ * faltante o contradictorio (`tipo` vs `esPersonaJuridica`) queda enmascarado
+ * y jamás se exponen números de documento (`nit`, cédula).
  */
-function esPersonaJuridicaExplicita(item: Record<string, unknown>): boolean {
-  return item.tipo === "juridica" || item.esPersonaJuridica === true;
+function resolverProveedorConOntologia(item: Record<string, unknown>) {
+  const verificacion: Record<string, unknown> = {
+    tipoPersona: "tipoPersona" in item ? item.tipoPersona : item.tipo,
+  };
+  if ("esPersonaJuridica" in item) {
+    verificacion.esPersonaJuridica = item.esPersonaJuridica;
+  }
+  if ("tipo" in item && "tipoPersona" in item) {
+    verificacion.tipo = item.tipo;
+  }
+  return partePublica({
+    clase: "proveedor",
+    id: typeof item.id === "string" ? item.id : "",
+    nombre: typeof item.nombre === "string" ? item.nombre.trim() : "",
+    verificacion,
+  });
 }
 
 function sanearContratoPublico(item: unknown): Record<string, unknown> | null {
@@ -69,7 +85,9 @@ function sanearContratoPublico(item: unknown): Record<string, unknown> | null {
     return null;
   }
   const prov = esRegistro(item.proveedor) ? item.proveedor : null;
-  const esJuridica = prov !== null && esPersonaJuridicaExplicita(prov);
+  const parte = prov
+    ? resolverProveedorConOntologia(prov)
+    : { id: "", nombre: ETIQUETA_PERSONAS_NATURALES, publica: false };
   const entidad = esRegistro(item.entidad) ? item.entidad : null;
   return {
     id: item.id ?? null,
@@ -86,15 +104,10 @@ function sanearContratoPublico(item: unknown): Record<string, unknown> | null {
           departamento: entidad.departamento ?? null,
         }
       : null,
-    proveedor: esJuridica
-      ? {
-          tipo: "juridica",
-          nombre: typeof prov.nombre === "string" ? prov.nombre : null,
-        }
-      : {
-          tipo: "natural",
-          nombre: ETIQUETA_PERSONAS_NATURALES,
-        },
+    proveedor: {
+      tipo: parte.publica ? "juridica" : "natural",
+      nombre: parte.nombre || ETIQUETA_PERSONAS_NATURALES,
+    },
   };
 }
 
@@ -102,13 +115,10 @@ function sanearProveedorPublico(item: unknown): Record<string, unknown> | null {
   if (!esRegistro(item)) {
     return null;
   }
-  // Falla cerrada: si falta la marca explícita de persona jurídica, anonimiza
-  // y jamás expone el nombre ni ningún número de documento (NIT/cédula).
-  const esJuridica = esPersonaJuridicaExplicita(item);
-  const nombreRaw = typeof item.nombre === "string" ? item.nombre.trim() : "";
+  const parte = resolverProveedorConOntologia(item);
   return {
-    tipo: esJuridica ? "juridica" : "natural",
-    nombre: esJuridica && nombreRaw ? nombreRaw : ETIQUETA_PERSONAS_NATURALES,
+    tipo: parte.publica ? "juridica" : "natural",
+    nombre: parte.nombre || ETIQUETA_PERSONAS_NATURALES,
     ciiu: item.ciiu ?? null,
     estadoMatricula: item.estadoMatricula ?? null,
     contratos: item.contratos ?? 0,

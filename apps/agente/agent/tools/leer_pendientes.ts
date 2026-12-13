@@ -5,10 +5,11 @@ import { enlaceMesa } from "../lib/enlaces";
 import {
   herramientaPermitidaParaAlcance,
   resolverAlcanceSesion,
+  resolverTurnoIdEnSesion,
 } from "../lib/permisos-sesion";
-import { registrarVistaEnTurno } from "../lib/registro-enlaces-turno";
+import { obtenerTurno } from "../lib/registro-enlaces-turno";
 
-function crearHerramienta(principalId?: string) {
+function crearHerramienta(turnoId?: string) {
   return defineTool({
     description:
       "Consulta pendientes operativos (GET /api/lecturas/pendientes): asignaciones abiertas (apartada o contratada) con saldo por pagar y facturas en estado registrada o en_revision. Los nombres pasan por privacidad canónica sin números de documento; el detalle completo está en la Mesa con sesión.",
@@ -16,7 +17,7 @@ function crearHerramienta(principalId?: string) {
     async execute() {
       const respuesta = await leerLectura("/api/lecturas/pendientes");
       if (respuesta.ok) {
-        registrarVistaEnTurno(principalId, {
+        obtenerTurno(turnoId)?.registrarVista({
           kind: "mesa_acciones",
           key: null,
         });
@@ -34,6 +35,6 @@ export default defineDynamic((ctx) =>
     "leer_pendientes",
     resolverAlcanceSesion(ctx.session.auth.current),
   )
-    ? crearHerramienta(ctx.session.auth.current?.principalId)
+    ? crearHerramienta(resolverTurnoIdEnSesion(ctx.session.auth.current))
     : null,
 );

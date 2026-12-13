@@ -20,7 +20,14 @@ import {
   herramientaPermitidaParaAlcance,
   type NombreHerramientaAgente,
   resolverAlcanceSesion,
+  resolverTurnoIdEnSesion,
 } from "../agent/lib/permisos-sesion";
+import {
+  abrirTurno,
+  cantidadTurnosActivos,
+  cerrarTurno,
+  obtenerTurno,
+} from "../agent/lib/registro-enlaces-turno";
 import {
   calcularHuellaRubrosCongelados,
   evaluarCambioRonda,
@@ -371,6 +378,61 @@ describe("Class A: enlaces construidos exclusivamente por membresía de (kind, k
     expect(JSON.stringify(formateada.paresAuditables)).not.toContain(marcador);
     expect(formateada.paresAuditables).toEqual([{ kind: "atlas", key: null }]);
   });
+
+  test("M2: un objeto TurnoAgente aislado por turnoId evita contaminación entre turnos concurrentes del mismo remitente", () => {
+    const hashMismoRemitente = hashObligatorio(
+      TELEFONO_CIUDADANO,
+      CLAVE_HASH_PRUEBA,
+    );
+    const turnoIdA = `turno-a-${randomBytes(4).toString("hex")}`;
+    const turnoIdB = `turno-b-${randomBytes(4).toString("hex")}`;
+    const claveSalud = ["salud", "f1152716"].join("-");
+    const claveEduc = ["educacion", "00ff11ee"].join("-");
+
+    const authA = construirAuthWhatsApp({
+      destinatarioHash: hashMismoRemitente,
+      alcance: "publico",
+      rol: "publico",
+      turnoId: turnoIdA,
+    });
+    const authB = construirAuthWhatsApp({
+      destinatarioHash: hashMismoRemitente,
+      alcance: "publico",
+      rol: "publico",
+      turnoId: turnoIdB,
+    });
+
+    expect(resolverTurnoIdEnSesion(authA)).toBe(turnoIdA);
+    expect(resolverTurnoIdEnSesion(authB)).toBe(turnoIdB);
+
+    const objA = abrirTurno(turnoIdA);
+    const objB = abrirTurno(turnoIdB);
+    expect(objA).not.toBe(objB);
+    expect(() => abrirTurno(turnoIdA)).toThrow();
+
+    obtenerTurno(resolverTurnoIdEnSesion(authA))?.registrarLecturaPublica(
+      { opciones: { rubros: [{ clave: claveSalud }] } },
+      { kind: "atlas_flujo", key: null },
+    );
+    obtenerTurno(resolverTurnoIdEnSesion(authB))?.registrarLecturaPublica(
+      { opciones: { rubros: [{ clave: claveEduc }] } },
+      { kind: "atlas_territorio", key: null },
+    );
+
+    const snapA = cerrarTurno(turnoIdA);
+    const snapB = cerrarTurno(turnoIdB);
+
+    expect(snapA.rubros.has(claveSalud)).toBe(true);
+    expect(snapA.rubros.has(claveEduc)).toBe(false);
+    expect(snapA.vistasSugeridas).toEqual([{ kind: "atlas_flujo", key: null }]);
+
+    expect(snapB.rubros.has(claveEduc)).toBe(true);
+    expect(snapB.rubros.has(claveSalud)).toBe(false);
+    expect(snapB.vistasSugeridas).toEqual([
+      { kind: "atlas_territorio", key: null },
+    ]);
+    expect(cantidadTurnosActivos()).toBe(0);
+  });
 });
 
 describe("Class B: neutralización de enlaces en prosa (tabla generada ortografía × posición)", () => {
@@ -561,6 +623,22 @@ describe("Class D y control de acceso por rol: lector público falla cerrado y c
           contratos: 1,
           valorCop: "5000000",
         },
+        {
+          nit: "1012999001",
+          nombre: "Contradiccion Natural Con True",
+          tipo: "natural",
+          esPersonaJuridica: true,
+          contratos: 1,
+          valorCop: "3000000",
+        },
+        {
+          nit: "901999002",
+          nombre: "Contradiccion Juridica Con False",
+          tipo: "juridica",
+          esPersonaJuridica: false,
+          contratos: 1,
+          valorCop: "4000000",
+        },
       ]);
     }) as typeof fetch;
 
@@ -579,10 +657,14 @@ describe("Class D y control de acceso por rol: lector público falla cerrado y c
     expect(serializadoProv).toContain("Personas naturales");
     expect(serializadoProv).not.toContain("Juan Carlos Perez");
     expect(serializadoProv).not.toContain("Contratista Sin Marca Declarada");
+    expect(serializadoProv).not.toContain("Contradiccion Natural Con True");
+    expect(serializadoProv).not.toContain("Contradiccion Juridica Con False");
     // Ningún número de documento (NIT o cédula) sale jamás
     expect(serializadoProv).not.toContain("901829561");
     expect(serializadoProv).not.toContain("1012345678");
     expect(serializadoProv).not.toContain("901000111");
+    expect(serializadoProv).not.toContain("1012999001");
+    expect(serializadoProv).not.toContain("901999002");
 
     const fetchContratos = (async () =>
       Response.json([
@@ -911,14 +993,16 @@ describe("integración con eve (defineDynamic y ruta POST /eve/v1/whatsapp/webho
     process.env.CONTROL_VIVO_WA_HASH_KEY = CLAVE_HASH_PRUEBA;
     process.env.CONTROL_VIVO_WA_FUNCIONARIOS = "";
 
-    // Máquina de estados en memoria simulando la tabla `agente_mensajes` con CAS real
+    // Máquina de estados en memoria simulando la tabla `agente_mensajes` con CAS real + M4 `enviando`
     let simularFalloAdmision = false;
+    let simularRechazoEnviando = false;
     const filasDb = new Map<
       string,
       { estado: string; tokenReclamo: string | null; expiraMs: number }
     >();
     const accionesKernel: Array<Record<string, unknown>> = [];
     const enviosKapso: Array<{ to: string; body: string }> = [];
+    const trazaOrden: string[] = [];
 
     globalThis.fetch = (async (
       url: string | URL | Request,
@@ -934,6 +1018,7 @@ describe("integración con eve (defineDynamic y ruta POST /eve/v1/whatsapp/webho
         const payload = body.payload as Record<string, unknown>;
         const idProv = String(payload.idProveedor);
         const estadoSolicitado = String(payload.estadoEntrega);
+        trazaOrden.push(`kernel:${estadoSolicitado}:${idProv}`);
 
         if (estadoSolicitado === "recibido") {
           if (simularFalloAdmision) {
@@ -949,7 +1034,8 @@ describe("integración con eve (defineDynamic y ruta POST /eve/v1/whatsapp/webho
               existente.estado === "fallido" ||
               existente.estado === "rechazado_limite";
             const vivo =
-              existente.estado === "en_proceso" &&
+              (existente.estado === "en_proceso" ||
+                existente.estado === "enviando") &&
               existente.expiraMs > Date.now();
             if (esTerminal || vivo) {
               return Response.json({
@@ -1035,7 +1121,25 @@ describe("integración con eve (defineDynamic y ruta POST /eve/v1/whatsapp/webho
           });
         }
 
-        if (fila.estado !== "en_proceso") {
+        if (estadoSolicitado === "enviando") {
+          if (simularRechazoEnviando || fila.estado !== "en_proceso") {
+            return Response.json(
+              { ok: false, decision: "bloqueado" },
+              { status: 422 },
+            );
+          }
+          fila.estado = "enviando";
+          fila.expiraMs = Date.now() + 60_000;
+          return Response.json({
+            ok: true,
+            datos: {
+              intencionEnvioRegistrada: true,
+              estadoEntrega: "enviando",
+            },
+          });
+        }
+
+        if (estadoSolicitado === "respondido" && fila.estado !== "enviando") {
           return Response.json(
             { ok: false, decision: "bloqueado" },
             { status: 422 },
@@ -1050,6 +1154,7 @@ describe("integración con eve (defineDynamic y ruta POST /eve/v1/whatsapp/webho
       }
       if (u.startsWith("https://kapso.test/")) {
         const text = body.text as { body: string };
+        trazaOrden.push(`kapso:send:${enviosKapso.length + 1}`);
         enviosKapso.push({ to: String(body.to), body: text.body });
         return Response.json({
           messages: [{ id: `wamid.kapso.out.${enviosKapso.length}` }],
@@ -1152,6 +1257,44 @@ describe("integración con eve (defineDynamic y ruta POST /eve/v1/whatsapp/webho
       await Promise.all(pendientes.splice(0));
 
       expect(enviosKapso).toHaveLength(1);
+      // M4: intención `enviando` se graba ESTRICTAMENTE ANTES de invocar Kapso
+      const idxEnviando = trazaOrden.indexOf("kernel:enviando:wamid.ruta.1");
+      const idxKapso = trazaOrden.indexOf("kapso:send:1");
+      const idxRespondido = trazaOrden.indexOf(
+        "kernel:respondido:wamid.ruta.1",
+      );
+      expect(idxEnviando).toBeGreaterThan(-1);
+      expect(idxKapso).toBeGreaterThan(idxEnviando);
+      expect(idxRespondido).toBeGreaterThan(idxKapso);
+
+      // M4: si el CAS de `enviando` se rechaza, Kapso NUNCA se invoca
+      simularRechazoEnviando = true;
+      const cuerpoBloqueoEnv = new TextEncoder().encode(
+        JSON.stringify(
+          sobreKapsoTexto({
+            id: "wamid.ruta.bloqueo-env",
+            from: TELEFONO_CIUDADANO,
+            body: "Consulta cuyo enviando falla",
+          }),
+        ),
+      );
+      const respBloqueoEnv = await ruta.handler(
+        new Request("http://localhost/eve/v1/whatsapp/webhook", {
+          method: "POST",
+          headers: {
+            "x-webhook-event": "whatsapp.message.received",
+            "x-webhook-signature": firmarBytes(cuerpoBloqueoEnv),
+          },
+          body: cuerpoBloqueoEnv,
+        }),
+        ctx as never,
+      );
+      expect(respBloqueoEnv.status).toBe(202);
+      await Promise.all(pendientes.splice(0));
+      expect(enviosKapso).toHaveLength(1);
+      expect(filasDb.get("wamid.ruta.bloqueo-env")?.estado).toBe("fallido");
+      simularRechazoEnviando = false;
+      expect(cantidadTurnosActivos()).toBe(0);
       expect(enviosKapso[0].body).not.toContain("bare.example");
       expect(enviosKapso[0].body).not.toContain(marcador);
       expect(enviosKapso[0].body).toContain("https://control-vivo.test/atlas");

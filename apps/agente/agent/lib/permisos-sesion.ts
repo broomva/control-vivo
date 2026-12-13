@@ -50,6 +50,16 @@ export function resolverRolEnSesion(
   return typeof rol === "string" && rol.trim() !== "" ? rol.trim() : "publico";
 }
 
+/** Identificador único del turno activo (`TurnoAgente`), aislado por turno. */
+export function resolverTurnoIdEnSesion(
+  authCurrent: AuthActualMinima | null | undefined,
+): string | undefined {
+  const turnoId = authCurrent?.attributes?.turnoId;
+  return typeof turnoId === "string" && turnoId.trim() !== ""
+    ? turnoId.trim()
+    : undefined;
+}
+
 export function herramientaPermitidaParaAlcance(
   herramienta: NombreHerramientaAgente,
   alcance: AlcanceSesion,
@@ -67,6 +77,7 @@ export function construirAuthWhatsApp(params: {
   destinatarioHash: string;
   alcance: "publico" | "funcionario";
   rol: string;
+  turnoId?: string;
 }) {
   return {
     authenticator: "whatsapp-kapso",
@@ -77,6 +88,7 @@ export function construirAuthWhatsApp(params: {
       waScope: params.alcance,
       waRol: params.rol,
       recipientHash: params.destinatarioHash.toLowerCase(),
+      ...(params.turnoId ? { turnoId: params.turnoId } : {}),
     },
   } as const;
 }

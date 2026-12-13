@@ -11,6 +11,7 @@ export const CODIGO_ALERTA_MENSAJE_AGENTE = "AGENTE_MENSAJE";
 export const ESTADOS_MENSAJE_AGENTE = [
   "recibido",
   "en_proceso",
+  "enviando",
   "respondido",
   "rechazado_limite",
   "fallido",
@@ -24,6 +25,7 @@ export const INTENCIONES_MENSAJE_AGENTE = [
   "consulta_mesa",
   "limite_tasa",
   "mensaje_antiguo",
+  "arrendamiento_expirado",
   "sin_respuesta",
   "error_entrega",
 ] as const;

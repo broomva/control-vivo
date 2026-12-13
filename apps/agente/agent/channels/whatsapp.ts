@@ -2,10 +2,7 @@ import { randomUUID } from "node:crypto";
 import { defineChannel, POST } from "eve/channels";
 import { formatearRespuestaWhatsApp } from "../lib/enlaces";
 import { construirAuthWhatsApp } from "../lib/permisos-sesion";
-import {
-  consumirClavesTurno,
-  reiniciarClavesTurno,
-} from "../lib/registro-enlaces-turno";
+import { abrirTurno, cerrarTurno } from "../lib/registro-enlaces-turno";
 import {
   admitirMensajeWhatsApp,
   cerrarMensajeWhatsApp,
@@ -15,6 +12,7 @@ import {
   hashDestinatario,
   mensajeRechazoLimiteTasa,
   reclamarMensajeWhatsApp,
+  registrarIntencionEnvioWhatsApp,
   resolverRolWhatsApp,
   verificarFirmaKapso,
 } from "../lib/whatsapp";
@@ -29,13 +27,13 @@ import {
  * - Ignora todo lo que no sea un mensaje entrante de texto.
  * - Mensajes con marca de tiempo más antigua que 24 h se registran en estado
  *   terminal `fallido` (`mensaje_antiguo`) y no se responden.
- * - Máquina de estados durable en PostgreSQL (`agente_mensajes` vía kernel):
- *   `recibido` → `en_proceso` (con arrendamiento que expira) → `respondido` /
- *   `fallido` / `rechazado_limite` (terminales inmutables por compare-and-set).
- *   Un redelivery tras caída de worker reclama y responde exactamente una vez.
- * - Ningún texto del usuario ni del modelo entra a URLs ni a la auditoría:
- *   solo pares `(kind, key)` validados por membresía en las lecturas del turno,
- *   longitud y SHA-256 de la respuesta.
+ * - Máquina de estados durable en PostgreSQL (`agente_mensajes` vía kernel, M4):
+ *   `recibido` → `en_proceso` (arrendamiento) → `enviando` (intención grabada
+ *   ANTES de llamar a Kapso) → `respondido` / `fallido` / `rechazado_limite`.
+ *   Los mensajes expirados (`> 24 h` o `enviando` con arrendamiento vencido)
+ *   se cierran en SQL CAS como `fallido`.
+ * - M2: cada turno usa un objeto `TurnoAgente` aislado por `turnoId` único
+ *   (nunca por `destinatarioHash`), liberado siempre en `finally`.
  */
 export default defineChannel({
   routes: [
@@ -107,8 +105,7 @@ export default defineChannel({
         const intencionConsulta =
           alcance === "publico" ? "consulta_publica" : "consulta_mesa";
 
-        // 0. Mensajes entrantes más antiguos que la ventana de 24 horas: se
-        //    registran de forma auditable en estado terminal y no se responden.
+        // 0. Mensajes entrantes más antiguos que 24 horas: se cierran como `fallido` (`mensaje_antiguo`) y no se responden.
         if (esMensajeAntiguo(msg.marcaProveedorMs, ahoraMs)) {
           const regAntiguo = await admitirMensajeWhatsApp({
             rol,
@@ -199,13 +196,16 @@ export default defineChannel({
           continue;
         }
 
+        // M2: un objeto `TurnoAgente` aislado por turno (`turnoId = tokenReclamo`).
+        const turnoId = tokenReclamo;
+        abrirTurno(turnoId);
+
         const auth = construirAuthWhatsApp({
           destinatarioHash,
           alcance,
           rol,
+          turnoId,
         });
-
-        reiniciarClavesTurno(destinatarioHash);
 
         let delivery: Awaited<ReturnType<ReturnType<typeof from>["send"]>>;
         try {
@@ -214,7 +214,7 @@ export default defineChannel({
             idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}`,
           });
         } catch {
-          consumirClavesTurno(destinatarioHash);
+          cerrarTurno(turnoId);
           erroresAdmision += 1;
           await cerrarMensajeWhatsApp({
             rol,
@@ -233,9 +233,10 @@ export default defineChannel({
 
         waitUntil(
           (async () => {
+            let conjuntoTurno = cerrarTurno(undefined);
             try {
               const resultado = await delivery.result();
-              const conjuntoTurno = consumirClavesTurno(destinatarioHash);
+              conjuntoTurno = cerrarTurno(turnoId);
               const respuestaBruta = resultado.reply?.trim();
               if (!respuestaBruta) {
                 const cierreVacio = await cerrarMensajeWhatsApp({
@@ -262,6 +263,37 @@ export default defineChannel({
                 alcance,
                 { conjunto: conjuntoTurno, env: process.env },
               );
+
+              // M4: grabar intención de envío (`enviando`) en PostgreSQL ANTES de llamar a Kapso.
+              // Si falla o el CAS rechaza, NO se llama al proveedor.
+              const intencionEnvio = await registrarIntencionEnvioWhatsApp({
+                rol,
+                destinatarioHash,
+                idProveedor: msg.idProveedor,
+                intencion: intencionConsulta,
+                longitudTexto: formateada.longitudTexto,
+                hashRespuesta: formateada.hashRespuesta,
+                enlaces: formateada.paresAuditables,
+                tokenReclamo,
+              });
+              if (!intencionEnvio.ok || !intencionEnvio.registrada) {
+                console.error("agente.whatsapp.intencion_envio_rechazada", {
+                  idProveedor: msg.idProveedor,
+                  status: intencionEnvio.status,
+                });
+                await cerrarMensajeWhatsApp({
+                  rol,
+                  destinatarioHash,
+                  idProveedor: msg.idProveedor,
+                  estadoEntrega: "fallido",
+                  intencion: "error_entrega",
+                  longitudTexto: 0,
+                  enlaces: [],
+                  tokenReclamo,
+                });
+                return;
+              }
+
               const envio = await enviarTextoKapso({
                 destinoCrudo: destinoCrudoLocal,
                 texto: formateada.texto,
@@ -287,7 +319,7 @@ export default defineChannel({
                 });
               }
             } catch {
-              consumirClavesTurno(destinatarioHash);
+              cerrarTurno(turnoId);
               const cierreError = await cerrarMensajeWhatsApp({
                 rol,
                 destinatarioHash,

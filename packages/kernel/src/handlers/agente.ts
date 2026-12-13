@@ -23,16 +23,21 @@ const ESTADOS_TERMINALES = new Set<EstadoMensajeAgente>([
 
 /**
  * Matriz única de transiciones permitidas para la máquina de estados durable
- * de `agente_mensajes`. Los estados terminales (`respondido`, `fallido`,
- * `rechazado_limite`) nunca aparecen como origen permitido de otra transición.
+ * de `agente_mensajes` (M4):
+ * - `recibido` → `en_proceso` (reclamo con arrendamiento)
+ * - `en_proceso` → `enviando` (intención de envío grabada ANTES de llamar al proveedor)
+ * - `enviando` → `respondido` (único camino hacia `respondido`: nunca sin `enviando` previo)
+ * - `recibido` | `en_proceso` | `enviando` → `fallido` (terminal)
+ * - Los estados terminales (`respondido`, `fallido`, `rechazado_limite`) nunca son origen.
  */
 const TRANSICIONES_DESDE: Record<
   Exclude<EstadoMensajeAgente, "recibido">,
   readonly EstadoMensajeAgente[]
 > = {
   en_proceso: ["recibido", "en_proceso"],
-  respondido: ["en_proceso"],
-  fallido: ["recibido", "en_proceso"],
+  enviando: ["en_proceso"],
+  respondido: ["enviando"],
+  fallido: ["recibido", "en_proceso", "enviando"],
   rechazado_limite: ["recibido", "en_proceso"],
 };
 
@@ -46,6 +51,7 @@ interface FilaTransicion {
   estado: EstadoMensajeAgente;
   reclamado_por: string | null;
   arrendamiento_hasta: Date | string | null;
+  envio_iniciado_en: Date | string | null;
   intentos: number;
 }
 
@@ -68,6 +74,50 @@ function mensajeConstruidoAlerta(params: {
     return `${base} · ${params.enlaces} enlace(s).`;
   }
   return `${base}.`;
+}
+
+/**
+ * Cierra como `fallido` (terminal) en SQL CAS cualquier mensaje del workspace
+ * que haya expirado:
+ * 1. Mensajes no terminales cuya marca de tiempo del proveedor supera 24 h → `mensaje_antiguo`.
+ * 2. Mensajes en `enviando` cuyo arrendamiento venció (caída tras registrar intención
+ *    de envío: nunca se reintenta ciegamente) → `arrendamiento_expirado`.
+ */
+async function cerrarMensajesExpirados(
+  tx: Tx,
+  workspaceId: string,
+  canal: string,
+): Promise<number> {
+  const porAntiguedad = await tx.query<{ id: string }>(
+    `update agente_mensajes
+        set estado = 'fallido',
+            intencion = 'mensaje_antiguo',
+            arrendamiento_hasta = null,
+            actualizado_en = now()
+      where workspace_id = $1
+        and canal = $2
+        and estado in ('recibido', 'en_proceso', 'enviando')
+        and marca_proveedor_en < now() - interval '24 hours'
+      returning id`,
+    [workspaceId, canal],
+  );
+
+  const porEnvioExpirado = await tx.query<{ id: string }>(
+    `update agente_mensajes
+        set estado = 'fallido',
+            intencion = 'arrendamiento_expirado',
+            arrendamiento_hasta = null,
+            actualizado_en = now()
+      where workspace_id = $1
+        and canal = $2
+        and estado = 'enviando'
+        and arrendamiento_hasta is not null
+        and arrendamiento_hasta <= now()
+      returning id`,
+    [workspaceId, canal],
+  );
+
+  return porAntiguedad.rows.length + porEnvioExpirado.rows.length;
 }
 
 /**
@@ -109,7 +159,7 @@ async function transicionarEstadoMensaje(
             or arrendamiento_hasta is null
             or arrendamiento_hasta <= now()
           )
-        returning id, estado, reclamado_por, arrendamiento_hasta, intentos`,
+        returning id, estado, reclamado_por, arrendamiento_hasta, envio_iniciado_en, intentos`,
       [
         params.mensajeId,
         params.workspaceId,
@@ -121,13 +171,45 @@ async function transicionarEstadoMensaje(
     return res.rows[0] ?? null;
   }
 
+  if (params.destino === "enviando") {
+    const ttlMs = params.arrendamientoMs ?? ARRENDAMIENTO_POR_DEFECTO_MS;
+    const res = await tx.query<FilaTransicion>(
+      `update agente_mensajes
+          set estado = 'enviando',
+              intencion = $3,
+              longitud_salida = $4,
+              hash_respuesta = coalesce($5, hash_respuesta),
+              enlaces = $6::jsonb,
+              envio_iniciado_en = now(),
+              arrendamiento_hasta = now() + ($7::bigint * interval '1 millisecond'),
+              actualizado_en = now()
+        where id = $1
+          and workspace_id = $2
+          and estado = any($8::text[])
+          and ($9::text is null or reclamado_por is null or reclamado_por = $9)
+        returning id, estado, reclamado_por, arrendamiento_hasta, envio_iniciado_en, intentos`,
+      [
+        params.mensajeId,
+        params.workspaceId,
+        params.intencion,
+        params.longitudSalida ?? 0,
+        params.hashRespuesta ?? null,
+        JSON.stringify(params.enlaces ?? []),
+        String(ttlMs),
+        [...origenesPermitidos],
+        params.tokenReclamo ?? null,
+      ],
+    );
+    return res.rows[0] ?? null;
+  }
+
   const res = await tx.query<FilaTransicion>(
     `update agente_mensajes
         set estado = $3,
             intencion = $4,
-            longitud_salida = $5,
+            longitud_salida = coalesce(nullif($5, 0), longitud_salida, $5),
             hash_respuesta = coalesce($6, hash_respuesta),
-            enlaces = $7::jsonb,
+            enlaces = case when jsonb_array_length($7::jsonb) > 0 then $7::jsonb else enlaces end,
             id_salida_proveedor = coalesce($8, id_salida_proveedor),
             arrendamiento_hasta = null,
             actualizado_en = now()
@@ -135,7 +217,7 @@ async function transicionarEstadoMensaje(
         and workspace_id = $2
         and estado = any($9::text[])
         and ($10::text is null or reclamado_por is null or reclamado_por = $10)
-      returning id, estado, reclamado_por, arrendamiento_hasta, intentos`,
+      returning id, estado, reclamado_por, arrendamiento_hasta, envio_iniciado_en, intentos`,
     [
       params.mensajeId,
       params.workspaceId,
@@ -176,6 +258,14 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
   const destinatarioHash = entrada.destinatarioHash.toLowerCase();
   const hashRespuesta = entrada.hashRespuesta?.toLowerCase() ?? null;
 
+  // Antes de evaluar cualquier admisión o transición, cierra en SQL CAS los
+  // mensajes expirados (enviando con arrendamiento vencido o > 24 h) como `fallido`.
+  const expiradosCerrados = await cerrarMensajesExpirados(
+    contexto.tx,
+    contexto.workspace.id,
+    entrada.canal,
+  );
+
   // 1. Admisión inicial o verificación de redelivery (`estadoEntrega: "recibido"`).
   if (entrada.estadoEntrega === "recibido") {
     const existente = await contexto.tx.query<{
@@ -187,7 +277,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
       `select id,
               estado,
               intencion,
-              (estado = 'en_proceso' and arrendamiento_hasta is not null and arrendamiento_hasta > now()) as arrendamiento_vivo
+              (estado in ('en_proceso', 'enviando') and arrendamiento_hasta is not null and arrendamiento_hasta > now()) as arrendamiento_vivo
          from agente_mensajes
         where workspace_id = $1
           and canal = $2
@@ -199,7 +289,8 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
     if (existente.rows.length > 0) {
       const fila = existente.rows[0];
       const esTerminal = ESTADOS_TERMINALES.has(fila.estado);
-      // Solo es duplicado si el registro ya es terminal o tiene un arrendamiento activo.
+      // Es duplicado si ya es terminal (incluyendo `fallido` por expiración)
+      // o si tiene un arrendamiento activo en `en_proceso` / `enviando`.
       if (esTerminal || fila.arrendamiento_vivo) {
         return {
           decision: "permitido",
@@ -209,6 +300,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
             reclamable: false,
             permitidoPorCuota: false,
             debeEnviarAvisoLimite: false,
+            expiradosCerrados,
             mensajeId: fila.id,
             canal: entrada.canal,
             direccion: entrada.direccion,
@@ -223,7 +315,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
         };
       }
 
-      // Fila en `recibido` o con arrendamiento vencido: reclamable por el worker de reemplazo.
+      // Fila en `recibido` o `en_proceso` con arrendamiento vencido (<24h, sin `enviando` previo): reclamable.
       return {
         decision: "permitido",
         alertas: [],
@@ -232,6 +324,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
           reclamable: true,
           permitidoPorCuota: true,
           debeEnviarAvisoLimite: false,
+          expiradosCerrados,
           mensajeId: fila.id,
           canal: entrada.canal,
           direccion: entrada.direccion,
@@ -251,8 +344,12 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
         ? new Date(entrada.marcaProveedorMs)
         : new Date();
 
-    // Mensaje antiguo (ej. fechado en 2020): se registra en estado terminal `fallido` y nunca se responde.
-    if (entrada.intencion === "mensaje_antiguo") {
+    const estaExpiradoPorAntiguedad =
+      entrada.intencion === "mensaje_antiguo" ||
+      Date.now() - marcaProveedor.getTime() > 24 * 60 * 60 * 1000;
+
+    // Mensaje expirado (>24 h, p. ej. fechado en 2020): se cierra directamente como `fallido` y no se responde.
+    if (estaExpiradoPorAntiguedad) {
       const insertadoAntiguo = await contexto.tx.query<{ id: string }>(
         `insert into agente_mensajes (
            workspace_id, canal, id_proveedor, destinatario_hash, rol,
@@ -307,6 +404,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
           reclamable: false,
           permitidoPorCuota: false,
           debeEnviarAvisoLimite: false,
+          expiradosCerrados,
           mensajeId: insertadoAntiguo.rows[0].id,
           canal: entrada.canal,
           direccion: entrada.direccion,
@@ -404,6 +502,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
         reclamable: permitidoPorCuota,
         permitidoPorCuota,
         debeEnviarAvisoLimite,
+        expiradosCerrados,
         usadosEnVentana: usados + 1,
         limiteVentana,
         mensajeId: insertado.rows[0].id,
@@ -420,7 +519,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
     };
   }
 
-  // 2. Transición controlada por compare-and-set (`en_proceso`, `respondido`, `fallido`, `rechazado_limite`).
+  // 2. Transición controlada por compare-and-set (`en_proceso`, `enviando`, `respondido`, `fallido`, `rechazado_limite`).
   const previo = await contexto.tx.query<{
     id: string;
     estado: EstadoMensajeAgente;
@@ -488,6 +587,8 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
       ],
       datos: {
         reclamado: false,
+        intencionEnvioRegistrada: false,
+        expiradosCerrados,
         canal: entrada.canal,
         idProveedor: entrada.idProveedor,
         estadoActual: filaPrevia.estado,
@@ -496,9 +597,11 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
     };
   }
 
-  // El paso a `en_proceso` es una transición interna de arrendamiento: no genera alerta ruidosa.
+  // Las transiciones internas (`en_proceso` y `enviando`) quedan en `spine_events`
+  // y `agente_mensajes` sin emitir alertas repetidas en `/mesa/alertas`.
   const alertas =
-    entrada.estadoEntrega === "en_proceso"
+    entrada.estadoEntrega === "en_proceso" ||
+    entrada.estadoEntrega === "enviando"
       ? []
       : [
           {
@@ -534,9 +637,14 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
     alertas,
     datos: {
       reclamado: entrada.estadoEntrega === "en_proceso",
+      intencionEnvioRegistrada: entrada.estadoEntrega === "enviando",
       duplicado: false,
+      expiradosCerrados,
       mensajeId: actualizado.id,
       intentos: actualizado.intentos,
+      envioIniciadoEn: actualizado.envio_iniciado_en
+        ? new Date(actualizado.envio_iniciado_en).toISOString()
+        : null,
       canal: entrada.canal,
       direccion: entrada.direccion,
       rol: entrada.rol,

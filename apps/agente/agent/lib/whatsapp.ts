@@ -22,6 +22,7 @@ export type AlcanceWhatsApp = "publico" | "funcionario";
 export type EstadoMensajeWhatsApp =
   | "recibido"
   | "en_proceso"
+  | "enviando"
   | "respondido"
   | "rechazado_limite"
   | "fallido";
@@ -31,6 +32,7 @@ export type IntencionMensajeWhatsApp =
   | "consulta_mesa"
   | "limite_tasa"
   | "mensaje_antiguo"
+  | "arrendamiento_expirado"
   | "sin_respuesta"
   | "error_entrega";
 
@@ -79,6 +81,13 @@ export interface ResultadoAdmisionWhatsApp {
 export interface ResultadoReclamoWhatsApp {
   ok: boolean;
   reclamado: boolean;
+  status: number;
+  error?: string;
+}
+
+export interface ResultadoIntencionEnvioWhatsApp {
+  ok: boolean;
+  registrada: boolean;
   status: number;
   error?: string;
 }
@@ -618,6 +627,70 @@ export async function reclamarMensajeWhatsApp(params: {
   return {
     ok: true,
     reclamado: datos.reclamado === true,
+    status: respuesta.status,
+  };
+}
+
+/**
+ * M4: registra la intención de envío (`estadoEntrega: "enviando"`) en
+ * PostgreSQL vía CAS ANTES de invocar el proveedor HTTP (Kapso). Si falla o
+ * el CAS la rechaza, el canal NO debe invocar a Kapso.
+ */
+export async function registrarIntencionEnvioWhatsApp(params: {
+  rol: RolWhatsApp;
+  destinatarioHash: string;
+  idProveedor: string;
+  intencion: IntencionMensajeWhatsApp;
+  longitudTexto: number;
+  hashRespuesta: string;
+  enlaces: ParEnlace[];
+  tokenReclamo: string;
+  arrendamientoMs?: number;
+  http?: OpcionesHttp;
+}): Promise<ResultadoIntencionEnvioWhatsApp> {
+  const respuesta = await invocarAccion(
+    {
+      actionId: "agente.mensaje",
+      mode: "commit",
+      idempotencyKey: `wa:enviando:${params.idProveedor}:${params.tokenReclamo}`,
+      payload: {
+        canal: "whatsapp",
+        direccion: "saliente",
+        rol: params.rol,
+        destinatarioHash: params.destinatarioHash,
+        idProveedor: params.idProveedor,
+        estadoEntrega: "enviando",
+        intencion: params.intencion,
+        longitudTexto: params.longitudTexto,
+        hashRespuesta: params.hashRespuesta,
+        enlaces: params.enlaces.slice(0, 10),
+        tokenReclamo: params.tokenReclamo,
+        arrendamientoMs: params.arrendamientoMs ?? ARRENDAMIENTO_WORKER_MS,
+      },
+    },
+    params.http,
+  );
+
+  const cuerpo = (respuesta.datos ?? null) as Record<string, unknown> | null;
+  if (cuerpo && cuerpo.decision === "bloqueado") {
+    return { ok: true, registrada: false, status: respuesta.status };
+  }
+
+  if (!respuesta.ok || !cuerpo || cuerpo.ok !== true) {
+    return {
+      ok: false,
+      registrada: false,
+      status: respuesta.status,
+      error:
+        respuesta.error?.mensaje ??
+        "No se pudo registrar la intención de envío.",
+    };
+  }
+
+  const datos = esRegistro(cuerpo.datos) ? cuerpo.datos : {};
+  return {
+    ok: true,
+    registrada: datos.intencionEnvioRegistrada === true,
     status: respuesta.status,
   };
 }

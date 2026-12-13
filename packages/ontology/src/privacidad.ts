@@ -2,21 +2,21 @@
  * ¿Se puede mostrar el nombre de una parte (aportante o proveedor)?
  *
  * Regla única, negar por omisión y sin inferir: el nombre se muestra solo si
- * un campo persistido y explícito dice que la parte es una persona jurídica.
+ * un campo persistido y explícito dice que la parte es una persona jurídica
+ * y no existe ningún campo auxiliar contradictorio (`esPersonaJuridica`, `tipo`).
  * Nada se deduce de la forma del documento. Cualquier otro valor (ausente,
- * null, otro tipo, un número, un objeto, un texto desconocido) es anónimo.
+ * null, otro tipo, un número, un objeto, un texto desconocido o una
+ * contradicción entre marcadores) queda enmascarado como anónimo.
  *
- * Los modelos de publicación pasan cada parte por `partePublica`, que
- * devuelve el nombre ya anonimizado: el flujo de los fondos
- * (`flujoDelFondo`, `/api/lecturas/flujo`), el Atlas de la Mesa
- * (`leerDetalle`) y su cobertura anidada (`necesidades[].actores[]`).
+ * Todos los modelos de publicación y lecturas del agente pasan cada parte por
+ * `partePublica`, que devuelve el nombre ya anonimizado: el flujo de los fondos
+ * (`flujoDelFondo`, `/api/lecturas/flujo`), el Atlas de la Mesa (`leerDetalle`),
+ * su cobertura anidada (`necesidades[].actores[]`), `/api/lecturas/proveedores`,
+ * `/api/lecturas/pendientes` y el lector público del agente (`atlas-publico.ts`).
  *
- * Excepciones explícitas: estas lecturas devuelven nombres sin anonimizar, a
- * propósito, a quien opera la Mesa y al token del agente, que necesitan
- * identificar a la parte: `listarActores`, `listarProveedores`,
+ * Excepciones explícitas: `listarActores`, `listarProveedores`,
  * `coberturaPorMunicipio` (en el kernel; `leerDetalle` las anonimiza antes
- * de mostrarlas), `/api/lecturas/proveedores`, `/api/lecturas/pendientes` y
- * las opciones de los formularios con sesión.
+ * de mostrarlas) y las opciones de formularios autenticados de la Mesa.
  */
 
 /**
@@ -45,11 +45,15 @@ export type RegistroParte =
       clase: "proveedor";
       id: string;
       nombre: string;
-      /** Columna `proveedores.verificacion` (jsonb), tal como está guardada. */
+      /** Columna `proveedores.verificacion` (jsonb) o descriptor de instantánea, tal como está guardado. */
       verificacion: unknown;
     };
 
-/** La única decisión: sí solo con una declaración explícita de persona jurídica. */
+/**
+ * La única decisión de privacidad del proyecto: sí solo con una declaración
+ * explícita `tipoPersona === "juridica"` y sin contradicciones en campos
+ * auxiliares (`esPersonaJuridica`, `tipo`). Cualquier contradicción enmascara.
+ */
 export function nombrePublicable(registro: RegistroParte): boolean {
   if (registro.clase === "aportante") {
     const tipo = registro.tipo;
@@ -66,7 +70,21 @@ export function nombrePublicable(registro: RegistroParte): boolean {
   ) {
     return false;
   }
-  return (verificacion as Record<string, unknown>).tipoPersona === "juridica";
+  const rec = verificacion as Record<string, unknown>;
+  if (rec.tipoPersona !== "juridica") {
+    return false;
+  }
+  if (
+    "esPersonaJuridica" in rec &&
+    rec.esPersonaJuridica !== undefined &&
+    rec.esPersonaJuridica !== true
+  ) {
+    return false;
+  }
+  if ("tipo" in rec && rec.tipo !== undefined && rec.tipo !== "juridica") {
+    return false;
+  }
+  return true;
 }
 
 export interface PartePublica {
