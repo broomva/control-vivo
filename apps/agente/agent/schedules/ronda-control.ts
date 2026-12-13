@@ -5,5 +5,5 @@ export default defineSchedule({
   cron: CRON_RONDA_AGENTE,
   timezone: "America/Bogota",
   content:
-    "La ronda silenciosa se ejecuta en turn.started. No envíe mensajes ni realice acciones adicionales.",
+    "La ronda silenciosa y los avisos proactivos habilitados se ejecutan en turn.started. No envíe mensajes ni realice acciones adicionales.",
 });
