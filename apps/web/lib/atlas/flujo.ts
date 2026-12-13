@@ -13,7 +13,7 @@ export function agruparProveedores(
   for (const compra of detalle.asignaciones) {
     const p = porId.get(compra.proveedorId);
     if (!p) continue;
-    const proveedorId = p.natural ? "personas-naturales" : p.proveedorId;
+    const proveedorId = p.proveedorId;
     const grupo = grupos.get(proveedorId) ?? {
       proveedorId,
       nombre: p.nombre,

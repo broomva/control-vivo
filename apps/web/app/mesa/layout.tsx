@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { Navegacion } from "@/components/navegacion";
-import { Etiqueta } from "@/components/nivel";
 import { sesionActual } from "@/lib/sesion";
 import { salir } from "../entrar/acciones";
 
@@ -20,7 +19,6 @@ export default async function LayoutMesa({ children }: LayoutProps<"/mesa">) {
             <Navegacion />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Etiqueta>Demo · datos ficticios</Etiqueta>
             <div className="flex flex-col items-end leading-tight">
               <span className="text-[14px] font-medium">{sesion.nombre}</span>
               <span className="font-mono text-[12px] text-tinta-suave">

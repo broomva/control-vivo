@@ -58,7 +58,7 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
             </button>
           ))}
         </div>
-        <span>Ubicaciones ilustrativas · Datos ficticios</span>
+        <span>Ubicaciones ilustrativas</span>
       </div>
       <div className="escena">
         <div className="mapa trama">

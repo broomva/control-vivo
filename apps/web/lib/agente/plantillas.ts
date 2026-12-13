@@ -12,7 +12,8 @@ export const LITERALES = {
   mas_fin: " más.",
   recorte: "La lista sigue en el enlace.",
   ver: "Ver: ",
-  demo: "Datos de demostración, ficticios.",
+  contratoProveedor: " contrato por ",
+  contratosProveedor: " contratos por ",
   secop: "Registros públicos de SECOP, corte ",
   congelado: " (congelado: sobre su tope)",
   // Ayuda
@@ -54,12 +55,10 @@ export const LITERALES = {
   // Municipio
   municipio_proveedores: "Proveedores: ",
   // Proveedor
-  proveedor_hay:
-    "Proveedores registrados con nombre publicable que coinciden: ",
+  proveedor_hay: "Proveedores registrados que coinciden: ",
   proveedor_compras: " compras, ",
   proveedor_asignados: " asignados",
-  proveedor_ninguno:
-    "Ningún proveedor registrado con nombre publicable coincide con la búsqueda.",
+  proveedor_ninguno: "Ningún proveedor registrado coincide con la búsqueda.",
   // Meta del reto
   metrica_titulo:
     "Porcentaje del gasto asociado a un proveedor validado, un rubro aprobado, una factura y un recibido:",
@@ -74,7 +73,7 @@ export const LITERALES = {
   causa_sin_factura: "Sin factura: ",
   causa_sin_recibido: "Facturado sin recibido: ",
   metrica_limite:
-    "Mide los registros de esta plataforma en la emergencia de demostración; no es una cifra del gasto público real. En los registros públicos de SECOP no se puede medir.",
+    "Mide los registros de esta plataforma. En los registros públicos de SECOP no se puede medir.",
   // Fuera de alcance
   fuera_de_alcance:
     "Esa consulta está fuera de lo que responde este canal. Pida el menú para ver las opciones.",

@@ -17,7 +17,7 @@ export async function generateMetadata({
 }
 
 /**
- * Constancia de aporte, con la misma regla de acceso que la Vista Ciudadana.
+ * Constancia de aporte, restringida al espacio de la sesión.
  * Existe solo con compromiso vigente positivo; si no, la ruta lleva al
  * seguimiento del aporte, que no es una constancia. Otros casos: 404.
  */

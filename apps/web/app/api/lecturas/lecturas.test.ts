@@ -405,11 +405,16 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
       (a: { proveedorId: string }) => ids.includes(a.proveedorId),
     );
     expect(filasPendientes).toHaveLength(3);
+    for (const fila of filasPendientes) {
+      expect(fila.proveedorEsPersonaJuridica).toBe(
+        fila.proveedorNombre === fixtureJuridica.nombre,
+      );
+    }
 
     const textoPendientes = JSON.stringify(filasPendientes);
     expect(textoPendientes).toContain(fixtureJuridica.nombre);
-    expect(textoPendientes).not.toContain(fixtureNatural.nombre);
-    expect(textoPendientes).not.toContain(fixtureSinDeclaracion.nombre);
+    expect(textoPendientes).toContain(fixtureNatural.nombre);
+    expect(textoPendientes).toContain(fixtureSinDeclaracion.nombre);
     expect(textoPendientes).not.toContain(fixtureJuridica.nit);
     expect(textoPendientes).not.toContain(fixtureNatural.nit);
     expect(textoPendientes).not.toContain(fixtureSinDeclaracion.nit);
@@ -424,8 +429,8 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     );
     const textoProv = JSON.stringify(filasProv);
     expect(textoProv).toContain(fixtureJuridica.nombre);
-    expect(textoProv).not.toContain(fixtureNatural.nombre);
-    expect(textoProv).not.toContain(fixtureSinDeclaracion.nombre);
+    expect(textoProv).toContain(fixtureNatural.nombre);
+    expect(textoProv).toContain(fixtureSinDeclaracion.nombre);
     expect(textoProv).not.toContain(fixtureJuridica.nit);
     expect(textoProv).not.toContain(fixtureNatural.nit);
     expect(textoProv).not.toContain(fixtureSinDeclaracion.nit);
@@ -455,8 +460,8 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     expect(cuerpo.proveedores[0].verificacion.estadoRues).toBe("activo");
   });
 
-  test("Class A3: GET /api/lecturas/proveedores usa partePublica canónica (ausente, vacío, mayúsculas o espacio final quedan anónimos)", async () => {
-    const casosAnonimos = [
+  test("Class A3: GET /api/lecturas/proveedores conserva el nombre sin afirmar una clasificación jurídica dudosa", async () => {
+    const casosSinTipoJuridico = [
       {
         nit: "900000001-1",
         nombre: "Proveedor Sin Tipo Ficticio",
@@ -480,7 +485,7 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     ];
 
     await conTransaccion(async (tx) => {
-      for (const caso of casosAnonimos) {
+      for (const caso of casosSinTipoJuridico) {
         await tx.query(
           `insert into proveedores
              (workspace_id, nit, razon_social, fecha_constitucion, actividad_ciiu, estado, monto_maximo_cop, verificacion)
@@ -496,7 +501,7 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
       return { confirmar: true, valor: undefined };
     });
 
-    for (const caso of casosAnonimos) {
+    for (const caso of casosSinTipoJuridico) {
       const resp = await getProveedores(
         solicitudConSesion(
           `/api/lecturas/proveedores?nit=${encodeURIComponent(caso.nit)}`,
@@ -504,13 +509,13 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
       );
       expect(resp.status).toBe(200);
       const textoCrudo = await resp.text();
-      expect(textoCrudo).not.toContain(caso.nombre);
+      expect(textoCrudo).toContain(caso.nombre);
       expect(textoCrudo).not.toContain(caso.nit);
       const cuerpo = JSON.parse(textoCrudo);
       expect(cuerpo.proveedores).toHaveLength(1);
       expect(cuerpo.proveedores[0].esPersonaJuridica).toBe(false);
-      expect(cuerpo.proveedores[0].nombre).toBe("Personas naturales");
-      expect(cuerpo.proveedores[0].razonSocial).toBeNull();
+      expect(cuerpo.proveedores[0].nombre).toBe(caso.nombre);
+      expect(cuerpo.proveedores[0].razonSocial).toBe(caso.nombre);
       expect(cuerpo.proveedores[0].nit).toBeUndefined();
     }
   });

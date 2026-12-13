@@ -240,20 +240,16 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
     expect(d.alertas.every((a) => a.nivel === "bloqueo")).toBe(true);
   });
 
-  test("un privado, un id inventado o un valor raro: no se aplica y se dice", async () => {
+  test("un id inventado o un valor raro: no se aplica y se dice", async () => {
     const todo = await vista({});
-    for (const aportante of [
-      actores["Persona Privada de Prueba"],
-      crypto.randomUUID(),
-      "<script>",
-    ]) {
+    for (const aportante of [crypto.randomUUID(), "<script>"]) {
       const d = await vista({ aportante });
       expect(d.seleccion.aportante).toBeNull();
       expect(d.frase).toBe(todo.frase);
       expect(d.avisos).toEqual([
         "El aportante pedido en el enlace no corresponde a ninguno publicado; no se aplicó.",
       ]);
-      expect(html(d)).not.toContain("Persona Privada");
+      expect(html(d)).toContain("Persona Privada");
     }
     const raro = await vista({ rubro: "NADA", estado: "x", compra: "y" });
     expect(raro.avisos).toHaveLength(3);
@@ -307,7 +303,7 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
     expect(h).toContain(TITULO_METRICA);
     expect(h).toContain(`data-metrica="${m.porcentajeBps}"`);
     expect(h).toContain("58,66 %");
-    expect(h).toContain("no es una cifra del gasto público real");
+    expect(h).toContain("Mide los registros de esta plataforma");
     expect(h).not.toContain("Calculado solo sobre la selección");
     // Con un filtro, la meta sigue la selección y lo dice.
     const filtrada = await vista({ rubro: await claveDe("Educación") });
@@ -317,15 +313,18 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
     expect(html(filtrada)).toContain("Calculado solo sobre la selección");
   });
 
-  test("la descarga en OCDS está en el bloque de la emergencia, antes de las cifras", () => {
+  test("la descarga en OCDS está en el bloque de SECOP, antes de los contratos", () => {
     const enlace = renderToStaticMarkup(createElement(DescargaOcds));
     expect(enlace).toContain(`href="${ENLACE_OCDS}"`);
     expect(enlace).toContain("download");
     expect(enlace).toContain("Descargar compras en OCDS 1.1 (JSON)");
-    const pagina = readFileSync(join(RAIZ, "apps/web/app/page.tsx"), "utf8");
+    const pagina = readFileSync(
+      join(RAIZ, "apps/web/components/vista/secop.tsx"),
+      "utf8",
+    );
     const posicion = pagina.indexOf("<DescargaOcds />");
-    expect(posicion).toBeGreaterThan(pagina.indexOf("{tablero.nombre}"));
-    expect(posicion).toBeLessThan(pagina.indexOf("<dl"));
+    expect(posicion).toBeGreaterThan(pagina.indexOf("<h1"));
+    expect(posicion).toBeLessThan(pagina.indexOf("<Contratos"));
   });
 
   test("ningún documento, mensaje guardado ni texto libre llega al HTML", async () => {

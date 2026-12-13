@@ -1,5 +1,9 @@
 import { conLectura } from "@control-vivo/kernel";
-import { partePublica } from "@control-vivo/ontology";
+import {
+  esPersonaJuridica,
+  partePublica,
+  type RegistroParte,
+} from "@control-vivo/ontology";
 import { exigirSesionLectura, fechaIso, respuestaJson } from "../compartido";
 
 /**
@@ -101,18 +105,20 @@ export async function GET(solicitud: Request) {
       const saldoPorPagar = monto - pagado;
       montoAsignacionesAbiertas += monto;
 
-      const actor = partePublica({
+      const registroActor: RegistroParte = {
         clase: "aportante",
         id: fila.actor_id,
         nombre: fila.actor_nombre,
         tipo: fila.actor_tipo,
-      });
-      const proveedor = partePublica({
+      };
+      const actor = partePublica(registroActor);
+      const registroProveedor: RegistroParte = {
         clase: "proveedor",
         id: fila.proveedor_id,
         nombre: fila.proveedor_razon_social,
         verificacion: fila.proveedor_verificacion,
-      });
+      };
+      const proveedor = partePublica(registroProveedor);
 
       return {
         id: fila.id,
@@ -120,10 +126,10 @@ export async function GET(solicitud: Request) {
         rubroCodigo: fila.rubro_codigo,
         rubroNombre: fila.rubro_nombre,
         actorId: fila.actor_id,
-        actorEsPersonaJuridica: actor.publica,
+        actorEsPersonaJuridica: esPersonaJuridica(registroActor),
         actorNombre: actor.nombre,
         proveedorId: fila.proveedor_id,
-        proveedorEsPersonaJuridica: proveedor.publica,
+        proveedorEsPersonaJuridica: esPersonaJuridica(registroProveedor),
         proveedorNombre: proveedor.nombre,
         proveedorRazonSocial: proveedor.publica ? proveedor.nombre : null,
         concepto: fila.concepto,

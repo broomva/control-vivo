@@ -54,7 +54,7 @@ export interface ContratoSecop {
     tipo: "juridica" | "natural" | "otro";
     id: string;
     nombre: string | null;
-    motivoAnonimizacion?:
+    clasificacion?:
       | "persona_natural"
       | "declaraciones_contradictorias"
       | "sin_declaracion_verificada";
@@ -150,9 +150,6 @@ export function conFactura(
   );
 }
 export function proveedor(c: ContratoSecop) {
-  if (c.proveedor.tipo === "natural") {
-    return "Proveedor anonimizado";
-  }
   return c.proveedor.nombre ?? "Sin nombre publicado";
 }
 

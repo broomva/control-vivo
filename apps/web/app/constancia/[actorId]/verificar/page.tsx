@@ -6,7 +6,7 @@ import {
   type ResultadoVerificacion,
   verificarConstancia,
 } from "@/lib/constancia";
-import { WORKSPACE_DEMO } from "@/lib/sesion";
+import { sesionActual } from "@/lib/sesion";
 
 export const metadata: Metadata = {
   title: "Verificar un código · Control Vivo",
@@ -47,8 +47,10 @@ export default async function VerificarConstancia({
   const { actorId } = await params;
   const { codigo } = await searchParams;
   const buscado = typeof codigo === "string" ? codigo : "";
+  const sesion = await sesionActual();
+  if (!sesion) notFound();
   const verificacion = await verificarConstancia(
-    WORKSPACE_DEMO,
+    sesion.workspaceId,
     actorId,
     buscado,
   );

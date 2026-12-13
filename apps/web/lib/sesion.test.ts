@@ -145,13 +145,22 @@ describe("sesión de Better Auth", () => {
   test("manda sobre el token y las cabeceras; rol y workspace salen del usuario", async () => {
     const sesion = await sesionDesdeCabeceras(
       cabeceras({ ...bearer(TOKEN), "x-demo-rol": "coordinador" }),
-      conSesion("receptor", WORKSPACE_DEMO),
+      conSesion("receptor", WS_AGENTE),
       produccion,
     );
     expect(sesion?.usuario).toEqual({ id: "u-1", rol: "receptor" });
-    expect(sesion?.workspaceId).toBe(WORKSPACE_DEMO);
+    expect(sesion?.workspaceId).toBe(WS_AGENTE);
   });
 
+  test("una sesión del espacio sembrado no abre la Mesa", async () => {
+    expect(
+      await sesionDesdeCabeceras(
+        cabeceras({}),
+        conSesion("receptor", WORKSPACE_DEMO),
+        produccion,
+      ),
+    ).toBeUndefined();
+  });
   test("una sesión de navegador con rol service_agent no da sesión", async () => {
     for (const entorno of [desarrollo, produccion]) {
       expect(

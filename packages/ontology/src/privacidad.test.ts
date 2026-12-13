@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import {
-  ETIQUETA_PERSONAS_NATURALES,
+  esPersonaJuridica,
   nombrePublicable,
   partePublica,
   TIPOS_ACTOR_PERSONA_JURIDICA,
@@ -12,7 +12,7 @@ const proveedor = (verificacion: unknown) =>
 const aportante = (tipo: unknown) =>
   nombrePublicable({ clase: "aportante", id: "a", nombre: "X", tipo });
 
-test('proveedor: solo tipoPersona exactamente "juridica" publica el nombre', () => {
+test("proveedor: la verificación no cambia la publicación del nombre", () => {
   expect(proveedor({ tipoPersona: "juridica" })).toBe(true);
   for (const raro of [
     { tipoPersona: "natural" },
@@ -30,11 +30,11 @@ test('proveedor: solo tipoPersona exactamente "juridica" publica el nombre', () 
     ["juridica"],
     17,
   ]) {
-    expect([raro, proveedor(raro)]).toEqual([raro, false]);
+    expect([raro, proveedor(raro)]).toEqual([raro, true]);
   }
 });
 
-test("M3: matriz completa 25 de 25 casos nombrados (tipoPersona × esPersonaJuridica), contradicciones enmascaradas", () => {
+test("M3: matriz completa 25 de 25 casos nombrados (tipoPersona × esPersonaJuridica), la clasificación no altera el nombre", () => {
   const casos25: ReadonlyArray<{
     nombre: string;
     verificacion: Record<string, unknown>;
@@ -47,19 +47,17 @@ test("M3: matriz completa 25 de 25 casos nombrados (tipoPersona × esPersonaJuri
       esperado: true,
     },
     {
-      nombre:
-        "02. juridica + esPersonaJuridica=false (contradicción enmascarada)",
+      nombre: "02. juridica + esPersonaJuridica=false (contradicción)",
       verificacion: { tipoPersona: "juridica", esPersonaJuridica: false },
       esperado: false,
     },
     {
-      nombre:
-        '03. juridica + esPersonaJuridica="true" (no booleano enmascarado)',
+      nombre: '03. juridica + esPersonaJuridica="true" (no booleano)',
       verificacion: { tipoPersona: "juridica", esPersonaJuridica: "true" },
       esperado: false,
     },
     {
-      nombre: "04. juridica + esPersonaJuridica=null (nulo enmascarado)",
+      nombre: "04. juridica + esPersonaJuridica=null (nulo)",
       verificacion: { tipoPersona: "juridica", esPersonaJuridica: null },
       esperado: false,
     },
@@ -72,8 +70,7 @@ test("M3: matriz completa 25 de 25 casos nombrados (tipoPersona × esPersonaJuri
 
     // Fila 2: tipoPersona = "natural"
     {
-      nombre:
-        "06. natural + esPersonaJuridica=true (contradicción enmascarada)",
+      nombre: "06. natural + esPersonaJuridica=true (contradicción)",
       verificacion: { tipoPersona: "natural", esPersonaJuridica: true },
       esperado: false,
     },
@@ -180,30 +177,39 @@ test("M3: matriz completa 25 de 25 casos nombrados (tipoPersona × esPersonaJuri
     },
   ];
 
-  console.info(
-    `[M3 privacy matrix] ${casos25.length} of 25 named cases (5 tipoPersona x 5 esPersonaJuridica)`,
-  );
   expect(casos25).toHaveLength(25);
-
   for (const caso of casos25) {
-    const res = partePublica({
-      clase: "proveedor",
+    const registro = {
+      clase: "proveedor" as const,
       id: "p-m3",
       nombre: "Empresa Sintética S.A.S.",
       verificacion: caso.verificacion,
-    });
-    expect([caso.nombre, res.publica]).toEqual([caso.nombre, caso.esperado]);
-    expect([caso.nombre, res.nombre]).toEqual([
+    };
+    expect([caso.nombre, esPersonaJuridica(registro)]).toEqual([
       caso.nombre,
-      caso.esperado ? "Empresa Sintética S.A.S." : ETIQUETA_PERSONAS_NATURALES,
+      caso.esperado,
     ]);
+    expect(partePublica(registro)).toEqual({
+      id: registro.id,
+      nombre: registro.nombre,
+      publica: true,
+    });
   }
-
-  // Contradicción entre tipoPersona y tipo auxiliar también se enmascara
-  expect(proveedor({ tipoPersona: "juridica", tipo: "natural" })).toBe(false);
+  const contradictoria = { tipoPersona: "juridica", tipo: "natural" };
+  expect(
+    esPersonaJuridica({
+      clase: "proveedor",
+      id: "p",
+      nombre: "X",
+      verificacion: contradictoria,
+    }),
+  ).toBe(false);
+  expect(proveedor(contradictoria)).toBe(true);
 });
 
 test("aportante: solo los tipos que solo pueden ser persona jurídica", () => {
+  const aportante = (tipo: unknown) =>
+    esPersonaJuridica({ clase: "aportante", id: "a", nombre: "X", tipo });
   expect([...TIPOS_ACTOR_PERSONA_JURIDICA]).toEqual([
     "publico",
     "ong",
@@ -221,7 +227,38 @@ test("aportante: solo los tipos que solo pueden ser persona jurídica", () => {
   }
 });
 
-test("partePublica entrega el nombre ya anonimizado", () => {
+test("aportante: el tipo no cambia el nombre", () => {
+  for (const tipo of [...TIPOS_ACTOR, null, undefined, 17, {}, []])
+    expect(aportante(tipo)).toBe(true);
+});
+
+test("partePublica no devuelve un documento ni un campo vacío como nombre", () => {
+  for (const nombre of ["", "  ", "123", "1.2-3 4.5-6"]) {
+    const parte = partePublica({
+      clase: "proveedor",
+      id: "p",
+      nombre,
+      verificacion: null,
+    });
+    expect(parte).toEqual({ id: "p", nombre: "", publica: false });
+  }
+  expect(aportante("publico")).toBe(true);
+  expect(
+    partePublica({ clase: "aportante", id: "a", nombre: "3M", tipo: "privado" })
+      .nombre,
+  ).toBe("3M");
+});
+
+test("partePublica conserva el nombre literal", () => {
+  const nombre = " Ana  Sintética ";
+  expect(
+    partePublica({
+      clase: "proveedor",
+      id: "p",
+      nombre,
+      verificacion: { tipoPersona: "natural" },
+    }),
+  ).toEqual({ id: "p", nombre, publica: true });
   expect(
     partePublica({
       clase: "aportante",
@@ -229,7 +266,7 @@ test("partePublica entrega el nombre ya anonimizado", () => {
       nombre: "Ana Sintética",
       tipo: "privado",
     }),
-  ).toEqual({ id: "a", nombre: "Personas naturales", publica: false });
+  ).toEqual({ id: "a", nombre: "Ana Sintética", publica: true });
   expect(
     partePublica({
       clase: "proveedor",

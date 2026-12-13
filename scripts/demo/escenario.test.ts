@@ -850,7 +850,7 @@ describe("escenario de demostración: quién aparece con nombre", () => {
     await base.cerrar();
   });
 
-  test("las partes del escenario se nombran; un aportante privado agregado encima, en ningún lado", async () => {
+  test("las partes del escenario se nombran; un aportante privado agregado encima, también", async () => {
     const APORTANTES = [
       "Fondo Público de Emergencias (demo)",
       "Fundación Manos Solidarias (demo)",
@@ -967,8 +967,9 @@ describe("escenario de demostración: quién aparece con nombre", () => {
     expect(creada.asignacionId).toBeString();
     const flujoDespues = await flujoDelFondo(WORKSPACE_DEMO);
     expect(
-      flujoDespues?.nodos.find((n) => n.id === "aportante:personas-naturales")
-        ?.valorCop,
+      flujoDespues?.nodos.find(
+        (n) => n.id === "aportante:ficcion-persona-bruma",
+      )?.valorCop,
     ).toBe("5000000");
     const mesaDespues = await leerDetalle(WORKSPACE_DEMO, true);
     expect(
@@ -977,13 +978,12 @@ describe("escenario de demostración: quién aparece con nombre", () => {
       ),
     ).toEqual({
       proveedorId: proveedoraNaturalId,
-      natural: true,
-      nombre: "Personas naturales",
+      nombre: "Ficción Proveedora Bruma",
     });
     // El selector y las etiquetas de la Mesa leen `actores`.
     expect(
       mesaDespues.actores.find((a) => a.actorId === bruma.actorId)?.nombre,
-    ).toBe("Personas naturales");
+    ).toBe("Ficción Persona Bruma");
     const cubiertas = (mesaDespues.necesidades ?? []).filter((n) =>
       n.actores.some((a) => a.actorId === bruma.actorId),
     );
@@ -991,7 +991,7 @@ describe("escenario de demostración: quién aparece con nombre", () => {
     for (const n of cubiertas) {
       for (const a of n.actores) {
         if (a.actorId === bruma.actorId) {
-          expect(a.nombre).toBe("Personas naturales");
+          expect(a.nombre).toBe("Ficción Persona Bruma");
         }
       }
     }
@@ -999,7 +999,7 @@ describe("escenario de demostración: quién aparece con nombre", () => {
       JSON.stringify(flujoDespues),
       JSON.stringify(mesaDespues),
     ]) {
-      expect(texto).not.toContain("Bruma");
+      expect(texto).toContain("Bruma");
       expect(texto).not.toContain("900700950");
       expect(texto).not.toContain("900700951");
     }

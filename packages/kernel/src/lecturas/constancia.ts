@@ -18,7 +18,7 @@
  * El detalle de asignaciones se lee solo si se pide (el seguimiento); la
  * constancia solo necesita saber si hay alguna viva.
  */
-import type { TipoActor } from "@control-vivo/ontology";
+import { partePublica, type TipoActor } from "@control-vivo/ontology";
 import { conLectura } from "../db";
 import { facturaCuentaComoFacturada, facturaEnRevision } from "./facturado";
 
@@ -37,6 +37,7 @@ export interface ConstanciaAsignacion {
   /** Texto libre: lo público solo publica nombres del catálogo DIVIPOLA. */
   municipio: string;
   proveedorId: string;
+  proveedorNombre: string;
   estado: "apartada" | "contratada" | "pagada";
   asignadoCop: string;
   /** Facturas `registrada` o `pagada`: las únicas que cuentan como facturado. */
@@ -119,6 +120,8 @@ export function leerConstancia(
       rubro_codigo: string;
       municipio: string;
       proveedor_id: string;
+      razon_social: string;
+      verificacion: unknown;
       estado: "apartada" | "contratada" | "pagada";
       monto_cop: string;
       pagado_cop: string;
@@ -128,7 +131,7 @@ export function leerConstancia(
       esperada_mil: string | null;
     }>(
       `select r.id::text as rubro_id, r.codigo as rubro_codigo,
-              a.municipio, a.proveedor_id::text as proveedor_id,
+              a.municipio, a.proveedor_id::text as proveedor_id, p.razon_social, p.verificacion,
               a.estado, a.monto_cop::text, a.pagado_cop::text,
               (select coalesce(sum(f.monto_cop), 0)::text from facturas f
                 where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
@@ -141,6 +144,7 @@ export function leerConstancia(
               (select (max(c.cantidad_esperada) * 1000)::bigint::text from recibidos c
                 where c.workspace_id = a.workspace_id and c.asignacion_id = a.id) as esperada_mil
          from asignaciones a
+         join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
          join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
         where a.workspace_id = $1::uuid and a.actor_id = $2::uuid and a.estado <> 'anulada'
         order by a.creado_en, a.id`,
@@ -159,6 +163,12 @@ export function leerConstancia(
           rubroCodigo: a.rubro_codigo,
           municipio: a.municipio,
           proveedorId: a.proveedor_id,
+          proveedorNombre: partePublica({
+            clase: "proveedor",
+            id: a.proveedor_id,
+            nombre: a.razon_social,
+            verificacion: a.verificacion,
+          }).nombre,
           estado: a.estado,
           asignadoCop: a.monto_cop,
           facturadoCop: a.facturado_cop,
