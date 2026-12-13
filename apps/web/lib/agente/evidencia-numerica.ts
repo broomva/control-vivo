@@ -118,6 +118,8 @@ const sustantivoAlerta =
   /^[*_`]*\s+(?:(?:abiertas?|operativas?|posibles?|nuevas?|vigentes?|activas?|pendientes?)\s+)?[*_`]*alertas?\b/u;
 const sustantivoAlertaConEscala =
   /^[*_`]*\s+(?:de\s+)?(?:(?:abiertas?|operativas?|posibles?|nuevas?|vigentes?|activas?|pendientes?)\s+)?[*_`]*alertas?\b/u;
+const sustantivoConteoTrasNumero =
+  /^[*_`]*\s+(?:alertas?|facturas?|contratos?|personas?|habitantes?|hogares?|proveedores?|entidades?|viviendas?|municipios?|compras?|asignaciones?|sanciones?)\b/iu;
 
 function respaldaCotaSuperiorAlerta(
   e: Evidencia,
@@ -420,9 +422,8 @@ export function cifrasRespaldadas(
       // Cota superior de alertas: requiere calificador de cota y sustantivo alerta(s).
     } else if (
       /^(?:19|20)\d{2}$/.test(crudo) &&
-      !/^\s+(?:contratos|habitantes|hogares|proveedores|entidades)\b/i.test(
-        despues,
-      )
+      !sustantivoConteoTrasNumero.test(despues.normalize("NFKC")) &&
+      !sustantivoAlerta.test(despues.normalize("NFKC").toLowerCase())
     ) {
       verificarFecha(crudo, m[0], m.index, resto);
     } else if (!e.numeros.conteo.has(valor) && !e.cifrasTexto.has(valor))

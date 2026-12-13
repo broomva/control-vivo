@@ -807,4 +807,64 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(incompletaSinMetadatos.truncado).toBe(false);
     expect(incompletaSinMetadatos.resumenPorReglaParcial).toBe(false);
   });
+
+  test("consulta sin filtro de nivel no confía en respuestas etiquetadas con nivel (unexpected-level-trusted)", () => {
+    const truncadaConNivel = limpiarAlertasParaConversacion({
+      alertas: generarAlertasOperativas(2, "aviso"),
+      total: 3,
+      devueltas: 2,
+      truncado: true,
+      excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      nivel: "aviso",
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    });
+    expect(truncadaConNivel.totalConfiable).toBe(false);
+    expect(truncadaConNivel.totalAlertasOperativas).toBeNull();
+    expect(truncadaConNivel.cotaSuperiorAlertasOperativas).toBeNull();
+    expect(truncadaConNivel.resumenPorReglaParcial).toBe(true);
+
+    const completaConNivel = limpiarAlertasParaConversacion({
+      alertas: generarAlertasOperativas(2, "aviso"),
+      total: 2,
+      devueltas: 2,
+      truncado: false,
+      excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      nivel: "aviso",
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    });
+    expect(completaConNivel.totalConfiable).toBe(false);
+    expect(completaConNivel.totalAlertasOperativas).toBeNull();
+    expect(completaConNivel.cotaSuperiorAlertasOperativas).toBeNull();
+    expect(completaConNivel.resumenPorReglaParcial).toBe(true);
+  });
+
+  test("rechaza total fraccionario o no entero seguro sin truncarlo (fractional-count-certified)", () => {
+    const fraccionarioTruncado = limpiarAlertasParaConversacion({
+      alertas: generarAlertasOperativas(2),
+      total: 3.5,
+      devueltas: 2,
+      truncado: true,
+      excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    });
+    expect(fraccionarioTruncado.totalConfiable).toBe(false);
+    expect(fraccionarioTruncado.totalAlertasOperativas).toBeNull();
+    expect(fraccionarioTruncado.cotaSuperiorAlertasOperativas).toBeNull();
+
+    const fraccionarioCompleto = limpiarAlertasParaConversacion({
+      alertas: generarAlertasOperativas(2),
+      total: 3.5,
+      devueltas: 2,
+      truncado: false,
+      excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    });
+    expect(fraccionarioCompleto.totalConfiable).toBe(false);
+    expect(fraccionarioCompleto.totalAlertasOperativas).toBeNull();
+    expect(fraccionarioCompleto.cotaSuperiorAlertasOperativas).toBeNull();
+  });
 });

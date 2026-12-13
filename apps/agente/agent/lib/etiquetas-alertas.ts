@@ -211,10 +211,15 @@ export function limpiarAlertasParaConversacion(
     (a) => !CODIGOS_RUIDO_AGENTE.has(a.codigo.trim().toUpperCase()),
   );
   const descartadasPorTraza = filasValidas.length - sinTrazas.length;
+  const nivelInesperadoEnRespuesta =
+    filtroNivel === null &&
+    snapshot.nivel !== undefined &&
+    snapshot.nivel !== null;
   const servidorConfirmoNivel =
-    filtroNivel === null ||
-    (typeof snapshot.nivel === "string" &&
-      snapshot.nivel.trim().toLowerCase() === filtroNivel);
+    filtroNivel === null
+      ? !nivelInesperadoEnRespuesta
+      : typeof snapshot.nivel === "string" &&
+        snapshot.nivel.trim().toLowerCase() === filtroNivel;
   const operativas =
     filtroNivel !== null
       ? sinTrazas.filter((a) => a.nivel.trim().toLowerCase() === filtroNivel)
@@ -238,15 +243,19 @@ export function limpiarAlertasParaConversacion(
   const devueltas = alertas.length;
   const totalServidor =
     typeof snapshot.total === "number" &&
-    Number.isFinite(snapshot.total) &&
+    Number.isSafeInteger(snapshot.total) &&
     snapshot.total >= 0
-      ? Math.trunc(snapshot.total)
+      ? snapshot.total
       : null;
+  const totalServidorInvalido =
+    snapshot.total !== undefined &&
+    snapshot.total !== null &&
+    totalServidor === null;
   const limiteEfectivo =
     typeof snapshot.limite === "number" &&
-    Number.isFinite(snapshot.limite) &&
+    Number.isSafeInteger(snapshot.limite) &&
     snapshot.limite > 0
-      ? Math.trunc(snapshot.limite)
+      ? snapshot.limite
       : LIMITE_LECTURA_ALERTAS;
   const paginaLlenaSinConfirmacion =
     filasCrudas.length >= limiteEfectivo &&
@@ -264,7 +273,16 @@ export function limpiarAlertasParaConversacion(
   let cotaSuperiorAlertasOperativas: number | null = null;
   let totalConfiable = true;
 
-  if (filasMalformadas > 0) {
+  if (nivelInesperadoEnRespuesta) {
+    // Una consulta sin filtro de nivel recibió una respuesta etiquetada con un nivel:
+    // faltan los demás niveles, así que no hay total exacto ni cota superior válida.
+    totalAlertasOperativas = null;
+    totalConfiable = false;
+  } else if (totalServidorInvalido) {
+    // El servidor devolvió un total no entero seguro (p. ej. fraccionario o negativo).
+    totalAlertasOperativas = null;
+    totalConfiable = false;
+  } else if (filasMalformadas > 0) {
     // Se descartaron filas con formato inválido: no es posible afirmar un total exacto.
     totalAlertasOperativas = null;
     totalConfiable = false;
@@ -302,7 +320,8 @@ export function limpiarAlertasParaConversacion(
   const truncado =
     servidorTruncado ||
     (totalAlertasOperativas !== null && totalAlertasOperativas > devueltas);
-  const resumenPorReglaParcial = truncado || filasMalformadas > 0;
+  const resumenPorReglaParcial =
+    truncado || filasMalformadas > 0 || nivelInesperadoEnRespuesta;
 
   const resumenPorReglaDeLasDevueltas = [...conteo.entries()]
     .map(([regla, cantidad]) => ({ regla, cantidad }))
@@ -316,7 +335,11 @@ export function limpiarAlertasParaConversacion(
     : "totalAlertasOperativas cuenta las alertas operativas abiertas (excluye las trazas internas del agente); alertasAbiertas del tablero cuenta todas las alertas abiertas, incluidas las trazas internas del agente, por lo que puede ser mayor.";
 
   let notaEstado: string;
-  if (!totalConfiable && filasMalformadas > 0) {
+  if (!totalConfiable && nivelInesperadoEnRespuesta) {
+    notaEstado = `Conteo total no confiable: se consultaron todas las alertas abiertas sin filtro de nivel, pero la respuesta vino filtrada por nivel; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (!totalConfiable && totalServidorInvalido) {
+    notaEstado = `Conteo total no confiable: el servidor devolvió un total inválido (no entero seguro); resumenPorReglaDeLasDevueltas cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (!totalConfiable && filasMalformadas > 0) {
     const detalleCota =
       cotaSuperiorAlertasOperativas !== null
         ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
