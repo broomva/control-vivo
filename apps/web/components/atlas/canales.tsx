@@ -25,6 +25,7 @@ export function Canales({ canales }: { canales: Canal[] }) {
       ]),
     );
     function trazar(canvas: HTMLCanvasElement, c: CanvasRenderingContext2D) {
+      if (!canvas.isConnected) return;
       const token = coloresLienzo(canvas);
       cancelAnimationFrame(cuadro);
       const r = canvas.getBoundingClientRect();
@@ -65,6 +66,7 @@ export function Canales({ canales }: { canales: Canal[] }) {
         return [{ x, y, u, v, puntos, curva, color, grad, peso, tipo }];
       });
       function pintar(t: number) {
+        if (!canvas.isConnected) return;
         c.clearRect(0, 0, r.width, r.height);
         for (const {
           x,

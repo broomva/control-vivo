@@ -8,7 +8,7 @@ export const sistemaPing = definirAccion({
   descripcion:
     "Deja una nota en la espina. Sirve para verificar el ejecutor de punta a punta.",
   pieza: 6,
-  roles: ROLES,
+  roles: ROLES.filter((rol) => rol !== "auditor"),
   entrada: z.object({ nota: z.string().min(1).max(200) }),
 });
 

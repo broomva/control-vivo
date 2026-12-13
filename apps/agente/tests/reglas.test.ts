@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   construirCabeceras,
   invocarAccion,
@@ -188,6 +188,27 @@ describe("simulación, llave única generada en código y anti-replay (hallazgos
     expect((enRevision.llaveConfirmacion ?? "").length).toBeGreaterThanOrEqual(
       8,
     );
+  });
+
+  test("simular en WhatsApp no guarda autorización ni emite llave", async () => {
+    const sim = await ejecutarSimulacion({
+      actionId: "agente.nota",
+      payload: {},
+      estado: crearEstadoInicial(),
+      soloLectura: true,
+      actualizarEstado: () => {
+        throw new Error("escritura de estado");
+      },
+      http: {
+        env: ENV_CON_TOKEN,
+        fetchImpl: crearFetchSimulado(() =>
+          Response.json({ ok: true, decision: "permitido", alertas: [] }),
+        ),
+      },
+    });
+    expect(sim.ok).toBe(true);
+    expect(sim.listoParaConfirmar).toBe(false);
+    expect(sim.llaveConfirmacion).toBeNull();
   });
 
   test("confirma una sola vez, rechaza payload alterado, rechaza replay tras commit y admite reintento solo en error transitorio", async () => {
@@ -733,15 +754,22 @@ describe("ronda programada, cursor sin tabla y control de ruido (hallazgos 3, 4 
   });
 
   test("invoca approval.request real de confirmar_accion y verifica hooks/límites cuando eve está instalado", async () => {
-    const eveInstalado = existsSync(
-      resolve(import.meta.dir, "../node_modules/eve/package.json"),
-    );
-    if (!eveInstalado) {
-      // En CI solo se instala la raíz del monorepo; las pruebas puras arriba cubren la lógica completa.
+    let dirEve: string | null = null;
+    try {
+      dirEve = dirname(fileURLToPath(import.meta.resolve("eve/package.json")));
+    } catch {
+      dirEve = null;
+    }
+    if (!dirEve) {
+      if (process.env.CI) {
+        throw new Error(
+          "Dependencia 'eve' ausente en el workspace durante CI; las pruebas de integración no pueden omitirse.",
+        );
+      }
       return;
     }
 
-    const { default: confirmarTool } = await import(
+    const { herramientaConfirmarAccion: confirmarTool } = await import(
       "../agent/tools/confirmar_accion"
     );
     const { default: agenteDef } = await import("../agent/agent");
@@ -784,10 +812,7 @@ describe("ronda programada, cursor sin tabla y control de ruido (hallazgos 3, 4 
 
     // Ejercer el handler registrado `turn.started` directamente (no una copia de su lógica)
     const containerMod = (await import(
-      resolve(
-        import.meta.dir,
-        "../node_modules/eve/dist/src/context/container.js",
-      )
+      resolve(dirEve, "dist/src/context/container.js")
     )) as {
       ContextContainer: new () => unknown;
       contextStorage: { run: <T>(ctx: unknown, fn: () => T) => T };
@@ -822,7 +847,7 @@ describe("ronda programada, cursor sin tabla y control de ruido (hallazgos 3, 4 
       });
 
       const ctxHook = {
-        session: { schedule },
+        session: { schedule, auth: { current: null } },
         end(motivo?: string) {
           endsRegistrados.push(motivo ?? "");
         },

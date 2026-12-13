@@ -24,13 +24,16 @@ Corte **`2026-12-12`** (`extraidoEn: 2026-12-12T19:04:30.000Z`):
   conocidos** (por ejemplo, un contrato entra al filtro porque su texto contiene
   la palabra `VIRTUOSISMO`, que incluye la subcadena `SISMO`); se conserva el
   filtro acordado sin curaduría manual para garantizar reproducibilidad exacta.
-  Resultado: **979 contratos**, **123 entidades**, **176 proveedores jurídicos
-  (NIT societario con dígito de verificación DIAN válido)**, **769 contratos de
-  persona natural** (761 Cédula de Ciudadanía + 4 registros con
-  `tipodocproveedor` distinto de NIT + 4 comerciantes marcados como NIT en
-  SECOP cuya identificación no es societaria o figura como `PERSONA NATURAL` en
-  RUES), **74 municipios DIVIPOLA**, **COP 237.978.857.557** contratados,
-  **COP 27.443.916.214** facturados y **COP 20.177.191.226** pagados.
+  Resultado: **979 contratos**, **123 unidades contratantes (109 NIT)**,
+  **143 proveedores jurídicos verificados sin contradicciones en RUES**,
+  **978 nombres de proveedor publicados** (en el otro contrato el campo contiene
+  un documento), **74 municipios
+  DIVIPOLA**, **COP 237.978.857.557** contratados, **COP 27.443.916.214**
+  facturados y **COP 20.177.191.226** pagados. Las declaraciones de RUES y
+  SECOP II Proveedores solo se consultan para identidades que pasan el filtro
+  de documento (`tipodocproveedor = "NIT"` con dígito de verificación DIAN
+  válido), por lo que `sin_declaracion_verificada` significa literalmente *"sin
+  declaración verificada en esta consulta"*.
 - **Contribución exacta a `sin_desagregar` en `flujo.json`:** de los 979
   contratos del núcleo, **13 tienen `valor_del_contrato = 0`** (no aportan al
   flujo), **3 contratos con valor positivo** no desagregan las 6 columnas de
@@ -70,8 +73,8 @@ Factura y recibido** y **(6) Balance permanente**.
 | Fuente | Publicador | Id y URL | Qué aporta a Control Vivo | Piezas del reto | Llave de cruce | Última actualización | Límites conocidos y estado |
 |---|---|---|---|---|---|---|---|
 | SECOP II · Contratos Electrónicos | Agencia Nacional de Contratación Pública - Colombia Compra Eficiente | `jbjy-vk9h` · <https://www.datos.gov.co/resource/jbjy-vk9h.json> | Universo central de candidatos textuales del sismo (979 filas, verificado contra `count(*)` y `id_contrato` únicos): entidad, valor, facturado, pagado, 6 fuentes de recursos, modalidad, UNSPSC y estado | (1), (2), (4), (5), (6) | `id_contrato`, `nit_entidad`, `documento_proveedor` | `2026-12-12` | Sin identificador común de emergencia (contiene falsos positivos textuales como `VIRTUOSISMO`); 43 filas traen `ciudad` o `departamento = "No Definido"` y se resuelven a DIVIPOLA por sede/nombre de la entidad; 13 contratos tienen valor cero, 3 positivos no desagregan fuentes (COP 21.000.000) y 1 tiene desagregación parcial (COP 183.333), para 4 contratos y COP 21.183.333 en `sin_desagregar`. |
-| SECOP II · Proveedores Registrados | Colombia Compra Eficiente | `qmzu-gj57` · <https://www.datos.gov.co/resource/qmzu-gj57.json> | Fecha de inscripción del proveedor en SECOP II (`fecha_creacion`) y categoría principal (182 registros cruzados) | (3) | NIT canónico base 9 con verificación de DV DIAN (el respaldo por `codigo_proveedor` rechaza cualquier fila cuyo NIT contradiga la base 9) | `2026-12-12` | 22 proveedores jurídicos se registraron el `2026-08-10` o después (`REGISTRO_SECOP_POSTERIOR`). |
-| RUES abierto · Personas Naturales, Jurídicas y ESAL | Confecámaras | `c82u-588k` · <https://www.datos.gov.co/resource/c82u-588k.json> | Fecha de matrícula (`fecha_matricula`), CIIU principal (`cod_ciiu_act_econ_pri`), `estado_matricula`, `ultimo_ano_renovado`, `organizacion_juridica`, `codigo_camara` y `matricula` (171 registros cruzados) | (3) | NIT canónico base 9 con verificación de `digito_verificacion` | `2026-12-11` | Corte abierto con rezago; 27 de 176 NIT societarios no aparecen (`SIN_REGISTRO_ABIERTO`, no es prueba de irregularidad: incluye entidades públicas y esquemas asociativos). Con múltiples filas `ACTIVA` se elige determinísticamente por último año renovado, fecha de matrícula y `(codigo_camara, matricula)`; la fecha más antigua evita falsos positivos por traslado de cámara y `EMPRESA_RECIENTE` exige matrícula anterior o igual a la primera firma. |
+| SECOP II · Proveedores Registrados | Colombia Compra Eficiente | `qmzu-gj57` · <https://www.datos.gov.co/resource/qmzu-gj57.json> | Fecha de inscripción (`fecha_creacion`), categoría principal, bandera `es_entidad` y naturaleza jurídica (`tipo_empresa`, 182 registros cruzados) | (3) | NIT canónico base 9 con verificación de DV DIAN (el respaldo por `codigo_proveedor` rechaza cualquier fila cuyo NIT contradiga la base 9) | `2026-12-12` | 21 proveedores jurídicos publicados se registraron el `2026-08-10` o después (`REGISTRO_SECOP_POSTERIOR`, fecha de corte). Una declaración de persona natural contradictoria impide asignar un perfil societario. |
+| RUES abierto · Personas Naturales, Jurídicas y ESAL | Confecámaras | `c82u-588k` · <https://www.datos.gov.co/resource/c82u-588k.json> | Fecha de matrícula (`fecha_matricula`), actualización (`fecha_actualizacion`), CIIU principal (`cod_ciiu_act_econ_pri`), `estado_matricula`, `ultimo_ano_renovado`, `organizacion_juridica`, `categoria_matricula`, `codigo_camara` y `matricula` (171 registros cruzados) | (3) | NIT canónico base 9 con verificación de `digito_verificacion` | `2026-12-11` | El perfil societario requiere matrícula jurídica verificada sin contradicción. El año de renovación y las señales se presentan como hechos fechados. |
 | SECOP II · Rubros Presupuestales | Colombia Compra Eficiente | `cwhv-7fnp` · <https://www.datos.gov.co/resource/cwhv-7fnp.json> | Desagregación por rubro presupuestal (`codigo`, `nombre`, `valor_actual`) por contrato | (2), (4), (6) | `id_contrato` | `2026-11-27` | **Brecha real:** su histórico abierto solo contiene registros hasta `anno = 2022` (0 cruces para contratos de 2026). Por eso el flujo usa las 6 columnas de financiación de `jbjy-vk9h`. |
 | SECOP II · Adiciones | Colombia Compra Eficiente | `cb9c-h8sn` · <https://www.datos.gov.co/resource/cb9c-h8sn.json> | Conteo y traza de adiciones y modificaciones a contratos del núcleo (287 filas cruzadas) | (4), (6) | `id_contrato` | `2026-12-11` | Registra modificaciones de plazo, valor o condiciones sin separar siempre el monto en columna numérica propia. |
 | Multas y Sanciones SECOP I | Colombia Compra Eficiente | `4n4q-k399` · <https://www.datos.gov.co/resource/4n4q-k399.json> | Sanciones en firme por contratista (`SANCION_PREVIA`) | (3) | `documento_contratista` canonicalizado a base 9 (variantes base 9, 10 dígitos con DV válido y `NIT-DV`) | `2026-11-25` | Solo cubre SECOP I histórico (0 coincidencias en los 176 NIT jurídicos del conjunto). No reemplaza antecedentes de Procuraduría ni Contraloría. |
@@ -102,7 +105,7 @@ con los comandos de esta sección.
 | Fuente y aporte | Acceso | Llave | Estado y conteo medido |
 |---|---|---|---|
 | [Contratos electrónicos](https://www.datos.gov.co/d/jbjy-vk9h) · valor y plazo | Abierto | ID contrato | Integrada. 979 contratos, 74 con días adicionales positivos. |
-| [Proveedores](https://www.datos.gov.co/d/qmzu-gj57) y [RUES](https://www.datos.gov.co/d/c82u-588k) · registro | Abierto | NIT y código SECOP | Integradas. 182 y 171 filas de entrada respectivamente según `meta.json`. El corte conserva 176 proveedores jurídicos. |
+| [Proveedores](https://www.datos.gov.co/d/qmzu-gj57) y [RUES](https://www.datos.gov.co/d/c82u-588k) · registro | Abierto | NIT y código SECOP | Integradas. 182 y 171 filas de entrada respectivamente según `meta.json`. El corte conserva 143 perfiles jurídicos verificados. |
 | [DIVIPOLA](https://www.datos.gov.co/d/gdxc-w37w) · territorio | Abierto | Código municipal | Integrada. 1.122 códigos, 74 en el corte. |
 | [Adiciones](https://www.datos.gov.co/d/cb9c-h8sn) · clase y fecha | Abierto | ID contrato y modificación | Integrada. 287 eventos de 206 contratos entre 8.670.953 filas. 10 adiciones en valor en 9 contratos. |
 | [Modificaciones](https://www.datos.gov.co/d/u8cx-r425) · valor registrado, estado y días | Abierto | ID contrato y modificación | Integrada. 137 de 8.422.500 filas, 94 contratos. 121 filas publicadas en 85 contratos. |
@@ -146,17 +149,25 @@ y cada enlace permite consultar la tabla de origen.
 |---|---|
 | `bun run scripts/datos/competencia.ts` | `competencia.json` agrupa por proceso. Dentro del portafolio se busca contrato, luego aviso y finalmente candidato único. Se deduplican ofertas por identificador. En dos portafolios con varios procesos se dejan sin asignar tres ofertas. Las otras 49 se asocian al proceso. Las invitaciones y las filas de proponentes se cuentan aparte. |
 | `bun run scripts/datos/sanciones.ts` | `sanciones.json` distingue emisor y contratista. Se consultan 176 proveedores jurídicos y 109 NIT de entidad normalizados (111 grafías). En SECOP II, 27 entidades tienen código de proveedor en el registro. Los comentarios positivos se conservan por tipo y estado, sin texto. Los cruces históricos no acreditan sanción vigente ni se atribuyen al sismo. |
-| `bun run scripts/datos/ejecucion.ts` | `facturas.json`, `pagos.json`, `garantias.json`, `entregas.json`, `cdp.json` y `suspensiones.json` conservan filas solo de personas jurídicas. Las facturas, el plan de pagos y el contrato pueden representar la misma obligación en etapas distintas y no se suman entre sí. |
+| `bun run scripts/datos/ejecucion.ts` | `facturas.json`, `pagos.json`, `garantias.json`, `entregas.json`, `cdp.json` y `suspensiones.json` conservan filas de todos los contratos con registros en la fuente. Las facturas, el plan de pagos y el contrato pueden representar la misma obligación en etapas distintas y no se suman entre sí. |
 | `bun run scripts/datos/inversion.ts` | `inversion.json` enlaza contratos y fichas DNP por BPIN validado. Las cifras financieras corresponden al proyecto entero, no se suman al gasto del sismo. |
 
-En los seis archivos de ejecución, `total` cuenta todas las filas y contratos.
-`registros` y `contratosConRegistro` cubren solo el detalle de personas
-jurídicas. `personasNaturales` conserva por fuente únicamente conteos de filas
-y contratos y la suma en pesos enteros de las filas con importe (nulo si no
-hay importe). Se excluyen identificadores y fechas individuales.
+En los archivos de ejecución, `registros` conserva las filas vinculadas por ID de
+contrato y `contratosConRegistro` cuenta contratos distintos. Que falte una fila
+no acredita que no haya habido actividad.
+
 En multas SECOP I, `meta.json` cuenta cruces con proveedores del corte
 general. `sanciones.json` consulta también entidades por rol y parte solo
 de contratos de SECOP II.
+
+### Clasificación de proveedores
+
+El nombre procede del contrato, incluso cuando RUES y SECOP discrepan.
+La clasificación en `contratos.json` permite distinguir una persona natural,
+declaraciones contradictorias y una consulta sin declaración verificada.
+Solo un registro societario verificado permite asociar un perfil mercantil y
+evaluar las reglas empresariales en la reproducción. Una discrepancia describe
+los registros consultados y por sí sola no acredita irregularidades.
 
 ### Cobertura de Croma
 
@@ -203,35 +214,22 @@ El censo de 2018 sirve como referencia de condiciones previas al sismo. No
 mide daños ni necesidades actuales. El municipio del contrato corresponde a
 la entidad contratante y puede diferir del lugar de ejecución o entrega.
 
-## Protección de datos personales (Ley 1581 de 2012)
+## Nombres y trazabilidad del corte público
 
-De los 979 contratos del núcleo, 761 corresponden a Cédula de Ciudadanía, 4 a
-otros tipos distintos de NIT y 4 a comerciantes registrados en SECOP II como
-`NIT` cuya identificación corresponde a persona natural o figura como
-`PERSONA NATURAL` en RUES (**769 contratos de persona natural** en total). Para
-proteger datos personales en un repositorio y sitio públicos:
+`partePublica` conserva los nombres de entidad y proveedor tal como figuran en
+`nombre_entidad` y `proveedor_adjudicado` de SECOP II. Si el campo está vacío o
+solo contiene dígitos y separadores, se omite el nombre. El cruce usa el código
+público de proveedor o el contrato cuando falta el código. Para una persona
+natural se excluye el campo de documento. Se publica un extracto del objeto
+y un enlace al expediente. Los perfiles de `proveedores.json` corresponden a
+empresas con registro verificado y no definen quién aparece en los contratos.
 
-1. El script **nunca selecciona** de Socrata cuentas bancarias (`n_mero_de_cuenta`,
-   `nombre_del_banco`, `tipo_de_cuenta`), representantes legales, ordenadores del
-   gasto, supervisores, correos electrónicos, teléfonos ni direcciones.
-2. Todo contrato cuyo `tipodocproveedor` sea distinto de `"NIT"`, cuyo NIT no
-   pase la validación societaria DIAN (`canonicalizarNitJuridico`, base 9 en
-   `8`/`9` y dígito de verificación válido cuando viene incluido) o cuya
-   `organizacion_juridica` en RUES (`c82u-588k`) sea `PERSONA NATURAL` se guarda
-   con `proveedor.tipo = "natural"`, `proveedor.nombre = null`, sin número de
-   documento y con un identificador opaco secuencial (`pn-0001` en adelante,
-   asignado por orden de `id_contrato`, nunca como hash del documento).
-3. **Negación por defecto en `objeto`:** todo contrato de persona natural lleva
-   `objeto: null`, evitando la exposición de direcciones de inmuebles, nombres o
-   identificadores puntuados en contratos de arrendamiento o prestación de
-   servicios. Para personas jurídicas se conserva `objeto` truncado a 280
-   caracteres.
-4. `proveedores.json` incluye únicamente personas jurídicas con NIT societario
-   validado (`canonicalizarNitJuridico`), que son registro mercantil público.
-   Las señales de riesgo se redactan como hechos verificables en las fuentes,
-   nunca como acusaciones.
-5. `scripts/datos/sismo.test.ts` verifica estas invariantes sobre todos los
-   archivos publicados en `apps/web/public/datos/sismo/` en cada corrida de CI.
+Desde la raíz, ejecute `bun scripts/datos/medir-publicacion.ts` con el historial
+de Git disponible para comparar contratos, importes y cobertura de facturas
+con el corte anterior. Agregue `--verificar` para cotejar ambos nombres por
+ID de contrato con datos.gov.co. Una corrección posterior de la fuente puede
+producir diferencias. El libro `publicacion.json` registra los SHA-256 de los
+archivos publicados y las pruebas comprueban su integridad.
 
 ## Reproducción
 
@@ -251,13 +249,13 @@ Primero el ejecutor compromete todos los montos positivos a nombre de las
 entidades y luego intenta las asignaciones. Ambas fases siguen el orden de
 firma y luego de ID. La base es el valor total contratado en el corte,
 incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro
-son valores de demostración. El actor se identifica por NIT y el resumen
+son valores de simulación. El actor se identifica por NIT y el resumen
 conserva las dependencias que comparten NIT con nombres distintos.
 
-El límite acumulado por proveedor es un parámetro de demostración. El campo
+El límite acumulado por proveedor es un parámetro de simulación. El campo
 `limites` publica el máximo aplicado, el número de bloqueos y el monto asociado.
 Cada proveedor se inscribe en un espacio nuevo y recibe el máximo ordinario.
-Estos resultados describen cómo operaría esta configuración de demostración
+Estos resultados describen cómo operaría esta configuración de simulación
 sobre registros públicos. Son señales para revisión humana antes de asignar recursos.
 
 El rubro es una aproximación. Se usa el prefijo UNSPSC más largo y, si falta
@@ -283,7 +281,7 @@ La reserva queda fuera de la asignación.
 
 Los casos `no_evaluado` conservan valor y primer motivo aplicable en este orden
 de prioridad. `MONTO_CERO` indica que las acciones exigen un monto positivo,
-`PERSONA_NATURAL` que la identidad está protegida, `REGISTRO_INCOMPLETO` que
+`PERSONA_NATURAL` que la regla de registro empresarial no aplica, `REGISTRO_INCOMPLETO` que
 falta el NIT jurídico, la matrícula o el CIIU y `SIN_MAPEO` que falta rubro.
 `totales.noEvaluados.porMotivo` cuenta cada contrato y su valor una sola vez.
 Así, `SIN_MAPEO` incluye únicamente exclusiones por falta de rubro. El precio de referencia es **no evaluable** porque no hay

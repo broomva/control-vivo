@@ -298,6 +298,14 @@
 .atlas .lista p {
   margin: 4px 0;
 }
+.atlas .registros summary,
+.atlas .registros li > a {
+  min-height: 44px;
+  padding-block: 11px;
+}
+.atlas .registros li > a {
+  display: block;
+}
 .atlas .campos li {
   padding-block: 6px;
 }
@@ -868,4 +876,55 @@
 }
 .atlas .lateral {
   scroll-margin-top: 65px;
+}
+
+.atlas .escena .mapa.contratos svg {
+  position: relative;
+  display: block;
+  animation: none;
+  overflow: hidden;
+}
+.atlas .contratos circle {
+  transition: none;
+  cursor: pointer;
+}
+.atlas .contratos .rotulos circle {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 1;
+  cursor: default;
+}
+.atlas .contratos .rotulos text {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.atlas .contratos .control-mapa {
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+}
+.atlas .contratos .aviso-geo {
+  position: absolute;
+  top: 66px;
+  padding: 8px;
+  background: var(--superficie);
+}
+@media (max-width: 640px) {
+  .atlas .escena .mapa.contratos svg {
+    height: clamp(360px, 49svh, 460px);
+  }
+  .atlas .contratos .control-mapa {
+    top: 8px;
+    right: 50%;
+    transform: translateX(50%);
+    max-width: 100%;
+    width: max-content;
+  }
+  .atlas .contratos .control-mapa button {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
 }

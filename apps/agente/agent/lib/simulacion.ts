@@ -2,6 +2,11 @@ import { createHash, randomUUID } from "node:crypto";
 import { invocarAccion, type OpcionesHttp } from "./cliente";
 
 export const CODIGO_ALERTA_NOTA_AGENTE = "AGENTE_NOTA";
+export const CODIGO_ALERTA_MENSAJE_AGENTE = "AGENTE_MENSAJE";
+export const CODIGOS_EXCLUIDOS_RONDA = [
+  CODIGO_ALERTA_NOTA_AGENTE,
+  CODIGO_ALERTA_MENSAJE_AGENTE,
+] as const;
 export const MAX_RESUMEN_NOTA_PROGRAMADA = 500;
 export const MAX_REFERENCIAS_NOTA = 20;
 export const MAX_LARGO_REFERENCIA = 160;
@@ -196,7 +201,9 @@ export function evaluarCambioRonda(
   );
 
   const alertasOperativas = alertasSnapshot.alertas.filter(
-    (a) => a.codigo !== CODIGO_ALERTA_NOTA_AGENTE,
+    (a) =>
+      a.codigo !== CODIGO_ALERTA_NOTA_AGENTE &&
+      a.codigo !== CODIGO_ALERTA_MENSAJE_AGENTE,
   );
   const alertasNuevas = alertasOperativas.filter((a) => {
     if (Number.isNaN(cursorAnteriorMs)) {
@@ -319,6 +326,7 @@ export function evaluarAprobacionConfirmacion(params: {
 }
 
 export interface ParamsSimulacion {
+  soloLectura?: boolean;
   actionId: string;
   payload: Record<string, unknown>;
   estado: EstadoSesionAgente;
@@ -451,6 +459,19 @@ export async function ejecutarSimulacion(params: ParamsSimulacion) {
       payloadEfectivo,
       resultado: cuerpo,
       ...(respuesta.error ? { error: respuesta.error } : {}),
+    };
+  }
+
+  if (params.soloLectura) {
+    return {
+      ok: true,
+      status: respuesta.status,
+      decision: decisionCruda,
+      alertas,
+      listoParaConfirmar: false,
+      llaveConfirmacion: null,
+      payloadEfectivo,
+      resultado: cuerpo,
     };
   }
 

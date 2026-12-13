@@ -1,12 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { esMunicipioValido, municipioPorCodigo } from "@control-vivo/ontology";
 import {
   type ContratoInstantanea,
   canonicalizarNitJuridico,
+  esFechaCalendarioIso,
   type FlujoInstantanea,
   type MetaInstantanea,
+  notaSinDatoRegistro,
   type ProveedorInstantanea,
   type SemanaInstantanea,
   type TerritorioInstantanea,
@@ -82,28 +84,17 @@ describe("instantánea real del sismo · privacidad (Ley 1581 de 2012)", () => {
     }
   });
 
-  test("todo contrato de persona natural tiene objeto === null, nombre === null e id pn-NNNN único", () => {
-    const naturales = contratos.filter((c) => c.proveedor.tipo !== "juridica");
-    expect(naturales.length).toBeGreaterThan(0);
-
-    const idsVistos = new Set<string>();
-    for (const c of naturales) {
-      expect(c.proveedor.tipo).toBe("natural");
-      expect(c.proveedor.nombre).toBeNull();
-      expect(c.proveedor.id).toMatch(/^pn-\d{4}$/);
-      expect(idsVistos.has(c.proveedor.id)).toBe(false);
-      idsVistos.add(c.proveedor.id);
-      // Negación por defecto: ningún contrato de persona natural lleva objeto
-      expect(c.objeto).toBeNull();
-    }
-  });
-
-  test("todo contrato jurídico tiene objeto nulo o de máximo 280 caracteres", () => {
+  test("cada contrato conserva un identificador de la fuente sin publicar documentos como nombres", () => {
+    const documento = /^[\d.\-\s]{6,}$/;
+    for (const p of proveedores) expect(documento.test(p.nombre)).toBe(false);
     for (const c of contratos) {
-      if (c.objeto !== null) {
-        expect(c.proveedor.tipo).toBe("juridica");
-        expect(c.objeto.length).toBeLessThanOrEqual(280);
-      }
+      expect(documento.test(c.entidad.nombre)).toBe(false);
+      expect(documento.test(c.proveedor.nombre ?? "")).toBe(false);
+      if (c.proveedor.nombre !== null)
+        expect(Boolean(c.proveedor.nombre.trim())).toBe(true);
+      if (c.proveedor.tipo !== "juridica")
+        expect(c.proveedor.id).toMatch(/^secop-/);
+      if (c.objeto) expect(c.objeto.length).toBeLessThanOrEqual(280);
     }
   });
 
@@ -146,16 +137,29 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
     let pagado = 0n;
     let facturado = 0n;
     const entidades = new Set<string>();
+    const entidadesNit = new Set<string>();
     const municipios = new Set<string>();
     let pn = 0;
+    let contradictorias = 0;
+    let sinDeclaracion = 0;
 
     for (const c of contratos) {
       valor += BigInt(c.valorCop);
       pagado += BigInt(c.pagadoCop);
       facturado += BigInt(c.facturadoCop);
       entidades.add(c.entidad.nombre);
+      const idEnt = canonicalizarNitJuridico(c.entidad.nit);
+      if (idEnt) entidadesNit.add(idEnt.base9);
       municipios.add(c.entidad.divipola);
-      if (c.proveedor.tipo === "natural") pn += 1;
+      if (c.proveedor.tipo !== "juridica") {
+        if (c.proveedor.clasificacion === "declaraciones_contradictorias") {
+          contradictorias += 1;
+        } else if (c.proveedor.clasificacion === "sin_declaracion_verificada") {
+          sinDeclaracion += 1;
+        } else {
+          pn += 1;
+        }
+      }
     }
 
     expect(meta.totales.contratos).toBe(contratos.length);
@@ -163,8 +167,13 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
     expect(meta.totales.pagadoCop).toBe(pagado.toString());
     expect(meta.totales.facturadoCop).toBe(facturado.toString());
     expect(meta.totales.entidades).toBe(entidades.size);
+    expect(meta.totales.entidadesNit).toBe(entidadesNit.size);
     expect(meta.totales.proveedoresJuridicos).toBe(proveedores.length);
     expect(meta.totales.contratosPersonaNatural).toBe(pn);
+    expect(meta.totales.contratosDeclaracionesContradictorias).toBe(
+      contradictorias,
+    );
+    expect(meta.totales.contratosSinDeclaracionVerificada).toBe(sinDeclaracion);
     expect(meta.totales.municipios).toBe(municipios.size);
     expect(territorio.length).toBe(municipios.size);
 
@@ -253,6 +262,70 @@ describe("instantánea real del sismo · conservación del dinero en flujo.json"
       if (n.capa !== "estado") {
         expect(salidas.get(n.id) ?? 0n).toBe(esperado);
       }
+    }
+  });
+});
+
+describe("instantánea real del sismo · clasificación de señales y texto al visitante", () => {
+  test("toda señal publicada lleva fuente resuelta en meta.fuentes y fechaFuente de calendario real (YYYY-MM-DD), sin ACTIVIDAD_DISTINTA, MATRICULA_NO_ACTIVA ni SIN_RENOVAR", () => {
+    const codigosProhibidos = new Set([
+      "ACTIVIDAD_DISTINTA",
+      "MATRICULA_NO_ACTIVA",
+      "SIN_RENOVAR",
+    ]);
+    const idsFuentes = new Set(meta.fuentes.map((f) => f.id));
+    const notaSinDatoEsperada = notaSinDatoRegistro(meta.corteDatos);
+    for (const p of proveedores) {
+      for (const s of p.senales) {
+        expect(codigosProhibidos.has(s.codigo)).toBe(false);
+        expect(idsFuentes.has(s.fuente)).toBe(true);
+        expect(esFechaCalendarioIso(s.fechaFuente)).toBe(true);
+        expect(s.fechaFuente >= "1950-01-01").toBe(true);
+        expect(["registro", "corte"]).toContain(s.tipoFechaFuente);
+        if (s.codigo === "REGISTRO_SECOP_POSTERIOR") {
+          expect(s.tipoFechaFuente).toBe("corte");
+        }
+      }
+      if (p.notaRegistro != null) {
+        const esSinDato = p.notaRegistro === notaSinDatoEsperada;
+        const esRenovacion =
+          /^Última renovación visible en el registro abierto: \d{4} \((?:actualizado|corte) \d{4}-\d{2}-\d{2}\)\.$/.test(
+            p.notaRegistro,
+          );
+        expect(esSinDato || esRenovacion).toBe(true);
+        if (esSinDato) {
+          expect(
+            p.senales.some((s) => s.codigo === "SIN_REGISTRO_ABIERTO"),
+          ).toBe(false);
+        }
+      }
+    }
+  });
+
+  test("meta.advertencias y detalles de señales no exponen nombres de columnas, (null) ni identificadores crudos de conjuntos", () => {
+    const textos = [
+      ...meta.advertencias,
+      ...proveedores.flatMap((p) => p.senales.map((s) => s.detalle)),
+    ];
+    for (const t of textos) {
+      expect(t).not.toMatch(/\btipodocproveedor\b/i);
+      expect(t).not.toMatch(/\(null\)/i);
+      expect(t).not.toMatch(/\b[a-z0-9]{4}-[a-z0-9]{4}\b/);
+    }
+    expect(
+      meta.advertencias.some((a) =>
+        a.includes(
+          `${meta.totales.entidades} unidades contratantes (${meta.totales.entidadesNit} NIT)`,
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  test("no quedan etiquetas ni identificadores de ocultamiento en el corte", () => {
+    for (const archivo of readdirSync(DIR_SISMO)) {
+      expect(readFileSync(join(DIR_SISMO, archivo), "utf8")).not.toMatch(
+        /\bpn-\d{4}\b|anonimiz|\bdemo(?:stración)?\b/i,
+      );
     }
   });
 });

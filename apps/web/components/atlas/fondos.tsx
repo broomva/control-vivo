@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   cobertura,
   fondos,
@@ -77,19 +77,41 @@ export function Fondos({ datos }: { datos: Sismo }) {
     : completo
       ? meta.totales.contratos
       : filas.length;
-  function abrirPanel() {
+  const abrirPanel = useCallback(() => {
     abrir(true);
-    if (matchMedia("(max-width: 1100px)").matches) {
+    if (
+      location.hash === "#contratos" ||
+      matchMedia("(max-width: 1100px)").matches
+    ) {
       requestAnimationFrame(() => {
         panel.current?.focus({ preventScroll: true });
         panel.current?.scrollIntoView({ block: "start" });
       });
     }
+  }, []);
+  useEffect(() => {
+    function seguirAncla(evento?: HashChangeEvent) {
+      // Una transición pendiente de Next al cerrar puede haber quitado
+      // el fragmento entre la navegación y la entrega de hashchange.
+      const url = new URL(evento?.newURL ?? location.href);
+      if (url.hash !== "#contratos") return;
+      if (!location.hash && url.href === location.href + url.hash)
+        history.replaceState(null, "", url);
+      if (location.hash === url.hash) abrirPanel();
+    }
+    seguirAncla();
+    window.addEventListener("hashchange", seguirAncla);
+    return () => window.removeEventListener("hashchange", seguirAncla);
+  }, [abrirPanel]);
+  function cerrarPanel() {
+    abrir(false);
+    if (location.hash === "#contratos")
+      history.replaceState(null, "", location.pathname + location.search);
   }
   function seguir(id: string) {
     elegir(id);
     if (id) abrirPanel();
-    else abrir(false);
+    else cerrarPanel();
   }
   return (
     <>
@@ -141,7 +163,7 @@ export function Fondos({ datos }: { datos: Sismo }) {
         <button
           type="button"
           aria-expanded={abierto}
-          onClick={() => (abierto ? abrir(false) : abrirPanel())}
+          onClick={() => (abierto ? cerrarPanel() : abrirPanel())}
         >
           {abierto
             ? "Cerrar lista"
@@ -204,7 +226,12 @@ export function Fondos({ datos }: { datos: Sismo }) {
           </p>
         </div>
         {abierto && (
-          <aside ref={panel} tabIndex={-1} className="panel lateral">
+          <aside
+            id="contratos"
+            ref={panel}
+            tabIndex={-1}
+            className="panel lateral"
+          >
             <div className="fila">
               <strong>{foco?.etiqueta ?? "Todos los contratos"}</strong>
               <button

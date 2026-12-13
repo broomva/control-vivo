@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { rename } from "node:fs/promises";
 import { join } from "node:path";
 import { conTransaccion, ejecutar } from "@control-vivo/kernel";
 import {
@@ -9,6 +8,11 @@ import {
   type ResultadoAccion,
 } from "@control-vivo/ontology";
 import { cerrarPool } from "../../packages/kernel/src/db";
+import {
+  escribirEnStaging,
+  leerPublicado,
+  publicarDesdeStaging,
+} from "./publicar";
 import { type Contrato, type Evaluacion, resumir } from "./reproducir-resumen";
 import { PERFIL, rubroDe } from "./rubros";
 import { esNitPersonaJuridica, type ProveedorInstantanea } from "./transformar";
@@ -47,11 +51,29 @@ type Entrada = {
   motorCommit: string;
 };
 
+/**
+ * Por defecto crea el espacio y usa una llave nueva por acción: una corrida
+ * de un solo uso para regenerar `reproduccion.json`. Con `reanudable`, el
+ * espacio ya existe (lo aprovisionó `db:cuentas`) y cada acción lleva una
+ * llave estable `<prefijo><paso>`: repetir la corrida devuelve lo ya
+ * registrado y no agrega nada a la espina.
+ */
+export type OpcionesReproduccion = {
+  hospedada?: boolean;
+  reanudable?: { prefijo: string };
+};
+
 export async function reproducir(
   entrada: Entrada,
   workspaceId: string = randomUUID(),
-  hospedada = false,
+  hospedadaOOpciones: boolean | OpcionesReproduccion = false,
 ) {
+  const opciones: OpcionesReproduccion =
+    typeof hospedadaOOpciones === "boolean"
+      ? { hospedada: hospedadaOOpciones }
+      : hospedadaOOpciones;
+  const hospedada = opciones.hospedada ?? false;
+  const reanudable = opciones.reanudable;
   validarDestino(process.env.DATABASE_URL, hospedada);
   const ordenados = [...entrada.contratos].sort((a, b) => {
     const x = a.firmadoEn + a.id;
@@ -62,18 +84,21 @@ export async function reproducir(
     throw new Error("Hay contratos repetidos.");
   // Única operación de infraestructura. La PK rechaza también un intento
   // concurrente de reutilización antes de cualquier acción de dominio.
-  await conTransaccion(async (tx) => {
-    await tx.query(
-      "insert into workspaces (id, nombre, perfil) values ($1, $2, 'fondo_milagro')",
-      [workspaceId, "Sismo 2026 · contratos reales"],
-    );
-    return { confirmar: true, valor: undefined };
-  });
+  if (!reanudable) {
+    await conTransaccion(async (tx) => {
+      await tx.query(
+        "insert into workspaces (id, nombre, perfil) values ($1, $2, 'fondo_milagro')",
+        [workspaceId, "Sismo 2026 · contratos reales"],
+      );
+      return { confirmar: true, valor: undefined };
+    });
+  }
 
   async function accion(
     actionId: string,
     payload: unknown,
-    contratoId?: string,
+    contratoId: string | undefined,
+    paso: string,
   ) {
     const rol = actionId === "asignacion.crear" ? "ordenador" : "coordinador";
     const r = await ejecutar({
@@ -82,12 +107,14 @@ export async function reproducir(
       payload,
       mode: "commit",
       usuario: { id: `reproduccion-${rol}`, rol },
-      idempotencyKey: randomUUID(),
+      idempotencyKey: reanudable
+        ? `${reanudable.prefijo}${paso}`
+        : randomUUID(),
     });
     if (
       r.error ||
       !r.eventoId ||
-      r.repetido ||
+      (r.repetido && !reanudable) ||
       (!r.ok &&
         actionId !== "asignacion.crear" &&
         actionId !== "proveedor.inscribir")
@@ -102,21 +129,25 @@ export async function reproducir(
   const rubros = new Map<string, string>();
   const reparto = [];
   for (const [codigo, nombre, frente, urgencia, pisoBps, bps] of PERFIL) {
-    const r = await accion("rubro.crear", {
-      codigo,
-      nombre,
-      frente,
-      urgencia,
-      pisoBps,
-    });
+    const r = await accion(
+      "rubro.crear",
+      { codigo, nombre, frente, urgencia, pisoBps },
+      undefined,
+      `rubro:${codigo}`,
+    );
     const rubroId = identificador(r, "rubroId");
     rubros.set(codigo, rubroId);
     reparto.push({ rubroId, bps });
   }
-  await accion("topes.definir", {
-    reparto,
-    motivo: "Distribución inicial de la semilla Fondo Milagro",
-  });
+  await accion(
+    "topes.definir",
+    {
+      reparto,
+      motivo: "Distribución inicial de la semilla Fondo Milagro",
+    },
+    undefined,
+    "topes",
+  );
 
   const actores = new Map<string, string>();
   // Primero se financia el corte completo, incluso los contratos sin
@@ -132,6 +163,7 @@ export async function reproducir(
           tipo: "publico",
         },
         id,
+        `actor:${entidad.nit}`,
       );
       actorId = identificador(r, "actorId");
       actores.set(entidad.nit, actorId);
@@ -146,6 +178,7 @@ export async function reproducir(
           soporte: id,
         },
         id,
+        `aporte:${id}`,
       );
     }
   }
@@ -194,6 +227,7 @@ export async function reproducir(
           contratosPrevios: previos,
         },
         id,
+        `proveedor:${nitConDv}`,
       );
       inscritos.set(nitConDv, inscripcion);
     }
@@ -202,7 +236,9 @@ export async function reproducir(
       const motivo =
         monto === 0n
           ? "MONTO_CERO"
-          : proveedor.tipo === "natural"
+          : proveedor.tipo === "natural" &&
+              (proveedor.clasificacion === undefined ||
+                proveedor.clasificacion === "persona_natural")
             ? "PERSONA_NATURAL"
             : !completo
               ? "REGISTRO_INCOMPLETO"
@@ -233,6 +269,7 @@ export async function reproducir(
               montoCop: valorCop,
             },
             id,
+            `asignacion:${id}`,
           );
     filas.push({
       contrato,
@@ -268,8 +305,6 @@ export function huellaRubros() {
 if (import.meta.main) {
   const hospedada = process.argv.slice(2).includes("--hospedada");
   validarDestino(process.env.DATABASE_URL, hospedada);
-  const directorio = join(import.meta.dir, "../../apps/web/public/datos/sismo");
-  const leer = (nombre: string) => Bun.file(join(directorio, nombre)).json();
   const motorCommit = huellaGit([
     "log",
     "-1",
@@ -280,18 +315,21 @@ if (import.meta.main) {
   ]);
   const workspaceId = randomUUID();
   try {
+    const [contratos, proveedores, meta] = await Promise.all([
+      leerPublicado<Contrato[]>("contratos.json"),
+      leerPublicado<ProveedorInstantanea[]>("proveedores.json"),
+      leerPublicado<{ corteDatos: string }>("meta.json"),
+    ]);
     const resumen = await reproducir(
       {
-        contratos: await leer("contratos.json"),
-        proveedores: await leer("proveedores.json"),
-        corteDatos: (await leer("meta.json")).corteDatos,
+        contratos,
+        proveedores,
+        corteDatos: meta.corteDatos,
         motorCommit,
       },
       workspaceId,
       hospedada,
     );
-    const archivo = join(directorio, "reproduccion.json");
-    const temporal = `${archivo}.${workspaceId}.tmp`;
     // Escapar controles C1 conserva los nombres originales al formatear el JSON.
     const input = JSON.stringify(resumen).replace(
       /\p{Cc}/gu,
@@ -299,11 +337,11 @@ if (import.meta.main) {
     );
     const json = execFileSync(
       join(import.meta.dir, "../../node_modules/.bin/biome"),
-      ["format", "--stdin-file-path", archivo],
+      ["format", "--stdin-file-path", "reproduccion.json"],
       { input },
     );
-    await Bun.write(temporal, json);
-    await rename(temporal, archivo);
+    await escribirEnStaging("reproduccion.json", json);
+    await publicarDesdeStaging();
     console.log("Espacio de reproducción", workspaceId);
     console.log(JSON.stringify(resumen.totales, null, 2));
   } finally {

@@ -1,5 +1,10 @@
 import { conLectura } from "@control-vivo/kernel";
 import {
+  esPersonaJuridica,
+  partePublica,
+  type RegistroParte,
+} from "@control-vivo/ontology";
+import {
   exigirSesionLectura,
   fechaIso,
   respuestaError,
@@ -132,10 +137,18 @@ export async function GET(solicitud: Request) {
       const maximo = BigInt(fila.monto_maximo_cop);
       const comprometido = BigInt(fila.comprometido_cop);
       const disponible = maximo > comprometido ? maximo - comprometido : 0n;
+      const registroProveedor: RegistroParte = {
+        clase: "proveedor",
+        id: fila.id,
+        nombre: fila.razon_social,
+        verificacion: fila.verificacion,
+      };
+      const proveedor = partePublica(registroProveedor);
       return {
         id: fila.id,
-        nit: fila.nit,
-        razonSocial: fila.razon_social,
+        esPersonaJuridica: esPersonaJuridica(registroProveedor),
+        nombre: proveedor.nombre,
+        razonSocial: proveedor.publica ? proveedor.nombre : null,
         fechaConstitucion: fila.fecha_constitucion,
         actividadCiiu: fila.actividad_ciiu,
         estado: fila.estado,
@@ -150,7 +163,6 @@ export async function GET(solicitud: Request) {
 
   return respuestaJson({
     workspaceId,
-    filtroNit: nit,
     filtroEstado: estado,
     total: proveedores.length,
     proveedores,

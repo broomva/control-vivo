@@ -1,4 +1,5 @@
-import { corte, dinero, filas, fuente, publicar } from "./fuentes";
+import { corte, dinero, filas, fuente, prepararEnStaging } from "./fuentes";
+import { publicarDesdeStaging } from "./publicar";
 
 type Fila = {
   id_contrato?: string;
@@ -109,44 +110,25 @@ export function ejecucion(
   corteDatos: string,
 ) {
   const f = fuentes[nombre];
-  const tipos = new Map(contratos.map((c) => [c.id, c.proveedor.tipo]));
-  const anonimos = new Set<string>();
+  const ids = new Set(contratos.map((c) => c.id));
   const confirmados = new Set<string>();
   let pagosConfirmados = 0;
-  let filasAnonimas = 0;
-  let suma: bigint | null = null;
   const registros = [];
   for (const fila of datos) {
     const id = fila[f.clave];
-    if (!id || !tipos.has(id)) throw new Error("Contrato fuera del corte.");
+    if (!id || !ids.has(id)) throw new Error("Contrato fuera del corte.");
     if (nombre === "facturas" && fila.pago_confirmado === true) {
       pagosConfirmados++;
       confirmados.add(id);
     }
-    if (tipos.get(id) === "juridica") {
-      registros.push({ id, ...f.proyectar(fila) });
-      continue;
-    }
-    // Para todos los demás tipos solo se acumulan cantidades de la fuente.
-    anonimos.add(id);
-    filasAnonimas++;
-    const valor = dinero(
-      nombre === "facturas"
-        ? fila.valor_total
-        : nombre === "pagos"
-          ? fila.valor_a_pagar
-          : nombre === "garantias"
-            ? fila.valor
-            : undefined,
-    );
-    if (valor !== null) suma = (suma ?? 0n) + BigInt(valor);
+    registros.push({ id, ...f.proyectar(fila) });
   }
   registros.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
   const contratosConRegistro = new Set(registros.map((r) => r.id)).size;
   return {
     fuente: fuente(corteDatos, { [f.id]: f.nombre }),
     limites: [
-      "Solo se publica detalle de personas jurídicas. Para personas naturales se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+      "La falta de registros no prueba ausencia de actividad.",
       ...(nombre === "facturas" || nombre === "pagos"
         ? [
             "No se suman facturas, plan de pagos y valor contratado entre sí. Pueden representar la misma obligación en etapas distintas.",
@@ -156,7 +138,7 @@ export function ejecucion(
     ],
     total: {
       filas: datos.length,
-      contratos: contratosConRegistro + anonimos.size,
+      contratos: contratosConRegistro,
       ...(nombre === "facturas"
         ? {
             pagoConfirmado: {
@@ -165,11 +147,6 @@ export function ejecucion(
             },
           }
         : {}),
-    },
-    personasNaturales: {
-      filas: filasAnonimas,
-      contratos: anonimos.size,
-      sumaFilasCop: suma?.toString() ?? null,
     },
     contratosConRegistro,
     registros,
@@ -185,14 +162,10 @@ if (import.meta.main) {
         const f = fuentes[nombre];
         const registros = await filas<Fila>(f.id, f.clave, ids, f.campos);
         const datos = ejecucion(nombre, registros, contratos, corteDatos);
-        await publicar(nombre, datos);
-        console.log(
-          nombre,
-          datos.total,
-          datos.registros.length,
-          datos.personasNaturales.filas,
-        );
+        await prepararEnStaging(nombre, datos);
+        console.log(nombre, datos.total, datos.registros.length);
       }),
     );
   }
+  await publicarDesdeStaging();
 }

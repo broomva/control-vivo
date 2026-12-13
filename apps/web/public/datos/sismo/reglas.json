@@ -1,0 +1,167 @@
+{
+  "rotulo": "Reglas de Control Vivo aplicadas a registros públicos reales",
+  "corteDatos": "2026-12-12",
+  "reglas": [
+    {
+      "regla": "EMPRESA_RECIENTE",
+      "nombre": "Antigüedad del proveedor",
+      "descripcion": "Compara la fecha de matrícula en RUES con la primera firma de cada proveedor en el corte. La matrícula sirve como referencia de antigüedad.",
+      "evaluados": 143,
+      "marcados": 7,
+      "ejemplos": [
+        {
+          "contrato": "CO1.PCCNTR.9844977",
+          "entidad": "ALCALDIA MUNICIPAL LA VIRGINIA RISARALDA",
+          "proveedor": "CONSTRUCIVILES INGENIERIA SAS",
+          "valor": "300000000",
+          "hecho": "Matrícula en RUES del 2026-07-15, menos de doce meses antes de la primera firma del corte (2026-08-21).",
+          "hechoCorto": "Matrícula en RUES del 2026-07-15. Primera firma del corte el 2026-08-21.",
+          "fecha": "2026-08-21",
+          "conjunto": "c82u-588k",
+          "fuente": {
+            "conjunto": "c82u-588k",
+            "url": "https://www.datos.gov.co/d/c82u-588k"
+          },
+          "fuente_url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10754842&isFromPublicArea=True&isModal=true&asPopupView=true"
+        },
+        {
+          "contrato": "CO1.PCCNTR.10028965",
+          "entidad": "MUNICIPIO DE MARSELLA",
+          "proveedor": "CONSIVIL - CONSULTORIA INTEGRAL EN GESTION EMPRESARIAL E INGENIERIA CIVIL S.A.S",
+          "valor": "80000000",
+          "hecho": "Matrícula en RUES del 2026-04-21, menos de doce meses antes de la primera firma del corte (2026-10-02).",
+          "hechoCorto": "Matrícula en RUES del 2026-04-21. Primera firma del corte el 2026-10-02.",
+          "fecha": "2026-10-02",
+          "conjunto": "c82u-588k",
+          "fuente": {
+            "conjunto": "c82u-588k",
+            "url": "https://www.datos.gov.co/d/c82u-588k"
+          },
+          "fuente_url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11003042&isFromPublicArea=True&isModal=true&asPopupView=true"
+        },
+        {
+          "contrato": "CO1.PCCNTR.10148602",
+          "entidad": "MUNICIPIO DE SAN JUAN BAUTISTA DE GUACARI2",
+          "proveedor": "HUSTERTEK CONSTRUCTORA MODULAR & OBRA CIVIL S.A.S.",
+          "valor": "48726644",
+          "hecho": "Matrícula en RUES del 2026-05-06, menos de doce meses antes de la primera firma del corte (2026-11-06).",
+          "hechoCorto": "Matrícula en RUES del 2026-05-06. Primera firma del corte el 2026-11-06.",
+          "fecha": "2026-11-06",
+          "conjunto": "c82u-588k",
+          "fuente": {
+            "conjunto": "c82u-588k",
+            "url": "https://www.datos.gov.co/d/c82u-588k"
+          },
+          "fuente_url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11166527&isFromPublicArea=True&isModal=true&asPopupView=true"
+        }
+      ]
+    },
+    {
+      "regla": "SOBRECOSTO",
+      "nombre": "Precio de referencia",
+      "descripcion": "Control Vivo compara el precio unitario con la banda de referencia del mismo artículo y unidad.",
+      "evaluados": 0,
+      "marcados": 0,
+      "ejemplos": [],
+      "motivoCorto": "Faltan precios unitarios comparables para el mismo artículo y unidad.",
+      "motivo": "El corte no publica precios unitarios comparables. El catálogo reconoce 0 objetos contractuales y 0 recepciones con artículo y unidad."
+    },
+    {
+      "regla": "FACTURA_DUPLICADA",
+      "nombre": "Identidad de la factura",
+      "descripcion": "Control Vivo compara el CUFE o el emisor, número y tipo. De 813 filas revisadas, 758 tienen número. En 9 grupos coinciden el proveedor y el número normalizado con fechas u horas de emisión distintas.",
+      "evaluados": 0,
+      "marcados": 0,
+      "ejemplos": [],
+      "revisados": 813,
+      "motivoCorto": "Faltan CUFE, emisor fiscal y tipo para confirmar duplicados.",
+      "motivo": "SECOP no informa el CUFE, el emisor fiscal ni el tipo. La coincidencia de números no confirma una factura duplicada."
+    },
+    {
+      "regla": "ENTREGA_PARCIAL",
+      "nombre": "Pago según lo recibido",
+      "descripcion": "El pago se limita a la proporción recibida. De 33 registros de ejecución solo se comparan recepciones con cantidades y una factura vinculable. El avance porcentual y la fecha no certifican el recibido.",
+      "evaluados": 1,
+      "marcados": 0,
+      "ejemplos": []
+    },
+    {
+      "regla": "COBERTURA_FUENTES",
+      "nombre": "Cobertura de la financiación",
+      "descripcion": "Compara el contrato con el total desagregado de sus fuentes de financiación. Se omiten contratos sin valor positivo o sin desglose de financiación. Es una comparación de cobertura, sin inferir el tope oficial del rubro.",
+      "evaluados": 963,
+      "marcados": 1,
+      "ejemplos": [
+        {
+          "contrato": "CO1.PCCNTR.10004080",
+          "entidad": "SENA REGIONAL QUINDIO Grupo de Apoyo Administrativo Mixto",
+          "proveedor": "ALEJANDRA RINCON BERMUDEZ",
+          "valor": "16500000",
+          "hecho": "Las fuentes desagregadas en SECOP suman $16.316.667. La diferencia con el valor contratado es de $183.333.",
+          "hechoCorto": "Diferencia entre el contrato y sus fuentes declaradas en SECOP: $183.333.",
+          "fecha": "2026-09-30",
+          "conjunto": "jbjy-vk9h",
+          "fuente": {
+            "conjunto": "jbjy-vk9h",
+            "url": "https://www.datos.gov.co/d/jbjy-vk9h"
+          },
+          "fuente_url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10974528&isFromPublicArea=True&isModal=true&asPopupView=true"
+        }
+      ]
+    },
+    {
+      "regla": "PROVEEDOR_ACTIVIDAD_AJENA",
+      "nombre": "Actividad registrada del proveedor",
+      "descripcion": "Se compara la actividad principal del RUES con el rubro estimado por Control Vivo a partir de la clasificación o tipo de contrato de SECOP. Solo se marcan actividades asociadas a otro rubro y de una sección CIIU distinta a todas las previstas para el rubro estimado. Se excluyen los casos ambiguos.",
+      "evaluados": 20,
+      "marcados": 4,
+      "ejemplos": [
+        {
+          "contrato": "CO1.PCCNTR.9826499",
+          "entidad": "MUNICIPIO DE CALIMA EL DARIEN VALLE",
+          "proveedor": "QPM INGENIERIA INTEGRAL SAS",
+          "valor": "39048301",
+          "hecho": "La actividad principal CIIU 4390 del RUES no figura entre las afinidades de Control Vivo para «Alimentación», rubro estimado del contrato.",
+          "hechoCorto": "CIIU 4390 y rubro estimado «Alimentación» en secciones distintas.",
+          "fecha": "2026-08-18",
+          "conjunto": "c82u-588k",
+          "fuente": {
+            "conjunto": "c82u-588k",
+            "url": "https://www.datos.gov.co/d/c82u-588k"
+          },
+          "fuente_url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10730239&isFromPublicArea=True&isModal=true&asPopupView=true"
+        },
+        {
+          "contrato": "CO1.PCCNTR.9836638",
+          "entidad": "ALCALDÍA MUNICIPAL DE ROLDANILLO",
+          "proveedor": "OPERADOR LOGISTICO CIUDAD INTEGRAL SAS",
+          "valor": "200000000",
+          "hecho": "La actividad principal CIIU 4773 del RUES no figura entre las afinidades de Control Vivo para «Remoción de escombros y demoliciones», rubro estimado del contrato.",
+          "hechoCorto": "CIIU 4773 y rubro estimado «Remoción de escombros y demoliciones» en secciones distintas.",
+          "fecha": "2026-08-20",
+          "conjunto": "c82u-588k",
+          "fuente": {
+            "conjunto": "c82u-588k",
+            "url": "https://www.datos.gov.co/d/c82u-588k"
+          },
+          "fuente_url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10744207&isFromPublicArea=True&isModal=true&asPopupView=true"
+        },
+        {
+          "contrato": "CO1.PCCNTR.9836803",
+          "entidad": "ALCALDIA MUNICIPAL DE LA VICTORIA VALLE",
+          "proveedor": "Grupo G.O",
+          "valor": "13968300",
+          "hecho": "La actividad principal CIIU 8699 del RUES no figura entre las afinidades de Control Vivo para «Alimentación», rubro estimado del contrato.",
+          "hechoCorto": "CIIU 8699 y rubro estimado «Alimentación» en secciones distintas.",
+          "fecha": "2026-08-20",
+          "conjunto": "c82u-588k",
+          "fuente": {
+            "conjunto": "c82u-588k",
+            "url": "https://www.datos.gov.co/d/c82u-588k"
+          },
+          "fuente_url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10743937&isFromPublicArea=True&isModal=true&asPopupView=true"
+        }
+      ]
+    }
+  ]
+}

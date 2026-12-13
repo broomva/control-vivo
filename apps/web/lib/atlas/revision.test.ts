@@ -125,7 +125,7 @@ test("la consulta del fondo rechaza respuestas incompletas y montos no enteros",
   ])
     expect(esLectura(d)).toBe(false);
 });
-test("la Mesa descarta nombres antes de enviar las compras y consolida las personas naturales", () => {
+test("la Mesa separa proveedores homónimos por identidad", () => {
   const proveedores = [
     {},
     { tipoPersona: "natural" },
@@ -139,12 +139,11 @@ test("la Mesa descarta nombres antes de enviar las compras y consolida las perso
   );
   expect(proveedores[0]).toEqual({
     proveedorId: "0",
-    natural: true,
-    nombre: "Personas naturales",
+    nombre: "Nombre de prueba",
   });
   expect(
     actorMesa({ actorId: "A", nombre: "Nombre privado", tipo: "privado" }),
-  ).toEqual({ actorId: "A", nombre: "Personas naturales" });
+  ).toEqual({ actorId: "A", nombre: "Nombre privado" });
   expect(proveedores[2].nombre).toBe("Nombre de prueba");
   const grupos = agruparProveedores({
     proveedores,
@@ -159,8 +158,8 @@ test("la Mesa descarta nombres antes de enviar las compras y consolida las perso
       pagadoCop: "0",
     })),
   });
-  expect(grupos).toHaveLength(2);
-  expect(grupos[0].compras).toHaveLength(2);
+  expect(grupos).toHaveLength(3);
+  expect(grupos[0].compras).toHaveLength(1);
 });
 test("los límites de la simulación no exponen comandos, funciones ni identificadores", () => {
   expect(limiteLegible("motorCommit. bun run datos:reproducir")).toContain(

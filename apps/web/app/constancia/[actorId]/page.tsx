@@ -17,7 +17,7 @@ export async function generateMetadata({
 }
 
 /**
- * Constancia de aporte, con la misma regla de acceso que la Vista Ciudadana.
+ * Constancia de aporte, restringida al espacio de la sesión.
  * Existe solo con compromiso vigente positivo; si no, la ruta lleva al
  * seguimiento del aporte, que no es una constancia. Otros casos: 404.
  */
@@ -38,7 +38,7 @@ export default async function PaginaConstancia({
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 print:max-w-none print:p-0">
       <nav className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
-          href="/"
+          href="/vista"
           className="text-[14px] font-medium text-tinta-suave hover:text-tinta"
         >
           ← Vista ciudadana

@@ -7,9 +7,7 @@ export function normalizar(texto: string) {
     .replace(/[^a-z]+/g, " ")
     .trim();
 }
-// El punto de la emergencia ficticia es ilustrativo.
 export const municipios: Record<string, [number, number]> = {
-  "san rafael del rio demo": [-74.63, 8.81],
   monteria: [-75.88, 8.75],
   lorica: [-75.81, 9.24],
   tierralta: [-76.06, 8.17],
@@ -41,7 +39,6 @@ export function fuenteSenal(codigo: string) {
       return ["qmzu-gj57"];
     case "SANCION_PREVIA":
       return ["4n4q-k399"];
-    case "ACTIVIDAD_DISTINTA":
     case "EMPRESA_RECIENTE":
       return ["c82u-588k", "jbjy-vk9h"];
     default:

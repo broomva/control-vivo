@@ -22,3 +22,20 @@ export function copATexto(monto: Cop): string {
 /** Estados del dinero dentro de un rubro. Lo libre no se guarda: se calcula. */
 export const ESTADOS_DINERO = ["apartada", "contratada", "pagada"] as const;
 export type EstadoDinero = (typeof ESTADOS_DINERO)[number];
+
+/**
+ * Regla de pago por entrega parcial: de una factura, lo que la entrega
+ * registrada permite pagar en total (monto × recibida / esperada, hacia
+ * abajo). Las cantidades van en milésimas enteras. La usan el giro
+ * (`pago.girar`) y la meta del reto, factura por factura.
+ */
+export function pagableDeFactura(
+  montoFacturaCop: Cop,
+  recibidaMilesimas: bigint,
+  esperadaMilesimas: bigint,
+): Cop {
+  if (esperadaMilesimas <= 0n) {
+    throw new Error("La cantidad esperada debe ser positiva.");
+  }
+  return (montoFacturaCop * recibidaMilesimas) / esperadaMilesimas;
+}

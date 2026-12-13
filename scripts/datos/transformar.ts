@@ -4,6 +4,7 @@ import {
   esMunicipioValido,
   type MunicipioDivipola,
   municipioPorCodigo,
+  partePublica,
 } from "@control-vivo/ontology";
 
 export const FECHA_SISMO = "2026-08-10";
@@ -53,6 +54,8 @@ export interface ProveedorSecopCrudo {
   codigo_categoria_principal?: string | null;
   descripcion_categoria_principal?: string | null;
   esta_activa?: string | null;
+  es_entidad?: string | null;
+  tipo_empresa?: string | null;
 }
 
 export interface RegistroRuesCrudo {
@@ -62,10 +65,12 @@ export interface RegistroRuesCrudo {
   nit?: string | null;
   digito_verificacion?: string | null;
   fecha_matricula?: string | null;
+  fecha_actualizacion?: string | null;
   cod_ciiu_act_econ_pri?: string | null;
   estado_matricula?: string | null;
   ultimo_ano_renovado?: string | null;
   organizacion_juridica?: string | null;
+  categoria_matricula?: string | null;
 }
 
 export interface SancionCruda {
@@ -74,6 +79,7 @@ export interface SancionCruda {
   numero_de_resolucion?: string | null;
   valor_sancion?: string | null;
   fecha_de_firmeza?: string | null;
+  fecha_de_cargue?: string | null;
 }
 
 export interface FuenteMeta {
@@ -83,6 +89,11 @@ export interface FuenteMeta {
   url: string;
   filas: number;
 }
+
+export type ClasificacionProveedor =
+  | "persona_natural"
+  | "declaraciones_contradictorias"
+  | "sin_declaracion_verificada";
 
 export interface ContratoInstantanea {
   id: string;
@@ -100,6 +111,7 @@ export interface ContratoInstantanea {
     tipo: "juridica" | "natural" | "otro";
     id: string;
     nombre: string | null;
+    clasificacion?: ClasificacionProveedor;
   };
   modalidad: string;
   justificacion: string;
@@ -122,15 +134,17 @@ export interface ContratoInstantanea {
 export type CodigoSenalProveedor =
   | "REGISTRO_SECOP_POSTERIOR"
   | "EMPRESA_RECIENTE"
-  | "MATRICULA_NO_ACTIVA"
-  | "SIN_RENOVAR"
   | "SIN_REGISTRO_ABIERTO"
-  | "SANCION_PREVIA"
-  | "ACTIVIDAD_DISTINTA";
+  | "SANCION_PREVIA";
+
+export type TipoFechaFuente = "registro" | "corte";
 
 export interface SenalProveedor {
   codigo: CodigoSenalProveedor;
   detalle: string;
+  fuente: string;
+  fechaFuente: string;
+  tipoFechaFuente: TipoFechaFuente;
 }
 
 export interface ProveedorInstantanea {
@@ -144,6 +158,7 @@ export interface ProveedorInstantanea {
   ciiu: string | null;
   estadoMatricula: string | null;
   ultimoAnoRenovado: number | null;
+  notaRegistro?: string | null;
   senales: SenalProveedor[];
 }
 
@@ -207,8 +222,11 @@ export interface MetaInstantanea {
     pagadoCop: string;
     facturadoCop: string;
     entidades: number;
+    entidadesNit?: number;
     proveedoresJuridicos: number;
     contratosPersonaNatural: number;
+    contratosDeclaracionesContradictorias: number;
+    contratosSinDeclaracionVerificada: number;
     municipios: number;
   };
   advertencias: string[];
@@ -373,15 +391,11 @@ export function resolverDivipola(
 }
 
 /**
- * Política por defecto de negación para persona natural (Ley 1581 de 2012):
- * `objeto` es siempre `null` en todo contrato de persona natural.
- * Para persona jurídica conserva el texto truncado a 280 caracteres.
+ * Extracto del objeto común a todos los contratos.
  */
 export function normalizarObjeto(
   textoCrudo: string | null | undefined,
-  esPersonaNatural: boolean,
 ): string | null {
-  if (esPersonaNatural) return null;
   if (!textoCrudo) return null;
   const limpio = textoCrudo.replace(/\s+/g, " ").trim();
   if (!limpio) return null;
@@ -478,24 +492,27 @@ export function variantesNitParaConsulta(nit: string): string[] {
   return [...new Set([identidad.base9, identidad.conDv, identidad.conGuion])];
 }
 
+/** Verifica que una cadena sea una fecha de calendario real en formato `YYYY-MM-DD`. */
+export function esFechaCalendarioIso(valor: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+  const d = new Date(`${valor}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === valor;
+}
+
 export function fechaRuesAIso(fecha: string | null | undefined): string | null {
   if (!fecha) return null;
   const s = fecha.trim();
+  let iso: string | null = null;
   if (/^\d{8}$/.test(s)) {
-    const y = s.slice(0, 4);
-    const m = s.slice(4, 6);
-    const d = s.slice(6, 8);
-    if (
-      Number(m) >= 1 &&
-      Number(m) <= 12 &&
-      Number(d) >= 1 &&
-      Number(d) <= 31
-    ) {
-      return `${y}-${m}-${d}`;
+    iso = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+  } else {
+    const m = /^(\d{4})[-/](\d{2})[-/](\d{2})/.exec(s);
+    if (m) {
+      iso = `${m[1]}-${m[2]}-${m[3]}`;
     }
   }
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  return null;
+  if (!iso || iso < "1950-01-01" || !esFechaCalendarioIso(iso)) return null;
+  return iso;
 }
 
 /**
@@ -524,11 +541,241 @@ function parsearAnio(valor: string | null | undefined): number {
   return Number.isFinite(n) ? n : -1;
 }
 
+export type ObligacionRegistroMercantil = "si" | "no" | "indeterminado";
+
+export function notaSinDatoRegistro(fechaCorte: string): string {
+  return `Sin registro mercantil en RUES abierto (Confecámaras, corte ${fechaCorte}).`;
+}
+
 /**
- * Selecciona determinísticamente la fila vigente de RUES para un NIT cuando
- * existen varias matrículas (p. ej. múltiples cámaras con estado ACTIVA):
- * 1) estado_matricula === "ACTIVA" primero,
- * 2) último año renovado más alto,
+ * Formas jurídicas de persona jurídica explícitamente reconocidas en el RUES
+ * abierto. Esta clasificación solo se usa para los cruces empresariales.
+ */
+export const ORGANIZACIONES_JURIDICAS_RUES_PERMITIDAS = new Set<string>([
+  "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
+  "SOCIEDAD ANONIMA",
+  "SOCIEDAD LIMITADA",
+  "SOCIEDAD EN COMANDITA SIMPLE",
+  "SOCIEDAD EN COMANDITA POR ACCIONES",
+  "SOCIEDAD COLECTIVA",
+  "EMPRESA UNIPERSONAL",
+  "SOCIEDAD EXTRANJERA",
+  "OTRAS SOCIEDADES",
+  "EMPRESAS INDUSTRIALES Y COMERCIALES DEL ESTADO",
+  "CORPORACIONES",
+  "FUNDACIONES",
+  "ASOCIACIONES",
+  "COOPERATIVAS",
+  "ENTIDADES SIN ANIMO DE LUCRO",
+  "CORPORACIONES ASOCIACIONES Y FUNDACIONES CREADAS PARA ADELANTAR ACTIVIDADES EN COMUNIDADES INDIGENAS",
+  "ASOCIACIONES CORPORACIONES FUNDACIONES E INSTITUCIONES DE UTILIDAD COMUN GREMIALES DE BENEFICENCIA PROFESIONALES JUVENILES SOCIALES DEMOCRATICAS Y PARTICIPATIVAS CIVICAS Y COMUNITARIAS DE EGRESADOS DE REHABILITACION SOCIAL Y AYUDA A INDIGENTES Y CLUBES SOCIALES",
+  "LAS DEMAS ORGANIZACIONES CIVILES CORPORACIONES FUNDACIONES",
+]);
+
+/**
+ * Naturalezas societarias mercantiles en SECOP II (`tipo_empresa`, normalizado)
+ * sujetas a matrícula mercantil en cámara de comercio (RUES).
+ */
+export const TIPOS_EMPRESA_MERCANTILES = new Set<string>([
+  "SOCIEDAD POR ACCIONES SIMPLIFICADA",
+  "SOCIEDAD ANONIMA ABIERTA COLOMBIANA",
+  "SOCIEDAD ANONIMA CERRADA COLOMBIANA",
+  "SOCIEDAD DE RESPONSABILIDAD LIMITADA COLOMBIANA",
+  "EMPRESA UNIPERSONAL COLOMBIANA",
+  "SOCIEDAD EN COMANDITA SIMPLE COLOMBIANA",
+  "SOCIEDAD EN COMANDITA POR ACCIONES COLOMBIANA",
+  "SOCIEDAD COLECTIVA COLOMBIANA",
+  "SUCURSAL DE SOCIEDAD EXTRANJERA",
+]);
+
+/**
+ * Naturalezas en SECOP II (`tipo_empresa`, normalizado) que no están obligadas
+ * a matrícula mercantil: entidades estatales, organismos internacionales,
+ * instituciones educativas, ESAL, patrimonios autónomos y estructuras plurales.
+ */
+export const TIPOS_EMPRESA_NO_MERCANTILES = new Set<string>([
+  "ENTIDAD ESTATAL DE ACUERDO CON LA DEFINICION DEL DECRETO 1082 DE 2015",
+  "OTRAS ENTIDADES PUBLICAS",
+  "ENTIDADES SIN ANIMO DE LUCRO",
+  "ASOCIACIONES",
+  "CORPORACIONES",
+  "FUNDACIONES",
+  "COOPERATIVAS",
+  "INSTITUCION DE EDUCACION SUPERIOR",
+  "ORGANISMOS DE DERECHO INTERNACIONAL",
+  "PATRIMONIOS AUTONOMOS",
+  "UNION TEMPORAL",
+  "CONSORCIO",
+  "PERSONA NATURAL COLOMBIANA",
+]);
+
+const TIPOS_DOC_PERSONA_NATURAL = new Set<string>([
+  "CEDULA DE CIUDADANIA",
+  "CEDULA DE EXTRANJERIA",
+  "TARJETA DE IDENTIDAD",
+  "PASAPORTE",
+  "PERMISO POR PROTECCION TEMPORAL",
+]);
+
+const RUES_ORG_NO_MERCANTIL =
+  /SIN [AÁ]NIMO DE LUCRO|ENTIDAD.*P[UÚ]BLICA|CORPORACI[OÓ]N|FUNDACI[OÓ]N|ASOCIACI[OÓ]N|COOPERATIVA|COMUNIDADES IND[IÍ]GENAS/i;
+
+function esFilaRuesPersonaNatural(fila: RegistroRuesCrudo): boolean {
+  return (
+    /PERSONA NATURAL/i.test(String(fila.organizacion_juridica ?? "")) ||
+    /PERSONA NATURAL/i.test(String(fila.categoria_matricula ?? ""))
+  );
+}
+
+function esFilaRuesCorporativaLimpia(fila: RegistroRuesCrudo): boolean {
+  if (esFilaRuesPersonaNatural(fila)) return false;
+  const org = normalizarClaveTexto(String(fila.organizacion_juridica ?? ""));
+  return org.length > 0 && ORGANIZACIONES_JURIDICAS_RUES_PERMITIDAS.has(org);
+}
+
+export type DecisionIdentidad =
+  | {
+      juridicaVerificada: true;
+      base9: string;
+      nitCanonico: string;
+    }
+  | {
+      juridicaVerificada: false;
+      clasificacion: ClasificacionProveedor;
+    };
+
+/**
+ * Clasificación para enriquecer empresas con RUES. Todas las partes conservan su nombre.
+ */
+export function evaluarDecisionIdentidad(entrada: {
+  tiposDocContratos: readonly string[];
+  identidadNit: IdentidadNitJuridico | null;
+  nitCanonico: string | null;
+  ruesMarcaNaturalCrudo: boolean;
+  filasRues: readonly RegistroRuesCrudo[];
+  filasSecop: readonly ProveedorSecopCrudo[];
+}): DecisionIdentidad {
+  const tieneRuesCorporativaLimpia =
+    entrada.identidadNit !== null &&
+    entrada.filasRues.some(esFilaRuesCorporativaLimpia);
+
+  const contratoDeclaraNatural = entrada.tiposDocContratos.some((t) =>
+    TIPOS_DOC_PERSONA_NATURAL.has(normalizarClaveTexto(t)),
+  );
+  const contratoNoEsNit = entrada.tiposDocContratos.some(
+    (t) => t.trim() !== "NIT",
+  );
+  const ruesDeclaraNatural =
+    entrada.ruesMarcaNaturalCrudo ||
+    entrada.filasRues.some(esFilaRuesPersonaNatural);
+  const secopDeclaraNatural = entrada.filasSecop.some(
+    (f) =>
+      normalizarClaveTexto(String(f.tipo_empresa ?? "")) ===
+      "PERSONA NATURAL COLOMBIANA",
+  );
+
+  const algunaFuenteNatural =
+    contratoDeclaraNatural || ruesDeclaraNatural || secopDeclaraNatural;
+  const condicionSinContradiccion = !algunaFuenteNatural && !contratoNoEsNit;
+
+  if (
+    tieneRuesCorporativaLimpia &&
+    condicionSinContradiccion &&
+    entrada.identidadNit &&
+    entrada.nitCanonico
+  ) {
+    return {
+      juridicaVerificada: true,
+      base9: entrada.identidadNit.base9,
+      nitCanonico: entrada.nitCanonico,
+    };
+  }
+
+  if (tieneRuesCorporativaLimpia && !condicionSinContradiccion) {
+    return {
+      juridicaVerificada: false,
+      clasificacion: "declaraciones_contradictorias",
+    };
+  }
+
+  if (algunaFuenteNatural) {
+    return {
+      juridicaVerificada: false,
+      clasificacion: "persona_natural",
+    };
+  }
+
+  return {
+    juridicaVerificada: false,
+    clasificacion: "sin_declaracion_verificada",
+  };
+}
+
+/**
+ * Determina a partir de campos estructurados (sin listas de nombres) si un
+ * proveedor jurídico está obligado a matrícula mercantil:
+ * 1) Una forma jurídica verificada (`tipo_empresa` mercantil/no mercantil en
+ *    SECOP II o `organizacion_juridica` en RUES) manda sobre el rol de
+ *    comprador y sobre `es_entidad`: una SAS comercial sigue siendo "si"
+ *    aunque también aparezca comprando o marcada `es_entidad = Sí`.
+ * 2) Sin forma mercantil verificada, `es_entidad = Sí` clasifica como "no".
+ * 3) Aparecer como entidad compradora en el corte sin forma jurídica
+ *    verificada se trata como "indeterminado" (nota neutra, sin señal y sin
+ *    exclusión silenciosa).
+ */
+export function obligacionRegistroMercantil(entrada: {
+  esEntidadEnCorte: boolean;
+  filasSecop: readonly ProveedorSecopCrudo[];
+  filasRues: readonly RegistroRuesCrudo[];
+}): ObligacionRegistroMercantil {
+  let tieneMercantil = false;
+  let tieneNoMercantil = false;
+  for (const fila of entrada.filasSecop) {
+    const tipo = normalizarClaveTexto(String(fila.tipo_empresa ?? ""));
+    if (!tipo) continue;
+    if (TIPOS_EMPRESA_MERCANTILES.has(tipo)) tieneMercantil = true;
+    else if (TIPOS_EMPRESA_NO_MERCANTILES.has(tipo)) tieneNoMercantil = true;
+  }
+
+  if (tieneMercantil && !tieneNoMercantil) return "si";
+  if (tieneNoMercantil && !tieneMercantil) return "no";
+
+  const orgsRues = entrada.filasRues
+    .map((r) => String(r.organizacion_juridica ?? "").trim())
+    .filter(Boolean);
+  if (orgsRues.length > 0) {
+    if (orgsRues.every((org) => RUES_ORG_NO_MERCANTIL.test(org))) {
+      return "no";
+    }
+    if (
+      orgsRues.some(
+        (org) =>
+          !RUES_ORG_NO_MERCANTIL.test(org) && !/PERSONA NATURAL/i.test(org),
+      )
+    ) {
+      return "si";
+    }
+  }
+
+  if (!tieneMercantil) {
+    for (const fila of entrada.filasSecop) {
+      if (normalizarClaveTexto(String(fila.es_entidad ?? "")) === "SI") {
+        return "no";
+      }
+    }
+  }
+
+  // El rol de comprador por sí solo (`esEntidadEnCorte`) o la ausencia de forma
+  // jurídica verificada queda como "indeterminado" (nota neutra, sin señal).
+  void entrada.esEntidadEnCorte;
+  return "indeterminado";
+}
+
+/**
+ * Selecciona determinísticamente la fila de referencia de RUES para mostrar
+ * CIIU principal, estado y última renovación visible:
+ * 1) último año renovado más alto,
+ * 2) fecha de actualización más reciente,
  * 3) fecha de matrícula más reciente,
  * 4) desempate estable ascendente por (codigo_camara, matricula, ciiu, estado).
  */
@@ -537,13 +784,13 @@ export function seleccionarRegistroRuesVigente(
 ): RegistroRuesCrudo | null {
   if (filas.length === 0) return null;
   const ordenadas = [...filas].sort((a, b) => {
-    const actA = String(a.estado_matricula ?? "").trim() === "ACTIVA" ? 0 : 1;
-    const actB = String(b.estado_matricula ?? "").trim() === "ACTIVA" ? 0 : 1;
-    if (actA !== actB) return actA - actB;
-
     const renA = parsearAnio(a.ultimo_ano_renovado);
     const renB = parsearAnio(b.ultimo_ano_renovado);
     if (renB !== renA) return renB - renA;
+
+    const actA = fechaRuesAIso(a.fecha_actualizacion) ?? "";
+    const actB = fechaRuesAIso(b.fecha_actualizacion) ?? "";
+    if (actB !== actA) return actB.localeCompare(actA);
 
     const fecA = fechaRuesAIso(a.fecha_matricula) ?? "";
     const fecB = fechaRuesAIso(b.fecha_matricula) ?? "";
@@ -566,107 +813,6 @@ export function seleccionarRegistroRuesVigente(
       .localeCompare(String(b.estado_matricula ?? "").trim());
   });
   return ordenadas[0] ?? null;
-}
-
-/**
- * Mapeo explícito de división CIIU (2 dígitos) a sección CIIU Rev. 4 A.C. (DANE).
- */
-export function seccionCiiuDesdeCodigo(
-  ciiu: string | null | undefined,
-): string | null {
-  if (!ciiu) return null;
-  const m = /(\d{2})/.exec(ciiu.trim());
-  if (!m) return null;
-  const div = Number.parseInt(m[1], 10);
-  if (div >= 1 && div <= 3) return "A";
-  if (div >= 5 && div <= 9) return "B";
-  if (div >= 10 && div <= 33) return "C";
-  if (div === 35) return "D";
-  if (div >= 36 && div <= 39) return "E";
-  if (div >= 41 && div <= 43) return "F";
-  if (div >= 45 && div <= 47) return "G";
-  if (div >= 49 && div <= 53) return "H";
-  if (div >= 55 && div <= 56) return "I";
-  if (div >= 58 && div <= 63) return "J";
-  if (div >= 64 && div <= 66) return "K";
-  if (div === 68) return "L";
-  if (div >= 69 && div <= 75) return "M";
-  if (div >= 77 && div <= 82) return "N";
-  if (div === 84) return "O";
-  if (div === 85) return "P";
-  if (div >= 86 && div <= 88) return "Q";
-  if (div >= 90 && div <= 93) return "R";
-  if (div >= 94 && div <= 96) return "S";
-  return null;
-}
-
-/**
- * Tabla explícita de segmentos UNSPSC (2 dígitos) -> secciones CIIU compatibles.
- * Solo se emite ACTIVIDAD_DISTINTA cuando tanto la sección CIIU como el segmento
- * UNSPSC están en esta tabla y no se corresponden.
- */
-export const SECCIONES_CIIU_COMPATIBLES_POR_UNSPSC: Readonly<
-  Record<string, readonly string[]>
-> = {
-  "15": ["B", "C", "D", "G", "H"],
-  "22": ["C", "F", "G", "N"],
-  "26": ["C", "D", "F", "G"],
-  "27": ["C", "F", "G"],
-  "30": ["B", "C", "F", "G"],
-  "31": ["C", "F", "G"],
-  "40": ["C", "D", "E", "F", "G"],
-  "43": ["C", "G", "J", "M", "N"],
-  "48": ["C", "G", "I"],
-  "49": ["C", "G", "P", "R"],
-  "50": ["A", "C", "G", "I"],
-  "70": ["A", "E", "M", "N", "O", "S"],
-  "72": ["C", "D", "E", "F", "L", "M", "N"],
-  "76": ["E", "F", "N"],
-  "78": ["G", "H", "N"],
-  "80": ["J", "K", "L", "M", "N", "O", "P", "Q", "S"],
-  "81": ["C", "D", "E", "F", "J", "M", "N", "P"],
-  "82": ["J", "M", "N", "R", "S"],
-  "83": ["D", "E", "F", "J", "O"],
-  "84": ["K", "M", "O"],
-  "90": ["G", "H", "I", "N", "R", "S"],
-  "93": ["M", "N", "O", "P", "Q", "R", "S"],
-  "94": ["O", "P", "Q", "R", "S"],
-  "95": ["F", "L", "M", "O"],
-};
-
-export function extraerSegmentoUnspsc(
-  unspsc: string | null | undefined,
-): string | null {
-  if (!unspsc) return null;
-  const m = /(?:V\d+\.)?(\d{2})\d{4,}/.exec(unspsc.trim());
-  return m ? m[1] : null;
-}
-
-export function evaluarActividadDistinta(
-  ciiu: string | null,
-  segmentosUnspsc: readonly string[],
-): { distinta: boolean; seccionCiiu: string; segmentosAjeno: string[] } | null {
-  const seccion = seccionCiiuDesdeCodigo(ciiu);
-  if (!seccion) return null;
-  const conocidos = [
-    ...new Set(
-      segmentosUnspsc.filter((s) => s in SECCIONES_CIIU_COMPATIBLES_POR_UNSPSC),
-    ),
-  ].sort();
-  if (conocidos.length === 0) return null;
-  const ajenos = conocidos.filter(
-    (seg) => !SECCIONES_CIIU_COMPATIBLES_POR_UNSPSC[seg].includes(seccion),
-  );
-  if (ajenos.length === 0) {
-    return { distinta: false, seccionCiiu: seccion, segmentosAjeno: [] };
-  }
-  const tieneCompatible = conocidos.some((seg) =>
-    SECCIONES_CIIU_COMPATIBLES_POR_UNSPSC[seg].includes(seccion),
-  );
-  if (tieneCompatible) {
-    return { distinta: false, seccionCiiu: seccion, segmentosAjeno: [] };
-  }
-  return { distinta: true, seccionCiiu: seccion, segmentosAjeno: ajenos };
 }
 
 /** Devuelve semana ISO (`YYYY-Www`) y lunes/domingo en formato `YYYY-MM-DD`. */
@@ -953,9 +1099,7 @@ export function construirInstantanea(
   const ruesPorBase9 = new Map<string, RegistroRuesCrudo[]>();
 
   for (const r of entrada.registrosRues) {
-    const esPnRues = /PERSONA NATURAL/i.test(
-      String(r.organizacion_juridica ?? ""),
-    );
+    const esPnRues = esFilaRuesPersonaNatural(r);
     const docNum = String(r.numero_identificacion ?? "").trim();
     const docNit = String(r.nit ?? "").trim();
     if (esPnRues) {
@@ -973,39 +1117,192 @@ export function construirInstantanea(
     ruesPorBase9.set(identidad.base9, lista);
   }
 
-  // Orden estable por id_contrato antes de asignar IDs opacos pn-XXXX.
+  // Índice SECOP II proveedores antes de emitir contratos para resolver identidad
+  // únicamente con evidencia positiva de forma jurídica.
+  const secopPorBase9 = new Map<string, ProveedorSecopCrudo[]>();
+  const secopPorCodigo = new Map<string, ProveedorSecopCrudo[]>();
+  for (const p of entrada.proveedoresSecop) {
+    const idSecop = canonicalizarNitJuridico(p.nit);
+    if (idSecop) {
+      const lista = secopPorBase9.get(idSecop.base9) ?? [];
+      lista.push(p);
+      secopPorBase9.set(idSecop.base9, lista);
+    }
+    const cod = String(p.codigo ?? "").trim();
+    if (cod) {
+      const lista = secopPorCodigo.get(cod) ?? [];
+      lista.push(p);
+      secopPorCodigo.set(cod, lista);
+    }
+  }
+
+  function filasSecopVerificadas(
+    base9: string,
+    codigos: Iterable<string>,
+  ): ProveedorSecopCrudo[] {
+    const candidatos: ProveedorSecopCrudo[] = [
+      ...(secopPorBase9.get(base9) ?? []),
+    ];
+    if (candidatos.length === 0) {
+      for (const cod of codigos) {
+        for (const fila of secopPorCodigo.get(cod) ?? []) {
+          const nitFila = String(fila.nit ?? "").trim();
+          if (!nitFila) continue;
+          const idFila = canonicalizarNitJuridico(nitFila);
+          // Rechazar si el NIT del registro de respaldo no coincide con base9
+          if (idFila && idFila.base9 === base9) {
+            candidatos.push(fila);
+          }
+        }
+      }
+    }
+    return candidatos;
+  }
+
+  // Orden estable por id_contrato antes de resolver identidades.
   const crudosOrdenados = [...entrada.contratosCrudos].sort((a, b) =>
     String(a.id_contrato).localeCompare(String(b.id_contrato)),
   );
 
-  let secuenciaPn = 0;
+  // Tabla única de decisión por identidad de proveedor (código de proveedor + documento normalizado).
+  // Dos contratos que compartan código de proveedor (no vacío) o documento normalizado pertenecen
+  // a la misma identidad; una sola decisión rige todos sus contratos, proveedores, señales y salidas.
+  const padreUf = crudosOrdenados.map((_, i) => i);
+  const buscarRaiz = (x: number): number => {
+    let r = x;
+    while (padreUf[r] !== r) r = padreUf[r];
+    let cur = x;
+    while (padreUf[cur] !== r) {
+      const sig = padreUf[cur];
+      padreUf[cur] = r;
+      cur = sig;
+    }
+    return r;
+  };
+  const unir = (a: number, b: number) => {
+    const ra = buscarRaiz(a);
+    const rb = buscarRaiz(b);
+    if (ra !== rb) padreUf[Math.max(ra, rb)] = Math.min(ra, rb);
+  };
+
+  const primerIdxPorDocNorm = new Map<string, number>();
+  const primerIdxPorCodProv = new Map<string, number>();
+  for (let i = 0; i < crudosOrdenados.length; i++) {
+    const r = crudosOrdenados[i];
+    const docCrudo = String(r.documento_proveedor ?? "").trim();
+    const idNit = canonicalizarNitJuridico(docCrudo);
+    const docNorm = idNit
+      ? `nit:${idNit.base9}`
+      : docCrudo.replace(/\D/g, "")
+        ? `doc:${docCrudo.replace(/\D/g, "")}`
+        : "";
+    if (docNorm) {
+      const prev = primerIdxPorDocNorm.get(docNorm);
+      if (prev !== undefined) unir(prev, i);
+      else primerIdxPorDocNorm.set(docNorm, i);
+    }
+    const codProv = String(r.codigo_proveedor ?? "").trim();
+    if (codProv) {
+      const prev = primerIdxPorCodProv.get(codProv);
+      if (prev !== undefined) unir(prev, i);
+      else primerIdxPorCodProv.set(codProv, i);
+    }
+  }
+
+  const gruposPorRaiz = new Map<number, number[]>();
+  for (let i = 0; i < crudosOrdenados.length; i++) {
+    const raiz = buscarRaiz(i);
+    const lista = gruposPorRaiz.get(raiz) ?? [];
+    lista.push(i);
+    gruposPorRaiz.set(raiz, lista);
+  }
+
+  const decisionPorContrato = new Map<string, DecisionIdentidad>();
+
+  for (const indices of gruposPorRaiz.values()) {
+    const tiposDocContratos: string[] = [];
+    const codigosGrupo = new Set<string>();
+    const bases9Grupo = new Set<string>();
+    let primeraIdentidadNit: IdentidadNitJuridico | null = null;
+    let primerNitCrudo: string | null = null;
+    let ruesMarcaNaturalCrudo = false;
+
+    for (const idx of indices) {
+      const r = crudosOrdenados[idx];
+      const td = String(r.tipodocproveedor ?? "").trim();
+      const docCrudo = String(r.documento_proveedor ?? "").trim();
+      const codProv = String(r.codigo_proveedor ?? "").trim();
+      tiposDocContratos.push(td);
+      if (codProv) codigosGrupo.add(codProv);
+      if (docCrudo && ruesPersonaNaturalCrudo.has(docCrudo)) {
+        ruesMarcaNaturalCrudo = true;
+      }
+      const idNit = canonicalizarNitJuridico(docCrudo);
+      if (idNit) {
+        bases9Grupo.add(idNit.base9);
+        if (ruesPersonaNaturalCrudo.has(idNit.base9)) {
+          ruesMarcaNaturalCrudo = true;
+        }
+        if (!primeraIdentidadNit) {
+          primeraIdentidadNit = idNit;
+          primerNitCrudo = docCrudo;
+        }
+      }
+    }
+
+    // Recolectar TODAS las filas RUES y SECOP II asociadas a la identidad.
+    const filasRuesGrupo: RegistroRuesCrudo[] = [];
+    const filasSecopGrupo: ProveedorSecopCrudo[] = [];
+    const secopVistos = new Set<ProveedorSecopCrudo>();
+    for (const b9 of bases9Grupo) {
+      for (const f of ruesPorBase9.get(b9) ?? []) filasRuesGrupo.push(f);
+      for (const f of filasSecopVerificadas(b9, codigosGrupo)) {
+        if (!secopVistos.has(f)) {
+          secopVistos.add(f);
+          filasSecopGrupo.push(f);
+        }
+      }
+    }
+    // También revisar filas SECOP vinculadas por codigo_proveedor (p. ej. si el contrato tenía CC pero la cuenta SECOP existe).
+    for (const cod of codigosGrupo) {
+      for (const f of secopPorCodigo.get(cod) ?? []) {
+        if (!secopVistos.has(f)) {
+          secopVistos.add(f);
+          filasSecopGrupo.push(f);
+        }
+      }
+    }
+
+    // Si una identidad agrupa más de un NIT base9 distinto, no es una identidad limpia única.
+    const identidadUnica = bases9Grupo.size === 1 ? primeraIdentidadNit : null;
+    const decision = evaluarDecisionIdentidad({
+      tiposDocContratos,
+      identidadNit: identidadUnica,
+      nitCanonico: primerNitCrudo,
+      ruesMarcaNaturalCrudo,
+      filasRues: filasRuesGrupo,
+      filasSecop: filasSecopGrupo,
+    });
+
+    for (const idx of indices) {
+      const r = crudosOrdenados[idx];
+      const id = String(r.id_contrato).trim();
+      decisionPorContrato.set(id, decision);
+    }
+  }
   let resueltosPorEntidad = 0;
-  let noNitNoCc = 0;
-  let nitPersonaNatural = 0;
 
   const contratos: ContratoInstantanea[] = [];
   const codigosProveedorPorBase9 = new Map<string, Set<string>>();
-  const segmentosUnspscPorBase9 = new Map<string, Set<string>>();
-  const nitPublicadoPorBase9 = new Map<string, string>();
 
   for (const r of crudosOrdenados) {
     const id = String(r.id_contrato).trim();
     const firmadoEn = String(r.fecha_de_firma ?? "").slice(0, 10);
-    const tipoDoc = String(r.tipodocproveedor ?? "").trim();
-    const docCrudo = String(r.documento_proveedor ?? "").trim();
+    const codProv = String(r.codigo_proveedor ?? "").trim();
 
-    const identidad =
-      tipoDoc === "NIT" ? canonicalizarNitJuridico(docCrudo) : null;
-    const ruesMarcaNatural =
-      ruesPersonaNaturalCrudo.has(docCrudo) ||
-      (identidad !== null && ruesPersonaNaturalCrudo.has(identidad.base9));
-    const esNitJuridico =
-      tipoDoc === "NIT" && identidad !== null && !ruesMarcaNatural;
-
-    if (tipoDoc === "NIT" && !esNitJuridico) {
-      nitPersonaNatural += 1;
-    } else if (tipoDoc !== "NIT" && tipoDoc !== "Cédula de Ciudadanía") {
-      noNitNoCc += 1;
+    const decision = decisionPorContrato.get(id);
+    if (!decision) {
+      throw new Error(`Sin decisión de identidad para contrato ${id}`);
     }
 
     const { municipio, resueltoPorEntidad } = resolverDivipola(
@@ -1018,34 +1315,38 @@ export function construirInstantanea(
     }
     if (resueltoPorEntidad) resueltosPorEntidad += 1;
 
-    let proveedor: ContratoInstantanea["proveedor"];
-    if (esNitJuridico && identidad) {
-      const nitCanonico = nitPublicadoPorBase9.get(identidad.base9) ?? docCrudo;
-      nitPublicadoPorBase9.set(identidad.base9, nitCanonico);
-      const nombre = String(r.proveedor_adjudicado ?? "").trim() || null;
-      proveedor = { tipo: "juridica", id: nitCanonico, nombre };
-      const codProv = String(r.codigo_proveedor ?? "").trim();
+    // El código SECOP permite unir contratos sin divulgar el documento personal.
+    const proveedorId = decision.juridicaVerificada
+      ? decision.nitCanonico
+      : codProv
+        ? `secop-${codProv}`
+        : id;
+    const parte = partePublica({
+      clase: "proveedor",
+      id: proveedorId,
+      nombre: r.proveedor_adjudicado ?? "",
+      verificacion: decision,
+    });
+    const proveedor: ContratoInstantanea["proveedor"] = {
+      tipo: decision.juridicaVerificada
+        ? "juridica"
+        : decision.clasificacion === "persona_natural"
+          ? "natural"
+          : "otro",
+      id: parte.id,
+      nombre: parte.nombre || null,
+      ...(!decision.juridicaVerificada
+        ? { clasificacion: decision.clasificacion }
+        : {}),
+    };
+    if (decision.juridicaVerificada) {
       if (codProv) {
-        const set = codigosProveedorPorBase9.get(identidad.base9) ?? new Set();
+        const set = codigosProveedorPorBase9.get(decision.base9) ?? new Set();
         set.add(codProv);
-        codigosProveedorPorBase9.set(identidad.base9, set);
+        codigosProveedorPorBase9.set(decision.base9, set);
       }
-      const seg = extraerSegmentoUnspsc(r.codigo_de_categoria_principal);
-      if (seg) {
-        const set = segmentosUnspscPorBase9.get(identidad.base9) ?? new Set();
-        set.add(seg);
-        segmentosUnspscPorBase9.set(identidad.base9, set);
-      }
-    } else {
-      secuenciaPn += 1;
-      proveedor = {
-        tipo: "natural",
-        id: `pn-${String(secuenciaPn).padStart(4, "0")}`,
-        nombre: null,
-      };
     }
-
-    const objeto = normalizarObjeto(r.objeto_del_contrato, !esNitJuridico);
+    const objeto = normalizarObjeto(r.objeto_del_contrato);
 
     const valorCop = pesosDesdeDecimal(r.valor_del_contrato);
     const facturadoCop = pesosDesdeDecimal(r.valor_facturado);
@@ -1057,7 +1358,12 @@ export function construirInstantanea(
       firmadoEn,
       entidad: {
         nit: String(r.nit_entidad ?? "").trim(),
-        nombre: String(r.nombre_entidad ?? "").trim(),
+        nombre: partePublica({
+          clase: "aportante",
+          id,
+          nombre: r.nombre_entidad ?? "",
+          tipo: "publico",
+        }).nombre,
         orden: String(r.orden ?? "").trim(),
         departamento: municipio.departamento,
         municipio: municipio.municipio,
@@ -1087,24 +1393,6 @@ export function construirInstantanea(
     });
   }
 
-  // Índice SECOP II proveedores por base9 canónica y por código (verificando identidad)
-  const secopPorBase9 = new Map<string, ProveedorSecopCrudo[]>();
-  const secopPorCodigo = new Map<string, ProveedorSecopCrudo[]>();
-  for (const p of entrada.proveedoresSecop) {
-    const idSecop = canonicalizarNitJuridico(p.nit);
-    if (idSecop) {
-      const lista = secopPorBase9.get(idSecop.base9) ?? [];
-      lista.push(p);
-      secopPorBase9.set(idSecop.base9, lista);
-    }
-    const cod = String(p.codigo ?? "").trim();
-    if (cod) {
-      const lista = secopPorCodigo.get(cod) ?? [];
-      lista.push(p);
-      secopPorCodigo.set(cod, lista);
-    }
-  }
-
   // Índice de sanciones por base9 canónica
   const sancionesPorBase9 = new Map<string, SancionCruda[]>();
   for (const s of entrada.sanciones) {
@@ -1130,10 +1418,9 @@ export function construirInstantanea(
   >();
 
   for (const c of contratos) {
-    if (c.proveedor.tipo !== "juridica") continue;
-    const idProv = canonicalizarNitJuridico(c.proveedor.id);
-    if (!idProv) continue;
-    const prev = provAcum.get(idProv.base9);
+    const decision = decisionPorContrato.get(c.id);
+    if (!decision || !decision.juridicaVerificada) continue;
+    const prev = provAcum.get(decision.base9);
     if (prev) {
       prev.contratos += 1;
       prev.valor += BigInt(c.valorCop);
@@ -1145,10 +1432,10 @@ export function construirInstantanea(
         prev.primeraFirma = c.firmadoEn;
       }
     } else {
-      provAcum.set(idProv.base9, {
-        base9: idProv.base9,
-        nit: c.proveedor.id,
-        nombre: c.proveedor.nombre ?? c.proveedor.id,
+      provAcum.set(decision.base9, {
+        base9: decision.base9,
+        nit: decision.nitCanonico,
+        nombre: c.proveedor.nombre ?? "Sin nombre publicado",
         contratos: 1,
         valor: BigInt(c.valorCop),
         pagado: BigInt(c.pagadoCop),
@@ -1157,27 +1444,24 @@ export function construirInstantanea(
     }
   }
 
+  // NIT de entidades contratantes presentes en el propio corte (base9 canónica).
+  const entidadesEnCorteBase9 = new Set<string>();
+  for (const c of contratos) {
+    const idEnt = canonicalizarNitJuridico(c.entidad.nit);
+    if (idEnt) entidadesEnCorteBase9.add(idEnt.base9);
+  }
+
+  const fechaExtraccion =
+    fechaRuesAIso(entrada.extraidoEn) ??
+    fechaRuesAIso(entrada.corteDatos) ??
+    entrada.corteDatos;
+
   const proveedores: ProveedorInstantanea[] = [...provAcum.values()]
     .map((p) => {
-      // Emparejamiento SECOP II con verificación estricta de identidad:
-      // primero por base9 canónica; el respaldo por codigo_proveedor solo se
-      // acepta si el registro no contradice la base9 del proveedor.
-      const candidatosSecop: ProveedorSecopCrudo[] = [
-        ...(secopPorBase9.get(p.base9) ?? []),
-      ];
-      if (candidatosSecop.length === 0) {
-        for (const cod of codigosProveedorPorBase9.get(p.base9) ?? []) {
-          for (const fila of secopPorCodigo.get(cod) ?? []) {
-            const nitFila = String(fila.nit ?? "").trim();
-            if (!nitFila) continue;
-            const idFila = canonicalizarNitJuridico(nitFila);
-            // Rechazar si el NIT del registro de respaldo no coincide con base9
-            if (idFila && idFila.base9 === p.base9) {
-              candidatosSecop.push(fila);
-            }
-          }
-        }
-      }
+      const candidatosSecop = filasSecopVerificadas(
+        p.base9,
+        codigosProveedorPorBase9.get(p.base9) ?? [],
+      );
 
       const fechasSecop = candidatosSecop
         .map((f) => String(f.fecha_creacion ?? "").slice(0, 10))
@@ -1189,11 +1473,20 @@ export function construirInstantanea(
       const filaVigente = seleccionarRegistroRuesVigente(filasRues);
 
       // Fecha de matrícula más antigua entre cámaras (evita falsos positivos por traslado de domicilio)
-      const fechasRues = filasRues
-        .map((f) => fechaRuesAIso(f.fecha_matricula))
-        .filter((f): f is string => f !== null)
-        .sort();
-      const ruesMatriculadoEn = fechasRues[0] ?? null;
+      const filasConMatricula = filasRues
+        .map((fila) => ({ fila, fecha: fechaRuesAIso(fila.fecha_matricula) }))
+        .filter(
+          (x): x is { fila: RegistroRuesCrudo; fecha: string } =>
+            x.fecha !== null,
+        )
+        .sort((a, b) => a.fecha.localeCompare(b.fecha));
+      const ruesMatriculadoEn = filasConMatricula[0]?.fecha ?? null;
+      const fechaFilaMatricula = fechaRuesAIso(
+        filasConMatricula[0]?.fila.fecha_actualizacion,
+      );
+
+      // La fecha de actualización de la nota de renovación proviene de la misma fila que el año mostrado.
+      const fechaActVigente = fechaRuesAIso(filaVigente?.fecha_actualizacion);
 
       const ciiu = filaVigente?.cod_ciiu_act_econ_pri
         ? String(filaVigente.cod_ciiu_act_econ_pri).trim()
@@ -1204,22 +1497,45 @@ export function construirInstantanea(
       const ultimoAnoParsed = parsearAnio(filaVigente?.ultimo_ano_renovado);
       const ultimoAnoRenovado = ultimoAnoParsed >= 0 ? ultimoAnoParsed : null;
 
+      const obligacion = obligacionRegistroMercantil({
+        esEntidadEnCorte: entidadesEnCorteBase9.has(p.base9),
+        filasSecop: candidatosSecop,
+        filasRues,
+      });
+
       const senales: SenalProveedor[] = [];
+      let notaRegistro: string | null = null;
 
       if (secopRegistradoEn && secopRegistradoEn >= FECHA_SISMO) {
         senales.push({
           codigo: "REGISTRO_SECOP_POSTERIOR",
-          detalle: `Registrado en SECOP II (qmzu-gj57) el ${secopRegistradoEn}, en o después de la fecha del sismo (${FECHA_SISMO}).`,
+          detalle: `Registrado en SECOP II el ${secopRegistradoEn}, en o después de la fecha del sismo (${FECHA_SISMO}).`,
+          fuente: "qmzu-gj57",
+          fechaFuente: fechaExtraccion,
+          tipoFechaFuente: "corte",
         });
       }
 
       if (filasRues.length === 0) {
-        senales.push({
-          codigo: "SIN_REGISTRO_ABIERTO",
-          detalle:
-            "NIT no encontrado en el conjunto abierto de Confecámaras (c82u-588k); esto no constituye prueba de irregularidad.",
-        });
+        if (obligacion === "si") {
+          senales.push({
+            codigo: "SIN_REGISTRO_ABIERTO",
+            detalle:
+              "NIT de sociedad mercantil no encontrado en el registro mercantil abierto de Confecámaras; esto no constituye prueba de irregularidad.",
+            fuente: "c82u-588k",
+            fechaFuente: fechaExtraccion,
+            tipoFechaFuente: "corte",
+          });
+        } else if (obligacion === "indeterminado") {
+          notaRegistro = notaSinDatoRegistro(fechaExtraccion);
+        }
       } else {
+        if (ultimoAnoRenovado !== null) {
+          notaRegistro = fechaActVigente
+            ? `Última renovación visible en el registro abierto: ${ultimoAnoRenovado} (actualizado ${fechaActVigente}).`
+            : `Última renovación visible en el registro abierto: ${ultimoAnoRenovado} (corte ${fechaExtraccion}).`;
+        }
+
         if (
           ruesMatriculadoEn &&
           p.primeraFirma &&
@@ -1228,43 +1544,33 @@ export function construirInstantanea(
           senales.push({
             codigo: "EMPRESA_RECIENTE",
             detalle: `Matrícula en RUES abierto del ${ruesMatriculadoEn}, menos de 12 meses antes de su primer contrato en el conjunto (${p.primeraFirma}).`,
-          });
-        }
-
-        if (estadoMatricula && estadoMatricula !== "ACTIVA") {
-          senales.push({
-            codigo: "MATRICULA_NO_ACTIVA",
-            detalle: `Estado de matrícula en RUES abierto (c82u-588k): "${estadoMatricula}" (distinto de ACTIVA).`,
-          });
-        }
-
-        if (ultimoAnoRenovado !== null && ultimoAnoRenovado < 2026) {
-          senales.push({
-            codigo: "SIN_RENOVAR",
-            detalle: `Último año renovado en RUES abierto (c82u-588k): ${ultimoAnoRenovado} (anterior a 2026).`,
-          });
-        }
-
-        const segs = [...(segmentosUnspscPorBase9.get(p.base9) ?? [])];
-        const evalAct = evaluarActividadDistinta(ciiu, segs);
-        if (evalAct?.distinta) {
-          senales.push({
-            codigo: "ACTIVIDAD_DISTINTA",
-            detalle: `CIIU principal ${ciiu} (sección ${evalAct.seccionCiiu}) no corresponde al segmento UNSPSC contratado (${evalAct.segmentosAjeno.join(", ")}).`,
+            fuente: "c82u-588k",
+            fechaFuente: fechaFilaMatricula ?? fechaExtraccion,
+            tipoFechaFuente: fechaFilaMatricula ? "registro" : "corte",
           });
         }
       }
 
+      const sancionesProveedor = sancionesPorBase9.get(p.base9) ?? [];
       const sancionesUnicas = new Set<string>();
-      for (const s of sancionesPorBase9.get(p.base9) ?? []) {
+      const fechasSancion: string[] = [];
+      for (const s of sancionesProveedor) {
         sancionesUnicas.add(
           `${s.numero_de_resolucion ?? ""}|${s.fecha_de_firmeza ?? ""}|${s.valor_sancion ?? ""}`,
         );
+        const fCargue =
+          fechaRuesAIso(s.fecha_de_cargue) ?? fechaRuesAIso(s.fecha_de_firmeza);
+        if (fCargue) fechasSancion.push(fCargue);
       }
       if (sancionesUnicas.size > 0) {
+        fechasSancion.sort();
+        const fechaFilaSancion = fechasSancion.at(-1) ?? null;
         senales.push({
           codigo: "SANCION_PREVIA",
-          detalle: `Registra ${sancionesUnicas.size} sanción(es) en Multas y Sanciones SECOP I (4n4q-k399).`,
+          detalle: `Registra ${sancionesUnicas.size} sanción(es) en el registro de Multas y Sanciones de SECOP I.`,
+          fuente: "4n4q-k399",
+          fechaFuente: fechaFilaSancion ?? fechaExtraccion,
+          tipoFechaFuente: fechaFilaSancion ? "registro" : "corte",
         });
       }
 
@@ -1279,6 +1585,7 @@ export function construirInstantanea(
         ciiu,
         estadoMatricula,
         ultimoAnoRenovado,
+        notaRegistro,
         senales,
       };
     })
@@ -1398,35 +1705,40 @@ export function construirInstantanea(
   let totalPagado = 0n;
   let totalFacturado = 0n;
   const entidadesUnicas = new Set<string>();
+  const nitsEntidadUnicos = new Set<string>();
   let contratosPersonaNatural = 0;
-
+  let contratosDeclaracionesContradictorias = 0;
+  let contratosSinDeclaracionVerificada = 0;
   for (const c of contratos) {
     totalValor += BigInt(c.valorCop);
     totalPagado += BigInt(c.pagadoCop);
     totalFacturado += BigInt(c.facturadoCop);
     entidadesUnicas.add(c.entidad.nombre);
-    if (c.proveedor.tipo === "natural") contratosPersonaNatural += 1;
+    const idEnt = canonicalizarNitJuridico(c.entidad.nit);
+    if (idEnt) nitsEntidadUnicos.add(idEnt.base9);
+    if (c.proveedor.tipo !== "juridica") {
+      if (c.proveedor.clasificacion === "declaraciones_contradictorias") {
+        contratosDeclaracionesContradictorias += 1;
+      } else if (c.proveedor.clasificacion === "sin_declaracion_verificada") {
+        contratosSinDeclaracionVerificada += 1;
+      } else {
+        contratosPersonaNatural += 1;
+      }
+    }
   }
 
   const advertencias: string[] = [...(entrada.advertenciasExtra ?? [])];
+  if (
+    entidadesUnicas.size > 0 &&
+    entidadesUnicas.size !== nitsEntidadUnicos.size
+  ) {
+    advertencias.push(
+      `El conjunto reúne ${entidadesUnicas.size} unidades contratantes (${nitsEntidadUnicos.size} NIT), porque varias dependencias y seccionales comparten el mismo NIT.`,
+    );
+  }
   if (resueltosPorEntidad > 0) {
     advertencias.push(
       `${resueltosPorEntidad} contratos llegaron de SECOP II con ciudad o departamento "No Definido" y se resolvieron al municipio oficial DIVIPOLA según el nombre o sede de la entidad contratante.`,
-    );
-  }
-  if (nitPersonaNatural > 0) {
-    advertencias.push(
-      `${nitPersonaNatural} contratos marcados en SECOP II como NIT corresponden a persona natural comerciante (identificación no societaria o RUES PERSONA NATURAL) y se anonimizaron como persona natural (Ley 1581 de 2012).`,
-    );
-  }
-  if (noNitNoCc > 0) {
-    advertencias.push(
-      `${noNitNoCc} contratos con tipodocproveedor distinto de NIT y de Cédula de Ciudadanía se anonimizaron como persona natural (Ley 1581 de 2012).`,
-    );
-  }
-  if (contratosPersonaNatural > 0) {
-    advertencias.push(
-      `El campo objeto se omite (null) por defecto en todos los ${contratosPersonaNatural} contratos de persona natural (Ley 1581 de 2012).`,
     );
   }
 
@@ -1441,14 +1753,26 @@ export function construirInstantanea(
       pagadoCop: totalPagado.toString(),
       facturadoCop: totalFacturado.toString(),
       entidades: entidadesUnicas.size,
+      entidadesNit: nitsEntidadUnicos.size,
       proveedoresJuridicos: proveedores.length,
       contratosPersonaNatural,
+      contratosDeclaracionesContradictorias,
+      contratosSinDeclaracionVerificada,
       municipios: territorio.length,
     },
     advertencias,
   };
 
-  return { meta, contratos, proveedores, territorio, flujo, semanas };
+  const instantanea: InstantaneaSismo = {
+    meta,
+    contratos,
+    proveedores,
+    territorio,
+    flujo,
+    semanas,
+  };
+
+  return instantanea;
 }
 
 function ordenarClaves(valor: unknown): unknown {

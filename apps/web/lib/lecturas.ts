@@ -197,6 +197,7 @@ export async function leerOpciones(
 }
 
 export interface ResumenPublico {
+  conReproduccion: boolean;
   intentosBloqueados: number;
   accionesRegistradas: number;
   ultimaAccion: string | null;
@@ -208,18 +209,21 @@ export async function leerResumenPublico(
 ): Promise<ResumenPublico> {
   return conLectura(async (tx) => {
     const fila = await tx.query<{
+      reproduccion: boolean;
       bloqueados: string;
       total: string;
       ultima: Date | null;
     }>(
       `select count(*) filter (where decision = 'bloqueado')::text as bloqueados,
               count(*)::text as total,
-              max(creado_en) as ultima
+              max(creado_en) as ultima,
+              exists (select 1 from reproduccion_contratos where workspace_id = $1) as reproduccion
          from spine_events where workspace_id = $1`,
       [workspaceId],
     );
     const resumen = fila.rows[0];
     return {
+      conReproduccion: resumen.reproduccion,
       intentosBloqueados: Number(resumen.bloqueados),
       accionesRegistradas: Number(resumen.total),
       ultimaAccion: resumen.ultima ? resumen.ultima.toISOString() : null,

@@ -59,9 +59,9 @@ test("el flujo conserva el total, el gasto y los pagos del tablero en pesos ente
     tablero.rubros.map((r) => r.topeCop),
   );
 });
-test("cada municipio de la emergencia de muestra tiene posición", () => {
+test("el municipio de la semilla no tiene una ubicación inventada", () => {
   for (const nombre of ["San Rafael del Río (demo)"])
-    expect(ubicacion(nombre)).toBeDefined();
+    expect(ubicacion(nombre)).toBeUndefined();
   expect(ubicacion("Desconocido")).toBeUndefined();
 });
 test("el grafo contiene todas las acciones del registro y sus contratos", () => {

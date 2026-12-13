@@ -6,7 +6,7 @@ import {
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../../../packages/kernel/src/pruebas";
-import { leerAlertas, leerEspina } from "./lecturas";
+import { leerAlertas, leerEspina, leerResumenPublico } from "./lecturas";
 import { sesionDesdeCabeceras } from "./sesion";
 
 let base: BaseDePrueba;
@@ -22,6 +22,21 @@ afterAll(async () => {
 }, 60_000);
 
 describe("lecturas de la Mesa", () => {
+  test("la etiqueta de reproducción solo corresponde al espacio con contratos reproducidos", async () => {
+    const otro = await base.crearWorkspace("Con reproducción");
+    await conTransaccion(async (tx) => {
+      await tx.query(
+        `insert into reproduccion_contratos
+         (workspace_id, contrato_id, rubro, decision, motivo, valor_cop)
+         values ($1, 'prueba', 'SIN_MAPEO', 'no_evaluado', 'SIN_MAPEO', 1)`,
+        [otro],
+      );
+      return { confirmar: true, valor: undefined };
+    });
+    expect((await leerResumenPublico(otro)).conReproduccion).toBe(true);
+    expect((await leerResumenPublico(workspaceId)).conReproduccion).toBe(false);
+  });
+
   test("la espina se ordena por seq numérico: el evento 10 va antes que el 9", async () => {
     for (let i = 1; i <= 12; i++) {
       await ejecutar({
@@ -30,7 +45,7 @@ describe("lecturas de la Mesa", () => {
         payload: { nota: `evento ${i}` },
         mode: "commit",
         idempotencyKey: llaveDePrueba(`lecturas-${i}`),
-        usuario: { id: "demo-auditor", rol: "auditor" },
+        usuario: { id: "coordinador", rol: "coordinador" },
       });
     }
     const todas = await leerEspina(workspaceId, 200);

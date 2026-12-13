@@ -42,12 +42,17 @@ describe("acciones por rol", () => {
     expect(grupos[0].titulo).toBe("Actores registrados");
   });
 
-  test("todo rol ve sistema.ping y toda acción del registro se puede dibujar", () => {
+  test("el auditor solo consulta y los demás roles conservan sistema.ping", () => {
+    expect(accionesParaRol(ACCIONES, "auditor")).toEqual([]);
     for (const rol of ROLES) {
+      if (rol === "auditor") continue;
       expect(accionesParaRol(ACCIONES, rol).map((a) => a.id)).toContain(
         "sistema.ping",
       );
     }
+  });
+
+  test("toda acción del registro se puede dibujar", () => {
     for (const accion of ACCIONES) {
       expect(vistaDeAccion(accion).id).toBe(accion.id);
     }

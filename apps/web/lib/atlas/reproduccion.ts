@@ -119,8 +119,7 @@ export function nombreRubro(codigo: string | null) {
 }
 const motivos = new Map(
   Object.entries({
-    PERSONA_NATURAL:
-      "La fuente anonimiza los datos de personas naturales necesarios para evaluar la regla.",
+    PERSONA_NATURAL: "La regla exige un registro mercantil empresarial.",
     MONTO_CERO: "El valor registrado es cero.",
     REGISTRO_INCOMPLETO:
       "Faltan datos públicos de matrícula o actividad para aplicar las reglas.",
@@ -136,7 +135,7 @@ const reglas = new Map(
     CUPO_EXCEDIDO:
       "La asignación superaría el cupo disponible del rubro en la simulación.",
     PROVEEDOR_SOBRE_MAXIMO:
-      "El monto acumulado superaría el máximo por proveedor de la demostración.",
+      "El monto acumulado superaría el máximo por proveedor de la simulación.",
     RUBRO_CONGELADO:
       "La regla suspendería nuevas asignaciones al rubro mientras se ajusta su cupo.",
     PROVEEDOR_NO_HABILITADO:
@@ -148,7 +147,7 @@ const reglas = new Map(
     PRECIO_SIN_COMPARAR:
       "La simulación requiere cantidades y precios unitarios para comparar el precio.",
     PRECIO_SOBRE_REFERENCIA:
-      "La regla pide revisar el monto frente al precio de referencia de la demostración.",
+      "La regla pide revisar el monto frente al precio de referencia de la simulación.",
     SIN_EXPERIENCIA:
       "La regla requiere verificar la experiencia previa disponible en el corte.",
   }),

@@ -10,7 +10,11 @@
  *      trae Authorization y no coincide, no hay sesión: no se sigue al paso 3.
  *   3. Solo en desarrollo o pruebas fuera de un despliegue
  *      (cabecerasDemoPermitidas), la cabecera `x-demo-rol`, para scripts y
- *      pruebas sin navegador.
+ *      pruebas sin navegador. Nunca da la identidad de servicio: esa solo
+ *      sale del token (paso 2).
+ *
+ * Cada sesión dice de qué camino salió (`procedencia`), para que una ruta
+ * pueda exigir uno en particular.
  *
  * El workspace que sale de cualquiera de los tres se valida y se pasa a
  * minúsculas en sesionDesdeCabeceras.
@@ -26,14 +30,26 @@ export const WORKSPACE_DEMO = "11111111-1111-4111-8111-111111111111";
 /** Largo mínimo del token del agente. Uno más corto apaga ese camino. */
 export const LARGO_MINIMO_TOKEN = 32;
 
+export type Procedencia = "navegador" | "token" | "demo";
+
 export interface Sesion {
   usuario: Usuario;
   workspaceId: string;
   nombre: string;
+  procedencia: Procedencia;
 }
 
 export function esRol(valor: unknown): valor is Rol {
   return typeof valor === "string" && ROLES.includes(valor as Rol);
+}
+
+/** Los roles que acepta la cabecera de demostración: todos menos el servicio. */
+export const ROLES_DEMO: readonly Rol[] = ROLES.filter(
+  (rol) => rol !== "service_agent",
+);
+
+function esRolDemo(valor: unknown): valor is Rol {
+  return typeof valor === "string" && ROLES_DEMO.includes(valor as Rol);
 }
 
 /** Lo que el resolvedor lee del entorno. Se inyecta para poder probarlo. */
@@ -120,6 +136,7 @@ function sesionDeAgente(
     usuario: { id: "agente", rol: "service_agent" },
     workspaceId: entorno.CONTROL_VIVO_AGENTE_WORKSPACE ?? WORKSPACE_DEMO,
     nombre: "Agente de Control Vivo",
+    procedencia: "token",
   };
 }
 
@@ -141,6 +158,7 @@ async function sesionSinNormalizar(
         usuario: { id: real.user.id, rol },
         workspaceId,
         nombre: real.user.name,
+        procedencia: "navegador",
       };
     }
     return undefined;
@@ -153,13 +171,14 @@ async function sesionSinNormalizar(
     return undefined;
   }
   const rol = cabeceras.get("x-demo-rol");
-  if (!esRol(rol)) {
+  if (!esRolDemo(rol)) {
     return undefined;
   }
   return {
     usuario: { id: `demo-${rol}`, rol },
     workspaceId: cabeceras.get("x-workspace-id") ?? WORKSPACE_DEMO,
-    nombre: `Demo ${rol}`,
+    nombre: rol,
+    procedencia: "demo",
   };
 }
 
@@ -179,6 +198,8 @@ export async function sesionDesdeCabeceras(
     return undefined;
   }
   const workspaceId = normalizarWorkspace(sesion.workspaceId);
+  if (workspaceId === WORKSPACE_DEMO && sesion.procedencia === "navegador")
+    return undefined;
   return workspaceId ? { ...sesion, workspaceId } : undefined;
 }
 
@@ -190,5 +211,6 @@ export async function resolverSesion(
 
 /** La sesión de la petición en curso, para componentes de servidor. */
 export async function sesionActual(): Promise<Sesion | undefined> {
-  return sesionDesdeCabeceras(await headers());
+  const sesion = await sesionDesdeCabeceras(await headers());
+  return sesion?.workspaceId === WORKSPACE_DEMO ? undefined : sesion;
 }

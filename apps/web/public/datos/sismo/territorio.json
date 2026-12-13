@@ -6,7 +6,7 @@
     "entidades": 9,
     "municipio": "PEREIRA",
     "pagadoCop": "16645571739",
-    "proveedores": 201,
+    "proveedores": 198,
     "valorCop": "99075084495"
   },
   {
@@ -16,7 +16,7 @@
     "entidades": 17,
     "municipio": "SANTIAGO DE CALI",
     "pagadoCop": "0",
-    "proveedores": 356,
+    "proveedores": 355,
     "valorCop": "70423135188"
   },
   {
@@ -96,7 +96,7 @@
     "entidades": 1,
     "municipio": "CHINCHINÁ",
     "pagadoCop": "0",
-    "proveedores": 7,
+    "proveedores": 6,
     "valorCop": "1637746091"
   },
   {
@@ -156,7 +156,7 @@
     "entidades": 2,
     "municipio": "ROLDANILLO",
     "pagadoCop": "7100000",
-    "proveedores": 16,
+    "proveedores": 15,
     "valorCop": "976102270"
   },
   {
@@ -176,7 +176,7 @@
     "entidades": 1,
     "municipio": "SEVILLA",
     "pagadoCop": "58500000",
-    "proveedores": 33,
+    "proveedores": 22,
     "valorCop": "891208505"
   },
   {
@@ -356,7 +356,7 @@
     "entidades": 1,
     "municipio": "LA VICTORIA",
     "pagadoCop": "0",
-    "proveedores": 16,
+    "proveedores": 15,
     "valorCop": "266758613"
   },
   {
@@ -366,7 +366,7 @@
     "entidades": 1,
     "municipio": "TORO",
     "pagadoCop": "5185000",
-    "proveedores": 9,
+    "proveedores": 8,
     "valorCop": "217960000"
   },
   {
@@ -376,7 +376,7 @@
     "entidades": 1,
     "municipio": "SAN PEDRO",
     "pagadoCop": "0",
-    "proveedores": 7,
+    "proveedores": 6,
     "valorCop": "188508471"
   },
   {

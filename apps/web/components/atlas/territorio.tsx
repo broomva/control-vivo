@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cobertura, pagosInformados, textoCobertura } from "@/lib/atlas/fondos";
 import { textoPublico } from "@/lib/atlas/reproduccion";
 import {
@@ -13,28 +13,25 @@ import {
 import { fuenteSenal, puntoMunicipio } from "@/lib/atlas/territorio";
 import {
   formatearCop as cop,
-  limitarBps,
   formatearPorcentaje as porcentaje,
-  proporcionBps,
 } from "@/lib/formato";
-import limites from "@/public/geo/colombia.json";
+import { Mapa } from "./mapa";
 import { Registros } from "./registros";
 import { Alcance, Comparar, Resultado } from "./simulacion";
 
-const epicentro = puntoMunicipio("27660");
-const zonas = Object.entries(limites);
 export function Territorio({
   datos,
   senales,
+  municipio,
 }: {
   datos: Sismo;
   senales: boolean;
+  municipio?: string;
 }) {
   const [control, comparar] = useState(false);
   const simulacion = control ? datos.reproduccion : undefined;
-  const [divipola, elegir] = useState("");
+  const [divipola, elegir] = useState(municipio);
   const [nit, seleccionar] = useState("");
-  const [pais, ampliar] = useState(false);
 
   const { meta, territorio, proveedores, contratos } = datos;
   const porMunicipio = useMemo(() => {
@@ -57,7 +54,15 @@ export function Territorio({
   const lista = porMunicipio
     .filter((t) => ciudades.has(t.divipola))
     .sort((a, b) => (BigInt(b.valorCop) > BigInt(a.valorCop) ? 1 : -1));
-  const lugar = lista.find((t) => t.divipola === divipola) ?? lista[0];
+  const seleccionado = lista.find((t) => t.divipola === divipola);
+  const lugar = seleccionado ?? lista[0];
+  const codigo = seleccionado?.divipola;
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (codigo && !nit) url.searchParams.set("municipio", codigo);
+    else url.searchParams.delete("municipio");
+    if (url.href !== location.href) history.replaceState(null, "", url);
+  }, [codigo, nit]);
   const locales = publicos.filter(
     (c) => c.entidad.divipola === lugar?.divipola,
   );
@@ -68,24 +73,17 @@ export function Territorio({
   );
   const empresasLocales = empresas.filter((p) => localesNit.has(p.nit));
 
-  const maximo = lista[0]?.valorCop ?? "0";
   const contexto = datos.necesidad?.municipios.find(
     (m) => m.codigo === lugar?.divipola,
   );
-  const centro = lugar && puntoMunicipio(lugar.divipola);
-  const regional =
-    centro &&
-    centro.x > 125 &&
-    centro.x < 249 &&
-    centro.y > 200 &&
-    centro.y < 340;
-  const general = pais || !regional;
-  const escala = general ? 1 : 0.29;
-  const radio = (valor: string) =>
-    escala * (3 + 18 * Math.sqrt(proporcionBps(valor, maximo) / 10000));
-
   return (
     <>
+      {divipola !== undefined && !seleccionado && (
+        <p aria-live="polite" className="aviso">
+          Municipio no encontrado en esta vista.
+          {lugar && ` Se muestra ${lugar.municipio} · ${lugar.departamento}.`}
+        </p>
+      )}
       <div className="herramientas">
         {datos.reproduccion ? (
           <Comparar activo={control} cambiar={comparar} />
@@ -102,7 +100,7 @@ export function Territorio({
             aria-label="Proveedor"
             onChange={(e) => {
               seleccionar(e.target.value);
-              elegir("");
+              elegir(undefined);
             }}
           >
             <option value="">
@@ -125,6 +123,13 @@ export function Territorio({
               </optgroup>
             )}
           </select>
+        ) : seleccionado ? (
+          <a
+            className="origen inline-flex min-h-11 items-center"
+            href="#contratos"
+          >
+            Ver contratos de {seleccionado.municipio} ↓
+          </a>
         ) : (
           <span>
             {meta.totales.municipios} municipios · {meta.totales.entidades}{" "}
@@ -136,144 +141,7 @@ export function Territorio({
       {simulacion && <Alcance motor={simulacion} />}
       <div className={senales ? "escena senales" : "escena"}>
         <div>
-          <div className="trama mapa contratos">
-            <div className="control-mapa vidrio">
-              <button
-                type="button"
-                onClick={() => ampliar(!general)}
-                disabled={!regional}
-              >
-                {general ? "Acercar" : "Ver Colombia"}
-              </button>
-            </div>
-            {/* biome-ignore lint/a11y/useSemanticElements: Los botones del mapa requieren un grupo SVG, no un fieldset HTML. */}
-            <svg
-              role="group"
-              key={general ? "pais" : "region"}
-              viewBox={general ? "-8 0 510 574" : "118 193 140 157"}
-              aria-label="Municipios de las entidades contratantes"
-            >
-              {zonas.map(([d, path]) => (
-                <path
-                  key={d}
-                  d={path}
-                  fill="var(--tenue)"
-                  style={{ strokeWidth: 0.6 * escala }}
-                />
-              ))}
-              {lista.map((t) => {
-                const p = puntoMunicipio(t.divipola);
-                if (!p) return null;
-                const bps = t.pagos.avance;
-                const descripcion = [
-                  t.municipio,
-                  cop(t.valorCop),
-                  bps === null
-                    ? "Avance del pago · Sin información"
-                    : `${porcentaje(bps)} pagado`,
-                  t.alcance && textoCobertura(t.alcance.pagos, t.alcance.total),
-                ]
-                  .filter(Boolean)
-                  .join(" · ");
-                return (
-                  // biome-ignore lint/a11y/useSemanticElements: Controles sobre el mapa vectorial, duplicados en el selector de municipios.
-                  <circle
-                    role="button"
-                    aria-pressed={lugar === t}
-                    key={t.divipola}
-                    tabIndex={0}
-                    aria-label={descripcion}
-                    onClick={() => elegir(t.divipola)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        elegir(t.divipola);
-                      }
-                    }}
-                    cx={p.x}
-                    cy={p.y}
-                    r={radio(t.valorCop)}
-                    fill={
-                      bps === null
-                        ? "var(--superficie)"
-                        : `color-mix(in oklab, var(--tinta) ${limitarBps(bps) / 100}%, var(--tinta-tenue))`
-                    }
-                    fillOpacity=".8"
-                    style={{
-                      stroke:
-                        lugar === t || bps === null
-                          ? "var(--tinta)"
-                          : "var(--superficie)",
-                      strokeWidth: (lugar === t ? 2.4 : 0.6) * escala,
-                    }}
-                  >
-                    <title>{descripcion}</title>
-                  </circle>
-                );
-              })}
-              {epicentro && (
-                <g
-                  pointerEvents="none"
-                  transform={`translate(${epicentro.x} ${epicentro.y}) scale(${escala})`}
-                >
-                  <path
-                    d="M-8 0H8 M0 -8V8 M-6 0L-24 -15H-128"
-                    fill="none"
-                    style={{ stroke: "var(--tinta)", strokeWidth: 2 }}
-                  />
-                  <text
-                    x="-130"
-                    y="-51"
-                    fontSize="12"
-                    fill="var(--tinta)"
-                    stroke="var(--superficie)"
-                    strokeWidth="3"
-                    paintOrder="stroke"
-                  >
-                    Epicentro · SGC
-                  </text>
-                  <text
-                    x="-130"
-                    y="-25"
-                    fontSize="12"
-                    fill="var(--tinta)"
-                    stroke="var(--superficie)"
-                    strokeWidth="3"
-                    paintOrder="stroke"
-                  >
-                    San José del Palmar
-                  </text>
-                </g>
-              )}
-              {centro && lugar && (
-                <g
-                  transform={`translate(${centro.x} ${centro.y}) scale(${escala})`}
-                  pointerEvents="none"
-                >
-                  <text
-                    x="0"
-                    y={radio(lugar.valorCop) / escala + 16}
-                    fill="var(--tinta)"
-                    stroke="var(--superficie)"
-                    strokeWidth="4"
-                    paintOrder="stroke"
-                    textAnchor="middle"
-                    fontSize="14"
-                  >
-                    {lugar.municipio}
-                  </text>
-                </g>
-              )}
-            </svg>
-            <div className="clave-mapa vidrio">
-              Tamaño · Monto <span>Menor pago</span>
-              <i />
-              <span>Mayor pago</span>
-              {lista.some((t) => t.pagos.avance === null && t.alcance) && (
-                <span>○ Sin información</span>
-              )}
-            </div>
-          </div>
+          <Mapa lista={lista} seleccion={lugar?.divipola} elegir={elegir} />
           <p className="nota">
             <a
               href="https://www2.sgc.gov.co/Noticias/Paginas/SGC-actualiza-la-informacion-sobre-el-sismo-ocurrido-en-San-Jose-del-Palmar-Choco.aspx"
@@ -284,11 +152,11 @@ export function Territorio({
               Epicentro según el Servicio Geológico Colombiano ↗
             </a>{" "}
             · El marcador indica la cabecera municipal. Municipio de la entidad
-            contratante. El lugar de ejecución puede ser distinto. Límites de
-            Natural Earth y cabeceras de DANE · DIVIPOLA.
+            contratante. El lugar de ejecución puede ser distinto. Globo y
+            límites de Natural Earth y cabeceras de DANE · DIVIPOLA.
           </p>
         </div>
-        <aside className="panel lateral" key={nit}>
+        <aside id="contratos" className="panel lateral" key={nit}>
           {lugar ? (
             <>
               <select
@@ -328,7 +196,9 @@ export function Territorio({
                   monto={lugar.valorCop}
                 />
               )}
-              {!centro && <p>Ubicación sin coordenadas en DIVIPOLA.</p>}
+              {!puntoMunicipio(lugar.divipola) && (
+                <p>Ubicación sin coordenadas en DIVIPOLA.</p>
+              )}
               {empresasLocales
                 .filter(
                   (p) => p.notaRegistro && (!senales || !p.senales.length),
@@ -425,9 +295,13 @@ function FuentesSenal({
     const f = fuentes.find((f) => f.id === id);
     const url = enlacePublico(f?.url ?? `https://www.datos.gov.co/d/${id}`);
     const nombre = f?.nombre ?? id;
+    const prefijoFecha =
+      senal.tipoFechaFuente === "registro"
+        ? "registro actualizado el"
+        : "corte del";
     const etiqueta =
       i === 0 && senal.fechaFuente
-        ? `${nombre}, registro del ${senal.fechaFuente}`
+        ? `${nombre}, ${prefijoFecha} ${senal.fechaFuente}`
         : nombre;
     if (!url) return <span key={id}>{etiqueta}</span>;
     return (
