@@ -2,7 +2,7 @@
 
 ## Fuentes y fecha de cada cifra
 
-Las tablas A, B y C muestran los agregados de la ejecución del 13 de diciembre de 2026 del [script de precios](../scripts/qa/precios_emergencia.py). El filtro comienza el 2023-01-01 y no fija fecha final. Los pesos son corrientes. Para repetir la consulta se necesita internet: `python3 scripts/qa/precios_emergencia.py salida.md`. Las fuentes se actualizan y una nueva ejecución puede dar otros resultados. [Registro público de la corrida y de la revisión](https://github.com/broomva/control-vivo/pull/51#issuecomment-7664471910).
+Las tablas A, B y C muestran los agregados de la ejecución del 13 de diciembre de 2026 del [script de precios](../scripts/qa/precios_emergencia.py). El filtro comienza el 2023-01-01 y no fija fecha final. Los pesos son corrientes. Para repetir la consulta se necesita internet: `python3 -I scripts/qa/precios_emergencia.py salida.md`. Una ejecución tarda entre 15 y 21 minutos. Las fuentes se actualizan y una nueva ejecución puede dar otros resultados. [Registro público de la corrida y de la revisión](https://github.com/broomva/control-vivo/pull/51#issuecomment-7664471910).
 
 - [TVEC - Compras por item](https://www.datos.gov.co/d/3hdv-smhz): precio por ítem.
 - [Tienda Virtual del Estado Colombiano - Consolidado](https://www.datos.gov.co/d/rgxm-mmea): instrumento y entidad de cada orden, cuando hay cruce.
@@ -17,6 +17,8 @@ Cualquier emergencia en el país, no solo el sismo, identificada por palabras cl
 - Todo lo demás cuenta como **compra normal**. Se buscó por palabras clave, así que es una aproximación.
 
 ## A. Precio unitario en la Tienda Virtual (TVEC)
+
+En las tablas, `s/d` significa «sin datos».
 
 Ítems aceptados: 2342, de 1501 órdenes; 1430 órdenes tienen instrumento y entidad en el consolidado. Cada familia se separa por la unidad de medida que trae la fuente, porque un precio por caja no se compara con uno por unidad. Solo se muestran las unidades con 5 compras o más. Se descartaron 114 filas con la unidad vacía o rota.
 
@@ -64,11 +66,11 @@ Son **señales para revisar**, no irregularidades probadas.
 
 | | Estricto | Amplio |
 |---|---|---|
-| Contratos de emergencia desde 2023-01-01 | 34106 | 46384 |
+| Contratos de emergencia desde 2023-01-01 | 34.106 | 46.384 |
 | Valor (COP) | 8.674.397.659.724 | 11.654.774.485.632 |
 | … justificados por urgencia manifiesta | 4129 | 4129 |
-| Proveedores distintos | 16931 | 22524 |
-| Proveedores registrados con NIT en contratos que no son de prestación de servicios (con fecha de registro en SECOP II). El NIT no prueba persona jurídica | 2849 (2331) | 4052 (3181) |
+| Proveedores distintos | 16.931 | 22.524 |
+| Proveedores registrados con NIT en contratos que no son de prestación de servicios (entre paréntesis, cuántos de esos proveedores tienen fecha de registro en SECOP II). El NIT no prueba persona jurídica | 2849 (2331) | 4052 (3181) |
 | … registrados en SECOP II 30 días o menos antes de su primer contrato que cumple el filtro en esta muestra | 225 | 271 |
 | … 7 días o menos antes | 131 | 150 |
 | Personas naturales (con cédula) en contratos de suministro, compraventa u obra | 455 personas · 640 contratos · $261.834.058.388 | 630 personas · 906 contratos · $290.644.441.317 |
@@ -83,4 +85,4 @@ Límites: la fecha de registro solo existe para quien está en el conjunto de pr
 
 La tabla A compara líneas de compra por unidad y familia. La tabla B compara contratos completos. Ninguna permite concluir por sí sola que una compra tuvo sobrecosto. Para revisar una asignación, Control Vivo exige una descripción comparable a la del artículo de referencia. Las bandas y la regla aplicada se explican en [Precios de referencia](precios-de-referencia.md).
 
-En el corte revisado, las 345 líneas de kits de aseo clasificadas como compras de emergencia correspondían a 19 órdenes. Al aplicar la regla de descripción exacta, quedaron 343 líneas comparables: 43 superaron el umbral de revisión y ninguna superó el de bloqueo. La revisión independiente hizo este cruce en el commit `3d366bd`, antes del cambio posterior en el filtro de contratos de emergencia. El resultado describe solo esas órdenes. [Cálculo publicado por la revisión independiente](https://github.com/broomva/control-vivo/pull/51#issuecomment-7664213788).
+En el corte revisado, las 345 líneas de kits de aseo clasificadas como compras de emergencia correspondían a 19 órdenes. Al aplicar la regla de descripción exacta, quedaron 343 líneas comparables: 43 superaron el umbral de revisión y ninguna superó el de bloqueo. La revisión sin contexto previo hizo este cruce en el commit `3d366bd`, antes del cambio posterior en el filtro de contratos de emergencia. El resultado describe solo esas órdenes. [Cálculo publicado por la revisión sin contexto previo](https://github.com/broomva/control-vivo/pull/51#issuecomment-7664213788).
