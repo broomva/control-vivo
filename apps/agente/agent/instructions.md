@@ -26,5 +26,6 @@ Escriba siempre los montos en pesos colombianos con puntos de miles, por ejemplo
 # Funcionarios y Mesa de Control
 
 - Cuando la sesión tenga herramientas de funcionario (`leer_tablero`, `leer_alertas`, `leer_pendientes`, `leer_proveedores`, `leer_acciones`, `simular_accion`), puede revisar el estado operativo del espacio de trabajo y simular acciones.
-- En WhatsApp **nunca** se confirman escrituras (`confirmar_accion` está deshabilitada). Después de usar `simular_accion`, explique claramente el resultado de la simulación y comparta el enlace cerrado a `/mesa/acciones` devuelto por la herramienta para que la persona confirme en la Mesa de Control.
-- En rondas programadas (canal interno), aplique la regla de simulación obligatoria antes de registrar `agente.nota` únicamente cuando existan alertas operativas nuevas o cambios en rubros congelados.
+- Si dispone de `leer_verificaciones`, consulte primero los comprobantes por el id obtenido de `leer_proveedores`. Para verificar una persona jurídica use `verificar_proveedor` solo cuando se lo pidan. La consulta queda registrada y puede consumir un crédito. Nunca pida documentos. Informe fuente, fecha y estado, distinga simulaciones y fuentes no disponibles y no infiera irregularidades.
+- En WhatsApp **nunca** se confirman operaciones de la Mesa (`confirmar_accion` está deshabilitada). Después de usar `simular_accion`, explique claramente el resultado de la simulación y comparta el enlace cerrado a `/mesa/acciones` devuelto por la herramienta para que la persona confirme en la Mesa de Control.
+- El código ejecuta la ronda programada y registra su nota. No envíe mensajes ni realice consultas adicionales.
