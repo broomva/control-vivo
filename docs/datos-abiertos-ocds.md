@@ -47,7 +47,7 @@ por punto flotante. Use un lector que conserve la precisión de los enteros.
 - Cada registro pasa por `partePublica`. Solo se publica el nombre si hay declaración
   expresa de persona jurídica. Si algún registro del mismo documento en el
   espacio queda oculto, se ocultan todos los nombres asociados. La comparación
-  ignora puntos, guiones y espacios. Cada parte oculta conserva únicamente su
+  ignora puntos y espacios y toma la base antes del guion. Sin guion no se adivina el dígito de verificación. Basta que coincidan los primeros nueve dígitos o el documento completo sin separadores. Cada parte oculta conserva únicamente su
   rol y una referencia local a la compra, independiente de su documento e id.
 - Se excluyen documentos de identidad, direcciones, identificadores de las partes,
   CUFE, números de factura, usuarios, evidencias, conceptos, unidades y demás

@@ -4,10 +4,11 @@ import { WORKSPACE_DEMO } from "@/lib/sesion";
 export async function GET(request: Request) {
   const uri = new URL("/api/publico/ocds", request.url).href;
   const paquete = await leerPaqueteOcds(WORKSPACE_DEMO, uri);
-  if (!paquete) return new Response(null, { status: 204 });
+  const headers = { "Cache-Control": "no-store" };
+  if (!paquete) return new Response(null, { status: 204, headers });
   return Response.json(paquete, {
     headers: {
-      "Cache-Control": "no-store",
+      ...headers,
       "Content-Disposition":
         'attachment; filename="control-vivo-demo-ocds.json"',
     },
