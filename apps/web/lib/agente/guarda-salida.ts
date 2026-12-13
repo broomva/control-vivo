@@ -185,11 +185,12 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
   function visitar(
     valor: unknown,
     clave = "",
+    padre = "",
     grupo?: (typeof evidencia.grupos)[number],
   ) {
     if (Array.isArray(valor)) {
-      if (!campoExcluido.test(clave))
-        for (const item of valor) visitar(item, clave);
+      if (!campoExcluido.test(clave) || clave === "rubros")
+        for (const item of valor) visitar(item, clave, padre);
     } else if (valor && typeof valor === "object") {
       if (
         campoExcluido.test(clave) &&
@@ -199,7 +200,7 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
         return;
       const medidas: (typeof evidencia.grupos)[number] = [];
       for (const [campo, dato] of Object.entries(valor))
-        visitar(dato, campo, medidas);
+        visitar(dato, campo, clave, medidas);
       if (medidas.length > 1) evidencia.grupos.push(medidas);
     } else if (
       typeof valor === "number" ||
@@ -219,7 +220,7 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
           registrarTexto(evidencia, texto);
         else if (/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(texto))
           evidencia.fechasExactas.add(texto.slice(0, 10));
-        else registrarMedida(evidencia, texto, clave, grupo);
+        else registrarMedida(evidencia, texto, clave, padre, grupo);
       }
     }
   }

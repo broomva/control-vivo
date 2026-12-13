@@ -133,3 +133,79 @@ test("los códigos no respaldan cifras aunque el objeto también contenga medida
   expect(respaldado("19 compras")).toBe(false);
   expect(respaldado("23 contratos")).toBe(false);
 });
+
+test("los campos privados y desconocidos no aportan evidencia", () => {
+  const datos = [
+    {
+      proveedores: [
+        {
+          nombre: "X SAS",
+          nitProveedor: "901234567",
+          tokenAcceso: "482913",
+          cuentaBancaria: "55501234",
+          contratos: 3,
+          desconocido: 1234,
+          correoCop: 197,
+          claveBps: 7300,
+        },
+      ],
+    },
+  ];
+  const permite = (texto: string) =>
+    evaluarGuardaSalida({ texto, resultadosHerramientas: datos, urlBase }).ok;
+  for (const texto of [
+    "El NIT es 901234567.",
+    "Código 482913.",
+    "Cuenta 55501234.",
+    "El NIT es 901234567. Código 482913. Cuenta 55501234.",
+    "1234 contratos",
+    "$197",
+    "73 %",
+  ])
+    expect(permite(texto)).toBe(false);
+  expect(permite("3 contratos")).toBe(true);
+});
+for (const texto of [
+  "Llama al 11 8 16054",
+  "teléfono 11 16054 5639 8",
+  "11.8.16054",
+  "11-8-16054",
+  "el 73 %",
+  "el 0,1 %",
+  "1 billón",
+  "3 billones",
+]) {
+  test("rechaza " + texto, () =>
+    expect(
+      evaluarGuardaSalida({ texto, resultadosHerramientas, urlBase }).ok,
+    ).toBe(false),
+  );
+}
+for (const texto of ["84 %", "0 %", "16.054 contratos", "$3 046 774 881"]) {
+  test("respalda " + texto, () =>
+    expect(
+      evaluarGuardaSalida({ texto, resultadosHerramientas, urlBase }).ok,
+    ).toBe(true),
+  );
+}
+test("solo pares COP permitidos y porcentajes explícitos", () => {
+  const permite = (texto: string, datos: unknown) =>
+    evaluarGuardaSalida({ texto, resultadosHerramientas: [datos], urlBase }).ok;
+  expect(permite("40 %", { facturadoCop: 4, pagadoCop: 10 })).toBe(true);
+  expect(permite("40 %", { otroCop: 4, valorCop: 10 })).toBe(false);
+  expect(permite("40 %", { contratos: 4, proveedores: 10 })).toBe(false);
+  expect(permite("40 %", { topeBps: 4000 })).toBe(true);
+  expect(permite("40 %", { porcentaje: 40 })).toBe(true);
+});
+
+test("las hojas especiales requieren el contenedor publicado y los campos sensibles se excluyen también en totales", () => {
+  const permite = (texto: string, datos: unknown) =>
+    evaluarGuardaSalida({ texto, resultadosHerramientas: [datos], urlBase }).ok;
+  expect(permite("15", { totales: { proveedoresJuridicos: 15 } })).toBe(true);
+  expect(permite("15", { totales: { entidadesNit: 15 } })).toBe(false);
+  expect(
+    permite("15", { otro: { proveedoresJuridicos: 15, poblacion: 15 } }),
+  ).toBe(false);
+  expect(permite("15", { tokenAcceso: { contratos: 15 } })).toBe(false);
+  expect(permite("15", { resumen: { asignacionesAbiertas: 15 } })).toBe(true);
+});
