@@ -73,7 +73,7 @@ function esperarSecop(datos: Sismo) {
     pesos,
     fecha,
     ...fuentes,
-    ...(albergue ? [...cifras(albergue.entidad.nombre), monto] : []),
+    ...(albergue ? [...cifras(albergue.entidad.nombre), monto, fecha] : []),
     fecha,
     ...(albergue
       ? [
@@ -85,6 +85,7 @@ function esperarSecop(datos: Sismo) {
           albergue.firmadoEn.slice(0, 10),
           ...cifras(albergue.id),
           monto,
+          fecha,
         ]
       : []),
     fecha,
@@ -102,7 +103,8 @@ function esperarSecop(datos: Sismo) {
       ? [formatearCop(albergue.pagadoCop).slice(2)]
       : []),
     fecha,
-    ...(albergue ? [albergue.firmadoEn.slice(0, 10)] : []),
+    fecha,
+    ...(albergue ? [albergue.firmadoEn.slice(0, 10), fecha] : []),
   ]);
   expect(salida).toContain('href="https://www.datos.gov.co/d/jbjy-vk9h"');
   expect(salida).not.toContain("jbjy-vk9h.json");
@@ -385,4 +387,28 @@ test("los llamados a la acción y controles usan tiempo presente acorde con el c
   for (const ruta of rutasInternas) {
     await access(join(import.meta.dir, "../../app", ruta.slice(1), "page.tsx"));
   }
+});
+
+test("cada enlace a SECOP o datos.gov.co abre en nueva pestaña con rel noopener y muestra fuente y corte", async () => {
+  const datos = await publicado();
+  const reglas = await leerReglas(datos);
+  const corte = resumirCorte(datos);
+  const marcado = renderToStaticMarkup(
+    <Relato corte={corte} reglas={reglas} />,
+  );
+  const enlaces = [...marcado.matchAll(/<a\b([^>]*)>/g)].map((m) => m[1]);
+  const secop = enlaces.filter((attrs) =>
+    /href="https:\/\/(?:community\.secop\.gov\.co|www\.datos\.gov\.co)/.test(
+      attrs,
+    ),
+  );
+  expect(secop.length).toBeGreaterThan(0);
+  for (const attrs of secop) {
+    expect(attrs).toContain(`target="_blank"`);
+    expect(attrs).toMatch(/rel="[^"]*\bnoopener\b[^"]*"/);
+  }
+  expect(marcado).toContain(`SECOP II · corte ${datos.meta.corteDatos}`);
+  expect(marcado).toContain(`Fuente: SECOP II, corte ${datos.meta.corteDatos}`);
+  expect(marcado).toContain(`(SECOP II, corte ${datos.meta.corteDatos})`);
+  expect(marcado).toContain(`SECOP II, corte ${datos.meta.corteDatos}`);
 });

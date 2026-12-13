@@ -20,19 +20,21 @@ function clave(t: string) {
 
 function enlace(url: string, etiqueta: string) {
   return (
-    <a href={url} rel="noreferrer" target="_blank">
+    <a href={url} rel="noopener noreferrer" target="_blank">
       {etiqueta} <Icono tipo="salir" />
     </a>
   );
 }
 
-function Ficha({
+export function Ficha({
   caso: c,
   n,
+  corte,
   buscar,
 }: {
   caso: Caso;
   n: Nodo;
+  corte: string;
   buscar: (texto: string) => void;
 }) {
   const { enlaces } = red(c);
@@ -69,6 +71,11 @@ function Ficha({
         {c.url && enlace(c.url, `Abrir expediente ${c.origen}`)}
         {c.origen === "Mesa" &&
           enlace("/mesa/espina", "Consultar la espina de la Mesa")}
+        {c.origen !== "Mesa" && (c.url || n.url) && (
+          <small className="ga-fuente">
+            Fuente: {c.origen} · corte {corte}
+          </small>
+        )}
       </div>
       {relacionado && (
         <button
@@ -442,7 +449,9 @@ export function Explorador({
         {lista && casos ? (
           <Buscador casos={casos} texto={consulta} seleccionar={cambiar} />
         ) : (
-          visible && <Ficha caso={c} n={visible} buscar={buscar} />
+          visible && (
+            <Ficha caso={c} n={visible} corte={corte} buscar={buscar} />
+          )
         )}
       </dialog>
     </section>

@@ -56,7 +56,7 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
                   return (
                     <span key={f.id}>
                       {url ? (
-                        <a href={url} target="_blank" rel="noreferrer">
+                        <a href={url} target="_blank" rel="noopener noreferrer">
                           {f.nombre} ↗
                         </a>
                       ) : (
