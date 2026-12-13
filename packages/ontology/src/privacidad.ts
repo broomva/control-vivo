@@ -58,6 +58,21 @@ export function esPersonaJuridica(registro: RegistroParte): boolean {
   if ("tipo" in rec && rec.tipo !== undefined && rec.tipo !== "juridica") {
     return false;
   }
+  if (
+    "clasificacion" in rec &&
+    rec.clasificacion !== undefined &&
+    rec.clasificacion !== "juridica_verificada"
+  ) {
+    return false;
+  }
+  if ("tipoDocumento" in rec && rec.tipoDocumento !== undefined) {
+    if (
+      typeof rec.tipoDocumento !== "string" ||
+      rec.tipoDocumento.trim().toUpperCase() !== "NIT"
+    ) {
+      return false;
+    }
+  }
   return true;
 }
 

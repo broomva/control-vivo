@@ -285,3 +285,36 @@ test("partePublica conserva el nombre literal", () => {
     }),
   ).toEqual({ id: "p", nombre: "Empresa Sintética S.A.S.", publica: true });
 });
+
+test("esPersonaJuridica rechaza marcadores contradictorios en tipoDocumento o clasificacion", () => {
+  const evaluar = (verificacion: Record<string, unknown>) =>
+    esPersonaJuridica({
+      clase: "proveedor",
+      id: "p-contrad",
+      nombre: "Empresa Sintética S.A.S.",
+      verificacion,
+    });
+  expect(evaluar({ tipoPersona: "juridica", tipoDocumento: "NIT" })).toBe(true);
+  expect(evaluar({ tipoPersona: "juridica", tipoDocumento: " nit " })).toBe(
+    true,
+  );
+  expect(
+    evaluar({ tipoPersona: "juridica", clasificacion: "juridica_verificada" }),
+  ).toBe(true);
+  for (const verificacion of [
+    { tipoPersona: "juridica", tipoDocumento: "CC" },
+    { tipoPersona: "juridica", tipoDocumento: "CE" },
+    { tipoPersona: "juridica", tipoDocumento: "TI" },
+    { tipoPersona: "juridica", tipoDocumento: "" },
+    { tipoPersona: "juridica", tipoDocumento: null },
+    { tipoPersona: "juridica", clasificacion: "declaraciones_contradictorias" },
+    { tipoPersona: "juridica", clasificacion: "sin_declaracion_verificada" },
+    { tipoPersona: "juridica", clasificacion: "persona_natural" },
+    { tipoPersona: "juridica", clasificacion: null },
+  ]) {
+    expect([verificacion, evaluar(verificacion)]).toEqual([
+      verificacion,
+      false,
+    ]);
+  }
+});

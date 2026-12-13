@@ -1,10 +1,16 @@
 import { createHash } from "node:crypto";
-import { copATexto, copDesdeTexto } from "@control-vivo/ontology";
+import {
+  copATexto,
+  copDesdeTexto,
+  esPersonaJuridica,
+} from "@control-vivo/ontology";
 import type { ContratoSecop, Sismo } from "@/lib/atlas/sismo";
 
 export const ESQUEMA_NIT = "CO-NIT";
-export const PREFIJO_HASH_PARTE = "CO-HASH";
-const ESPACIO_HASH = "control-vivo:ocds:parte:v1";
+export const PREFIJO_SECOP = "CO-SECOP";
+export const PREFIJO_ENTIDAD_OPACA = "CO-ENT";
+export const PREFIJO_PARTE_CONTRATO = "CO-PARTE";
+const ESPACIO_ENTIDAD_OPACA = "control-vivo:ocds:entidad:v1";
 
 /**
  * Extrae dígitos ASCII de un NIT de organización. Devuelve null cuando el valor
@@ -17,20 +23,47 @@ export function normalizarNitPublico(valor: string | undefined): string | null {
 }
 
 /**
- * Identificador determinista derivado de SHA-256 (16 caracteres hexadecimales)
- * para partes sin NIT público verificable y para toda persona natural.
- * Nunca incluye números de documento de personas naturales.
+ * Extrae el sufijo de un código opaco de proveedor publicado por SECOP II
+ * (por ejemplo `secop-731496360`, que proviene de `codigo_proveedor` y nunca
+ * de un documento de identidad).
  */
-export function idParteOcdsHash(
-  rol: "buyer" | "supplier",
-  clase: string,
-  clave: string,
-): string {
+export function codigoSecopOpaco(valor: string | undefined): string | null {
+  if (!valor) return null;
+  const coincidencia = /^secop-([a-z0-9]+)$/i.exec(valor.trim());
+  return coincidencia ? coincidencia[1].toLowerCase() : null;
+}
+
+/**
+ * Detecta valores numéricos o con forma de documento de identidad (cédula,
+ * extranjería, tarjeta, pasaporte, PPT, NIT, RUT) que nunca deben derivar
+ * un identificador público de una parte no verificada como persona jurídica.
+ */
+export function esIdentificadorDocumento(valor: string | undefined): boolean {
+  if (!valor) return false;
+  const limpio = valor.trim();
+  if (!limpio) return false;
+  if (/^[\d.\s-]+$/.test(limpio) && /\d/.test(limpio)) return true;
+  return /^(?:cc|ce|ti|rc|pa|pas|pasaporte|ppt|pep|nit|nuip|rut|dni|doc)[\s.:/-]*\d[\d.\s-]*$/i.test(
+    limpio,
+  );
+}
+
+function esIdContratoSecop(valor: string): boolean {
+  return /^CO\d+\.[A-Z]+\.\d+$/i.test(valor.trim());
+}
+
+/**
+ * Identificador determinista para una entidad pública sin NIT disponible,
+ * calculado únicamente sobre su código DIVIPOLA y nombre público.
+ */
+export function idEntidadOpacaOcds(divipola: string, nombre: string): string {
   const resumen = createHash("sha256")
-    .update(`${ESPACIO_HASH}|${rol}|${clase}|${clave.trim()}`)
+    .update(
+      `${ESPACIO_ENTIDAD_OPACA}|${divipola.trim()}|${nombre.trim().toUpperCase()}`,
+    )
     .digest("hex")
     .slice(0, 16);
-  return `${PREFIJO_HASH_PARTE}-${resumen}`;
+  return `${PREFIJO_ENTIDAD_OPACA}-${resumen}`;
 }
 
 export interface IdentificadorOcds {
@@ -50,7 +83,22 @@ export interface ReferenciaParteOcds {
   name?: string;
 }
 
-export function parteEntidadOcds(contrato: ContratoSecop): {
+export type ProveedorOcdsEntrada = ContratoSecop["proveedor"] & {
+  tipoDocumento?: string | null;
+  verificacion?: unknown;
+};
+
+export type ContratoOcdsEntrada = Omit<ContratoSecop, "proveedor"> & {
+  proveedor: ProveedorOcdsEntrada;
+};
+
+export type CorteOcdsSecop = {
+  meta: Pick<Sismo["meta"], "extraidoEn">;
+  contratos: ContratoOcdsEntrada[];
+  proveedores: ReadonlyArray<Pick<Sismo["proveedores"][number], "nit">>;
+};
+
+export function parteEntidadOcds(contrato: ContratoOcdsEntrada): {
   referencia: ReferenciaParteOcds;
   identificador?: IdentificadorOcds;
 } {
@@ -63,22 +111,68 @@ export function parteEntidadOcds(contrato: ContratoSecop): {
       identificador: { scheme: ESQUEMA_NIT, id: nit },
     };
   }
-  const clave = `${entidad.divipola}|${entidad.nombre.trim().toUpperCase()}`;
   return {
     referencia: {
-      id: idParteOcdsHash("buyer", "entidad", clave),
+      id: idEntidadOpacaOcds(entidad.divipola, entidad.nombre),
       name: entidad.nombre,
     },
   };
 }
 
-export function parteProveedorOcds(contrato: ContratoSecop): {
+function esProveedorJuridicoVerificado(
+  proveedor: ProveedorOcdsEntrada,
+  nitsVerificados: ReadonlySet<string>,
+): boolean {
+  const nit = normalizarNitPublico(proveedor.id);
+  const enRegistroVerificado = nit !== null && nitsVerificados.has(nit);
+  const extra =
+    typeof proveedor.verificacion === "object" &&
+    proveedor.verificacion !== null &&
+    !Array.isArray(proveedor.verificacion)
+      ? (proveedor.verificacion as Record<string, unknown>)
+      : {};
+  const evidencia: Record<string, unknown> = {
+    ...extra,
+    tipoPersona:
+      extra.tipoPersona !== undefined && extra.tipoPersona !== "juridica"
+        ? extra.tipoPersona
+        : proveedor.tipo,
+    tipo:
+      extra.tipo !== undefined && extra.tipo !== "juridica"
+        ? extra.tipo
+        : proveedor.tipo,
+    ...(proveedor.clasificacion !== undefined
+      ? { clasificacion: proveedor.clasificacion }
+      : {}),
+    ...(proveedor.tipoDocumento !== undefined
+      ? { tipoDocumento: proveedor.tipoDocumento }
+      : {}),
+    esPersonaJuridica:
+      "esPersonaJuridica" in extra &&
+      extra.esPersonaJuridica !== undefined &&
+      extra.esPersonaJuridica !== true
+        ? extra.esPersonaJuridica
+        : enRegistroVerificado,
+  };
+  return esPersonaJuridica({
+    clase: "proveedor",
+    id: proveedor.id,
+    nombre: proveedor.nombre ?? "",
+    verificacion: evidencia,
+  });
+}
+
+export function parteProveedorOcds(
+  contrato: ContratoOcdsEntrada,
+  nitsVerificados: ReadonlySet<string>,
+): {
   referencia: ReferenciaParteOcds;
   identificador?: IdentificadorOcds;
 } {
   const { proveedor } = contrato;
   const name = proveedor.nombre ?? undefined;
-  if (proveedor.tipo === "juridica") {
+
+  if (esProveedorJuridicoVerificado(proveedor, nitsVerificados)) {
     const nit = normalizarNitPublico(proveedor.id);
     if (nit) {
       return {
@@ -87,18 +181,33 @@ export function parteProveedorOcds(contrato: ContratoSecop): {
       };
     }
   }
-  const clave =
-    proveedor.id.trim() ||
-    (proveedor.nombre
-      ? `nombre:${proveedor.nombre.trim().toUpperCase()}`
-      : "") ||
-    `contrato:${contrato.id}`;
-  return {
-    referencia: {
-      id: idParteOcdsHash("supplier", proveedor.tipo, clave),
-      name,
-    },
-  };
+
+  const codigoSecop = codigoSecopOpaco(proveedor.id);
+  if (codigoSecop) {
+    return {
+      referencia: { id: `${PREFIJO_SECOP}-${codigoSecop}`, name },
+    };
+  }
+
+  const crudo = proveedor.id.trim();
+  if (!crudo || esIdContratoSecop(crudo)) {
+    return {
+      referencia: {
+        id: `${PREFIJO_PARTE_CONTRATO}-${contrato.id}`,
+        name,
+      },
+    };
+  }
+
+  if (esIdentificadorDocumento(crudo)) {
+    throw new Error(
+      "Exportación OCDS rechazada: proveedor no verificado con identificador numérico o con forma de documento.",
+    );
+  }
+
+  throw new Error(
+    "Exportación OCDS rechazada: identificador de proveedor no opaco ni reconocido.",
+  );
 }
 
 function combinarPartes(
@@ -141,21 +250,23 @@ function combinarPartes(
 
 /**
  * Construye un paquete OCDS 1.1 a partir del corte público de SECOP II.
- * Las organizaciones con NIT público reciben `CO-NIT-<nit>` y las personas
- * naturales o registros sin NIT verificado reciben un hash determinista `CO-HASH-<hex>`.
+ * Publica `CO-NIT-<nit>` únicamente para entidades con NIT público y
+ * proveedores verificados como persona jurídica (`esPersonaJuridica` + RUES).
+ * Para las demás partes usa códigos opacos `CO-SECOP-<codigo>` o
+ * `CO-PARTE-<contrato>` y rechaza entradas numéricas o con forma de documento.
  */
-export type CorteOcdsSecop = {
-  meta: Pick<Sismo["meta"], "extraidoEn">;
-  contratos: ContratoSecop[];
-};
-
 export function construirPaqueteOcdsSecop(datos: CorteOcdsSecop, uri: string) {
   const publishedDate = datos.meta.extraidoEn;
+  const nitsVerificados = new Set<string>();
+  for (const p of datos.proveedores) {
+    const nit = normalizarNitPublico(p.nit);
+    if (nit) nitsVerificados.add(nit);
+  }
   const json = JSON as JSON & { rawJSON(texto: string): unknown };
   const releases = datos.contratos.map((c) => {
     const ocid = `ocds-provisional-${c.id}`;
     const comprador = parteEntidadOcds(c);
-    const proveedor = parteProveedorOcds(c);
+    const proveedor = parteProveedorOcds(c, nitsVerificados);
     const value = {
       amount: json.rawJSON(copATexto(copDesdeTexto(c.valorCop))),
       currency: "COP",

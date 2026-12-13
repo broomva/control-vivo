@@ -35,6 +35,7 @@ test("GET exporta cada contrato de SECOP con IDs estables por parte y sin docume
     ).toEqual([]);
     expect(json.releases).toHaveLength(datos.contratos.length);
 
+    const nitsVerificados = new Set(datos.proveedores.map((p) => p.nit));
     const entidades = new Map<string, string>();
     const proveedores = new Map<string, string>();
 
@@ -46,11 +47,19 @@ test("GET exporta cada contrato de SECOP con IDs estables por parte y sin docume
 
       const proveedorRef = r.awards[0].suppliers[0];
       expect(proveedorRef.name).toBe(c.proveedor.nombre ?? undefined);
-      if (c.proveedor.tipo === "juridica") {
+      if (
+        c.proveedor.tipo === "juridica" &&
+        c.proveedor.clasificacion === undefined &&
+        nitsVerificados.has(c.proveedor.id)
+      ) {
         expect(proveedorRef.id).toBe(`CO-NIT-${c.proveedor.id}`);
+        expect(r.parties[1].identifier).toEqual({
+          scheme: "CO-NIT",
+          id: c.proveedor.id,
+        });
       } else {
-        expect(proveedorRef.id).toMatch(/^CO-HASH-[a-f0-9]{16}$/);
-        expect(proveedorRef.id).not.toContain(c.proveedor.id);
+        expect(proveedorRef.id).toMatch(/^CO-SECOP-[a-z0-9]+$/);
+        expect(r.parties[1].identifier).toBeUndefined();
       }
 
       const claveProveedor = `${c.proveedor.tipo}:${c.proveedor.id}`;
