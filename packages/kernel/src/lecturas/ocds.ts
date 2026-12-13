@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   copATexto,
   copDesdeTexto,
@@ -25,6 +26,20 @@ interface Movimiento {
   creado_en: Date;
   monto_cop: string | null;
   clase: "factura" | "recibido" | "pago";
+}
+
+const ESPACIO_HASH_PARTE = "control-vivo:ocds:parte:v1";
+
+function idParteMesa(
+  rol: "buyer" | "supplier",
+  workspaceId: string,
+  parteId: string,
+): string {
+  const resumen = createHash("sha256")
+    .update(`${ESPACIO_HASH_PARTE}|${rol}|mesa|${workspaceId}|${parteId}`)
+    .digest("hex")
+    .slice(0, 16);
+  return `CO-HASH-${resumen}`;
 }
 
 // OCDS exige números JSON. Bun y Node 24 permiten escribir los dígitos
@@ -131,9 +146,11 @@ export function leerPaqueteOcds(workspaceId: string, uri: string) {
     ).creado_en.toISOString();
     const releases = compras.map((a) => {
       const ocid = `ocds-provisional-${a.id}`;
-      // Referencias locales a la compra, independientes de la identidad.
-      const buyer = { id: `comprador-${a.id}` };
-      const supplier = { id: `proveedor-${a.id}` };
+      // Identificadores estables por parte con hash determinista, sin exponer documentos ni UUID.
+      const buyer = { id: idParteMesa("buyer", workspaceId, a.actor_id) };
+      const supplier = {
+        id: idParteMesa("supplier", workspaceId, a.proveedor_id),
+      };
       const clave = normalizarItem(a.concepto);
       const item = ITEMS_REFERENCIA.find((i) => i.clave === clave);
       const items = item

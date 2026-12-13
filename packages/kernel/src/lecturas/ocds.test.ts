@@ -195,7 +195,17 @@ test("totales de contratos y giros coinciden con leerTablero", async () => {
 });
 
 test("la descarga es estable y otro espacio sin compras no publica un paquete vacío", async () => {
-  expect(JSON.stringify(await leerPaqueteOcds(ws, uri))).toBe(texto);
+  const repetido = await leerPaqueteOcds(ws, uri);
+  expect(JSON.stringify(repetido)).toBe(texto);
+  const compradores = new Set(datos.releases.map((r) => r.buyer.id));
+  const idsProveedores = new Set(
+    datos.releases.map((r) => r.awards[0].suppliers[0].id),
+  );
+  expect(compradores.size).toBe(1);
+  expect(idsProveedores.size).toBe(proveedores.length);
+  for (const id of [...compradores, ...idsProveedores]) {
+    expect(id).toMatch(/^CO-HASH-[a-f0-9]{16}$/);
+  }
   expect(
     await leerPaqueteOcds(await base.crearWorkspace(), uri),
   ).toBeUndefined();
