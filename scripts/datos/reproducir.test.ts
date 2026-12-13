@@ -314,7 +314,7 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
     senalesRegistro: ["SIN_REGISTRO_ABIERTO"],
   });
 
-  // Proveedores anonimizados por declaraciones_contradictorias o sin_declaracion_verificada
+  // Proveedores sin cruce por declaraciones_contradictorias o sin_declaracion_verificada
   // vuelven a REGISTRO_INCOMPLETO (no PERSONA_NATURAL), y MONTO_CERO sigue primero.
   const rMotivos = await reproducir(
     {
@@ -327,7 +327,7 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
             id: "pn-0098",
             nombre: null,
             tipo: "natural",
-            motivoAnonimizacion: "sin_declaracion_verificada",
+            clasificacion: "sin_declaracion_verificada",
           },
           objeto: null,
         }),
@@ -336,7 +336,7 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
             id: "pn-0099",
             nombre: null,
             tipo: "natural",
-            motivoAnonimizacion: "declaraciones_contradictorias",
+            clasificacion: "declaraciones_contradictorias",
           },
           objeto: null,
         }),
@@ -346,7 +346,7 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
             id: "pn-0100",
             nombre: null,
             tipo: "natural",
-            motivoAnonimizacion: "sin_declaracion_verificada",
+            clasificacion: "sin_declaracion_verificada",
           },
           objeto: null,
         }),
@@ -373,7 +373,7 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
     MONTO_CERO: { n: 1, valorCop: "0" },
   });
   expect(r.limites).toContain(
-    "El motor evaluó 7 de 12 contratos y dejó 5 sin evaluar (1 por anonimización de personas naturales, 2 por falta de un rubro compatible, 1 por datos de registro incompletos y 1 por valor cero).",
+    "El motor evaluó 7 de 12 contratos y dejó 5 sin evaluar (1 por tratarse de personas naturales, 2 por falta de un rubro compatible, 1 por datos de registro incompletos y 1 por valor cero).",
   );
   expect(r.totales.revision).toEqual({
     n: 6,

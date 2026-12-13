@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Pizarra · Control Vivo</title>
 <style>
   :root {
@@ -25,7 +26,6 @@
     }
   }
   .solo body { margin: 0; background: var(--pz-fondo); }
-  .solo #pz { border: 0; border-radius: 0; }
 
   #pz {
     position: relative; height: 760px; overflow: hidden;
@@ -36,6 +36,7 @@
     font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
     touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
   }
+  .solo #pz { border: 0; border-radius: 0; }
   #pz.moviendo { cursor: grabbing; }
   #mundo { position: absolute; left: 0; top: 0; transform-origin: 0 0; --inv: 1; }
   #flechas { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; color: var(--pz-suave); }
@@ -114,7 +115,7 @@
 (() => {
   "use strict";
   const CLAVE = "control-vivo-pizarra-v1";
-  const REVISION = 2; // sube cuando cambia el borrador inicial
+  const REVISION = 3; // sube cuando cambia el borrador inicial
   const TIPOS = { reto: "El reto", dolor: "Dolor", actor: "Actor", paso: "Paso", regla: "Regla", sistema: "Sistema", idea: "Idea", decision: "Por decidir", estado: "Estado" };
   const COLOR = { reto: "#c98a00", dolor: "#d1453b", actor: "#2f6fd6", paso: "#7f7f86", regla: "#1f9d63", sistema: "#7b55d6", idea: "#b9a100", decision: "#e0741b", estado: "#0e9aa7" };
   const $ = (id) => document.getElementById(id);
@@ -129,10 +130,8 @@
     { titulo: "1 · El reto", bandas: [{ cols: [
       col(430,
         n("reto", "La pregunta", "¿Cómo poner el gasto de la emergencia de todos los actores en una sola plataforma, con reglas verificadas antes de asignar los recursos y no solo después?"),
-        n("reto", "Lo que más pesa", "Resolver bien el cupo dinámico y las alertas sobre facturas. Los formularios son lo de menos."),
-        n("reto", "El punto difícil", "El cupo es un porcentaje de un total que cambia con cada compromiso. Hay que definir cómo se recalcula y qué pasa con un rubro que queda por encima de su tope."),
-        n("reto", "El contexto, según el reto", "$58,29 billones en necesidades de financiación. 16 departamentos bajo emergencia económica. 84 % de los contratos del sismo identificados fueron directos. Más de $1 billón en compromisos privados por fuera de los registros del Estado."),
-        n("reto", "Cómo califica el jurado", "Impacto público 30 % · Solución técnica 25 % · Innovación 20 % · Viabilidad 15 % · Pitch 10 %.\nDos jurados evalúan el video y el prototipo; nadie presenta en persona.")),
+        n("reto", "Cupo dinámico", "El cupo de un rubro depende del total comprometido. Cuando cambia el total, se recalcula el tope."),
+        n("reto", "Revisión de facturas", "Se comprueban la identidad de la factura, el monto asignado y la constancia de recibido.")),
       col(340,
         n("dolor", "Sobreprecio", "Compras por encima de lo que cuestan bienes comparables."),
         n("dolor", "Proveedor atípico", "Recién creado, o con una actividad que no tiene que ver con lo que vende."),
@@ -182,7 +181,7 @@
         col(300, n("actor", "Cooperación internacional", "No entra al presupuesto nacional. Va por convenio: cada parte compromete un monto.")),
         col(300, n("actor", "Aportes privados", "Donaciones y colectas. Hoy quedan por fuera de los registros del Estado.")),
       ] },
-      { etiqueta: "El proceso", sub: "Como lo dibujó el equipo", cadena: true, cols: [
+      { etiqueta: "El proceso", cadena: true, cols: [
         col(240, n("paso", "1 · Necesidad", "La población afectada identifica daños y necesidades. Reportan alcaldías y gobernaciones."),
           n("idea", "", "Idea: la voz del territorio, y quién cubre qué y dónde.")),
         col(240, n("paso", "2 · Reporte", "La necesidad llega a quien coordina la respuesta."),
@@ -202,19 +201,14 @@
           n("dolor", "", "Hoy llega cuando el dinero ya se giró."),
           n("sistema", "Aquí entra", "Historial encadenado: la auditoría lee, ya no reconstruye.")),
       ] },
-      { etiqueta: "Ideas de la mesa", cols: [
-        col(380, n("idea", "El giro que pide el reto", "Validar antes de asignar. Un tablero muestra lo que ya se ejecutó; aquí la regla impide el gasto que no cumple.")),
-        col(380, n("idea", "La plataforma no toca el dinero", "Es la caja registradora que clasifica, no la bodega. Para que el control pese, se cuelga de un paso que ya existe: sin el visto bueno del sistema, no se firma.")),
-        col(380, n("idea", "Por qué se sumaría un privado", "Reputación: una iniciativa con validación frente a una que no la tiene.")),
-      ] },
     ] },
 
     { titulo: "4 · La solución: Control Vivo", bandas: [
       { cols: [ col(620, n("sistema", "Principio", "Las reglas deciden, la IA explica y las personas firman lo que requiere firma.")) ] },
       { etiqueta: "Canales", cols: [
         col(270, n("sistema", "Mesa de Control (web)", "Simular y confirmar acciones, ver alertas y el historial.", "s-mesa")),
-        col(270, n("sistema", "Vista ciudadana", "Saldo por rubro a la vista de cualquiera.", "s-vista")),
-        col(270, n("sistema", "Agente siempre activo", "Conversación. Lee tablero, alertas y pendientes; simula y propone. WhatsApp como canal está por decidir.", "s-agente")),
+        col(270, n("sistema", "Vista ciudadana", "Consulta de contratos, facturas y pagos publicados en SECOP.", "s-vista")),
+        col(270, n("sistema", "Agente siempre activo", "Conversación. Lee tablero, alertas y pendientes; simula y propone.", "s-agente")),
       ] },
       { etiqueta: "Una sola puerta", cols: [
         col(400, n("regla", "Acciones con nombre", "Todo cambio es una acción: topes.reasignar, asignacion.crear, factura.registrar, recibido.registrar, pago.girar. Cada una dice qué rol puede usarla.", "s-acc")),
@@ -231,16 +225,10 @@
         col(200, n("sistema", "El modelo aconseja", "Extrae campos de documentos y explica alertas. Nunca decide.", "s-ia")),
         col(200, n("sistema", "DIAN y RUES", "Simulados y marcados como simulados.", "s-dian")),
       ] },
-      { etiqueta: "Construcción", cols: [
-        col(200, n("estado", "En main", "Base, contrato de datos, CI y rama protegida.")),
-        col(200, n("estado", "En revisión", "Presupuesto y cupo (PR 1). Mesa y acceso (PR 2). Proveedores, factura, recibido y pago (PR 3).")),
-        col(200, n("estado", "En revisión", "Precios de referencia (PR 4). Agente (PR 9).")),
-        col(200, n("estado", "Nota", "Estado del sábado 14:40. Edita esta nota cuando cambie.")),
-      ] },
     ] },
 
     { titulo: "5 · Flujos clave", bandas: [
-      { etiqueta: "Cupo dinámico", sub: "Lo que más pesa", cadena: true, cols: [
+      { etiqueta: "Cupo dinámico", cadena: true, cols: [
         col(215, n("paso", "Entra o sale presupuesto", "presupuesto.comprometer o presupuesto.retirar")),
         col(215, n("paso", "Cambia el total vigente", "Con cada compromiso.")),
         col(215, n("regla", "Se recalcula cada tope", "Tope del rubro = su porcentaje × el total vigente.")),
@@ -262,7 +250,7 @@
         col(215, n("paso", "Llega la factura", "factura.registrar, con CUFE. Verificación DIAN simulada.")),
         col(215, n("regla", "¿Repetida?", "El número se normaliza antes de comparar: mayúsculas y espacios no la disfrazan.")),
         col(215, n("regla", "¿Supera lo asignado?", "Lo facturado nunca pasa de lo asignado.")),
-        col(215, n("paso", "Recibido", "recibido.registrar. Puede ser parcial: llegaron 24 de 30.")),
+        col(215, n("paso", "Recibido", "recibido.registrar. Puede ser parcial.")),
         col(215, n("regla", "Pago solo por lo recibido", "pago.girar lo hace el aprobador.")),
         col(215, n("estado", "Cuadre por rubro", "Facturado ≤ asignado ≤ tope, siempre a la vista.")),
       ] },
@@ -276,24 +264,8 @@
       ] },
     ] },
 
-    { titulo: "6 · Ideas, decisiones y pitch", bandas: [{ cols: [
+    { titulo: "6 · Controles de una compra", bandas: [{ cols: [
       col(330,
-        n("carril", "Ideas de la mesa", ""),
-        n("idea", "Sello de confianza", "Vista pública por actor: identidad verificada, cuánto comprometió y cuánto se asignó, facturó, recibió y pagó. El valor es la confianza, no la obligación."),
-        n("idea", "Autorreporte", "Un actor privado sube su extracto o una foto. El agente extrae los campos y simula la acción."),
-        n("idea", "Quién cubre qué y dónde", "Deseable del reto: que dos actores no compren lo mismo para el mismo municipio."),
-        n("idea", "La voz del territorio", "Que la gente diga qué es más urgente, por WhatsApp o SMS. No está en los criterios del reto."),
-        n("idea", "Fotos como soporte", "Foto e inventario al recibir."),
-        n("idea", "Rumores y redes como alerta", "Dudas de viabilidad en 24 horas. Fuera de la ruta crítica.")),
-      col(330,
-        n("carril", "Por decidir", ""),
-        n("decision", "¿Segunda firma para un rescate de topes?", "Hoy es una acción rápida con motivo y registro. Una segunda firma da más control y frena la urgencia."),
-        n("decision", "¿Los cuatro dolores o dos bien hechos?", "El reto pesa más el cupo dinámico y las alertas de factura."),
-        n("decision", "¿WhatsApp como canal del agente?", "El agente ya conversa. Falta decidir si se conecta a WhatsApp."),
-        n("decision", "¿Cuántos rubros en la demo?", "Construir para todos, mostrar dos o tres."),
-        n("decision", "Nombre del equipo y quién graba", "El video dura máximo 2 minutos.")),
-      col(330,
-        n("carril", "El pitch", "El ciclo completo, con datos"),
         n("paso", "1 · Proveedor validado", "", "p1"),
         n("paso", "2 · Rubro con tope", "", "p2"),
         n("paso", "3 · Asignación", "", "p3"),

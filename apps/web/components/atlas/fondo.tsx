@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { AvisoReproduccion } from "@/components/mesa/aviso-reproduccion";
 import { comprometido, esLectura, redFondo } from "@/lib/atlas/fondo";
 import type { LecturaFondo } from "@/lib/atlas/sismo";
 import { formatearFecha } from "@/lib/formato";
@@ -9,7 +10,7 @@ import { Diagrama, Selector, useDiagrama } from "./diagrama";
 
 const intervalo = 5000;
 type Lecturas = { actual: LecturaFondo; anterior?: LecturaFondo };
-export function Fondo() {
+export function Fondo({ conReproduccion }: { conReproduccion: boolean }) {
   const [lecturas, guardar] = useState<Lecturas>();
   const [error, fallo] = useState(false);
   const router = useRouter();
@@ -80,11 +81,15 @@ export function Fondo() {
       {error && (
         <p aria-live="polite">Sin conexión. Se conserva la última lectura.</p>
       )}
-      <FlujoFondo {...lecturas} />
+      <FlujoFondo {...lecturas} conReproduccion={conReproduccion} />
     </>
   );
 }
-function FlujoFondo({ actual, anterior }: Lecturas) {
+function FlujoFondo({
+  actual,
+  anterior,
+  conReproduccion,
+}: Lecturas & { conReproduccion: boolean }) {
   const [seleccion, elegir] = useState("");
   const red = useMemo(() => redFondo(actual, anterior), [actual, anterior]);
   const vista = useDiagrama(red, actual.capas, seleccion);
@@ -107,6 +112,7 @@ function FlujoFondo({ actual, anterior }: Lecturas) {
           elegir={elegir}
         />
       </div>
+      {conReproduccion && <AvisoReproduccion />}
       <div className="resumen-fondos">
         <div>
           Total comprometido
@@ -115,13 +121,13 @@ function FlujoFondo({ actual, anterior }: Lecturas) {
           </strong>
         </div>
         <div>
-          Disponible
+          Disponible en la Mesa
           <strong>
             <Pesos valor={disponible} />
           </strong>
         </div>
         <div>
-          Pagado
+          Pagado por la Mesa
           <strong className="ok">
             <Pesos valor={pagado} />
           </strong>

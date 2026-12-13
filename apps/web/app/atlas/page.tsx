@@ -9,12 +9,16 @@ import { leerCoberturaDeLaMeta } from "@/lib/atlas/meta-del-reto";
 import { enlacePublico } from "@/lib/atlas/sismo";
 
 export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
-  const { vista: clave } = await searchParams;
+  const { vista: clave, municipio } = await searchParams;
   if (typeof clave === "string" && Object.hasOwn(internas, clave)) {
     redirect(`/mesa/atlas?vista=${clave}`);
   }
   const vista =
-    clave === "territorio" || clave === "proveedores" ? clave : "flujo";
+    clave === "proveedores"
+      ? "proveedores"
+      : clave === "territorio" || municipio !== undefined
+        ? "territorio"
+        : "flujo";
   const [datos, cobertura] = await Promise.all([
     instantanea(),
     leerCoberturaDeLaMeta(),
@@ -75,9 +79,10 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
           <Fondos datos={datos} />
         ) : (
           <Territorio
-            key={vista}
+            key={JSON.stringify([vista, municipio])}
             datos={datos}
             senales={vista === "proveedores"}
+            municipio={Array.isArray(municipio) ? "" : municipio}
           />
         )}
       </Vistas>

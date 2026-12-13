@@ -9,7 +9,11 @@ if (existsSync(rootEnvFile)) {
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: resolve(__dirname, "../.."),
-  outputFileTracingIncludes: { "/atlas": ["./public/datos/sismo/*.json"] },
+  outputFileTracingIncludes: Object.fromEntries(
+    ["/", "/vista", "/atlas", "/api/publico/ocds", "/api/agente/*"].map(
+      (ruta) => [ruta, ["./public/datos/sismo/*.json"]],
+    ),
+  ),
   transpilePackages: ["@control-vivo/ontology", "@control-vivo/kernel"],
   turbopack: {
     rules: {

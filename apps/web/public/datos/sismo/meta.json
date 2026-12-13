@@ -4,11 +4,7 @@
     "La tabla abierta de rubros presupuestales de SECOP II no arrojó cruces para los contratos de 2026 del conjunto porque su histórico abierto cubre hasta 2022.",
     "Se observaron 287 registros de adiciones o modificaciones en SECOP II para los contratos del conjunto.",
     "El conjunto reúne 123 unidades contratantes (109 NIT), porque varias dependencias y seccionales comparten el mismo NIT.",
-    "43 contratos llegaron de SECOP II con ciudad o departamento \"No Definido\" y se resolvieron al municipio oficial DIVIPOLA según el nombre o sede de la entidad contratante.",
-    "43 contratos registrados en SECOP II con tipo NIT se anonimizaron por no contar con forma societaria verificada sin contradicciones en el registro mercantil abierto (Ley 1581 de 2012).",
-    "4 contratos con tipo de documento del proveedor distinto de NIT y de cédula de ciudadanía se anonimizaron (Ley 1581 de 2012).",
-    "La descripción del objeto se omite en 808 contratos de proveedores anonimizados (761 de persona natural declarada, 7 con declaraciones contradictorias entre fuentes y 40 sin declaración verificada en esta consulta; Ley 1581 de 2012).",
-    "1 contratos adicionales tuvieron su objeto omitido por mencionar el nombre o documento de un proveedor anonimizado (Ley 1581 de 2012)."
+    "43 contratos llegaron de SECOP II con ciudad o departamento \"No Definido\" y se resolvieron al municipio oficial DIVIPOLA según el nombre o sede de la entidad contratante."
   ],
   "corteDatos": "2026-12-12",
   "extraidoEn": "2026-12-12T19:04:30.000Z",

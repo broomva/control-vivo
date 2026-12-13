@@ -1,7 +1,7 @@
 {
   "fuente": {
     "corteDatos": "2026-12-12",
-    "extraidoEn": "2026-12-13T01:11:58.204Z",
+    "extraidoEn": "2026-12-13T05:12:51.744Z",
     "plataforma": "SECOP II",
     "conjuntos": [
       {
@@ -12,22 +12,137 @@
     ]
   },
   "limites": [
-    "Solo se publica detalle de personas jurídicas verificadas. Para proveedores anonimizados se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+    "La falta de registros no prueba ausencia de actividad.",
     "La fecha real es la declarada en la plataforma. No certifica el recibo a satisfacción."
   ],
   "total": { "filas": 33, "contratos": 22 },
-  "proveedoresAnonimizados": {
-    "filas": 30,
-    "contratos": 19,
-    "sumaFilasCop": null
-  },
-  "contratosConRegistro": 3,
+  "contratosConRegistro": 22,
   "registros": [
+    {
+      "id": "CO1.PCCNTR.10002250",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-24",
+      "real": "2026-11-26"
+    },
+    {
+      "id": "CO1.PCCNTR.10020187",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-05",
+      "real": "2026-11-05"
+    },
+    {
+      "id": "CO1.PCCNTR.10020187",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-30",
+      "real": null
+    },
+    {
+      "id": "CO1.PCCNTR.10020187",
+      "tipo": "Porcentaje",
+      "esperada": "2026-12-20",
+      "real": null
+    },
+    {
+      "id": "CO1.PCCNTR.10022639",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-20",
+      "real": "2026-11-20"
+    },
+    {
+      "id": "CO1.PCCNTR.10044253",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-17",
+      "real": "2026-11-17"
+    },
+    {
+      "id": "CO1.PCCNTR.10044253",
+      "tipo": "Porcentaje",
+      "esperada": "2026-12-17",
+      "real": null
+    },
+    {
+      "id": "CO1.PCCNTR.10044253",
+      "tipo": "Porcentaje",
+      "esperada": "2026-12-20",
+      "real": null
+    },
+    {
+      "id": "CO1.PCCNTR.10079630",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-11",
+      "real": "2026-11-11"
+    },
+    {
+      "id": "CO1.PCCNTR.10081942",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-26",
+      "real": "2026-11-26"
+    },
     {
       "id": "CO1.PCCNTR.10151386",
       "tipo": "Porcentaje",
       "esperada": "2026-11-27",
       "real": null
+    },
+    {
+      "id": "CO1.PCCNTR.9817794",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-01",
+      "real": "2026-10-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9817794",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-29",
+      "real": "2026-10-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9817796",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-28",
+      "real": "2026-10-22"
+    },
+    {
+      "id": "CO1.PCCNTR.9817796",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-20",
+      "real": "2026-11-12"
+    },
+    {
+      "id": "CO1.PCCNTR.9817797",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-01",
+      "real": "2026-10-29"
+    },
+    {
+      "id": "CO1.PCCNTR.9818193",
+      "tipo": "Porcentaje",
+      "esperada": "2026-09-28",
+      "real": "2026-09-25"
+    },
+    {
+      "id": "CO1.PCCNTR.9818195",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-02",
+      "real": "2026-09-30"
+    },
+    {
+      "id": "CO1.PCCNTR.9818239",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-01",
+      "real": "2026-09-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9818239",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-23",
+      "real": "2026-11-13"
+    },
+    {
+      "id": "CO1.PCCNTR.9818323",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-01",
+      "real": "2026-09-28"
     },
     {
       "id": "CO1.PCCNTR.9818408",
@@ -36,10 +151,70 @@
       "real": "2026-08-15"
     },
     {
+      "id": "CO1.PCCNTR.9858704",
+      "tipo": "Porcentaje",
+      "esperada": "2026-09-07",
+      "real": "2026-09-07"
+    },
+    {
+      "id": "CO1.PCCNTR.9907727",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-03",
+      "real": "2026-10-07"
+    },
+    {
+      "id": "CO1.PCCNTR.9907727",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-02",
+      "real": null
+    },
+    {
+      "id": "CO1.PCCNTR.9913599",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-06",
+      "real": "2026-10-06"
+    },
+    {
+      "id": "CO1.PCCNTR.9913599",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-05",
+      "real": null
+    },
+    {
+      "id": "CO1.PCCNTR.9914301",
+      "tipo": "Recepción de artículos",
+      "esperada": "2026-09-14",
+      "real": "2026-09-14"
+    },
+    {
       "id": "CO1.PCCNTR.9922992",
       "tipo": "Porcentaje",
       "esperada": "2026-10-10",
       "real": "2026-10-03"
+    },
+    {
+      "id": "CO1.PCCNTR.9929643",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-28",
+      "real": "2026-10-28"
+    },
+    {
+      "id": "CO1.PCCNTR.9946495",
+      "tipo": "Porcentaje",
+      "esperada": "2026-10-15",
+      "real": "2026-10-21"
+    },
+    {
+      "id": "CO1.PCCNTR.9946495",
+      "tipo": "Porcentaje",
+      "esperada": "2026-11-14",
+      "real": "2026-11-18"
+    },
+    {
+      "id": "CO1.PCCNTR.9946495",
+      "tipo": "Porcentaje",
+      "esperada": "2026-12-14",
+      "real": null
     }
   ]
 }

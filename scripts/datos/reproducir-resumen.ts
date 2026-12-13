@@ -185,15 +185,15 @@ export function resumir(
     contratos: filas.map((f) => f.evaluacion),
     limites: [
       "El archivo refleja el motor en motorCommit. Se regenera con bun run datos:reproducir y no se actualiza automáticamente con cada cambio del motor.",
-      "La base de los topes es el valor total contratado en el corte, incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro son valores de demostración.",
-      `El máximo acumulado por proveedor de ${formatearCop(MAXIMO_ORDINARIO_COP)} COP es un parámetro de demostración. Su aplicación bloqueó ${sobreMaximo.n} ${sobreMaximo.n === 1 ? "contrato" : "contratos"} por ${formatearCop(BigInt(sobreMaximo.valorCop))} COP.`,
+      "La base de los topes es el valor total contratado en el corte, incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro son valores de simulación.",
+      `El máximo acumulado por proveedor de ${formatearCop(MAXIMO_ORDINARIO_COP)} COP es un parámetro de simulación. Su aplicación bloqueó ${sobreMaximo.n} ${sobreMaximo.n === 1 ? "contrato" : "contratos"} por ${formatearCop(BigInt(sobreMaximo.valorCop))} COP.`,
       "El rubro es una aproximación por prefijo UNSPSC o tipo de contrato. PROVEEDOR_ACTIVIDAD_AJENA compara el CIIU del proveedor con las actividades asociadas a ese rubro.",
       "Precio de referencia no evaluable. Los contratos no desglosan cantidades ni precios unitarios.",
-      "Validación de personas naturales no evaluable. La fuente anonimizada no aporta identificadores.",
+      "Validación de personas naturales no evaluable. La regla requiere datos de registro empresarial.",
       "La fuente pública omite representantes y beneficiarios finales. La experiencia solo incluye contratos anteriores de esta instantánea. La inscripción simulada queda en revisión por falta de beneficiarios publicados. Por eso ningún contrato puede resultar permitido en esta reproducción.",
       "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
       "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
-      `El motor evaluó ${totales.contratos - totales.noEvaluados.n} de ${totales.contratos} contratos y dejó ${totales.noEvaluados.n} sin evaluar (${porMotivo.PERSONA_NATURAL.n} por anonimización de personas naturales, ${porMotivo.SIN_MAPEO.n} por falta de un rubro compatible, ${porMotivo.REGISTRO_INCOMPLETO.n} por datos de registro incompletos y ${porMotivo.MONTO_CERO.n} por valor cero).`,
+      `El motor evaluó ${totales.contratos - totales.noEvaluados.n} de ${totales.contratos} contratos y dejó ${totales.noEvaluados.n} sin evaluar (${porMotivo.PERSONA_NATURAL.n} por tratarse de personas naturales, ${porMotivo.SIN_MAPEO.n} por falta de un rubro compatible, ${porMotivo.REGISTRO_INCOMPLETO.n} por datos de registro incompletos y ${porMotivo.MONTO_CERO.n} por valor cero).`,
     ],
   };
 }

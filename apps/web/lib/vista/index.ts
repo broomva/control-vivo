@@ -178,6 +178,11 @@ export const CONDICIONES: Readonly<Record<string, string>> = {
   MUNICIPIO_NO_CORRESPONDE:
     "el municipio indicado no se pudo validar contra DIVIPOLA",
   AGENTE_NOTA: "el agente dejó una nota para revisión humana",
+  AGENTE_MENSAJE: "el agente registró la traza de un mensaje de canal externo",
+  MENSAJE_NO_ENCONTRADO:
+    "no había un mensaje previo recibido para esa transición",
+  TRANSICION_NO_PERMITIDA:
+    "la transición solicitada sobre el estado del mensaje no estaba permitida",
 };
 
 /** Lo que se publica en lugar de un código que no está en `CONDICIONES`. */
@@ -186,6 +191,7 @@ export const REGLA_NO_CATALOGADA = "Regla no catalogada";
 /** Sobre qué actuó el evento, por su `action_id`. */
 export const OBJETOS: Readonly<Record<string, string>> = {
   "actor.registrar": "el registro de un aportante",
+  "agente.mensaje": "un mensaje del agente",
   "agente.nota": "una nota del agente",
   "asignacion.anular": "la anulación de una compra",
   "asignacion.aprobar": "la aprobación de una compra",
@@ -330,7 +336,7 @@ function plural(n: number, uno: string, varios: string) {
   return `${n} ${n === 1 ? uno : varios}`;
 }
 
-/** El enlace a `/` con la selección dada; omite lo vacío. */
+/** El enlace a `/vista` con la selección dada; omite lo vacío. */
 export function enlaceVista(seleccion: Seleccion, ancla = "vista"): string {
   const params = new URLSearchParams();
   for (const p of PARAMETROS) {
@@ -338,7 +344,7 @@ export function enlaceVista(seleccion: Seleccion, ancla = "vista"): string {
     if (valor) params.set(p, valor);
   }
   const query = params.toString();
-  return `/${query ? `?${query}` : ""}${ancla ? `#${ancla}` : ""}`;
+  return `/vista${query ? `?${query}` : ""}${ancla ? `#${ancla}` : ""}`;
 }
 
 function primero(valor: string | string[] | undefined): string | null {

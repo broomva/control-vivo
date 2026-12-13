@@ -3,9 +3,9 @@ import { muestra } from "./__fixtures__/sismo";
 import { actorMesa, proveedorMesa } from "./datos";
 import { proveedor as etiquetaProveedor } from "./sismo";
 
-test("proveedor() usa una sola etiqueta neutra para todo proveedor anonimizado", () => {
+test("proveedor() conserva el nombre sin depender de la clasificación", () => {
   const base = muestra.contratos[0];
-  for (const motivoAnonimizacion of [
+  for (const clasificacion of [
     "persona_natural",
     "declaraciones_contradictorias",
     "sin_declaracion_verificada",
@@ -16,16 +16,16 @@ test("proveedor() usa una sola etiqueta neutra para todo proveedor anonimizado",
         ...base,
         proveedor: {
           tipo: "natural",
-          id: "pn-0001",
-          nombre: null,
-          ...(motivoAnonimizacion ? { motivoAnonimizacion } : {}),
+          id: base.proveedor.id,
+          nombre: base.proveedor.nombre,
+          ...(clasificacion ? { clasificacion } : {}),
         },
       }),
-    ).toBe("Proveedor anonimizado");
+    ).toBe(base.proveedor.nombre ?? "Sin nombre publicado");
   }
 });
 
-test("el Atlas usa la misma regla: solo una persona jurídica declarada tiene nombre", () => {
+test("el Atlas usa la misma regla: cada parte conserva su nombre", () => {
   const proveedor = (verificacion: unknown) =>
     proveedorMesa({
       proveedorId: "p1",
@@ -46,12 +46,12 @@ test("el Atlas usa la misma regla: solo una persona jurídica declarada tiene no
   ]) {
     expect([raro, proveedor(raro)]).toEqual([
       raro,
-      { proveedorId: "p1", natural: true, nombre: "Personas naturales" },
+      { proveedorId: "p1", nombre: "Nombre Persona Sintetica" },
     ]);
   }
   expect(
     actorMesa({ actorId: "a1", nombre: "Ana Sintetica", tipo: "privado" }),
-  ).toEqual({ actorId: "a1", nombre: "Personas naturales" });
+  ).toEqual({ actorId: "a1", nombre: "Ana Sintetica" });
   expect(
     actorMesa({ actorId: "a2", nombre: "Fondo Sintetico", tipo: "publico" })
       .nombre,

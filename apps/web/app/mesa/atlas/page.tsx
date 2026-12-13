@@ -9,6 +9,7 @@ import { Flujo } from "@/components/atlas/flujo";
 import { Fondo } from "@/components/atlas/fondo";
 import { Ontologia } from "@/components/atlas/ontologia";
 import { Vistas } from "@/components/atlas/vistas";
+import { GrafoActores } from "@/components/grafo";
 import { Refrescar } from "@/components/refrescar";
 import { leerDetalle } from "@/lib/atlas/datos";
 import { contratos } from "@/lib/atlas/grafo";
@@ -19,7 +20,7 @@ export default async function AtlasMesa({
   searchParams,
 }: PageProps<"/mesa/atlas">) {
   const { workspaceId: id } = await sesionMesa();
-  const { vista: clave } = await searchParams;
+  const { vista: clave, entidad } = await searchParams;
   const vista =
     clave === "ontologia" || clave === "espina" || clave === "cobertura"
       ? clave
@@ -54,18 +55,31 @@ export default async function AtlasMesa({
       </Vistas>
     );
   if (vista === "ontologia") {
-    const pagos = await listarPagos(id);
+    const [pagos, recibidos] = await Promise.all([
+      listarPagos(id),
+      listarRecibidos(id),
+    ]);
     return (
       <Vistas vista={vista} fuente={fuente}>
-        <Ontologia
-          acciones={contratos()}
-          detalle={detalle}
-          pagos={pagos.map(({ pagoId, facturaId, montoCop }) => ({
-            pagoId,
-            facturaId,
-            montoCop,
-          }))}
+        <GrafoActores
+          workspaceId={id}
+          lecturas={{ tablero, detalle, pagos, recibidos }}
+          entidad={typeof entidad === "string" ? entidad : ""}
         />
+        <details className="controles">
+          <summary>
+            Explorar los tipos de objeto y las acciones del sistema
+          </summary>
+          <Ontologia
+            acciones={contratos()}
+            detalle={detalle}
+            pagos={pagos.map(({ pagoId, facturaId, montoCop }) => ({
+              pagoId,
+              facturaId,
+              montoCop,
+            }))}
+          />
+        </details>
       </Vistas>
     );
   }
@@ -75,7 +89,7 @@ export default async function AtlasMesa({
   ]);
   return (
     <Vistas vista="fondo" fuente={null}>
-      <Fondo />
+      <Fondo conReproduccion={resumen.conReproduccion} />
       {tablero && tablero.totalComprometidoCop !== "0" && (
         <details className="controles">
           <summary>Explorar cupos y bloqueos de la Mesa</summary>

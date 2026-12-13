@@ -261,7 +261,7 @@ describe("constancia y seguimiento del aporte", () => {
         nit: nit("1012345678"),
       })
     ).actorId;
-    // `privado` con un documento de forma de NIT de empresa: tampoco se nombra.
+    // `privado` con un documento de forma de NIT de empresa: también se nombra.
     privadoConNit = (
       await accion(ws, "actor.registrar", "coordinador", {
         nombre: "Empresa Privada de Prueba S.A.S.",
@@ -574,13 +574,15 @@ describe("constancia y seguimiento del aporte", () => {
     }
   });
 
-  test("por defecto no se nombra: si el tipo no lo permite, 404", async () => {
+  test("se publican aportantes privados con aporte sin cruzar espacios", async () => {
     for (const actorId of [persona, privadoConNit]) {
-      expect(await leerPaginaDelAporte(ws, actorId)).toBeNull();
-      expect(await leerSeguimientoPublico(ws, actorId)).toBeNull();
-      expect(await verificarConstancia(ws, actorId, "x")).toBeNull();
+      expect(await leerPaginaDelAporte(ws, actorId)).not.toBeNull();
+      expect(await leerSeguimientoPublico(ws, actorId)).not.toBeNull();
+      expect(await verificarConstancia(ws, actorId, "x")).not.toBeNull();
     }
-    expect((await leerAportantes(ws)).map((a) => a.nombre)).toEqual([
+    expect((await leerAportantes(ws)).map((a) => a.nombre).sort()).toEqual([
+      "Donante Persona Natural",
+      "Empresa Privada de Prueba S.A.S.",
       "Fundación Prueba Trazable",
     ]);
     expect(await leerPaginaDelAporte(ws, randomUUID())).toBeNull();
@@ -724,17 +726,7 @@ describe("constancia y seguimiento del aporte", () => {
         [],
       );
     }
-    // Por defecto no se nombra: solo los tres tipos de persona jurídica.
-    expect(decisiones).toEqual([
-      true,
-      true,
-      true,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
+    expect(decisiones).toEqual(tipos.map(() => true));
   });
 
   test("facturado y en revisión son los del tablero (regla compartida)", async () => {
@@ -856,17 +848,19 @@ describe("constancia y seguimiento del aporte", () => {
     expect(await v("")).toBe("desconocida");
   });
 
-  test("ningún texto libre de las acciones llega al HTML público", async () => {
+  test("solo los nombres registrados se publican del texto libre", async () => {
     const c = (await constancia(ws4, libre)) as ConstanciaPublica;
     const s = await seguimiento(ws4, libre);
     const html = htmlConstancia(c) + htmlSeguimiento(s);
     expect(html).toContain("Fundación del Texto Libre de Prueba");
     expect(c.compromisos).toHaveLength(2);
     expect(s.fracciones.length).toBeGreaterThan(0);
-    expect(html.toLowerCase()).not.toContain(CENTINELA.toLowerCase());
-    expect(JSON.stringify([c, s]).toLowerCase()).not.toContain(
-      CENTINELA.toLowerCase(),
-    );
+    for (const texto of [html, JSON.stringify([c, s])]) {
+      expect(texto).toContain(`${CENTINELA}-razon-`);
+      expect(
+        texto.replaceAll(/Zq7Centinela-razon-90199910[78]/g, ""),
+      ).not.toContain(CENTINELA);
+    }
     // Y sí estuvo en la base.
     expect(JSON.stringify(await leerConstancia(ws4, libre))).toContain(
       CENTINELA,
@@ -885,10 +879,30 @@ describe("constancia y seguimiento del aporte", () => {
         f.pendiente ? f.apartadoCop : f.contratadoCop,
       ]),
     ).toEqual([
-      ["Proveedor 1", "Municipio no catalogado", true, "10000000"],
-      ["Proveedor 1", "Municipio no catalogado", false, "20000000"],
-      ["Proveedor 2", "Municipio no catalogado", false, "10000000"],
-      ["Proveedor 1", "MEDELLÍN, ANTIOQUIA", false, "10000000"],
+      [
+        `${CENTINELA}-razon-901999107`,
+        "Municipio no catalogado",
+        true,
+        "10000000",
+      ],
+      [
+        `${CENTINELA}-razon-901999107`,
+        "Municipio no catalogado",
+        false,
+        "20000000",
+      ],
+      [
+        `${CENTINELA}-razon-901999108`,
+        "Municipio no catalogado",
+        false,
+        "10000000",
+      ],
+      [
+        `${CENTINELA}-razon-901999107`,
+        "MEDELLÍN, ANTIOQUIA",
+        false,
+        "10000000",
+      ],
     ]);
     expect(new Set(s.fracciones.map((f) => f.rubro))).toEqual(
       new Set(["Rubro definido por la coordinación 1"]),
@@ -896,7 +910,7 @@ describe("constancia y seguimiento del aporte", () => {
     expect((await seguimiento(ws, empresa)).fracciones[0]).toMatchObject({
       rubro: "Agua y saneamiento",
       municipio: "Municipio no catalogado",
-      proveedor: "Proveedor 1",
+      proveedor: "razon-901999101 de Prueba",
       estado: "pagado",
       contratadoCop: "0",
       pagadoCop: "10000000",

@@ -36,6 +36,7 @@ export function Cintas({
     );
     let rutas: { linea: Path2D; ancho: number; paso: Paso }[] = [];
     const dibujar = () => {
+      if (!canvas.isConnected) return;
       const token = coloresLienzo(canvas);
       const tinta = token("--tinta");
       cancelAnimationFrame(frame);

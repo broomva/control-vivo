@@ -1,6 +1,6 @@
 import "./handlers";
 
-export { conLectura, conTransaccion, type Tx } from "./db";
+export { conInstantanea, conLectura, conTransaccion, type Tx } from "./db";
 export {
   type ContextoAccion,
   ejecutar,
@@ -12,6 +12,7 @@ export {
   type WorkspaceBloqueado,
 } from "./ejecutor";
 export { type VerificacionEspina, verificarEspina } from "./espina";
+export * from "./lecturas/agente";
 export * from "./lecturas/compras";
 export * from "./lecturas/constancia";
 export * from "./lecturas/facturado";

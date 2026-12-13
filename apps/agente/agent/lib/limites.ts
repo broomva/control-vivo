@@ -1,6 +1,7 @@
 import { leerLectura, type OpcionesHttp } from "./cliente";
+import type { AlcanceSesion } from "./permisos-sesion";
 import {
-  CODIGO_ALERTA_NOTA_AGENTE,
+  CODIGOS_EXCLUIDOS_RONDA,
   type ContextoProgramado,
   type EstadoSesionAgente,
   type EvaluacionCambioRonda,
@@ -18,11 +19,17 @@ export const LIMITE_TOKENS_ENTRADA_VENTANA = 100_000;
 /** Tope de tokens de salida generados por ventana de sesión. */
 export const LIMITE_TOKENS_SALIDA_VENTANA = 16_000;
 
-/** Máximo de llamadas al modelo (pasos) por turno interactivo. */
+/** Máximo de llamadas al modelo (pasos) por turno interactivo interno. */
 export const MAX_PASOS_TURNO_INTERACTIVO = 10;
 
 /** Máximo de llamadas al modelo (pasos) por turno de ronda programada. */
 export const MAX_PASOS_TURNO_PROGRAMADO = 6;
+
+/** Máximo de llamadas al modelo (pasos) en WhatsApp para funcionario. */
+export const MAX_PASOS_TURNO_WA_FUNCIONARIO = 6;
+
+/** Máximo de llamadas al modelo (pasos) en WhatsApp público (conversacional acotado). */
+export const MAX_PASOS_TURNO_WA_PUBLICO = 5;
 
 export interface UsoTokensVentana {
   readonly inputTokens: number;
@@ -60,10 +67,17 @@ export interface ResultadoPasoModelo {
 export function evaluarLimitePasos(params: {
   pasosActuales: number;
   esProgramada: boolean;
+  alcance?: AlcanceSesion;
 }): ResultadoPasoModelo {
   const limite = params.esProgramada
     ? MAX_PASOS_TURNO_PROGRAMADO
-    : MAX_PASOS_TURNO_INTERACTIVO;
+    : params.alcance === "denegado"
+      ? 0
+      : params.alcance === "whatsapp_publico"
+        ? MAX_PASOS_TURNO_WA_PUBLICO
+        : params.alcance === "whatsapp_funcionario"
+          ? MAX_PASOS_TURNO_WA_FUNCIONARIO
+          : MAX_PASOS_TURNO_INTERACTIVO;
   const pasos = params.pasosActuales + 1;
   if (pasos > limite) {
     return {
@@ -102,7 +116,10 @@ export async function prechequearRondaAntesDelModelo(
     leerLectura<SnapshotTablero>("/api/lecturas/tablero", undefined, http),
     leerLectura<SnapshotAlertas>(
       "/api/lecturas/alertas",
-      { estado: "abierta", excluirCodigo: CODIGO_ALERTA_NOTA_AGENTE },
+      {
+        estado: "abierta",
+        excluirCodigo: CODIGOS_EXCLUIDOS_RONDA.join(","),
+      },
       http,
     ),
   ]);
@@ -184,6 +201,7 @@ export async function manejarInicioTurno(params: {
  */
 export function manejarSolicitudModelo(params: {
   schedule?: ContextoProgramado;
+  alcance?: AlcanceSesion;
   estado: EstadoSesionAgente;
   actualizarEstado: (
     fn: (actual: EstadoSesionAgente) => EstadoSesionAgente,
@@ -193,6 +211,7 @@ export function manejarSolicitudModelo(params: {
   const resultado = evaluarLimitePasos({
     pasosActuales: params.estado.pasosEnTurno,
     esProgramada: params.schedule !== undefined,
+    alcance: params.alcance,
   });
 
   params.actualizarEstado((actual) => ({

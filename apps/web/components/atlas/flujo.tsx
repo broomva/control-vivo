@@ -17,7 +17,6 @@ import { type Canal, Canales } from "./canales";
 
 const fraccion = (monto: string, total: string) =>
   proporcionBps(monto, total) / 10000;
-const corto = (nombre: string) => nombre.replace(/ \(demo\)$/, "");
 export function Flujo({
   tablero,
   detalle,
@@ -126,7 +125,7 @@ export function Flujo({
               <option value="">Probar retiro de aporte</option>
               {actores.map((a) => (
                 <option key={a.actorId} value={a.actorId}>
-                  Sin {corto(a.nombre)}
+                  Sin {a.nombre}
                 </option>
               ))}
             </select>
@@ -159,7 +158,7 @@ export function Flujo({
             actores.map((a) => (
               <div key={a.actorId} data-nodo={a.actorId} className="entidad">
                 <Icono tipo="actor" />
-                <span>{corto(a.nombre)}</span>
+                <span>{a.nombre}</span>
                 <strong>
                   {retiro === a.actorId ? "Retirado" : cop(a.monto)}
                 </strong>
@@ -254,7 +253,7 @@ export function Flujo({
                 className="entidad"
                 data-nodo={p.proveedorId}
               >
-                {corto(p.nombre)}
+                {p.nombre}
                 <strong>{cop(p.monto)}</strong>
                 {foco && p.compras.some((a) => a.rubroId === foco.rubroId) && (
                   <small className="ok">
@@ -278,11 +277,14 @@ export function Flujo({
           {proveedores?.length === 0 && "Sin asignaciones"}
         </section>
         <section>
-          <h2>Pagado</h2>
+          <h2>Pagado por la Mesa</h2>
           <div className="destino" data-nodo="pagado">
             <Icono tipo="pago" />
             <strong>{cop(pagado)}</strong>
             <small>de {cop(tablero.facturadoCop)} facturados</small>
+            {resumen.conReproduccion && (
+              <small>Reproducción del motor · SECOP II</small>
+            )}
           </div>
         </section>
       </div>
