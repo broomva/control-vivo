@@ -4,7 +4,7 @@ import {
   MAXIMO_ORDINARIO_COP,
   type NivelAlerta,
 } from "@control-vivo/ontology";
-import type { rubroDe } from "./rubros";
+import { nombrePublicoRubro } from "./rubros";
 import {
   type CodigoSenalProveedor,
   type ContratoInstantanea,
@@ -32,7 +32,7 @@ type Motivo =
 
 export type Evaluacion = {
   id: string;
-  rubro: ReturnType<typeof rubroDe>;
+  rubro: string;
   senalesRegistro: CodigoSenalProveedor[];
   alertas: string[];
 } & (
@@ -71,8 +71,10 @@ export interface ResumenFacturacionSecop {
   facturadoCop: string;
   contratosConFactura: number;
   pagos: number;
-  pagosConValor: number;
+  pagosPagados: number;
   pagadoCop: string;
+  pagosPlaneados: number;
+  planeadoCop: string;
   contratosConPago: number;
   alertas: number;
   porAlerta: { codigo: string; nivel: NivelAlerta; n: number }[];
@@ -199,7 +201,10 @@ export function resumir(
     porEntidad: [...entidades.values()],
     porSemana: [...semanas.values()],
     ...(facturacionSecop ? { facturacionSecop } : {}),
-    contratos: filas.map((f) => f.evaluacion),
+    contratos: filas.map((f) => ({
+      ...f.evaluacion,
+      rubro: nombrePublicoRubro(f.evaluacion.rubro),
+    })),
     limites: [
       "El archivo refleja el motor en motorCommit. Se regenera con bun run datos:reproducir y no se actualiza automáticamente con cada cambio del motor.",
       "La base de los topes es el valor total contratado en el corte, incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro son valores de simulación.",
@@ -213,7 +218,7 @@ export function resumir(
       `El motor evaluó ${totales.contratos - totales.noEvaluados.n} de ${totales.contratos} contratos y dejó ${totales.noEvaluados.n} sin evaluar (${porMotivo.PERSONA_NATURAL.n} por tratarse de personas naturales, ${porMotivo.SIN_MAPEO.n} por falta de un rubro compatible, ${porMotivo.REGISTRO_INCOMPLETO.n} por datos de registro incompletos y ${porMotivo.MONTO_CERO.n} por valor cero).`,
       ...(facturacionSecop
         ? [
-            `Las ${facturacionSecop.facturas} facturas (${facturacionSecop.contratosConFactura} contratos) y ${facturacionSecop.pagos} pagos (${facturacionSecop.contratosConPago} contratos) de SECOP II pasaron por el ejecutor con clave determinística marcada como sin_cufe (sin inventar CUFE). El corte no publica fecha de fin del contrato.`,
+            `Las ${facturacionSecop.facturas} facturas (${facturacionSecop.contratosConFactura} contratos) y ${facturacionSecop.pagos} filas de pagos (${facturacionSecop.pagosPagados} pagadas con fecha real y ${facturacionSecop.pagosPlaneados} planeadas, en ${facturacionSecop.contratosConPago} contratos) de SECOP II pasaron por el ejecutor con clave determinística marcada como sin_cufe (sin inventar CUFE). El corte no publica fecha de fin del contrato y omite alertas por fila donde fecha y monto no tienen asociación única.`,
           ]
         : []),
     ],

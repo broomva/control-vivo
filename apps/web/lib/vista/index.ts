@@ -136,7 +136,9 @@ export const CONDICIONES: Readonly<Record<string, string>> = {
   FACTURA_NO_ENCONTRADA_DIAN:
     "el CUFE de la factura no figuraba en la consulta a la DIAN",
   FACTURA_PARECIDA:
-    "había otra factura del mismo emisor por igual valor con hasta siete días de diferencia",
+    "había otra factura en el mismo contrato por igual valor y fecha cercana",
+  DIFERENCIA_ENTRE_FUENTES:
+    "las facturas de clases distintas reportadas en SECOP II superaban el valor del contrato",
   FACTURA_NO_EN_REVISION: "la factura no estaba pendiente de revisión",
   // Entregas y pagos.
   FACTURA_NO_LIBERADA:

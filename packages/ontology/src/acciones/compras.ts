@@ -156,6 +156,7 @@ export const facturaSecop = definirAccion({
     fechaFactura: fecha.nullable(),
     fechaInicioContrato: fecha,
     fechaFinContrato: fecha.nullable().optional(),
+    claseNumero: z.number().int().positive().nullable().optional(),
     secuencia: z.number().int().positive(),
   }),
 });
@@ -176,6 +177,7 @@ export const pagoSecop = definirAccion({
     estadoSecop: texto,
     montoCop: montoCop,
     fechaReal: fecha.nullable(),
+    fechaMinimaFacturaContrato: fecha.nullable().optional(),
     secuencia: z.number().int().positive(),
   }),
 });

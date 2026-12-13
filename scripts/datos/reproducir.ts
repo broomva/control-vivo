@@ -79,6 +79,7 @@ export type FacturaSecopEntrada = {
   pagoConfirmado: boolean | null;
   montoCop: string;
   fechaFactura: string | null;
+  claseNumero: number | null;
   secuencia: number;
 };
 
@@ -88,6 +89,7 @@ export type PagoSecopEntrada = {
   estadoSecop: string;
   montoCop: string;
   fechaReal: string | null;
+  fechaMinimaFacturaContrato: string | null;
   secuencia: number;
 };
 
@@ -131,19 +133,40 @@ export function prepararFacturasYPagosSecop(
       },
     );
     const fechasPositivas = insumosPorContrato.get(contratoId) ?? [];
+    const posCrudas = crudas.filter((f) => BigInt(f.valorTotalCop ?? "0") > 0n);
+    const montosDistintos = new Set(
+      posCrudas.map((f) => f.valorTotalCop ?? "0"),
+    ).size;
+    const fechasDistintas = new Set(fechasPositivas.map((x) => x.fecha)).size;
+    const clasesConocidas =
+      fechasPositivas.length === posCrudas.length &&
+      fechasPositivas.every((x) => x.clase !== null);
+    const clasesDistintas = new Set(
+      fechasPositivas.map((x) => x.clase).filter((c) => c !== null),
+    ).size;
+    // Solo asociamos fecha o clase cuando el cruce con SECOP II es único;
+    // si un contrato tiene varios montos y varias fechas/clases, no emparejamos por posición.
+    const asociacionFechaUnica =
+      posCrudas.length === fechasPositivas.length &&
+      (posCrudas.length <= 1 || montosDistintos <= 1 || fechasDistintas <= 1);
+    const asociacionClaseUnica =
+      clasesConocidas &&
+      (posCrudas.length <= 1 ||
+        montosDistintos <= 1 ||
+        clasesDistintas === 1 ||
+        clasesDistintas === posCrudas.length);
     let posIdx = 0;
     const preliminares = crudas.map((f) => {
       const montoCop = f.valorTotalCop ?? "0";
       const esPositiva = BigInt(montoCop) > 0n;
-      const fechaFactura = esPositiva
-        ? (fechasPositivas[posIdx++]?.fecha ?? null)
-        : null;
+      const insumo = esPositiva ? fechasPositivas[posIdx++] : undefined;
       return {
         contratoId,
         estadoSecop: f.estado?.trim() || "Sin estado",
         pagoConfirmado: f.pagoConfirmado ?? null,
         montoCop,
-        fechaFactura,
+        fechaFactura: asociacionFechaUnica ? (insumo?.fecha ?? null) : null,
+        claseNumero: asociacionClaseUnica ? (insumo?.clase ?? null) : null,
       };
     });
     preliminares.sort((a, b) => {
@@ -153,7 +176,9 @@ export function prepararFacturasYPagosSecop(
       if (cmp !== 0) return cmp;
       const m = BigInt(a.montoCop) - BigInt(b.montoCop);
       if (m !== 0n) return m < 0n ? -1 : 1;
-      return a.estadoSecop.localeCompare(b.estadoSecop);
+      const e = a.estadoSecop.localeCompare(b.estadoSecop);
+      if (e !== 0) return e;
+      return (a.claseNumero ?? 0) - (b.claseNumero ?? 0);
     });
     const secuencias = new Map<string, number>();
     for (const item of preliminares) {
@@ -192,11 +217,15 @@ export function prepararFacturasYPagosSecop(
     const claveGrupo = `${p.id}|${fechaReal ?? "sin-fecha"}|${montoCop}`;
     const secuencia = (secuenciasPagos.get(claveGrupo) ?? 0) + 1;
     secuenciasPagos.set(claveGrupo, secuencia);
+    const fechasDelContrato = insumosPorContrato.get(p.id) ?? [];
+    const fechaMinimaFacturaContrato =
+      fechasDelContrato.length > 0 ? fechasDelContrato[0].fecha : null;
     pagos.push({
       contratoId: p.id,
       estadoSecop: p.estado?.trim() || "Sin estado",
       montoCop,
       fechaReal,
+      fechaMinimaFacturaContrato,
       secuencia,
       clavePago: clavePagoSecop({
         contratoId: p.id,
@@ -493,6 +522,7 @@ export async function reproducir(
           fechaFactura: f.fechaFactura,
           fechaInicioContrato: contrato.firmadoEn,
           fechaFinContrato: null,
+          claseNumero: f.claseNumero,
           secuencia: f.secuencia,
         },
         f.contratoId,
@@ -510,8 +540,10 @@ export async function reproducir(
       }
     }
 
-    let pagosConValor = 0;
+    let pagosPagados = 0;
     let pagadoCop = 0n;
+    let pagosPlaneados = 0;
+    let planeadoCop = 0n;
     const contratosConPago = new Set<string>();
     for (const p of pagosEntrada) {
       if (!contratosPorId.has(p.contratoId)) {
@@ -519,9 +551,15 @@ export async function reproducir(
       }
       contratosConPago.add(p.contratoId);
       const monto = copDesdeTexto(p.montoCop);
-      if (monto > 0n && p.estadoSecop.toLowerCase() !== "rechazado") {
-        pagosConValor++;
-        pagadoCop += monto;
+      const estadoLower = p.estadoSecop.toLowerCase();
+      if (monto > 0n && estadoLower !== "rechazado") {
+        if (estadoLower === "pagado" && p.fechaReal !== null) {
+          pagosPagados++;
+          pagadoCop += monto;
+        } else {
+          pagosPlaneados++;
+          planeadoCop += monto;
+        }
       }
       const r = await accion(
         "pago.secop",
@@ -532,6 +570,7 @@ export async function reproducir(
           estadoSecop: p.estadoSecop,
           montoCop: p.montoCop,
           fechaReal: p.fechaReal,
+          fechaMinimaFacturaContrato: p.fechaMinimaFacturaContrato,
           secuencia: p.secuencia,
         },
         p.contratoId,
@@ -556,8 +595,10 @@ export async function reproducir(
       facturadoCop: facturadoCop.toString(),
       contratosConFactura: contratosConFactura.size,
       pagos: pagosEntrada.length,
-      pagosConValor,
+      pagosPagados,
       pagadoCop: pagadoCop.toString(),
+      pagosPlaneados,
+      planeadoCop: planeadoCop.toString(),
       contratosConPago: contratosConPago.size,
       alertas: alertasTotal,
       porAlerta: [...alertasPorCodigo.values()].sort((a, b) =>
@@ -599,6 +640,7 @@ if (import.meta.main) {
     "--",
     "packages/kernel",
     "packages/ontology",
+    ":!**/*.test.*",
   ]);
   const workspaceId = randomUUID();
   try {

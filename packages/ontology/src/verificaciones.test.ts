@@ -253,13 +253,15 @@ test("claveFacturaSinCufe es determinística, marcada como sin_cufe y nunca simu
   ).toBe("pago_secop:CO1.PCCNTR.9901294:sin-fecha:45299561:1");
 });
 
-test("evaluarFacturaSecop alerta hecho por hecho con fuente SECOP y sin CUFE", () => {
+test("evaluarFacturaSecop alerta hecho por hecho con fuente SECOP, sin doble conteo de clase y sin bloqueo", () => {
   const base = {
     claveSecop: "sin_cufe:CO1.PCCNTR.1:2026-09-15:600000:1",
     contratoId: "CO1.PCCNTR.1",
     montoCop: 600_000n,
-    facturadoPrevioCop: 500_000n,
+    facturadoClasesPrevioCop: 500_000n,
     valorContratoCop: 1_000_000n,
+    claseNumero: 2,
+    claseYaRegistrada: false,
     fechaFactura: "2026-09-15",
     fechaInicioContrato: "2026-09-01",
     fechaFinContrato: "2026-10-01",
@@ -268,16 +270,19 @@ test("evaluarFacturaSecop alerta hecho por hecho con fuente SECOP y sin CUFE", (
   const supera = evaluarFacturaSecop(base);
   expect(supera).toHaveLength(1);
   expect(supera[0]).toMatchObject({
-    nivel: "bloqueo",
-    codigo: "FACTURADO_SUPERA_ASIGNADO",
-    datos: { sinCufe: true, origen: "secop_sin_cufe" },
+    nivel: "revision",
+    codigo: "DIFERENCIA_ENTRE_FUENTES",
+    datos: { sinCufe: true, origen: "secop_sin_cufe", claseNumero: 2 },
   });
   expect(supera[0].mensaje).toContain("SECOP II sin CUFE");
   expect(supera[0].mensaje).toContain("2026-09-15");
 
+  // Misma clase repetida (p. ej. Registro + Pagado de una sola factura) no duplica
+  expect(evaluarFacturaSecop({ ...base, claseYaRegistrada: true })).toEqual([]);
+
   const antes = evaluarFacturaSecop({
     ...base,
-    facturadoPrevioCop: 0n,
+    facturadoClasesPrevioCop: 0n,
     fechaFactura: "2026-08-25",
   });
   expect(antes).toHaveLength(1);
@@ -291,7 +296,7 @@ test("evaluarFacturaSecop alerta hecho por hecho con fuente SECOP y sin CUFE", (
 
   const despues = evaluarFacturaSecop({
     ...base,
-    facturadoPrevioCop: 0n,
+    facturadoClasesPrevioCop: 0n,
     fechaFactura: "2026-10-15",
   });
   expect(despues).toHaveLength(1);
@@ -303,7 +308,7 @@ test("evaluarFacturaSecop alerta hecho por hecho con fuente SECOP y sin CUFE", (
 
   const duplicado = evaluarFacturaSecop({
     ...base,
-    facturadoPrevioCop: 0n,
+    facturadoClasesPrevioCop: 0n,
     duplicadoMismaFechaMonto: true,
   });
   expect(duplicado).toHaveLength(1);
@@ -314,52 +319,88 @@ test("evaluarFacturaSecop alerta hecho por hecho con fuente SECOP y sin CUFE", (
   expect(duplicado[0].mensaje).toContain(
     "Posible duplicado en SECOP II sin CUFE",
   );
+  expect(duplicado[0].mensaje).not.toContain("emisor");
 });
 
-test("evaluarPagoSecop alerta pago sin factura y pagado superior a facturado, ignorando rechazados", () => {
-  const sinFactura = evaluarPagoSecop({
-    clavePago: "pago_secop:CO1.PCCNTR.2:2026-10-01:200000:1",
+test("evaluarPagoSecop evalúa por fecha solo pagos Pagado con fechaReal e ignora planeados y rechazados", () => {
+  const sinFacturaPorFecha = evaluarPagoSecop({
+    clavePago: "pago_secop:CO1.PCCNTR.2:2026-09-11:200000:1",
     contratoId: "CO1.PCCNTR.2",
     montoCop: 200_000n,
-    estadoSecop: "Aprobado",
-    fechaReal: "2026-10-01",
-    facturadoTotalCop: 0n,
-    pagadoPrevioActivoCop: 0n,
-    tieneFacturaPositiva: false,
+    estadoSecop: "Pagado",
+    fechaReal: "2026-09-11",
+    tieneFacturaPositiva: true,
+    todasFacturasConFecha: false,
+    fechaMinimaFacturaContrato: "2026-09-22",
+    facturadoHastaFechaCop: 0n,
+    tieneFacturaHastaFecha: false,
+    facturadoTotalContratoCop: 1_000_000n,
+    pagadoPrevioHastaFechaCop: 0n,
+    pagadoPrevioTotalCop: 0n,
   });
-  expect(sinFactura).toHaveLength(1);
-  expect(sinFactura[0]).toMatchObject({
-    nivel: "bloqueo",
+  expect(sinFacturaPorFecha).toHaveLength(1);
+  expect(sinFacturaPorFecha[0]).toMatchObject({
+    nivel: "revision",
     codigo: "PAGO_SIN_FACTURA",
   });
-  expect(sinFactura[0].mensaje).toContain("SECOP II");
-  expect(sinFactura[0].mensaje).toContain("2026-10-01");
+  expect(sinFacturaPorFecha[0].mensaje).toContain("2026-09-11");
+  expect(sinFacturaPorFecha[0].mensaje).toContain("2026-09-22");
 
-  const supera = evaluarPagoSecop({
+  const superaPorFecha = evaluarPagoSecop({
     clavePago: "pago_secop:CO1.PCCNTR.2:2026-10-05:700000:1",
     contratoId: "CO1.PCCNTR.2",
     montoCop: 700_000n,
     estadoSecop: "Pagado",
     fechaReal: "2026-10-05",
-    facturadoTotalCop: 1_000_000n,
-    pagadoPrevioActivoCop: 500_000n,
     tieneFacturaPositiva: true,
+    todasFacturasConFecha: true,
+    fechaMinimaFacturaContrato: "2026-10-01",
+    facturadoHastaFechaCop: 1_000_000n,
+    tieneFacturaHastaFecha: true,
+    facturadoTotalContratoCop: 2_000_000n,
+    pagadoPrevioHastaFechaCop: 500_000n,
+    pagadoPrevioTotalCop: 500_000n,
   });
-  expect(supera).toHaveLength(1);
-  expect(supera[0]).toMatchObject({
-    nivel: "bloqueo",
+  expect(superaPorFecha).toHaveLength(1);
+  expect(superaPorFecha[0]).toMatchObject({
+    nivel: "revision",
     codigo: "PAGADO_SUPERA_FACTURADO",
+    datos: { corteEvaluacion: "por_fecha" },
   });
 
-  const rechazado = evaluarPagoSecop({
-    clavePago: "pago_secop:CO1.PCCNTR.2:2026-10-05:700000:2",
-    contratoId: "CO1.PCCNTR.2",
-    montoCop: 700_000n,
-    estadoSecop: "Rechazado",
-    fechaReal: "2026-10-05",
-    facturadoTotalCop: 0n,
-    pagadoPrevioActivoCop: 0n,
-    tieneFacturaPositiva: false,
-  });
-  expect(rechazado).toEqual([]);
+  // Planeados (Aprobado sin fechaReal) y Rechazados no emiten alertas de pago ejecutado
+  expect(
+    evaluarPagoSecop({
+      clavePago: "pago_secop:CO1.PCCNTR.2:sin-fecha:700000:2",
+      contratoId: "CO1.PCCNTR.2",
+      montoCop: 700_000n,
+      estadoSecop: "Aprobado",
+      fechaReal: null,
+      tieneFacturaPositiva: false,
+      todasFacturasConFecha: true,
+      fechaMinimaFacturaContrato: null,
+      facturadoHastaFechaCop: 0n,
+      tieneFacturaHastaFecha: false,
+      facturadoTotalContratoCop: 0n,
+      pagadoPrevioHastaFechaCop: 0n,
+      pagadoPrevioTotalCop: 0n,
+    }),
+  ).toEqual([]);
+  expect(
+    evaluarPagoSecop({
+      clavePago: "pago_secop:CO1.PCCNTR.2:2026-10-05:700000:3",
+      contratoId: "CO1.PCCNTR.2",
+      montoCop: 700_000n,
+      estadoSecop: "Rechazado",
+      fechaReal: "2026-10-05",
+      tieneFacturaPositiva: false,
+      todasFacturasConFecha: true,
+      fechaMinimaFacturaContrato: null,
+      facturadoHastaFechaCop: 0n,
+      tieneFacturaHastaFecha: false,
+      facturadoTotalContratoCop: 0n,
+      pagadoPrevioHastaFechaCop: 0n,
+      pagadoPrevioTotalCop: 0n,
+    }),
+  ).toEqual([]);
 });

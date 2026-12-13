@@ -19,7 +19,7 @@ import {
   validarDestino,
 } from "./reproducir";
 import { type Contrato, origen, resumir } from "./reproducir-resumen";
-import { PERFIL, rubroDe } from "./rubros";
+import { nombrePublicoRubro, PERFIL, rubroDe } from "./rubros";
 import type { ProveedorInstantanea } from "./transformar";
 
 let base: BaseDePrueba;
@@ -547,7 +547,7 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
     if (!contrato)
       throw new Error(`Contrato ausente o repetido: ${evaluacion.id}`);
     porId.delete(evaluacion.id);
-    expect(evaluacion.rubro).toBe(rubroDe(contrato));
+    expect(evaluacion.rubro).toBe(nombrePublicoRubro(rubroDe(contrato)));
     expect(evaluacion.senalesRegistro).toEqual(
       senales.get(contrato.proveedor.id) ?? [],
     );
@@ -562,13 +562,21 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
   });
   expect(porId.size).toBe(0);
   expect(r.limites.some((l) => l.includes("motorCommit"))).toBe(true);
+  const codigosInternos = new Set([...PERFIL.map(([c]) => c), "SIN_MAPEO"]);
+  for (const c of r.contratos) {
+    expect(codigosInternos.has(c.rubro)).toBe(false);
+  }
   expect(r.facturacionSecop).toMatchObject({
     facturas: 813,
     facturasSinCufe: 813,
     contratosConFactura: 529,
     pagos: 590,
+    pagosPagados: 186,
+    pagadoCop: "20177191226",
+    pagosPlaneados: 342,
+    planeadoCop: "11021313867",
     contratosConPago: 354,
-    alertas: 24,
+    alertas: 10,
   });
   expect(
     resumir(
@@ -643,11 +651,11 @@ test("reproducir procesa facturas sin CUFE y pagos en modo reanudable sin duplic
     alertas: 6,
   });
   expect(r1.facturacionSecop?.porAlerta).toEqual([
+    { codigo: "DIFERENCIA_ENTRE_FUENTES", nivel: "revision", n: 1 },
     { codigo: "FACTURA_FUERA_DE_VIGENCIA", nivel: "revision", n: 2 },
     { codigo: "FACTURA_PARECIDA", nivel: "revision", n: 1 },
-    { codigo: "FACTURADO_SUPERA_ASIGNADO", nivel: "bloqueo", n: 1 },
-    { codigo: "PAGADO_SUPERA_FACTURADO", nivel: "bloqueo", n: 1 },
-    { codigo: "PAGO_SIN_FACTURA", nivel: "bloqueo", n: 1 },
+    { codigo: "PAGADO_SUPERA_FACTURADO", nivel: "revision", n: 1 },
+    { codigo: "PAGO_SIN_FACTURA", nivel: "revision", n: 1 },
   ]);
   const r2 = await reproducir(entrada, ws, {
     reanudable: { prefijo: "fix:v1:" },

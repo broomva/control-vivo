@@ -6,6 +6,7 @@ import {
 } from "@control-vivo/ontology";
 import {
   conLectura,
+  conTransaccion,
   ejecutar,
   listarFacturasSecop,
   listarPagosSecop,
@@ -44,7 +45,7 @@ function ejecutarSecop(
 }
 
 describe("factura.secop y pago.secop en el ejecutor del kernel", () => {
-  test("registra factura sin CUFE con identidad determinística y alerta si supera el valor del contrato", async () => {
+  test("registra factura sin CUFE, evita doble conteo por clase y reporta DIFERENCIA_ENTRE_FUENTES en revisión", async () => {
     const ws = await base.crearWorkspace();
     const clave1 = claveFacturaSinCufe({
       contratoId: "CO1.PCCNTR.TEST.1",
@@ -56,18 +57,43 @@ describe("factura.secop y pago.secop en el ejecutor del kernel", () => {
       contratoId: "CO1.PCCNTR.TEST.1",
       claveSecop: clave1,
       sinCufe: true,
-      estadoSecop: "En Gestión",
+      estadoSecop: "Registro",
       pagoConfirmado: false,
       montoCop: "600000",
       valorContratoCop: "1000000",
       fechaFactura: "2026-09-10",
       fechaInicioContrato: "2026-09-01",
+      claseNumero: 10,
       secuencia: 1,
     });
     expect(r1.ok).toBe(true);
     expect(r1.decision).toBe("permitido");
     expect(r1.alertas).toEqual([]);
 
+    // Misma clase repetida (p. ej. Pagado sobre Registro de la misma factura) no suma doble
+    const clave1b = claveFacturaSinCufe({
+      contratoId: "CO1.PCCNTR.TEST.1",
+      fecha: "2026-09-12",
+      montoCop: "600000",
+      secuencia: 1,
+    });
+    const r1b = await ejecutarSecop(ws, "factura.secop", {
+      contratoId: "CO1.PCCNTR.TEST.1",
+      claveSecop: clave1b,
+      sinCufe: true,
+      estadoSecop: "Pagado",
+      pagoConfirmado: true,
+      montoCop: "600000",
+      valorContratoCop: "1000000",
+      fechaFactura: "2026-09-12",
+      fechaInicioContrato: "2026-09-01",
+      claseNumero: 10,
+      secuencia: 1,
+    });
+    expect(r1b.decision).toBe("permitido");
+    expect(r1b.alertas).toEqual([]);
+
+    // Otra clase distinta sí supera el valor del contrato y genera revisión
     const clave2 = claveFacturaSinCufe({
       contratoId: "CO1.PCCNTR.TEST.1",
       fecha: "2026-09-20",
@@ -84,24 +110,20 @@ describe("factura.secop y pago.secop en el ejecutor del kernel", () => {
       valorContratoCop: "1000000",
       fechaFactura: "2026-09-20",
       fechaInicioContrato: "2026-09-01",
+      claseNumero: 11,
       secuencia: 1,
     });
     expect(r2.ok).toBe(true);
     expect(r2.decision).toBe("revision");
     expect(r2.alertas).toMatchObject([
-      { nivel: "bloqueo", codigo: "FACTURADO_SUPERA_ASIGNADO" },
+      { nivel: "revision", codigo: "DIFERENCIA_ENTRE_FUENTES" },
     ]);
     expect(r2.alertas[0].mensaje).toContain("SECOP II sin CUFE");
 
     const facturas = await listarFacturasSecop(ws);
-    expect(facturas).toHaveLength(2);
+    expect(facturas).toHaveLength(3);
     expect(facturas.every((f) => f.sinCufe === true)).toBe(true);
-    expect(facturas[0].verificacion).toMatchObject({
-      origen: "secop_ii",
-      sinCufe: true,
-    });
 
-    // Repetir con distinta llave de idempotencia bloquea por claveSecop duplicada
     const dup = await ejecutarSecop(ws, "factura.secop", {
       contratoId: "CO1.PCCNTR.TEST.1",
       claveSecop: clave1,
@@ -112,6 +134,7 @@ describe("factura.secop y pago.secop en el ejecutor del kernel", () => {
       valorContratoCop: "1000000",
       fechaFactura: "2026-09-10",
       fechaInicioContrato: "2026-09-01",
+      claseNumero: 10,
       secuencia: 1,
     });
     expect(dup.decision).toBe("bloqueado");
@@ -219,64 +242,174 @@ describe("factura.secop y pago.secop en el ejecutor del kernel", () => {
     ]);
   });
 
-  test("pago.secop alerta PAGO_SIN_FACTURA, PAGADO_SUPERA_FACTURADO y mantiene idempotencia y espina", async () => {
+  test("pago.secop evalúa por fecha contra facturas previas, ignora planeados y rechaza asignación ajena", async () => {
     const ws = await base.crearWorkspace();
-    // Pago sin factura
+    const otroWs = await base.crearWorkspace();
+
+    // Inserta una asignación en otroWs para verificar aislamiento por workspace
+    const asignacionAjena = await conTransaccion(async (tx) => {
+      const r = await tx.query<{ id: string }>(
+        `with actor as (
+           insert into actores (workspace_id, nombre, tipo, nit)
+           values ($1, 'Entidad Ajena', 'publico', '900111222-1') returning id
+         ), rubro as (
+           insert into rubros (workspace_id, codigo, nombre, frente, urgencia, tope_bps, es_reserva)
+           values ($1, 'SALUD', 'Salud', 'Vida', 1, 10000, false) returning id
+         ), prov as (
+           insert into proveedores (workspace_id, nit, razon_social, fecha_constitucion, actividad_ciiu, estado, monto_maximo_cop)
+           values ($1, '900333444-5', 'Proveedor Ajeno', '2020-01-01', '4711', 'precalificado', 1000000) returning id
+         )
+         insert into asignaciones (workspace_id, rubro_id, actor_id, proveedor_id, concepto, municipio, monto_cop, estado, solicitada_por)
+         select $1, rubro.id, actor.id, prov.id, 'Prueba', 'Bogotá', 100000, 'apartada', 'test'
+           from actor, rubro, prov
+         returning id`,
+        [otroWs],
+      );
+      return { confirmar: true, valor: r.rows[0].id };
+    });
+
+    const cruzadoFactura = await ejecutarSecop(ws, "factura.secop", {
+      contratoId: "CO1.PCCNTR.CROSS",
+      asignacionId: asignacionAjena,
+      claveSecop: claveFacturaSinCufe({
+        contratoId: "CO1.PCCNTR.CROSS",
+        fecha: "2026-10-01",
+        montoCop: "50000",
+        secuencia: 1,
+      }),
+      sinCufe: true,
+      estadoSecop: "Pagado",
+      pagoConfirmado: true,
+      montoCop: "50000",
+      valorContratoCop: "100000",
+      fechaFactura: "2026-10-01",
+      fechaInicioContrato: "2026-09-01",
+      secuencia: 1,
+    });
+    expect(cruzadoFactura.decision).toBe("bloqueado");
+    expect(cruzadoFactura.alertas[0].codigo).toBe("ASIGNACION_NO_VIGENTE");
+
+    const cruzadoPago = await ejecutarSecop(ws, "pago.secop", {
+      contratoId: "CO1.PCCNTR.CROSS",
+      asignacionId: asignacionAjena,
+      clavePago: clavePagoSecop({
+        contratoId: "CO1.PCCNTR.CROSS",
+        fecha: "2026-10-05",
+        montoCop: "50000",
+        secuencia: 1,
+      }),
+      estadoSecop: "Pagado",
+      montoCop: "50000",
+      fechaReal: "2026-10-05",
+      secuencia: 1,
+    });
+    expect(cruzadoPago.decision).toBe("bloqueado");
+    expect(cruzadoPago.alertas[0].codigo).toBe("ASIGNACION_NO_VIGENTE");
+
+    // Pago ejecutado antes de la primera factura emite PAGO_SIN_FACTURA
+    await ejecutarSecop(ws, "factura.secop", {
+      contratoId: "CO1.PCCNTR.TEST.4",
+      claveSecop: claveFacturaSinCufe({
+        contratoId: "CO1.PCCNTR.TEST.4",
+        fecha: "2026-09-22",
+        montoCop: "300000",
+        secuencia: 1,
+      }),
+      sinCufe: true,
+      estadoSecop: "Pagado",
+      pagoConfirmado: true,
+      montoCop: "300000",
+      valorContratoCop: "500000",
+      fechaFactura: "2026-09-22",
+      fechaInicioContrato: "2026-09-01",
+      claseNumero: 1,
+      secuencia: 1,
+    });
     const pSin = await ejecutarSecop(ws, "pago.secop", {
       contratoId: "CO1.PCCNTR.TEST.4",
       clavePago: clavePagoSecop({
         contratoId: "CO1.PCCNTR.TEST.4",
-        fecha: "2026-10-10",
+        fecha: "2026-09-11",
         montoCop: "100000",
         secuencia: 1,
       }),
       estadoSecop: "Pagado",
       montoCop: "100000",
-      fechaReal: "2026-10-10",
+      fechaReal: "2026-09-11",
+      fechaMinimaFacturaContrato: "2026-09-22",
       secuencia: 1,
     });
     expect(pSin.decision).toBe("revision");
     expect(pSin.alertas).toMatchObject([
-      { nivel: "bloqueo", codigo: "PAGO_SIN_FACTURA" },
+      { nivel: "revision", codigo: "PAGO_SIN_FACTURA" },
     ]);
 
-    // Contrato con factura 300.000 y pagos acumulados 400.000
-    const llaveFactura = llaveDePrueba("secop-test-fac-5");
-    await ejecutarSecop(
-      ws,
-      "factura.secop",
-      {
-        contratoId: "CO1.PCCNTR.TEST.5",
-        claveSecop: claveFacturaSinCufe({
-          contratoId: "CO1.PCCNTR.TEST.5",
-          fecha: "2026-10-05",
-          montoCop: "300000",
-          secuencia: 1,
-        }),
-        sinCufe: true,
-        estadoSecop: "En Gestión",
-        pagoConfirmado: false,
-        montoCop: "300000",
-        valorContratoCop: "500000",
-        fechaFactura: "2026-10-05",
-        fechaInicioContrato: "2026-10-01",
-        secuencia: 1,
-      },
-      "coordinador",
-      llaveFactura,
-    );
-
-    const p1 = await ejecutarSecop(ws, "pago.secop", {
+    // Pago planeado (Aprobado sin fechaReal) no dispara alerta
+    const planeado = await ejecutarSecop(ws, "pago.secop", {
       contratoId: "CO1.PCCNTR.TEST.5",
       clavePago: clavePagoSecop({
         contratoId: "CO1.PCCNTR.TEST.5",
-        fecha: "2026-10-06",
+        fecha: null,
         montoCop: "200000",
         secuencia: 1,
       }),
       estadoSecop: "Aprobado",
       montoCop: "200000",
-      fechaReal: "2026-10-06",
+      fechaReal: null,
+      secuencia: 1,
+    });
+    expect(planeado.decision).toBe("permitido");
+    expect(planeado.alertas).toEqual([]);
+
+    // Pago ejecutado acumulado supera lo facturado fechado hasta su fecha
+    await ejecutarSecop(ws, "factura.secop", {
+      contratoId: "CO1.PCCNTR.TEST.5",
+      claveSecop: claveFacturaSinCufe({
+        contratoId: "CO1.PCCNTR.TEST.5",
+        fecha: "2026-10-05",
+        montoCop: "300000",
+        secuencia: 1,
+      }),
+      sinCufe: true,
+      estadoSecop: "Pagado",
+      pagoConfirmado: true,
+      montoCop: "300000",
+      valorContratoCop: "500000",
+      fechaFactura: "2026-10-05",
+      fechaInicioContrato: "2026-10-01",
+      claseNumero: 1,
+      secuencia: 1,
+    });
+    await ejecutarSecop(ws, "factura.secop", {
+      contratoId: "CO1.PCCNTR.TEST.5",
+      claveSecop: claveFacturaSinCufe({
+        contratoId: "CO1.PCCNTR.TEST.5",
+        fecha: "2026-10-25",
+        montoCop: "300000",
+        secuencia: 1,
+      }),
+      sinCufe: true,
+      estadoSecop: "Pagado",
+      pagoConfirmado: true,
+      montoCop: "300000",
+      valorContratoCop: "500000",
+      fechaFactura: "2026-10-25",
+      fechaInicioContrato: "2026-10-01",
+      claseNumero: 2,
+      secuencia: 1,
+    });
+    const p1 = await ejecutarSecop(ws, "pago.secop", {
+      contratoId: "CO1.PCCNTR.TEST.5",
+      clavePago: clavePagoSecop({
+        contratoId: "CO1.PCCNTR.TEST.5",
+        fecha: "2026-10-10",
+        montoCop: "200000",
+        secuencia: 1,
+      }),
+      estadoSecop: "Pagado",
+      montoCop: "200000",
+      fechaReal: "2026-10-10",
+      fechaMinimaFacturaContrato: "2026-10-05",
       secuencia: 1,
     });
     expect(p1.decision).toBe("permitido");
@@ -285,25 +418,26 @@ describe("factura.secop y pago.secop en el ejecutor del kernel", () => {
       contratoId: "CO1.PCCNTR.TEST.5",
       clavePago: clavePagoSecop({
         contratoId: "CO1.PCCNTR.TEST.5",
-        fecha: "2026-10-08",
+        fecha: "2026-10-18",
         montoCop: "200000",
         secuencia: 1,
       }),
       estadoSecop: "Pagado",
       montoCop: "200000",
-      fechaReal: "2026-10-08",
+      fechaReal: "2026-10-18",
+      fechaMinimaFacturaContrato: "2026-10-05",
       secuencia: 1,
     });
     expect(p2.decision).toBe("revision");
     expect(p2.alertas).toMatchObject([
-      { nivel: "bloqueo", codigo: "PAGADO_SUPERA_FACTURADO" },
+      { nivel: "revision", codigo: "PAGADO_SUPERA_FACTURADO" },
     ]);
 
     const pagos = await listarPagosSecop(ws);
-    expect(pagos).toHaveLength(3);
+    expect(pagos).toHaveLength(4);
 
     const espina = await conLectura((tx) => verificarEspina(tx, ws));
     expect(espina.integra).toBe(true);
-    expect(espina.eventos).toBe(4);
+    expect(espina.eventos).toBe(9);
   });
 });
