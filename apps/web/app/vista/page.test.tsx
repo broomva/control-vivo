@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
+import { nombresPublicos } from "@/components/mesa/corte";
+import { Contratos } from "@/components/vista/contratos";
 import { paginaContratos } from "@/components/vista/pagina";
 import { instantanea } from "@/lib/atlas/instantanea";
+import { formatearCop } from "@/lib/formato";
 import contratos from "@/public/datos/sismo/contratos.json";
 import Vista from "./page";
 
@@ -86,4 +89,51 @@ test("la lista pagina en el servidor y conserva el orden, las facturas y la bús
   expect(JSON.stringify(primera)).not.toMatch(
     /"(nit|rubro|codigo|numero|documento)":/,
   );
+});
+
+test("la lista distingue un cero reportado de un importe de compatibilidad", async () => {
+  const datos = await instantanea();
+  if (!datos) throw Error("Falta el corte");
+  for (const factura of [true, false]) {
+    const c = {
+      ...datos.contratos[0],
+      facturacionDisponible: factura,
+      pagoDisponible: !factura,
+      facturadoCop: "0",
+      pagadoCop: "0",
+    };
+    const pagina = paginaContratos({ ...datos, contratos: [c] }, "", 0);
+    expect(pagina.filas[0].facturado).toBe(factura ? "0" : null);
+    expect(pagina.filas[0].pagado).toBe(factura ? null : "0");
+    const html = renderToStaticMarkup(
+      <Contratos primera={pagina} inicial="" cargar={async () => null} />,
+    );
+    const importes = Array.from(
+      html.matchAll(/<dd[^>]*>([^<]*)<\/dd>/g),
+      (m) => m[1],
+    );
+    expect(importes.slice(1)).toEqual(
+      factura
+        ? [formatearCop("0"), "Sin reporte"]
+        : ["Sin reporte", formatearCop("0")],
+    );
+  }
+});
+
+test("un campo de entidad que solo contiene dígitos no se usa como nombre", async () => {
+  const datos = await instantanea();
+  if (!datos) throw Error("Falta el corte");
+  const c = datos.contratos[0];
+  const publico = nombresPublicos({
+    ...datos,
+    contratos: [{ ...c, entidad: { ...c.entidad, nombre: "0.0-0" } }],
+    flujo: {
+      ...datos.flujo,
+      nodos: [{ ...datos.flujo.nodos[0], capa: "entidad", etiqueta: "0.0-0" }],
+    },
+  });
+  expect(paginaContratos(publico, "", 0).filas[0].entidad).toBe(
+    "Sin nombre publicado",
+  );
+  expect(publico.flujo.nodos[0].etiqueta).toBe("Sin nombre publicado");
 });

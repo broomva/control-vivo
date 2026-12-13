@@ -1,4 +1,4 @@
-import type { Sismo } from "@/lib/atlas/sismo";
+import { conFactura, conPago, type Sismo } from "@/lib/atlas/sismo";
 import facturas from "@/public/datos/sismo/facturas.json";
 
 const normalizar = (texto: string) =>
@@ -29,13 +29,13 @@ export function paginaContratos(
     filas: resultados.slice(desde, desde + tamano).map((c) => ({
       id: c.id,
       url: c.url,
-      entidad: c.entidad.nombre,
+      entidad: c.entidad.nombre || "Sin nombre publicado",
       municipio: c.entidad.municipio,
       proveedor: c.proveedor.nombre || null,
       firmadoEn: c.firmadoEn,
       valor: c.valorCop,
-      facturado: c.facturadoCop,
-      pagado: c.pagadoCop,
+      facturado: conFactura(c) ? c.facturadoCop : null,
+      pagado: conPago(c) ? c.pagadoCop : null,
       objeto: c.objeto,
       facturas:
         facturas.fuente.corteDatos === meta.corteDatos

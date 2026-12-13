@@ -21,7 +21,10 @@ export function nombresPublicos(datos: Sismo): Sismo {
       ...datos.flujo,
       nodos: datos.flujo.nodos.map((n) =>
         n.capa === "entidad" || n.capa === "proveedor"
-          ? { ...n, etiqueta: nombreVisible(n.etiqueta) }
+          ? {
+              ...n,
+              etiqueta: nombreVisible(n.etiqueta) || "Sin nombre publicado",
+            }
           : n,
       ),
     },
