@@ -75,12 +75,12 @@ test("el borrador de cada alerta conserva su propio mensaje y sus importes", () 
   const contrato = {
     id: "EXP-42",
     entidad: { nombre: "Entidad de prueba" },
-    valorCop: "9000",
+    valorCop: "12000000",
     url: "https://www.contratos.gov.co/consulta/EXP-42",
   } as ContratoSecop;
   for (const [valor, otro] of [
-    ["1200", "1700"],
-    ["1700", "1200"],
+    ["1500000", "1700000"],
+    ["1700000", "1500000"],
   ]) {
     const mensaje = `La factura registra ${valor} pesos por encima de lo asignado.`;
     const alerta = {
@@ -93,7 +93,9 @@ test("el borrador de cada alerta conserva su propio mensaje y sus importes", () 
     expect(texto).toContain(mensaje);
     expect(texto).not.toContain(otro);
     expect(texto).toContain(`Diferencia: ${formatearCop(valor)}`);
-    expect(texto).toContain("Contrato EXP-42. Valor del contrato: $ 9.000");
+    expect(texto).toContain(
+      "Contrato EXP-42. Valor del contrato: $ 12.000.000",
+    );
     expect(texto).toContain(
       "el total facturado superaba el monto de la compra",
     );

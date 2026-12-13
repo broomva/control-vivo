@@ -56,6 +56,13 @@ test("conserva espacios para el expediente ausente y omite documentos usados com
 });
 
 test.each([
+  ["$ 1.500.000", "$ 1.500.000"],
+  ["1.500.000 COP", "1.500.000 COP"],
+  ["COP12000", "COP12000"],
+  ["US$\u00a012345", "US$ 12345"],
+  ["12000 pesos", "12000 pesos"],
+  ["12000 millones", "12000 millones"],
+  ["cédula 12345678", "cédula [número omitido]"],
   ["C.C. 12.345.678", "C.C. [número omitido]"],
   ["Cédula (12.345.678)", "Cédula ([número omitido])"],
   ["cc 12 345 678", "cc [número omitido]"],

@@ -135,7 +135,10 @@ export function textoSinDocumentos(
     contrato?.id,
     url && new URL(url).searchParams.get("noticeUID"),
   ];
+  const importe = String.raw`\p{Nd}+(?:[.,]\p{Nd}+)*`;
+  const moneda = String.raw`(?:(?:US\$|\$|\bCOP)[ ]*${importe}|${importe}[ ]*(?:COP|pesos|millones)\b)`;
   const protegidos = [
+    moneda,
     String.raw`\bCO1\.[A-Z]{2,12}\.\d+\b`,
     String.raw`\b(?:\d{4}-\d{2}-\d{2}|\d{2}(?:/\d{2}/|-\d{2}-|\.\d{2}\.)\d{4})\b`,
   ];
