@@ -770,3 +770,31 @@ describe("rutas HTTP /api/agente/datos y /api/agente/envio-conversacional (Postg
     expect(turno2.ok).toBe(true);
   });
 });
+
+test("el funcionario puede citar las sanciones de SECOP verificadas o en caché", () => {
+  const proveedorId = randomUUID();
+  for (const cache of [false, true]) {
+    const comprobante = {
+      fuente: "secop_sanciones",
+      origen: "croma",
+      estado: "encontrado",
+      solicitadoEn: "2026-12-13T10:00:00.000Z",
+      cache,
+      sanciones: 3,
+    };
+    const datos = cache
+      ? { proveedorId, verificaciones: [comprobante] }
+      : { datos: { proveedorId, comprobante } };
+    const evaluar = (cantidad: number) =>
+      evaluarGuardaSalida({
+        rol: "auditor",
+        urlBase: URL_BASE,
+        texto: `La verificación en SECOP del 2026-12-13${cache ? " (en caché)" : ""} reporta ${cantidad} sanciones.`,
+        resultadosHerramientas: [{ ok: true, status: 200, datos }],
+      });
+    expect(evaluar(3).ok).toBe(true);
+    expect(evaluar(4).violaciones.map((v) => v.codigo)).toContain(
+      "NUMERO_NO_RESPALDADO",
+    );
+  }
+});

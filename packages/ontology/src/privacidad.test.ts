@@ -285,3 +285,67 @@ test("partePublica conserva el nombre literal", () => {
     }),
   ).toEqual({ id: "p", nombre: "Empresa Sintética S.A.S.", publica: true });
 });
+
+test("la inscripción SECOP acredita empresas sin tipo, nunca por el nombre o el documento solos", () => {
+  for (const nombre of [
+    "Acueducto Ficticio del Páramo S.A. E.S.P.",
+    "Obras Ficticias del Valle S.A.S.",
+    "Transportes Ficticios de la Sierra SAC",
+  ]) {
+    const registro = {
+      clase: "proveedor" as const,
+      id: "p",
+      nombre,
+      verificacion: { tipoPersona: null, tipoDocumento: "NIT" },
+    };
+    expect(esPersonaJuridica(registro)).toBe(false);
+    expect(esPersonaJuridica({ ...registro, inscripcionSecop: true })).toBe(
+      true,
+    );
+    for (const tipoDocumento of [
+      "CC",
+      "CÉDULA DE CIUDADANÍA",
+      "CE",
+      "PASAPORTE",
+      "otro",
+    ]) {
+      expect(
+        esPersonaJuridica({
+          ...registro,
+          inscripcionSecop: true,
+          verificacion: { tipoPersona: "juridica", tipoDocumento },
+        }),
+      ).toBe(false);
+    }
+    expect(
+      esPersonaJuridica({
+        ...registro,
+        inscripcionSecop: true,
+        verificacion: { tipoPersona: "natural", tipoDocumento: "NIT" },
+      }),
+    ).toBe(false);
+  }
+});
+
+test("un tipo de documento ausente no contradice la identidad jurídica acreditada", () => {
+  for (const campo of ["tipoDocumento", "tipo_documento", "document_type"]) {
+    for (const valor of [null, undefined]) {
+      const registro = {
+        clase: "proveedor" as const,
+        id: "p",
+        nombre: "Proveedor de prueba",
+        verificacion: { [campo]: valor },
+      };
+      expect(esPersonaJuridica(registro)).toBe(false);
+      expect(esPersonaJuridica({ ...registro, inscripcionSecop: true })).toBe(
+        true,
+      );
+      expect(
+        esPersonaJuridica({
+          ...registro,
+          verificacion: { [campo]: valor, tipoPersona: "juridica" },
+        }),
+      ).toBe(true);
+    }
+  }
+});

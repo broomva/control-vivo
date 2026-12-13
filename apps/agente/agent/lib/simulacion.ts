@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { RONDA_AGENTE_MINUTOS } from "@control-vivo/ontology";
 import { invocarAccion, type OpcionesHttp } from "./cliente";
 
 export const CODIGO_ALERTA_NOTA_AGENTE = "AGENTE_NOTA";
@@ -10,7 +11,7 @@ export const CODIGOS_EXCLUIDOS_RONDA = [
 export const MAX_RESUMEN_NOTA_PROGRAMADA = 500;
 export const MAX_REFERENCIAS_NOTA = 20;
 export const MAX_LARGO_REFERENCIA = 160;
-const VENTANA_RONDA_MS = 10 * 60_000;
+const VENTANA_RONDA_MS = RONDA_AGENTE_MINUTOS * 60_000;
 
 export type DecisionConfirmable = "permitido" | "revision";
 
@@ -340,6 +341,19 @@ export interface ParamsSimulacion {
 
 export async function ejecutarSimulacion(params: ParamsSimulacion) {
   const ahora = params.ahora ?? new Date();
+  if (params.actionId === "agente.verificar") {
+    return {
+      ok: false,
+      status: 0,
+      listoParaConfirmar: false,
+      llaveConfirmacion: null,
+      resultado: null,
+      error: {
+        codigo: "HERRAMIENTA_REQUERIDA",
+        mensaje: "Use verificar_proveedor desde una sesión habilitada.",
+      },
+    };
+  }
   let payloadEfectivo: Record<string, unknown> = params.payload;
   let claveOcurrencia: string | undefined;
 
@@ -393,20 +407,6 @@ export async function ejecutarSimulacion(params: ParamsSimulacion) {
       params.estado.ultimoTablero,
       params.estado.ultimasAlertas,
     );
-    if (!cambio.cambioDetectado) {
-      return {
-        ok: false,
-        status: 0,
-        listoParaConfirmar: false,
-        llaveConfirmacion: null,
-        resultado: null,
-        error: {
-          codigo: "SIN_CAMBIOS_EN_RONDA",
-          mensaje:
-            "No hubo alertas operativas nuevas ni cambios en rubros congelados desde la última nota registrada.",
-        },
-      };
-    }
     const normalizado = normalizarPayloadNotaProgramada(
       params.schedule,
       params.payload,

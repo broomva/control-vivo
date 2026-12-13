@@ -7,6 +7,7 @@ import {
   verificarEspina,
 } from "@control-vivo/kernel";
 import { ROLES } from "@control-vivo/ontology";
+import { leerNotasAgente } from "@/lib/lecturas";
 import { type LeerSesionReal, sesionDesdeCabeceras } from "@/lib/sesion";
 import { usarPausaDeInstantaneaEnPruebas } from "../../../../../packages/kernel/src/db";
 import {
@@ -315,7 +316,9 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     expect(antigua.actionId).toBeNull();
     expect(antigua.usuarioId).toBeNull();
     // Debe devolver el cursor de la última nota del agente en este workspace
-    expect(cuerpo.ultimaNotaAgente).toBeDefined();
+    expect(cuerpo.ultimaNotaAgente).toEqual(
+      (await leerNotasAgente(workspaceId))[0],
+    );
     expect(cuerpo.ultimaNotaAgente.resumen).toContain("factura duplicada");
   });
 
@@ -864,5 +867,78 @@ describe("integración real cliente del agente → sesionDesdeCabeceras (Bearer)
         process.env.CONTROL_VIVO_AGENTE_WORKSPACE = wsAnterior;
       }
     }
+  });
+});
+
+test("proveedores reconoce el alta histórica SECOP y rechaza un documento personal aun con nombre societario", async () => {
+  const ws = await base.crearWorkspace();
+  const nit = "900123456-8";
+  const razonSocial = "Red Ficticia de Acueductos S.A. E.S.P.";
+  const alta = await ejecutar({
+    workspaceId: ws,
+    actionId: "proveedor.inscribir",
+    usuario: { id: "reproduccion-coordinador", rol: "coordinador" },
+    mode: "commit",
+    idempotencyKey: `reproduccion:v1:proveedor:${nit}`,
+    payload: {
+      nit,
+      razonSocial,
+      fechaConstitucion: "2015-05-01",
+      actividadCiiu: "3600",
+      representanteLegal: "No disponible",
+      beneficiariosFinales: [],
+      contratosPrevios: 0,
+    },
+  });
+  expect(alta.ok).toBe(true);
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      `with actor as (
+      insert into actores (workspace_id,nombre,tipo,nit)
+      values ($1,'Fondo de prueba','publico','900111222-3') returning id
+    ), rubro as (
+      insert into rubros (workspace_id,codigo,nombre,frente,urgencia,tope_bps)
+      values ($1,'AGU-01','Agua','Humanitario',1,4000) returning id
+    )
+    insert into asignaciones (workspace_id,rubro_id,actor_id,proveedor_id,concepto,municipio,monto_cop,estado,solicitada_por)
+    select $1,rubro.id,actor.id,$2,'Suministros de prueba','Pereira',1000000,'apartada','prueba'
+    from rubro cross join actor`,
+      [ws, alta.datos.proveedorId],
+    );
+    return { confirmar: true, valor: null };
+  });
+  const consultar = async () => {
+    const resp = await getProveedores(
+      solicitudConSesion("/api/lecturas/proveedores", "service_agent", ws),
+    );
+    expect(resp.status).toBe(200);
+    const datos = await resp.json();
+    expect(JSON.stringify(datos)).not.toContain(nit);
+    const pendientes = await getPendientes(
+      solicitudConSesion("/api/lecturas/pendientes", "service_agent", ws),
+    );
+    expect(pendientes.status).toBe(200);
+    const { asignacionesAbiertas } = await pendientes.json();
+    expect(asignacionesAbiertas[0]).toMatchObject({
+      proveedorId: alta.datos.proveedorId,
+      proveedorEsPersonaJuridica: datos.proveedores[0].esPersonaJuridica,
+    });
+    expect(JSON.stringify(asignacionesAbiertas)).not.toContain(nit);
+    return datos.proveedores[0];
+  };
+  expect(await consultar()).toMatchObject({
+    nombre: razonSocial,
+    esPersonaJuridica: true,
+  });
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      `update proveedores set verificacion=verificacion || '{"tipoDocumento":"CC"}'::jsonb where workspace_id=$1`,
+      [ws],
+    );
+    return { confirmar: true, valor: null };
+  });
+  expect(await consultar()).toMatchObject({
+    nombre: razonSocial,
+    esPersonaJuridica: false,
   });
 });

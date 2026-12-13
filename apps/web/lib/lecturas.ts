@@ -3,7 +3,7 @@
  * (`conLectura`), siempre filtradas por workspace, y los montos salen como
  * texto en pesos enteros.
  */
-import { conLectura, verificarEspina } from "@control-vivo/kernel";
+import { conLectura, type Tx, verificarEspina } from "@control-vivo/kernel";
 import type { Decision, NivelAlerta } from "@control-vivo/ontology";
 import { formatearCop } from "./formato";
 import type { Fuente, Opcion } from "./formulario";
@@ -229,4 +229,59 @@ export async function leerResumenPublico(
       ultimaAccion: resumen.ultima ? resumen.ultima.toISOString() : null,
     };
   });
+}
+
+export interface NotaAgente {
+  eventoId: string;
+  resumen: string;
+  referencias: string[];
+  creadoEn: string;
+}
+
+/** Notas del agente que se muestran en la Mesa. */
+export const NOTAS_AGENTE_EN_MESA = 5;
+
+/**
+ * Las últimas notas `agente.nota` del espacio de trabajo, de la más reciente a
+ * la más antigua. Usa el mismo filtro que `ultimaNotaAgente` de
+ * `GET /api/lecturas/alertas`: un intento bloqueado no es una nota del agente.
+ * El espacio de trabajo viene de la sesión del servidor, nunca de la solicitud.
+ */
+export async function leerNotasAgente(
+  workspaceId: string,
+  limite = NOTAS_AGENTE_EN_MESA,
+): Promise<NotaAgente[]> {
+  return conLectura((tx) => leerNotasAgenteEn(tx, workspaceId, limite));
+}
+
+export async function leerNotasAgenteEn(
+  tx: Tx,
+  workspaceId: string,
+  limite: number,
+): Promise<NotaAgente[]> {
+  const filas = await tx.query<{
+    id: string;
+    payload: Record<string, unknown> | null;
+    creado_en: Date | string;
+  }>(
+    `select id, payload, creado_en
+         from spine_events
+        where workspace_id = $1
+          and action_id = 'agente.nota'
+          and decision <> 'bloqueado'
+        order by seq desc
+        limit $2`,
+    [workspaceId, limite],
+  );
+  return filas.rows.map((fila) => ({
+    eventoId: fila.id,
+    resumen:
+      typeof fila.payload?.resumen === "string" ? fila.payload.resumen : "",
+    referencias: Array.isArray(fila.payload?.referencias)
+      ? fila.payload.referencias.filter(
+          (item): item is string => typeof item === "string",
+        )
+      : [],
+    creadoEn: new Date(fila.creado_en).toISOString(),
+  }));
 }

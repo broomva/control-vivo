@@ -55,8 +55,10 @@ const fechaNatural = new RegExp(
 );
 const fechaIso = /\b\d{4}-\d{2}-\d{2}\b/g;
 const cifraEnTexto = /(?<![\p{L}\d])\d+(?:[.,;]\d+)*(?![\p{L}\d])/gu;
+// `rubros` es la lista del tablero, no un código: sus montos son evidencia.
+// Los códigos internos del rubro siguen fuera (`codigo`, `rubro`, `rubroId`).
 export const campoExcluido =
-  /(?:nit|ident|documento|c[eé]dula|tel|cel|m[oó]vil|token|clave|secret|cuenta|mail|correo|divipola|rubro|c[oó]digo)|^(?:id|contrato|limite|offset)$|Id$/i;
+  /(?:nit|ident|documento|c[eé]dula|tel|cel|m[oó]vil|token|clave|secret|cuenta|mail|correo|divipola|rubro(?!s$)|c[oó]digo)|^(?:id|contrato|limite|offset)$|Id$/i;
 const campoCop = /Cop$/i;
 // Conteos publicados por datos-publicos, las lecturas de la Mesa y las plantillas.
 const camposConteo = new Set([
@@ -86,6 +88,7 @@ const camposConteo = new Set([
   "intentosBloqueados",
   "compromisos",
   "contratosPrevios",
+  "sanciones",
   "bloqueo",
   "revision",
   "aviso",
@@ -142,6 +145,8 @@ export function crearEvidenciaNumerica() {
     cifrasTexto: new Set<string>(),
     magnitudes: new Set<string>(),
     grupos: [] as Medida[][],
+    montosPorObjeto: [] as bigint[][],
+    montosPorColumna: [] as bigint[][],
   };
 }
 type Evidencia = ReturnType<typeof crearEvidenciaNumerica>;
@@ -180,6 +185,7 @@ export function registrarMedida(
     e.numeros.cop.add(canonico);
     if (montoParaRelacion.test(clave))
       grupo?.push({ clave, ...fraccionDecimal(canonico) });
+    if (/^[1-9]\d*$/.test(canonico)) return BigInt(canonico);
   } else if (
     camposConteo.has(clave) ||
     (padre === "contextoNecesidad" && contextoNecesidad.has(clave)) ||
@@ -231,7 +237,39 @@ function montoEscalado(e: Evidencia, cifra: string, ceros: number) {
     )
       return true;
   }
+  const exacto = citado * escala;
+  return (
+    exacto % precision === 0n && montoDerivado(e, String(exacto / precision))
+  );
+}
+
+// Cada posición corresponde a una ruta distinta. Se consulta antes de insertar
+// para que un campo no pueda sumarse consigo mismo.
+function esParDerivado(
+  montos: bigint[],
+  citado: bigint,
+  permiteResta: boolean,
+) {
+  const anteriores = new Set<bigint>();
+  for (const monto of montos) {
+    if (anteriores.has(citado - monto)) return true;
+    if (
+      permiteResta &&
+      (anteriores.has(monto - citado) || anteriores.has(monto + citado))
+    )
+      return true;
+    anteriores.add(monto);
+  }
   return false;
+}
+
+function montoDerivado(e: Evidencia, valor: string) {
+  if (!/^\d+$/.test(valor)) return false;
+  const citado = BigInt(valor);
+  return (
+    e.montosPorObjeto.some((montos) => esParDerivado(montos, citado, true)) ||
+    e.montosPorColumna.some((montos) => esParDerivado(montos, citado, false))
+  );
 }
 
 export function cifrasRespaldadas(
@@ -279,7 +317,8 @@ export function cifrasRespaldadas(
       if (digitos.length < 7) return secuencia;
       if (
         !Object.values(e.numeros).some((valores) => valores.has(digitos)) &&
-        !e.cifrasTexto.has(digitos)
+        !e.cifrasTexto.has(digitos) &&
+        !montoDerivado(e, digitos)
       ) {
         if (secuenciasValidas) rechazar(fuente, inicio, secuencia);
         secuenciasValidas = false;
@@ -336,7 +375,8 @@ export function cifrasRespaldadas(
       } else if (!montoEscalado(e, cifra, ceros))
         return rechazar(resto, m.index, m[0]);
     } else if (prefijo || unidad) {
-      if (!e.numeros.cop.has(valor)) return rechazar(resto, m.index, m[0]);
+      if (!e.numeros.cop.has(valor) && !montoDerivado(e, valor))
+        return rechazar(resto, m.index, m[0]);
     } else if (
       /^(?:19|20)\d{2}$/.test(crudo) &&
       !/^\s+(?:contratos|habitantes|hogares|proveedores|entidades)\b/i.test(

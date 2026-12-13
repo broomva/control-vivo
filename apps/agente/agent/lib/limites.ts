@@ -1,5 +1,6 @@
 import { leerLectura, type OpcionesHttp } from "./cliente";
 import type { AlcanceSesion } from "./permisos-sesion";
+import { ejecutarRonda } from "./ronda";
 import {
   CODIGOS_EXCLUIDOS_RONDA,
   type ContextoProgramado,
@@ -105,9 +106,7 @@ export type ResultadoPrechequeoRonda =
 /**
  * Prechequeo en código ejecutado en el hook `turn.started` de una ronda
  * programada, antes de cualquier llamada al modelo. Consulta por HTTP el
- * tablero y las alertas operativas; si no hubo cambios desde el cursor de la
- * última `agente.nota`, devuelve `continuar: false` para que el hook retire
- * la sesión con `ctx.end(...)` y el costo en modelo sea cero.
+ * tablero y las alertas operativas. Sin ambas lecturas no hay ronda.
  */
 export async function prechequearRondaAntesDelModelo(
   http: OpcionesHttp = {},
@@ -138,14 +137,6 @@ export async function prechequearRondaAntesDelModelo(
   }
 
   const cambio = evaluarCambioRonda(respTablero.datos, respAlertas.datos);
-  if (!cambio.cambioDetectado) {
-    return {
-      continuar: false,
-      motivo:
-        "Sin alertas operativas nuevas ni cambios en rubros congelados desde la última nota; ronda cerrada sin llamar al modelo.",
-    };
-  }
-
   return {
     continuar: true,
     tablero: respTablero.datos,
@@ -181,6 +172,10 @@ export async function manejarInicioTurno(params: {
     return { llamaraAlModelo: true };
   }
 
+  if (params.schedule.definition !== "ronda-control") {
+    params.control.end("Ronda desconocida.");
+    return { llamaraAlModelo: false };
+  }
   const pre = await prechequearRondaAntesDelModelo(params.http);
   if (!pre.continuar) {
     params.control.end(pre.motivo);
@@ -192,7 +187,9 @@ export async function manejarInicioTurno(params: {
     ultimoTablero: pre.tablero,
     ultimasAlertas: pre.alertas,
   }));
-  return { llamaraAlModelo: true };
+  const motivo = await ejecutarRonda(params.schedule, pre, params.http);
+  params.control.end(motivo);
+  return { llamaraAlModelo: false, motivo };
 }
 
 /**

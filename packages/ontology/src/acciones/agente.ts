@@ -4,6 +4,14 @@ import { definirAccion } from "./contrato";
 /** Código estable de la alerta tipo aviso generada por agente.nota. */
 export const CODIGO_ALERTA_NOTA_AGENTE = "AGENTE_NOTA";
 
+/**
+ * Cadencia de la ronda de control programada del agente. La programación
+ * (`apps/agente/agent/schedules/ronda-control.ts`) y la Mesa leen esta misma
+ * constante para no contar dos cadencias distintas.
+ */
+export const RONDA_AGENTE_MINUTOS = 10;
+export const CRON_RONDA_AGENTE = `*/${RONDA_AGENTE_MINUTOS} * * * *`;
+
 /** Código estable de la alerta tipo aviso generada por agente.mensaje. */
 export const CODIGO_ALERTA_MENSAJE_AGENTE = "AGENTE_MENSAJE";
 
@@ -173,4 +181,22 @@ export const agenteMensaje = definirAccion({
     .strict(),
 });
 
-export const ACCIONES_AGENTE = [agenteNota, agenteMensaje];
+export const agenteVerificar = definirAccion({
+  id: "agente.verificar",
+  titulo: "Consultar una fuente para el proveedor inscrito",
+  descripcion: "Registra evidencia sin modificar el proveedor ni mover dinero.",
+  pieza: 3,
+  roles: ["service_agent"],
+  entrada: z.strictObject({
+    proveedorId: z.uuid(),
+    fuente: z.enum([
+      "rues",
+      "procuraduria",
+      "secop_sanciones",
+      "dian",
+      "contraloria",
+    ]),
+  }),
+});
+
+export const ACCIONES_AGENTE = [agenteNota, agenteMensaje, agenteVerificar];

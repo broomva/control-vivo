@@ -98,3 +98,15 @@ test("sin espacio operativo el catálogo y las respuestas se limitan a SECOP", a
     }
   }
 });
+
+test("el público consulta el resumen SECOP incluso con UUID operativo", async () => {
+  const ctx = { urlBase: "https://example.org", atlas: instantanea };
+  const entrada = { workspaceId: randomUUID(), rol: "publico" as const };
+  const respuesta = await responderAgente(ctx, {
+    ...entrada,
+    plan: { intencion: "resumen", parametros: {} },
+  });
+  expect(respuesta.intencionEfectiva).toBe("resumen");
+  expect(respuesta.cuerpo).toContain("SECOP");
+  expect(respuesta.cuerpo).not.toContain("/mesa");
+});

@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import {
   cabecerasDemoPermitidas,
   type Entorno,
+  errorConfiguracionAgente,
   type LeerSesionReal,
   normalizarWorkspace,
   sesionDesdeCabeceras,
@@ -52,13 +53,26 @@ describe("credencial del agente", () => {
     expect(sesion?.workspaceId).toBe(WS_AGENTE);
   });
 
-  test("sin CONTROL_VIVO_AGENTE_WORKSPACE usa el espacio de demostración", async () => {
-    const sesion = await sesionDesdeCabeceras(
-      cabeceras(bearer(TOKEN)),
-      sinSesion,
-      { NODE_ENV: "production", CONTROL_VIVO_AGENTE_TOKEN: TOKEN },
-    );
-    expect(sesion?.workspaceId).toBe(WORKSPACE_DEMO);
+  test("sin espacio operativo el token nunca abre el espacio sembrado", async () => {
+    for (const valor of [
+      undefined,
+      "",
+      "invalido",
+      WORKSPACE_DEMO,
+      " " + WORKSPACE_DEMO,
+    ]) {
+      expect(
+        await sesionDesdeCabeceras(
+          cabeceras({
+            ...bearer(TOKEN),
+            "x-workspace-id": WS_AGENTE,
+            "x-demo-rol": "auditor",
+          }),
+          sinSesion,
+          { ...produccion, CONTROL_VIVO_AGENTE_WORKSPACE: valor },
+        ),
+      ).toBeUndefined();
+    }
   });
 
   test("un token equivocado o mal formado no da sesión ni cae a las cabeceras demo", async () => {
@@ -281,4 +295,14 @@ describe("workspace canónico", () => {
       ),
     ).toBeUndefined();
   });
+});
+
+test("el diagnóstico de configuración solo aparece con credencial válida", async () => {
+  const entorno = { CONTROL_VIVO_AGENTE_TOKEN: TOKEN };
+  const error = errorConfiguracionAgente(cabeceras(bearer(TOKEN)), entorno);
+  expect(error?.status).toBe(503);
+  expect(await error?.text()).toContain("CONTROL_VIVO_AGENTE_WORKSPACE");
+  expect(
+    errorConfiguracionAgente(cabeceras(bearer(OTRO)), entorno),
+  ).toBeUndefined();
 });

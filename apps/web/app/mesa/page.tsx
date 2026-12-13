@@ -7,6 +7,7 @@ import { Flujo } from "@/components/atlas/flujo";
 import { Fondo } from "@/components/atlas/fondo";
 import { Territorio } from "@/components/atlas/territorio";
 import { GrafoActores } from "@/components/grafo";
+import { AgenteSiempreActivo } from "@/components/mesa/agente-activo";
 import { fuenteCorte, nombresPublicos } from "@/components/mesa/corte";
 import { Ejecucion } from "@/components/mesa/ejecucion";
 import { nombreVisible, operacion } from "@/components/mesa/indicadores";
@@ -18,7 +19,7 @@ import { leerDetalle } from "@/lib/atlas/datos";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { enlacePublico } from "@/lib/atlas/sismo";
 import { formatearFecha } from "@/lib/formato";
-import { leerResumenPublico } from "@/lib/lecturas";
+import { leerNotasAgente, leerResumenPublico } from "@/lib/lecturas";
 import { sesionMesa } from "@/lib/mesa";
 
 export default async function TableroMesa({
@@ -26,13 +27,15 @@ export default async function TableroMesa({
 }: PageProps<"/mesa">) {
   const { workspaceId: id, usuario } = await sesionMesa();
   const { detalle: ampliar, municipio } = await searchParams;
-  const [pagina, corte, detalle, pagos, recibidos] = await Promise.all([
-    leerPaginaPublica(id),
-    instantanea(),
-    leerDetalle(id),
-    listarPagos(id),
-    listarRecibidos(id),
-  ]);
+  const [pagina, corte, detalle, pagos, recibidos, notasAgente] =
+    await Promise.all([
+      leerPaginaPublica(id),
+      instantanea(),
+      leerDetalle(id),
+      listarPagos(id),
+      listarRecibidos(id),
+      leerNotasAgente(id),
+    ]);
   if (!pagina)
     return <main>El espacio de trabajo de tu usuario no existe.</main>;
   const datos = corte && nombresPublicos(corte);
@@ -125,7 +128,11 @@ export default async function TableroMesa({
           </Panel>
         </>
       )}
-      {/* Agente siempre activo · espacio reservado para la actividad de la Mesa */}
+      <AgenteSiempreActivo
+        notas={notasAgente}
+        fuente={interno}
+        conFondo={estado.conFondo}
+      />
       <Agente pagina={pagina} fuente={interno} />
       {resumen && (
         <Panel id="fondo" titulo="Flujo del fondo de la Mesa" fuente={interno}>
