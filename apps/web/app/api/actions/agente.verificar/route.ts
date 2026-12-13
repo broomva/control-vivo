@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   return datos
     ? respuestaJson(datos)
     : respuestaError(
-        "PROVEEDOR_NO_ADMITIDO",
+        "PROVEEDOR_NO_HABILITADO",
         "Se requiere una persona jurídica inscrita en el espacio.",
         404,
       );

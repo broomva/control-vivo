@@ -12,7 +12,7 @@ registrarHandler(
     const [p] = await proveedoresVerificables(tx, workspace.id, proveedorId);
     if (!p)
       return bloquear(
-        "PROVEEDOR_NO_ADMITIDO",
+        "PROVEEDOR_NO_HABILITADO",
         "Se requiere una persona jurídica inscrita en el espacio.",
       );
     let cufe: string | undefined;
@@ -28,7 +28,7 @@ registrarHandler(
       cufe = rows[0]?.cufe;
       if (!cufe)
         return bloquear(
-          "SIN_CUFE",
+          "VERIFICACION_NO_DISPONIBLE",
           "No hay una factura con CUFE verificable para el proveedor.",
         );
     }
