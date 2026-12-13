@@ -186,12 +186,13 @@ test("sin corte se mantienen la explicación y los controles, sin atribuir cifra
   const texto = html(null);
   expect(WHATSAPP).toBeNull();
   expect(texto).not.toMatch(
-    /wa\.me|whatsapp\.com|Consultar por WhatsApp|demo|fictici|ejemplo/i,
+    /wa\.me|whatsapp\.com|Consultar por WhatsApp|demo|fictici|ejemplo|generada con IA/i,
   );
   expect(cifras(texto)).toEqual([]);
   for (const parte of [
     "Comprar hoy",
-    "perdió su casa",
+    "Soy Ema.",
+    "mis nietos y yo dormimos donde mi hermana",
     "quién revisó",
     "aportes públicos y privados",
     "Cambia el cupo",

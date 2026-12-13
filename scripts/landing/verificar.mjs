@@ -133,6 +133,8 @@ async function verificar(width, height) {
   assert.equal(escenas.length, 10);
   const textos = await pagina.locator("section").allInnerTexts();
   assert.doesNotMatch(textos.join(" "), /demo|fictici|ejemplo|Ladera Nueva/i);
+  assert.match(textos.join(" "), /Soy Ema\./);
+  assert.doesNotMatch(textos.join(" "), /generada con IA/i);
   for (const [i, { id, y, recorrido }] of escenas.entries()) {
     for (const p of [0, 0.5, 1]) {
       await pagina.evaluate(
@@ -228,6 +230,31 @@ async function verificar(width, height) {
   }
   await pagina.goto(new URL("/#vista", url).href);
   await pagina.waitForURL("**/vista#vista");
+  await pagina.emulateMedia({ reducedMotion: "no-preference" });
+  await pagina.goto(new URL("/vista", url).href, { waitUntil: "networkidle" });
+  assert.equal(
+    await pagina.locator("#vista h1").innerText(),
+    "Contratos publicados en SECOP",
+  );
+  assert.doesNotMatch(
+    await pagina.locator("main").innerText(),
+    /WORKSPACE_DEMO|Ladera Nueva|\bdemo\b/i,
+  );
+  assert.equal(await pagina.evaluate(() => document.body.scrollWidth), width);
+  await pagina.screenshot({ path: join(salida, `${width}-vista.png`) });
+  const enlaceSecop = await pagina.locator("li a").first().innerText();
+  const id = enlaceSecop.split(" ")[0];
+  assert.match(id, /^CO1\.PCCNTR\./);
+  const compra = new URL("/", url);
+  compra.searchParams.set("compra", id);
+  const respuesta = await pagina.request.get(compra.href, { maxRedirects: 0 });
+  assert.equal(respuesta.status(), 307);
+  assert.equal(respuesta.headers().location, `/vista${compra.search}`);
+  await pagina.getByRole("searchbox").fill(id);
+  await pagina
+    .getByRole("heading", { name: "1 contrato", exact: true })
+    .waitFor();
+  assert.equal(await pagina.locator("li a").first().innerText(), enlaceSecop);
   assert.deepEqual(errores, []);
   await pagina.close();
 }

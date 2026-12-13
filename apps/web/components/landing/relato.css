@@ -315,9 +315,6 @@
 .cv-voz p {
   max-width: 44ch;
 }
-.cv-voz small {
-  color: white;
-}
 .cv-voz i {
   position: absolute;
   bottom: 10%;
@@ -1007,6 +1004,7 @@
 .cv-abrir {
   text-wrap: balance;
 }
+.cv-voz time,
 .cv-pesos {
   white-space: nowrap;
 }

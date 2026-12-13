@@ -253,10 +253,9 @@ export function Relato({
       >
         <Casa escena="umbral" />
         <div className="cv-voz">
-          <small>Después del sismo</small>
-          <h2>¿Dónde duerme esta noche una familia que perdió su casa?</h2>
+          <p>Soy Ema.</p>
+          <h2>Desde el temblor, mis nietos y yo dormimos donde mi hermana.</h2>
           <p>En una emergencia hay que comprar de inmediato.</p>
-          <small>Imagen ilustrativa generada con IA</small>
           <i data-guia="" />
         </div>
       </Escena>
@@ -398,11 +397,11 @@ export function Relato({
         titulo="Control Vivo / J&C"
         fuente={fuente}
         siguiente="inicio"
-        pie="Imagen ilustrativa generada con IA. No acredita una entrega."
+        pie="Te acompaño a consultar el contrato y seguir los pagos."
       >
         <Casa escena="techo" />
         <div className="cv-voz">
-          <p>¿Cuándo entregan el alojamiento?</p>
+          <p>Ahora sé qué preguntar. ¿Cuándo entregan el alojamiento?</p>
           <p>
             {albergue ? (
               <>
@@ -410,8 +409,9 @@ export function Relato({
                 <a href={albergue.enlace} target="_blank" rel="noreferrer">
                   contrato del albergue ↗
                 </a>{" "}
-                se firmó el {albergue.fecha}. La firma no confirma la fecha de
-                entrega a cada familia.
+                se firmó el{" "}
+                <time dateTime={albergue.fecha}>{albergue.fecha}</time>. La
+                firma no confirma la fecha de entrega a cada familia.
               </>
             ) : (
               "La fecha del contrato no confirma la entrega a cada familia."
