@@ -185,7 +185,7 @@ describe("rutas del agente", () => {
       "Total comprometido por los aportantes: $ 3.000.000",
     );
     expect(datos.cuerpo).not.toContain("7.000.000");
-    expect(datos.cuerpo).toContain(`${PUBLICA}/#vista`);
+    expect(datos.cuerpo).toContain(`${PUBLICA}/vista#vista`);
     const roto = await responder("{no es json", bearer);
     expect(roto.status).toBe(400);
     const sinPlan = (await (

@@ -620,9 +620,9 @@ describe("agente: lado del servidor", () => {
       URL_BASE,
     );
     expect(enorme.cuerpo.length).toBeLessThanOrEqual(LARGO_MAXIMO);
-    expect(enorme.cuerpo.endsWith(`${LITERALES.ver}${URL_BASE}/#vista`)).toBe(
-      true,
-    );
+    expect(
+      enorme.cuerpo.endsWith(`${LITERALES.ver}${URL_BASE}/vista#vista`),
+    ).toBe(true);
     expect(enorme.cuerpo).toContain(LITERALES.recorte);
   }, 300_000);
 
@@ -798,8 +798,8 @@ describe("agente: lado del servidor", () => {
   test("A2. el municipio mostrado es el del servidor y cada enlace va a su destino exacto", async () => {
     await recorrer();
     const destinos: Record<TipoEnlaceAgente, string> = {
-      vista: "/#vista",
-      vista_rubro: "/?rubro=clave-de-prueba#vista",
+      vista: "/vista#vista",
+      vista_rubro: "/vista?rubro=clave-de-prueba#vista",
       atlas: "/atlas",
       atlas_territorio: "/atlas?vista=territorio",
       mesa: "/mesa",
