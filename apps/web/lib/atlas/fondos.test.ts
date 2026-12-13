@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { resolve } from "node:path";
 import { sumarCop } from "@/lib/formato";
 import { muestra } from "./__fixtures__/sismo";
 import {
@@ -11,6 +12,10 @@ import {
 import { instantanea } from "./instantanea";
 import { proveedor } from "./sismo";
 import { fuenteSenal, puntoMunicipio } from "./territorio";
+
+const cwd = process.cwd();
+beforeAll(() => process.chdir(resolve(import.meta.dir, "../..")));
+afterAll(() => process.chdir(cwd));
 
 test("la instantánea conserva los montos de cada capa y permite seguir los contratos", async () => {
   const datos = (await instantanea()) ?? muestra;

@@ -41,7 +41,7 @@ if (import.meta.main) {
   const clave = process.env.CROMA_API_KEY;
   if (!clave) throw new Error("Falta la credencial de Croma.");
   const contratos: ContratoInstantanea[] = await Bun.file(
-    "public/datos/sismo/contratos.json",
+    "apps/web/public/datos/sismo/contratos.json",
   ).json();
   const contrato = contratos.find(
     (c) =>
