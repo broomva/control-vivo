@@ -83,11 +83,7 @@ Vercel. Do not add an ORM, a second database driver or a state library without a
   Kernel tests run against a real PostgreSQL in a throwaway schema.
 - Secrets live in `.env.local` (git-ignored) and in Vercel. Never print, log or commit one.
 - Interface text is Spanish (Colombia). Domain terms keep the names in `packages/ontology`.
-- Seed data is fictional and for internal tests only. Keep it out of public routes, agent
-  answers and downloads. Never add a real name to a seed.
-- Preserve the source spelling of public buyer and supplier names through `partePublica`,
-  including natural persons. Keep personal document fields and stored budget codes off
-  public surfaces. Describe record signals as facts, never accusations.
+- Seed data is fictional: invented companies, NITs and people. No real company names.
 - No number appears in the interface or the README unless the running system computed it.
 
 ## Safe autonomy
