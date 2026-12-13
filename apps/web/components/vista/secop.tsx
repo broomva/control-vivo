@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Ciudadana } from "@/components/atlas/ciudadana";
-import { GrafoSecop } from "@/components/grafo/publico";
+import { GrafoSecop, recorridoSecop } from "@/components/grafo/publico";
 import { nombresPublicos, plataformaCorte } from "@/components/mesa/corte";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { enlacePublico } from "@/lib/atlas/sismo";
 import { Alertas } from "./alertas";
 import { Contratos } from "./contratos";
 import { paginaContratos } from "./pagina";
+import { RecorridoContrato } from "./recorrido-contrato";
 import { Concentracion, Resumen } from "./resumen";
 import { DescargaOcds } from "./vista";
 
@@ -28,7 +29,9 @@ export async function VistaSecop({
 }: {
   searchParams?: PageProps<"/vista">["searchParams"];
 } = {}) {
-  const { q, entidad } = (await searchParams) ?? {};
+  const { q, entidad, contrato, relaciones } = (await searchParams) ?? {};
+  const contratoElegido = typeof contrato === "string" ? contrato : undefined;
+  const entidadElegida = typeof entidad === "string" ? entidad : undefined;
   const consulta = (Array.isArray(q) ? q[0] : q)?.trim() ?? "";
   const corte = await instantanea();
   if (!corte)
@@ -36,6 +39,11 @@ export async function VistaSecop({
   const datos = nombresPublicos(corte);
   const fuente = datos.meta.fuentes.find((f) => f.id === "jbjy-vk9h");
   const enlaceFuente = fuente && enlacePublico(fuente.url);
+  const recorrido = recorridoSecop(
+    datos.meta.corteDatos,
+    contratoElegido,
+    entidadElegida,
+  );
   const primera = paginaContratos(datos, consulta, 0);
   const expedientes = (
     <section
@@ -78,6 +86,7 @@ export async function VistaSecop({
           <a href="#dinero">Balance</a>
           <a href="#concentracion">Entidades y proveedores</a>
           <a href="#revision">Alertas</a>
+          <a href="#recorrido">Recorrido</a>
           <a href="#actores">Relaciones</a>
           <a
             href="#expedientes"
@@ -90,6 +99,12 @@ export async function VistaSecop({
         <Resumen contratos={datos.contratos} />
         <Concentracion datos={datos} />
         <Alertas datos={datos.reproduccion} />
+        <RecorridoContrato
+          datos={recorrido}
+          consulta={consulta}
+          plataforma={plataformaCorte(datos)}
+          corte={datos.meta.corteDatos}
+        />
         <section
           id="actores"
           className="grid gap-4"
@@ -109,13 +124,14 @@ export async function VistaSecop({
           </header>
           <details
             className="hoja-elevada grafo-ciudadano sm:p-5"
-            open={typeof entidad === "string" && Boolean(entidad)}
+            open={Boolean(entidadElegida) || relaciones === "1"}
           >
             <summary className="min-h-10 cursor-pointer py-2 text-[14px] font-semibold">
               Abrir explorador de relaciones
             </summary>
             <GrafoSecop
-              entidad={typeof entidad === "string" ? entidad : undefined}
+              entidad={entidadElegida}
+              contrato={recorrido?.caso.id}
               reservaPersonas
             />
           </details>

@@ -185,6 +185,13 @@ export function Contratos({
                     <span className="font-mono">{f.id}</span>
                   )}
                 </p>
+                <a
+                  href={`/vista?contrato=${encodeURIComponent(f.id)}${consulta ? `&q=${encodeURIComponent(consulta)}` : ""}#recorrido`}
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-tinta-suave underline underline-offset-3"
+                  aria-label={`Ver recorrido del contrato ${f.id}`}
+                >
+                  Ver recorrido
+                </a>
                 {f.alertas?.length ? (
                   <details className="mt-2 text-sm">
                     <summary className="cursor-pointer">

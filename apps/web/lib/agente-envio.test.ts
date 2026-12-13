@@ -452,4 +452,78 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
       expect(serializadoEspina).not.toContain(fragmento);
     }
   });
+
+  test("NUMERO_NO_RESPALDADO consulta al juez de cifras; las demás reglas no", async () => {
+    const evidencia = [
+      {
+        filtro: "Contratos firmados desde el sismo del 10 de agosto de 2026",
+        totalContratos: 979,
+      },
+    ];
+    for (const [texto, veredicto, estado, llamadasEsperadas] of [
+      [
+        "Desde el sismo del 10 de agosto se firmaron 979 contratos.",
+        true,
+        200,
+        1,
+      ],
+      [
+        "Desde el sismo del 10 de agosto se firmaron 979 contratos.",
+        false,
+        422,
+        1,
+      ],
+      ["Ese contratista es corrupto y firmó 979 contratos.", true, 422, 0],
+      // Una compuerta que lanza (síncrona o rechazando) no aprueba.
+      [
+        "Desde el sismo del 10 de agosto se firmaron 979 contratos.",
+        null,
+        422,
+        1,
+      ],
+      [
+        "Desde el sismo del 10 de agosto se firmaron 979 contratos.",
+        "rechaza",
+        422,
+        1,
+      ],
+    ] as const) {
+      const ws = await base.crearWorkspace();
+      const idProveedor = randomUUID(),
+        tokenReclamo = randomUUID();
+      await admitirYReclamar(ws, idProveedor, tokenReclamo);
+      let llamadas = 0;
+      const res = await prepararEnvioConversacionalAgente(
+        {
+          leerClavesRubro: async () => new Set(),
+          // Sin `async`: `null` lanza antes de devolver una promesa.
+          juzgarCifras: () => {
+            llamadas++;
+            if (veredicto === null) throw new Error("compuerta caída");
+            if (veredicto === "rechaza")
+              return Promise.reject(new Error("compuerta caída"));
+            return Promise.resolve({
+              respaldado: veredicto,
+              cifrasRevisadas: 1,
+              cifrasSinRespaldo: veredicto ? 0 : 1,
+              motivo: "modelo" as const,
+            });
+          },
+        },
+        {
+          workspaceId: ws,
+          urlBase: "https://control-vivo.vercel.app",
+          solicitud: {
+            idProveedor,
+            tokenReclamo,
+            texto,
+            resultadosHerramientas: evidencia,
+            usoModelo: true,
+          },
+        },
+      );
+      expect(res.ok ? 200 : res.status).toBe(estado);
+      expect(llamadas).toBe(llamadasEsperadas);
+    }
+  });
 });
