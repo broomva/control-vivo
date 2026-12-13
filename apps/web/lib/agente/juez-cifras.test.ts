@@ -7,6 +7,7 @@ import {
   decidir,
   evidenciaSinCamposExcluidos,
   frasesConCifras,
+  MAX_CIFRAS,
   MAX_FRASES,
   type RelacionCifra,
   UMBRAL_CONFIANZA,
@@ -208,6 +209,15 @@ describe("crearJuezCifras sobre la API de TypeSafe", () => {
       respaldado: false,
       motivo: "demasiadas_frases",
     });
+    const muchas = `Valores: ${Array.from({ length: MAX_CIFRAS + 1 }, (_, i) => i + 1).join(", ")}.`;
+    expect(frasesConCifras(muchas)).toHaveLength(1);
+    expect(
+      await juez({ texto: muchas, resultadosHerramientas: RESUMEN }),
+    ).toMatchObject({
+      respaldado: false,
+      frasesRevisadas: 0,
+      motivo: "demasiadas_cifras",
+    });
     expect(api.enviados).toHaveLength(0);
 
     const caida = apiFalsa(todas("respalda", 0.99), 401);
@@ -263,6 +273,18 @@ describe("piezas de la compuerta", () => {
         "Hola.\n1. Se firmaron 979 contratos. Por $ 3.046.774.881 COP.\n• Sin datos.",
       ),
     ).toEqual(["Se firmaron 979 contratos.", "Por $ 3.046.774.881 COP."]);
+  });
+
+  test("frasesConCifras corta tras una cifra si la frase siguiente empieza con mayúscula", () => {
+    expect(
+      frasesConCifras(
+        "El corte es de 2026. Luego hubo 5 adiciones. Van 3.046 millones.",
+      ),
+    ).toEqual([
+      "El corte es de 2026.",
+      "Luego hubo 5 adiciones.",
+      "Van 3.046 millones.",
+    ]);
   });
 
   test("decidir exige todas `respalda` sobre el umbral y al menos una respuesta", () => {

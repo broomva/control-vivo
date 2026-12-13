@@ -27,6 +27,8 @@ import { campoExcluido } from "./evidencia-numerica";
 export const UMBRAL_CONFIANZA = 0.8;
 /** Máximo de frases con cifras por borrador; más que eso falla cerrado. */
 export const MAX_FRASES = 12;
+/** Máximo de cifras en todo el borrador; más que eso falla cerrado aunque haya pocas frases. */
+export const MAX_CIFRAS = 24;
 /** Límite de caracteres de evidencia enviada a Jev. */
 export const LIMITE_EVIDENCIA_JUEZ = 60_000;
 const MODELO_POR_DEFECTO = "jev-latest";
@@ -74,7 +76,13 @@ export interface VeredictoJuezCifras {
   respaldado: boolean;
   frasesRevisadas: number;
   frasesSinRespaldo: number;
-  motivo: "modelo" | "sin_clave" | "sin_frases" | "demasiadas_frases" | "error";
+  motivo:
+    | "modelo"
+    | "sin_clave"
+    | "sin_frases"
+    | "demasiadas_frases"
+    | "demasiadas_cifras"
+    | "error";
 }
 
 export type JuzgarCifras = (params: {
@@ -101,12 +109,26 @@ export function evidenciaSinCamposExcluidos(valor: unknown): unknown {
 
 /** Frases del borrador que contienen al menos un dígito, sin la numeración de lista. */
 export function frasesConCifras(texto: string): string[] {
-  return texto
-    .split(/\n+/)
-    .map((linea) => linea.replace(/^\s*(?:[-•*]|\d{1,2}[.)])\s+/, ""))
-    .flatMap((linea) => linea.split(/(?<=\D[.!?])\s+/))
-    .map((frase) => frase.trim())
-    .filter((frase) => /\d/.test(frase));
+  return (
+    texto
+      .split(/\n+/)
+      .map((linea) => linea.replace(/^\s*(?:[-•*]|\d{1,2}[.)])\s+/, ""))
+      // Corta tras «.», «!» o «?» si lo precede una letra, o si sigue una
+      // mayúscula: «en 2026. Luego…» también se corta.
+      .flatMap((linea) =>
+        linea.split(/(?<=\D[.!?])\s+|(?<=[.!?])\s+(?=[¿¡"«(]?\p{Lu})/u),
+      )
+      .map((frase) => frase.trim())
+      .filter((frase) => /\d/.test(frase))
+  );
+}
+
+/** Cifras (secuencias de dígitos con separadores) en las frases dadas. */
+export function contarCifras(frases: readonly string[]): number {
+  return frases.reduce(
+    (total, frase) => total + (frase.match(/\d+(?:[.,]\d+)*/g)?.length ?? 0),
+    0,
+  );
 }
 
 export function construirPreguntas(
@@ -163,17 +185,20 @@ export function crearJuezCifras(opciones: {
 
   return async ({ texto, resultadosHerramientas }) => {
     const frases = frasesConCifras(texto);
+    // `frasesRevisadas` cuenta solo lo que se envió a Jev: 0 si no hubo solicitud.
     const cerrado = (
       motivo: VeredictoJuezCifras["motivo"],
+      enviadas = 0,
     ): VeredictoJuezCifras => ({
       respaldado: false,
-      frasesRevisadas: frases.length,
+      frasesRevisadas: enviadas,
       frasesSinRespaldo: frases.length,
       motivo,
     });
     if (!opciones.claveApi) return cerrado("sin_clave");
     if (frases.length === 0) return cerrado("sin_frases");
     if (frases.length > MAX_FRASES) return cerrado("demasiadas_frases");
+    if (contarCifras(frases) > MAX_CIFRAS) return cerrado("demasiadas_cifras");
     try {
       const respuesta = await hacerFetch(URL_SYSTEM_ONE, {
         method: "POST",
@@ -191,18 +216,19 @@ export function crearJuezCifras(opciones: {
           opciones.tiempoMaximoMs ?? TIEMPO_MAXIMO_MS,
         ),
       });
-      if (!respuesta.ok) return cerrado("error");
+      if (!respuesta.ok) return cerrado("error", frases.length);
       const leido = esquemaRespuestaSystemOne.safeParse(await respuesta.json());
-      if (!leido.success) return cerrado("error");
+      if (!leido.success) return cerrado("error", frases.length);
       const respuestas = frases.map((_, i) => leido.data.answers[`frase_${i}`]);
-      if (respuestas.some((r) => r === undefined)) return cerrado("error");
+      if (respuestas.some((r) => r === undefined))
+        return cerrado("error", frases.length);
       return {
         frasesRevisadas: frases.length,
         ...decidir(respuestas as { choice: string; confidence: number }[]),
         motivo: "modelo",
       };
     } catch {
-      return cerrado("error");
+      return cerrado("error", frases.length);
     }
   };
 }
