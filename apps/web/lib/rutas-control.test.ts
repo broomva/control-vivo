@@ -56,6 +56,23 @@ test("conserva espacios para el expediente ausente y omite documentos usados com
 });
 
 test.each([
+  [
+    "12000 unidades de las 15000 previstas",
+    "12000 unidades de las 15000 previstas",
+  ],
+  ["$1 500 000", "$1 500 000"],
+  ["COP 1\u00a0500\u00a0000", "COP 1 500 000"],
+  ["C.C. 1.234.567 de Bogotá", "C.C. [número omitido] de Bogotá"],
+  ["NIT 900123456", "NIT [número omitido]"],
+  [
+    "Identificación del titular 12345678 vigente",
+    "Identificación del titular [número omitido] vigente",
+  ],
+  ["12345678 expedida ayer", "[número omitido] expedida ayer"],
+  ["12.34.5678", "[número omitido]"],
+  ["12/34/5678", "[número omitido]"],
+  ["32/12/2026", "[número omitido]"],
+  ["2101-12-13", "[número omitido]"],
   ["$ 1.500.000", "$ 1.500.000"],
   ["1.500.000 COP", "1.500.000 COP"],
   ["COP12000", "COP12000"],

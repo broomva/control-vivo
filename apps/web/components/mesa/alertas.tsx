@@ -75,7 +75,7 @@ export function solicitudDeMesa(
   const motivo = reproduccion ? motivos.get(codigo) : undefined;
   const mensaje = motivo ?? mensajeParaSolicitud(alerta.mensaje);
   const hechos = [
-    mensaje,
+    textoSinDocumentos(mensaje, contrato),
     !motivo && condicion ? `Condición de la regla: ${condicion}.` : "",
   ].filter(Boolean);
   for (const [clave, etiqueta] of Object.entries(montos)) {
@@ -93,10 +93,7 @@ export function solicitudDeMesa(
     );
   return {
     codigo,
-    hecho: textoSinDocumentos(
-      `${reproduccion ? "En la simulación" : "Registro de la Mesa"}: ${hechos.join(" ") || "se registró una alerta para revisión."}`,
-      contrato,
-    ),
+    hecho: `${reproduccion ? "En la simulación" : "Registro de la Mesa"}: ${hechos.join(" ") || "se registró una alerta para revisión."}`,
     contrato: contrato && {
       id: contrato.id,
       entidad: contrato.entidad.nombre,

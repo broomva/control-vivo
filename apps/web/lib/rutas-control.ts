@@ -124,6 +124,16 @@ export interface ContratoSolicitud {
   url?: string;
 }
 
+const MARCADORES_DOCUMENTO = new Set([
+  "cédula",
+  "cc",
+  "nit",
+  "documento",
+  "identificación",
+  "ti",
+  "pasaporte",
+  "ce",
+]);
 const OMITIDO = "[número omitido]";
 
 export function textoSinDocumentos(
@@ -135,28 +145,52 @@ export function textoSinDocumentos(
     contrato?.id,
     url && new URL(url).searchParams.get("noticeUID"),
   ];
-  const importe = String.raw`\p{Nd}+(?:[.,]\p{Nd}+)*`;
+  const importe = String.raw`\p{Nd}+(?:(?:[.,]\p{Nd}+)|(?: \p{Nd}{3}(?!\p{Nd})))*`;
   const moneda = String.raw`(?:(?:US\$|\$|\bCOP)[ ]*${importe}|${importe}[ ]*(?:COP|pesos|millones)\b)`;
-  const protegidos = [
-    moneda,
-    String.raw`\bCO1\.[A-Z]{2,12}\.\d+\b`,
-    String.raw`\b(?:\d{4}-\d{2}-\d{2}|\d{2}(?:/\d{2}/|-\d{2}-|\.\d{2}\.)\d{4})\b`,
-  ];
+  const dia = "(?:0[1-9]|[12][0-9]|3[01])";
+  const mes = "(?:0[1-9]|1[0-2])";
+  const anio = "(?:19[0-9]{2}|20[0-9]{2}|2100)";
+  const fecha = String.raw`\b(?:${anio}-${mes}-${dia}|${dia}(?:/${mes}/|-${mes}-|\.${mes}\.)${anio})\b`;
+  const protegidos = [moneda, String.raw`\bCO1\.[A-Z]{2,12}\.\d+\b`, fecha];
   for (const referencia of referencias) {
     if (referencia)
       protegidos.push(
         `(?<![\\p{L}\\p{Nd}_])${referencia.normalize("NFKC").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{Nd}_])`,
       );
   }
-  const fragmentos = texto
-    .normalize("NFKC")
-    .split(new RegExp(`(${protegidos.join("|")})`, "gu"));
-  return fragmentos
-    .map((parte, indice) =>
-      indice % 2
-        ? parte
-        : parte.replace(/\p{Nd}(?:[.,/ ()\u00a0-]*\p{Nd}){4,}/gu, OMITIDO),
-    )
+  const normalizado = texto.normalize("NFKC");
+  const partes = normalizado.split(
+    new RegExp(`(${protegidos.join("|")})`, "gu"),
+  );
+  let posicion = 0;
+  return partes
+    .map((parte, i) => {
+      const inicio = posicion;
+      posicion += parte.length;
+      if (i % 2) return parte;
+      return parte.replace(
+        /\p{Nd}(?:[.,/ ()\u00a0-]*\p{Nd}){4,}/gu,
+        (span, offset: number) => {
+          const indice = inicio + offset;
+          const siguiente = normalizado
+            .slice(indice + span.length)
+            .match(/^\s*(\p{L}+)/u)?.[1]
+            ?.toLowerCase();
+          if (!siguiente || ["de", "del", "expedida"].includes(siguiente))
+            return OMITIDO;
+          const anteriores =
+            normalizado
+              .slice(0, indice)
+              .toLowerCase()
+              .replace(/\bc\.\s*c\./g, "cc")
+              .match(/[\p{L}\p{Nd}]+/gu)
+              ?.slice(-3) ?? [];
+          return anteriores.some((palabra) => MARCADORES_DOCUMENTO.has(palabra))
+            ? OMITIDO
+            : span;
+        },
+      );
+    })
     .join("");
 }
 
