@@ -40,7 +40,7 @@ export default async function Entrar() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-14">
       <div className="flex flex-col gap-3">
-        <Link href="/" className="text-[13px] text-tinta-suave hover:underline">
+        <Link href="/vista" className="text-[13px] text-tinta-suave hover:underline">
           ← Vista ciudadana
         </Link>
         <h1 className="text-4xl font-bold tracking-tight">Mesa de Control</h1>

@@ -645,7 +645,7 @@ test("el Atlas dice que la meta del reto no se mide en los registros públicos, 
   );
   expect(
     renderToStaticMarkup(<SinMedidaDelReto cobertura={cobertura} />),
-  ).toContain('href="/#vista"');
+  ).toContain('href="/vista#vista"');
   const pagina = readFileSync(
     join(import.meta.dir, "../../app/atlas/page.tsx"),
     "utf8",

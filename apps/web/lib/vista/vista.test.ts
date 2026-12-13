@@ -560,12 +560,12 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
   });
 
   test("los enlaces llevan la selección en la dirección, sin lo vacío", () => {
-    expect(enlaceVista({})).toBe("/#vista");
+    expect(enlaceVista({})).toBe("/vista#vista");
     expect(
       enlaceVista({ aportante: "a", rubro: undefined, estado: "en-revision" }),
-    ).toBe("/?aportante=a&estado=en-revision#vista");
+    ).toBe("/vista?aportante=a&estado=en-revision#vista");
     expect(enlaceVista({ compra: "c" }, "compra-c")).toBe(
-      "/?compra=c#compra-c",
+      "/vista?compra=c#compra-c",
     );
   });
 });
