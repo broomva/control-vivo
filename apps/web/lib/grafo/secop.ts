@@ -74,7 +74,7 @@ export function casosSecop(): Caso[] {
       }
       return {
         id: c.id,
-        origen: "SECOP II",
+        origen: c.plataforma === "secop_i" ? "SECOP I" : "SECOP II",
         entidad: entidad.nombre || "Sin nombre publicado",
         proveedor: proveedor.nombre,
         municipio: c.entidad.municipio,

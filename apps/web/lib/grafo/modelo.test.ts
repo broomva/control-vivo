@@ -55,3 +55,53 @@ test("solo nombres publicables y sin campos de documento ni códigos de rubro", 
   expect(casos.some((c) => !c.proveedor)).toBe(true);
   expect(casos.some((c) => c.senales.length > 0)).toBe(true);
 });
+
+test("solo el valor pagado permite seguir el dinero, sin repartirlo entre fuentes", () => {
+  const conPlan = casos.filter((c) => c.plan?.length && c.pagado === "0");
+  expect(conPlan.length).toBeGreaterThan(0);
+  for (const c of conPlan) {
+    expect(red(c).enlaces.some((e) => e.ruta)).toBe(false);
+  }
+  const varias = casos.filter(
+    (c) => c.fuentes.length > 1 && BigInt(c.pagado ?? 0) > 0n,
+  );
+  expect(varias.length).toBeGreaterThan(0);
+  for (const c of varias) {
+    const ruta = red(c).enlaces.filter((e) => e.ruta);
+    expect(ruta.filter((e) => e.accion === "asigna")).toHaveLength(
+      c.fuentes.length,
+    );
+    expect(ruta.filter((e) => e.accion === "paga")).toEqual([
+      {
+        de: "contrato",
+        a: "pago",
+        valor: c.pagado,
+        accion: "paga",
+        ruta: true,
+      },
+    ]);
+  }
+});
+
+test("la sede, el rubro estimado y la ejecución en SECOP no acreditan transferencias o recibidos", () => {
+  const conEntrega = casos.filter((c) => c.entregas.length);
+  expect(conEntrega.length).toBeGreaterThan(0);
+  for (const c of conEntrega) {
+    const { enlaces, nodos } = red(c);
+    expect(enlaces.find((e) => e.a === "recibido")).toMatchObject({
+      accion: "reporta",
+      valor: null,
+      ruta: false,
+    });
+    expect(enlaces.some((e) => e.accion === "recibe")).toBe(false);
+    expect(
+      enlaces
+        .filter((e) => ["sede", "clasifica"].includes(e.accion))
+        .every((e) => e.valor === null && !e.ruta),
+    ).toBe(true);
+    if (c.rubro)
+      expect(nodos.find((n) => n.tipo === "rubro")?.titulo).toBe(
+        "Rubro estimado",
+      );
+  }
+});

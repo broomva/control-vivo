@@ -2,7 +2,7 @@ import { formatearCop, sumarCop } from "@/lib/formato";
 
 export type Caso = {
   id: string;
-  origen: "SECOP II" | "Mesa";
+  origen: "SECOP I" | "SECOP II" | "Mesa";
   entidad: string;
   proveedor: string;
   municipio: string;
@@ -123,7 +123,7 @@ export function red(c: Caso) {
           : "Financiación declarada para este contrato.",
         pesos(f.valor),
       ],
-      mesa ? "Fondo" : "Fuente",
+      mesa ? "Aportante" : "Fuente",
       id,
     );
     unir(id, "entidad", "asigna", f.valor, true);
@@ -132,13 +132,13 @@ export function red(c: Caso) {
     "entidad",
     c.entidad,
     [c.municipio, c.departamento ?? ""].filter(Boolean),
-    mesa ? "Aportante" : "Entidad",
+    mesa ? "Fondo" : "Entidad",
   );
   nodo(
     "contrato",
-    c.id,
+    mesa ? c.concepto : c.id,
     [
-      c.concepto,
+      mesa ? c.id : c.concepto,
       c.fecha ? `Firma del ${c.fecha}` : "",
       `${mesa ? "Asignado" : "Contratado"} · ${pesos(c.valor)}`,
     ].filter(Boolean),
@@ -175,9 +175,11 @@ export function red(c: Caso) {
     unir(mesa ? "contrato" : "entidad", "municipio", mesa ? "reporta" : "sede");
   }
   nodo("proveedor", c.proveedor || "Sin nombre publicado", [
-    mesa ? "Proveedor de la asignación." : "Proveedor adjudicado en SECOP II.",
+    mesa
+      ? "Proveedor de la asignación."
+      : `Proveedor adjudicado en ${c.origen}.`,
   ]);
-  unir("contrato", "proveedor", "adjudica");
+  unir("contrato", "proveedor", mesa ? "asigna" : "adjudica", c.valor);
   if (c.facturas.length) {
     const valor = c.facturas.some((f) => f.valor === null)
       ? null
@@ -217,7 +219,7 @@ export function red(c: Caso) {
       "pago",
       compacto(c.pagado),
       [
-        `Pago registrado · ${pesos(c.pagado)}`,
+        `Valor pagado · ${pesos(c.pagado)}`,
         ...c.pagos.map((p) => `${p.fecha} · ${pesos(p.valor)}`),
         ...(c.plan?.length
           ? [
@@ -228,7 +230,7 @@ export function red(c: Caso) {
             ]
           : []),
       ],
-      "Pago registrado",
+      c.pagado === "0" ? "Valor pagado" : "Pago registrado",
       "pago",
       c.plan?.length ? "https://www.datos.gov.co/d/uymx-8p3j" : undefined,
     );
