@@ -1,0 +1,389 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { conLectura, ejecutar } from "@control-vivo/kernel";
+import { GET as getDatos } from "@/app/api/agente/datos/route";
+import { POST as postEnvioConversacional } from "@/app/api/agente/envio-conversacional/route";
+import { usarResolvedorSesionEnPruebas } from "@/app/api/lecturas/compartido";
+import { type LeerSesionReal, sesionDesdeCabeceras } from "@/lib/sesion";
+import {
+  type BaseDePrueba,
+  llaveDePrueba,
+  prepararBaseDePrueba,
+} from "../../../../packages/kernel/src/pruebas";
+import { urlDeEnlace } from "./enlaces";
+import { evaluarGuardaSalida, partirMensajeWhatsApp } from "./guarda-salida";
+
+const URL_BASE = "https://control-vivo.example";
+const credencial = randomBytes(24).toString("hex");
+const sinCookie: LeerSesionReal = async () => null;
+const HASH_USER = createHash("sha256")
+  .update("guarda-salida-test-user", "utf8")
+  .digest("hex");
+
+const VARIABLES_URL = [
+  "CONTROL_VIVO_URL_PUBLICA",
+  "BETTER_AUTH_URL",
+  "VERCEL_PROJECT_PRODUCTION_URL",
+] as const;
+
+const entornoPrevio = Object.fromEntries(
+  VARIABLES_URL.map((v) => [v, process.env[v]]),
+);
+
+describe("guarda de salida (una prueba por cada una de las 5 reglas + partición WhatsApp)", () => {
+  const herramientasTurno = [
+    {
+      seccion: "contratos",
+      corteDatos: "2026-12-12",
+      totalCoincidencias: 143,
+      contratos: [
+        {
+          entidad: "ALCALDIA MUNICIPAL LA VIRGINIA",
+          proveedor: "CONSTRUCIVILES INGENIERIA SAS",
+          valorCop: "300000000",
+          firmadoEn: "2026-08-21",
+        },
+      ],
+      enlaces: { atlas: `${URL_BASE}/atlas` },
+    },
+  ];
+
+  test("regla 1: bloquea números de documento (NIT, cédula y teléfono crudo)", () => {
+    for (const texto of [
+      "El proveedor tiene NIT 901234567-8 en RUES.",
+      "Identificación registrada: 901.234.567-8.",
+      "La cédula 1012345678 figura en el contrato.",
+      "Puedes llamar al 573001234567 para más detalle.",
+    ]) {
+      const r = evaluarGuardaSalida({
+        texto,
+        resultadosHerramientas: herramientasTurno,
+        urlBase: URL_BASE,
+      });
+      expect(r.ok).toBe(false);
+      expect(r.violaciones.some((v) => v.codigo === "NUMERO_DOCUMENTO")).toBe(
+        true,
+      );
+    }
+  });
+
+  test("regla 2: bloquea códigos internos de rubro (AGU-01, SAL-02, ALIM-01)", () => {
+    for (const codigo of ["AGU-01", "SAL-02", "ALIM-01"]) {
+      const r = evaluarGuardaSalida({
+        texto: `El rubro ${codigo} tiene saldo disponible.`,
+        resultadosHerramientas: herramientasTurno,
+        urlBase: URL_BASE,
+      });
+      expect(r.ok).toBe(false);
+      expect(
+        r.violaciones.some((v) => v.codigo === "CODIGO_RUBRO_INTERNO"),
+      ).toBe(true);
+    }
+  });
+
+  test("regla 3: bloquea palabras acusatorias y permite hechos verificables", () => {
+    for (const texto of [
+      "Esto demuestra corrupción en la alcaldía.",
+      "El contratista cometió fraude con los recursos.",
+      "Hubo un robo en el contrato de obra.",
+      "La adjudicación es ilegal según las señales.",
+    ]) {
+      const r = evaluarGuardaSalida({
+        texto,
+        resultadosHerramientas: herramientasTurno,
+        urlBase: URL_BASE,
+      });
+      expect(r.ok).toBe(false);
+      expect(r.violaciones.some((v) => v.codigo === "PALABRA_ACUSATORIA")).toBe(
+        true,
+      );
+    }
+
+    const hechoFactual = evaluarGuardaSalida({
+      texto:
+        "En el corte del 2026-12-12, CONSTRUCIVILES INGENIERIA SAS registra un contrato por $300.000.000 firmado el 2026-08-21.",
+      resultadosHerramientas: herramientasTurno,
+      urlBase: URL_BASE,
+    });
+    expect(hechoFactual.ok).toBe(true);
+  });
+
+  test("regla 4: bloquea enlaces y dominios fuera de los tipos cerrados, y permite los cerrados", () => {
+    for (const texto of [
+      "Revisa más en https://sitio-externo.example/datos",
+      "Entra a www.otro-dominio.co para ver detalles",
+      "Visita phishing.com hoy mismo",
+      `[Ver Atlas](${URL_BASE}/atlas)`,
+      `Revisa ${URL_BASE}/#vista?rubro=clave-inventada`,
+    ]) {
+      const r = evaluarGuardaSalida({
+        texto,
+        resultadosHerramientas: herramientasTurno,
+        urlBase: URL_BASE,
+        clavesRubroValidas: new Set(["agua-y-saneamiento"]),
+      });
+      expect(r.ok).toBe(false);
+      expect(
+        r.violaciones.some((v) => v.codigo === "ENLACE_NO_AUTORIZADO"),
+      ).toBe(true);
+    }
+
+    const urlRubroValido = urlDeEnlace(URL_BASE, {
+      kind: "vista_rubro",
+      key: "agua-y-saneamiento",
+    });
+    const conCerrados = evaluarGuardaSalida({
+      texto: `Puedes verificar el detalle en ${URL_BASE}/atlas o en ${urlRubroValido}`,
+      resultadosHerramientas: herramientasTurno,
+      urlBase: URL_BASE,
+      clavesRubroValidas: new Set(["agua-y-saneamiento"]),
+    });
+    expect(conCerrados.ok).toBe(true);
+    expect(conCerrados.enlacesValidados).toEqual([
+      { kind: "atlas", key: null },
+      { kind: "vista_rubro", key: "agua-y-saneamiento" },
+    ]);
+  });
+
+  test("regla 5: bloquea cualquier monto o número de 4+ dígitos ausente de los resultados de herramientas del turno", () => {
+    const inventadoDinero = evaluarGuardaSalida({
+      texto: "Se contrataron $450.000.000 en ayudas.",
+      resultadosHerramientas: herramientasTurno,
+      urlBase: URL_BASE,
+    });
+    expect(inventadoDinero.ok).toBe(false);
+    expect(
+      inventadoDinero.violaciones.some(
+        (v) => v.codigo === "NUMERO_NO_RESPALDADO",
+      ),
+    ).toBe(true);
+
+    const inventado4Digitos = evaluarGuardaSalida({
+      texto: "Se registraron 9876 beneficiarios en la zona.",
+      resultadosHerramientas: herramientasTurno,
+      urlBase: URL_BASE,
+    });
+    expect(inventado4Digitos.ok).toBe(false);
+    expect(
+      inventado4Digitos.violaciones.some(
+        (v) => v.codigo === "NUMERO_NO_RESPALDADO",
+      ),
+    ).toBe(true);
+
+    // En un saludo sin herramientas ejecutadas, una cifra inventada también se bloquea; un saludo sin cifras pasa
+    const saludoConCifra = evaluarGuardaSalida({
+      texto: "¡Hola! Tenemos $50 millones en ejecución.",
+      resultadosHerramientas: [],
+      urlBase: URL_BASE,
+    });
+    expect(saludoConCifra.ok).toBe(false);
+    expect(
+      saludoConCifra.violaciones.some(
+        (v) => v.codigo === "NUMERO_NO_RESPALDADO",
+      ),
+    ).toBe(true);
+
+    const saludoLimpio = evaluarGuardaSalida({
+      texto:
+        "¡Hola! Soy el agente de Control Vivo. Puedo ayudarte a consultar contratos públicos de SECOP, municipios, proveedores o señales de nuestras reglas. ¿Qué te gustaría revisar?",
+      resultadosHerramientas: [],
+      urlBase: URL_BASE,
+    });
+    expect(saludoLimpio.ok).toBe(true);
+
+    // Monto respaldado por la herramienta del turno (exacto o en millones) pasa
+    const respaldado = evaluarGuardaSalida({
+      texto: `El contrato suma $300 millones ($300.000.000 COP). Puedes verlo en ${URL_BASE}/atlas`,
+      resultadosHerramientas: herramientasTurno,
+      urlBase: URL_BASE,
+    });
+    expect(respaldado.ok).toBe(true);
+  });
+
+  test("partirMensajeWhatsApp divide respuestas largas sin perder contenido", () => {
+    const largo = Array.from(
+      { length: 25 },
+      (_, i) =>
+        `Párrafo ${i + 1}: información factual del corte público de contratación de la emergencia.`,
+    ).join("\n\n");
+    const partes = partirMensajeWhatsApp(largo, 600);
+    expect(partes.length).toBeGreaterThan(2);
+    for (const p of partes) {
+      expect(p.length).toBeLessThanOrEqual(600);
+    }
+    expect(partes.join("\n\n")).toBe(largo);
+  });
+});
+
+describe("rutas HTTP /api/agente/datos y /api/agente/envio-conversacional (PostgreSQL real)", () => {
+  let base: BaseDePrueba;
+  let workspaceId: string;
+
+  const bearer = {
+    authorization: `Bearer ${credencial}`,
+    "content-type": "application/json",
+  };
+
+  beforeAll(async () => {
+    process.env.CONTROL_VIVO_URL_PUBLICA = URL_BASE;
+    base = await prepararBaseDePrueba();
+    workspaceId = await base.crearWorkspace("Agente Conversacional Test");
+    usarResolvedorSesionEnPruebas((req) =>
+      sesionDesdeCabeceras(req.headers, sinCookie, {
+        NODE_ENV: "test",
+        CONTROL_VIVO_AGENTE_TOKEN: credencial,
+        CONTROL_VIVO_AGENTE_WORKSPACE: workspaceId,
+      }),
+    );
+  }, 60_000);
+
+  afterAll(async () => {
+    usarResolvedorSesionEnPruebas();
+    for (const v of VARIABLES_URL) {
+      const prev = entornoPrevio[v];
+      if (prev === undefined) delete process.env[v];
+      else process.env[v] = prev;
+    }
+    await base.cerrar();
+  }, 30_000);
+
+  test("GET /api/agente/datos exige token de servicio y expone las 5 secciones reales con enlaces cerrados", async () => {
+    const r401 = await getDatos(
+      new Request("http://localhost/api/agente/datos?seccion=resumen"),
+    );
+    expect(r401.status).toBe(401);
+
+    for (const seccion of [
+      "resumen",
+      "contratos",
+      "proveedores",
+      "municipios",
+      "reglas",
+    ]) {
+      const r = await getDatos(
+        new Request(`http://localhost/api/agente/datos?seccion=${seccion}`, {
+          headers: bearer,
+        }),
+      );
+      expect(r.status).toBe(200);
+      const data = (await r.json()) as {
+        seccion: string;
+        enlaces: Record<string, string>;
+      };
+      expect(data.seccion).toBe(seccion);
+      expect(
+        Object.values(data.enlaces).every((u) => u.startsWith(URL_BASE)),
+      ).toBe(true);
+    }
+  });
+
+  test("POST /api/agente/envio-conversacional devuelve 422 sin mover CAS ante violación, 200 al corregir y 409 al repetir", async () => {
+    const idProv = "wamid.conv.guarda.1";
+    const tok = randomUUID();
+    await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("conv-admitir"),
+      usuario: { id: "agente", rol: "service_agent" },
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_USER,
+        idProveedor: idProv,
+        estadoEntrega: "recibido",
+        intencion: "consulta_publica",
+        longitudTexto: 12,
+        enlaces: [],
+      },
+    });
+    await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("conv-reclamar"),
+      usuario: { id: "agente", rol: "service_agent" },
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_USER,
+        idProveedor: idProv,
+        estadoEntrega: "en_proceso",
+        intencion: "consulta_publica",
+        longitudTexto: 12,
+        enlaces: [],
+        tokenReclamo: tok,
+      },
+    });
+
+    // 1. Borrador con palabra acusatoria → 422 y fila permanece en `en_proceso`
+    const r422 = await postEnvioConversacional(
+      new Request("http://localhost/api/agente/envio-conversacional", {
+        method: "POST",
+        headers: bearer,
+        body: JSON.stringify({
+          idProveedor: idProv,
+          tokenReclamo: tok,
+          texto: "Aquí hubo corrupción en el contrato.",
+          resultadosHerramientas: [],
+        }),
+      }),
+    );
+    expect(r422.status).toBe(422);
+    const body422 = (await r422.json()) as {
+      notaCorreccion: string;
+      violaciones: Array<{ codigo: string }>;
+    };
+    expect(body422.violaciones[0]?.codigo).toBe("PALABRA_ACUSATORIA");
+    expect(body422.notaCorreccion.length).toBeGreaterThan(20);
+
+    // 2. Borrador corregido → 200 y mueve `en_proceso → enviando`
+    const r200 = await postEnvioConversacional(
+      new Request("http://localhost/api/agente/envio-conversacional", {
+        method: "POST",
+        headers: bearer,
+        body: JSON.stringify({
+          idProveedor: idProv,
+          tokenReclamo: tok,
+          texto: `En el corte del 2026-12-12 hay 7 contratos marcados por matrícula reciente en RUES. Puedes verlo en ${URL_BASE}/atlas`,
+          resultadosHerramientas: [{ corteDatos: "2026-12-12", marcados: 7 }],
+        }),
+      }),
+    );
+    expect(r200.status).toBe(200);
+    const body200 = (await r200.json()) as {
+      partes: string[];
+      enlaces: Array<{ kind: string; key: string | null }>;
+    };
+    expect(body200.partes).toHaveLength(1);
+    expect(body200.enlaces).toEqual([{ kind: "atlas", key: null }]);
+
+    const fila = await conLectura(async (tx) => {
+      const r = await tx.query<{ estado: string; plantilla: string | null }>(
+        `select estado, plantilla from agente_mensajes
+          where workspace_id = $1 and id_proveedor = $2`,
+        [workspaceId, idProv],
+      );
+      return r.rows[0];
+    });
+    expect(fila.estado).toBe("enviando");
+    expect(fila.plantilla).toBe("conversacional");
+
+    // 3. Reintento con el mismo token → CAS perdido → 409
+    const r409 = await postEnvioConversacional(
+      new Request("http://localhost/api/agente/envio-conversacional", {
+        method: "POST",
+        headers: bearer,
+        body: JSON.stringify({
+          idProveedor: idProv,
+          tokenReclamo: tok,
+          texto: "Hola de nuevo.",
+          resultadosHerramientas: [],
+        }),
+      }),
+    );
+    expect(r409.status).toBe(409);
+  });
+});

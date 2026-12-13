@@ -89,6 +89,25 @@ export interface ResultadoPreparacionEnvioHttp {
   error?: string;
 }
 
+export interface ResultadoEnvioConversacionalHttp {
+  ok: boolean;
+  guardaRechazada422: boolean;
+  conflicto409: boolean;
+  sinUrlPublica503: boolean;
+  status: number;
+  notaCorreccion?: string;
+  violaciones?: Array<{ codigo: string; detalle: string }>;
+  datos?: {
+    partes: string[];
+    cuerpo: string;
+    intencionEfectiva: IntencionMensajeWhatsApp;
+    enlaces: EnlaceAgente[];
+    hashRespuesta: string;
+    longitudTexto: number;
+  };
+  error?: string;
+}
+
 export interface ResultadoCierreWhatsApp {
   ok: boolean;
   status: number;
@@ -611,6 +630,139 @@ export async function prepararEnvioWhatsApp(params: {
       sinUrlPublica503: false,
       status: 0,
       error: "Fallo de red llamando a /api/agente/envio.",
+    };
+  }
+}
+
+/**
+ * Envía el borrador conversacional + resultados de herramientas del turno a
+ * `POST /api/agente/envio-conversacional` para que el servidor ejecute la
+ * guarda de salida de 5 reglas y el CAS `en_proceso → enviando` antes de Kapso.
+ */
+export async function prepararEnvioConversacionalWhatsApp(params: {
+  idProveedor: string;
+  tokenReclamo: string;
+  texto: string;
+  resultadosHerramientas: unknown[];
+  usoModelo?: boolean;
+  http?: OpcionesHttp;
+}): Promise<ResultadoEnvioConversacionalHttp> {
+  const env = params.http?.env ?? process.env;
+  const fetchFn = params.http?.fetchImpl ?? globalThis.fetch;
+  const cab = construirCabeceras(env, true);
+  if (!cab.ok) {
+    return {
+      ok: false,
+      guardaRechazada422: false,
+      conflicto409: false,
+      sinUrlPublica503: false,
+      status: 0,
+      error: cab.error.mensaje,
+    };
+  }
+
+  const url = `${urlBaseControlVivo(env)}/api/agente/envio-conversacional`;
+
+  try {
+    const resp = await fetchFn(url, {
+      method: "POST",
+      headers: cab.cabeceras,
+      body: JSON.stringify({
+        idProveedor: params.idProveedor,
+        tokenReclamo: params.tokenReclamo,
+        texto: params.texto,
+        resultadosHerramientas: params.resultadosHerramientas,
+        usoModelo: params.usoModelo ?? true,
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_ENVIO_SERVIDOR_MS),
+    });
+
+    const json = (await resp.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+
+    if (resp.status === 422) {
+      return {
+        ok: false,
+        guardaRechazada422: true,
+        conflicto409: false,
+        sinUrlPublica503: false,
+        status: 422,
+        notaCorreccion:
+          typeof json?.notaCorreccion === "string"
+            ? json.notaCorreccion
+            : "Corrige el borrador cumpliendo la guarda de salida.",
+        violaciones: Array.isArray(json?.violaciones)
+          ? (json.violaciones as Array<{ codigo: string; detalle: string }>)
+          : [],
+        error: "Guarda de salida rechazada (422).",
+      };
+    }
+
+    if (resp.status === 409) {
+      return {
+        ok: false,
+        guardaRechazada422: false,
+        conflicto409: true,
+        sinUrlPublica503: false,
+        status: 409,
+        error: "CAS perdido en /api/agente/envio-conversacional.",
+      };
+    }
+
+    if (resp.status === 503) {
+      return {
+        ok: false,
+        guardaRechazada422: false,
+        conflicto409: false,
+        sinUrlPublica503: true,
+        status: 503,
+        error: "Servidor sin URL pública configurada (503 SIN_URL_PUBLICA).",
+      };
+    }
+
+    if (
+      !resp.ok ||
+      !json ||
+      !Array.isArray(json.partes) ||
+      typeof json.cuerpo !== "string"
+    ) {
+      return {
+        ok: false,
+        guardaRechazada422: false,
+        conflicto409: false,
+        sinUrlPublica503: false,
+        status: resp.status,
+        error: `Error en /api/agente/envio-conversacional (HTTP ${resp.status}).`,
+      };
+    }
+
+    return {
+      ok: true,
+      guardaRechazada422: false,
+      conflicto409: false,
+      sinUrlPublica503: false,
+      status: resp.status,
+      datos: {
+        partes: json.partes.map((p) => String(p)),
+        cuerpo: json.cuerpo,
+        intencionEfectiva: json.intencionEfectiva as IntencionMensajeWhatsApp,
+        enlaces: Array.isArray(json.enlaces)
+          ? (json.enlaces as EnlaceAgente[])
+          : [],
+        hashRespuesta: String(json.hashRespuesta ?? ""),
+        longitudTexto: Number(json.longitudTexto ?? json.cuerpo.length),
+      },
+    };
+  } catch {
+    return {
+      ok: false,
+      guardaRechazada422: false,
+      conflicto409: false,
+      sinUrlPublica503: false,
+      status: 0,
+      error: "Fallo de red llamando a /api/agente/envio-conversacional.",
     };
   }
 }

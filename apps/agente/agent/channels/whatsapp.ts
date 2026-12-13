@@ -1,42 +1,112 @@
 import { randomUUID } from "node:crypto";
 import { defineChannel, POST } from "eve/channels";
 import { clasificarMensajeWhatsApp } from "../lib/clasificador";
+import { construirAuthWhatsApp } from "../lib/permisos-sesion";
+import {
+  abrirTurnoHerramientas,
+  cerrarTurnoHerramientas,
+  obtenerResultadosTurno,
+} from "../lib/turno-herramientas";
 import {
   admitirMensajeWhatsApp,
   cerrarMensajeWhatsApp,
+  type EnlaceAgente,
   enviarTextoKapso,
   esMensajeAntiguo,
   extraerMensajesEntrantesKapso,
   hashDestinatario,
+  type IntencionMensajeWhatsApp,
   mensajeRechazoLimiteTasa,
   obtenerCatalogoWhatsApp,
+  prepararEnvioConversacionalWhatsApp,
   prepararEnvioWhatsApp,
+  type RolWhatsApp,
   reclamarMensajeWhatsApp,
   resolverRolWhatsApp,
   verificarFirmaKapso,
 } from "../lib/whatsapp";
 
+const WORKSPACE_POR_DEFECTO = "publico";
+
+interface EnvioListo {
+  partes: string[];
+  intencionEfectiva: IntencionMensajeWhatsApp;
+  longitudTexto: number;
+  hashRespuesta: string;
+  enlaces: EnlaceAgente[];
+}
+
+/**
+ * Ruta de respaldo únicamente para presupuesto diario agotado, error del modelo
+ * o doble fallo de la guarda de salida: usa el clasificador cerrado y el
+ * renderizador de plantillas del servidor (`POST /api/agente/envio`).
+ */
+async function prepararRespaldoPlantilla(params: {
+  rol: RolWhatsApp;
+  idProveedor: string;
+  tokenReclamo: string;
+  textoUsuario: string;
+  permitirModeloClasificador: boolean;
+}): Promise<
+  | { estado: "listo"; envio: EnvioListo }
+  | { estado: "abortar_silencioso" }
+  | { estado: "error" }
+> {
+  const cat = await obtenerCatalogoWhatsApp(params.rol);
+  if (!cat.ok || !cat.catalogo) {
+    return { estado: "error" };
+  }
+  const clasificacion = await clasificarMensajeWhatsApp(
+    params.textoUsuario,
+    cat.catalogo,
+    { permitirModelo: params.permitirModeloClasificador },
+  );
+  const preparado = await prepararEnvioWhatsApp({
+    idProveedor: params.idProveedor,
+    tokenReclamo: params.tokenReclamo,
+    plan: clasificacion.plan,
+    usoModelo: clasificacion.usoModelo,
+  });
+  if (preparado.conflicto409 || preparado.sinUrlPublica503) {
+    return { estado: "abortar_silencioso" };
+  }
+  if (!preparado.ok || !preparado.datos) {
+    return { estado: "error" };
+  }
+  return {
+    estado: "listo",
+    envio: {
+      partes: [preparado.datos.cuerpo],
+      intencionEfectiva: preparado.datos.intencionEfectiva,
+      longitudTexto: preparado.datos.longitudTexto,
+      hashRespuesta: preparado.datos.hashRespuesta,
+      enlaces: preparado.datos.enlaces,
+    },
+  };
+}
+
 /**
  * Canal personalizado de WhatsApp vía webhooks v2 de Kapso.
  *
- * Arquitectura: **el modelo entiende, el servidor habla**.
- * 1. Verifica `X-Webhook-Signature` sobre los bytes crudos exactos (`401`).
- * 2. Mensajes más antiguos que 24 h se cierran como `fallido` (`mensaje_antiguo`).
- * 3. Admisión durable en `agente_mensajes` vía kernel (`recibido` / cuota / presupuesto diario).
- * 4. Reclamo por CAS (`en_proceso`) con `tokenReclamo` único.
- * 5. Obtiene `GET /api/agente/catalogo?rol=` y clasifica el texto a un `Plan`
- *    cerrado (`clasificador.ts`: atajos deterministas sin LLM + clasificador
- *    estructurado sin herramientas). Cero prosa del modelo llega al usuario.
- * 6. Llama a `POST /api/agente/envio` (`{ idProveedor, tokenReclamo, plan, usoModelo }`):
- *    el servidor toma el rol de la fila admitida, ejecuta `responderAgente` en
- *    proceso y mueve `en_proceso → enviando` por CAS antes de devolver el cuerpo.
- *    Si el CAS pierde (`409`), el agente NO envía nada.
- * 7. Envía exactamente `cuerpo` a Kapso y cierra la traza en `respondido` (2xx),
- *    `fallido` (4xx) o `entrega_incierta` (5xx / red / timeout).
+ * Transporte y auditoría conservados intactos:
+ * - Firma HMAC-SHA256 sobre bytes exactos del cuerpo HTTP (`401`).
+ * - Parseo UTF-8/JSON (`400`), descarte de mensajes > 24 h (`fallido` / `mensaje_antiguo`).
+ * - Admisión durable, deduplicación, `repetido`, cuota 10 min y presupuesto
+ *   diario de 200 turnos por usuario en `agente_mensajes` (solo metadatos).
+ * - Reclamo `en_proceso` por CAS y `enviando` antes de llamar a Kapso.
+ *
+ * Camino principal (agente conversacional `eve` siempre activo):
+ * - Una sesión durable de `eve` por persona (`from(destinatarioHash)`), con
+ *   `auth` fijado exclusivamente por el canal (`kapso-whatsapp`, `waScope`,
+ *   `waRol`, `workspaceId`).
+ * - Guarda de salida de 5 reglas en el servidor (`POST /api/agente/envio-conversacional`):
+ *   si rechaza (`422`), regenera UNA vez en la misma sesión con la nota de
+ *   corrección; si falla de nuevo (o falla el modelo / se agota el presupuesto),
+ *   cae al respaldo de plantilla (`POST /api/agente/envio`).
  */
 export default defineChannel({
   routes: [
-    POST("/eve/v1/whatsapp/webhook", async (request, { waitUntil }) => {
+    POST("/eve/v1/whatsapp/webhook", async (request, { from, waitUntil }) => {
       const bytesCrudos = new Uint8Array(await request.arrayBuffer());
       const firma = request.headers.get("x-webhook-signature");
       const secreto = process.env.KAPSO_WEBHOOK_SECRET;
@@ -81,6 +151,10 @@ export default defineChannel({
           { status: 500 },
         );
       }
+
+      const workspaceIdCanal =
+        process.env.CONTROL_VIVO_AGENTE_WORKSPACE?.trim() ||
+        WORKSPACE_POR_DEFECTO;
 
       let aceptados = 0;
       let duplicados = 0;
@@ -196,10 +270,106 @@ export default defineChannel({
 
         waitUntil(
           (async () => {
+            const turnoId = tokenReclamo;
+            abrirTurnoHerramientas(turnoId);
             try {
-              // 3. Catálogo cerrado del servidor para el rol.
-              const cat = await obtenerCatalogoWhatsApp(rol);
-              if (!cat.ok || !cat.catalogo) {
+              let envioListo: EnvioListo | null = null;
+              let abortarSilencioso = false;
+
+              if (admision.presupuestoModeloDisponible) {
+                const auth = construirAuthWhatsApp({
+                  destinatarioHash,
+                  alcance,
+                  rol,
+                  workspaceId: workspaceIdCanal,
+                  turnoId,
+                });
+
+                try {
+                  // Turno principal en la sesión durable de esta persona (`from(destinatarioHash)`).
+                  const delivery1 = await from(destinatarioHash).send(
+                    msg.texto,
+                    {
+                      auth,
+                      idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}:1`,
+                    },
+                  );
+                  const res1 = await delivery1.result();
+                  const borrador1 = res1.reply?.trim();
+
+                  if (borrador1) {
+                    const eval1 = await prepararEnvioConversacionalWhatsApp({
+                      idProveedor: msg.idProveedor,
+                      tokenReclamo,
+                      texto: borrador1,
+                      resultadosHerramientas: obtenerResultadosTurno(turnoId),
+                      usoModelo: true,
+                    });
+
+                    if (eval1.conflicto409 || eval1.sinUrlPublica503) {
+                      abortarSilencioso = true;
+                    } else if (eval1.ok && eval1.datos) {
+                      envioListo = eval1.datos;
+                    } else if (eval1.guardaRechazada422) {
+                      // Regenerar UNA sola vez con la nota de corrección del servidor.
+                      const nota =
+                        eval1.notaCorreccion ??
+                        "Corrige tu borrador respetando la guarda de salida.";
+                      const delivery2 = await from(destinatarioHash).send(
+                        nota,
+                        {
+                          auth,
+                          idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}:2`,
+                        },
+                      );
+                      const res2 = await delivery2.result();
+                      const borrador2 = res2.reply?.trim();
+                      if (borrador2) {
+                        const eval2 = await prepararEnvioConversacionalWhatsApp(
+                          {
+                            idProveedor: msg.idProveedor,
+                            tokenReclamo,
+                            texto: borrador2,
+                            resultadosHerramientas:
+                              obtenerResultadosTurno(turnoId),
+                            usoModelo: true,
+                          },
+                        );
+                        if (eval2.conflicto409 || eval2.sinUrlPublica503) {
+                          abortarSilencioso = true;
+                        } else if (eval2.ok && eval2.datos) {
+                          envioListo = eval2.datos;
+                        }
+                      }
+                    }
+                  }
+                } catch {
+                  // Error del modelo o de la sesión → cae al respaldo de plantilla.
+                }
+              }
+
+              if (abortarSilencioso) {
+                return;
+              }
+
+              // Respaldo (presupuesto agotado, error del modelo o doble fallo de la guarda).
+              if (!envioListo) {
+                const respaldo = await prepararRespaldoPlantilla({
+                  rol,
+                  idProveedor: msg.idProveedor,
+                  tokenReclamo,
+                  textoUsuario: msg.texto,
+                  permitirModeloClasificador: false,
+                });
+                if (respaldo.estado === "abortar_silencioso") {
+                  return;
+                }
+                if (respaldo.estado === "listo") {
+                  envioListo = respaldo.envio;
+                }
+              }
+
+              if (!envioListo || envioListo.partes.length === 0) {
                 await cerrarMensajeWhatsApp({
                   rol,
                   destinatarioHash,
@@ -213,53 +383,28 @@ export default defineChannel({
                 return;
               }
 
-              // 4. El modelo entiende (o atajo determinista sin LLM) → Plan cerrado.
-              const clasificacion = await clasificarMensajeWhatsApp(
-                msg.texto,
-                cat.catalogo,
-                { permitirModelo: admision.presupuestoModeloDisponible },
-              );
+              // Enviar cada parte a Kapso en orden (ya existe el registro `enviando`).
+              let estadoFinal: "respondido" | "fallido" | "entrega_incierta" =
+                "respondido";
+              let ultimoIdSalida: string | undefined;
 
-              // 5. El servidor habla y ejecuta CAS `en_proceso → enviando` antes de Kapso.
-              const preparado = await prepararEnvioWhatsApp({
-                idProveedor: msg.idProveedor,
-                tokenReclamo,
-                plan: clasificacion.plan,
-                usoModelo: clasificacion.usoModelo,
-              });
-
-              if (preparado.conflicto409 || preparado.sinUrlPublica503) {
-                // CAS perdido (409) o 503 SIN_URL_PUBLICA (ya cerrado como `fallido` en el servidor): no enviar nada.
-                return;
-              }
-
-              if (!preparado.ok || !preparado.datos) {
-                await cerrarMensajeWhatsApp({
-                  rol,
-                  destinatarioHash,
-                  idProveedor: msg.idProveedor,
-                  estadoEntrega: "fallido",
-                  intencion: "error_entrega",
-                  longitudTexto: 0,
-                  enlaces: [],
-                  tokenReclamo,
+              for (let i = 0; i < envioListo.partes.length; i++) {
+                const envio = await enviarTextoKapso({
+                  destinoCrudo: destinoCrudoLocal,
+                  texto: envioListo.partes[i],
+                  phoneNumberId: phoneNumberIdLocal,
                 });
-                return;
+                if (envio.estado === "enviado") {
+                  if (envio.idProveedor) ultimoIdSalida = envio.idProveedor;
+                  continue;
+                }
+                // Si falló una segunda parte tras haber enviado la primera, el estado es incierto.
+                estadoFinal =
+                  i > 0 || envio.estado === "incierto"
+                    ? "entrega_incierta"
+                    : "fallido";
+                break;
               }
-
-              // 6. Enviar a Kapso exactamente el cuerpo renderizado por el servidor.
-              const envio = await enviarTextoKapso({
-                destinoCrudo: destinoCrudoLocal,
-                texto: preparado.datos.cuerpo,
-                phoneNumberId: phoneNumberIdLocal,
-              });
-
-              const estadoFinal =
-                envio.estado === "enviado"
-                  ? "respondido"
-                  : envio.estado === "rechazado"
-                    ? "fallido"
-                    : "entrega_incierta";
 
               const cierre = await cerrarMensajeWhatsApp({
                 rol,
@@ -268,13 +413,12 @@ export default defineChannel({
                 estadoEntrega: estadoFinal,
                 intencion:
                   estadoFinal === "respondido"
-                    ? preparado.datos.intencionEfectiva
+                    ? envioListo.intencionEfectiva
                     : "error_entrega",
-                longitudTexto: preparado.datos.longitudTexto,
-                hashRespuesta: preparado.datos.hashRespuesta,
-                enlaces:
-                  estadoFinal === "respondido" ? preparado.datos.enlaces : [],
-                idSalidaProveedor: envio.idProveedor ?? undefined,
+                longitudTexto: envioListo.longitudTexto,
+                hashRespuesta: envioListo.hashRespuesta,
+                enlaces: estadoFinal === "respondido" ? envioListo.enlaces : [],
+                idSalidaProveedor: ultimoIdSalida,
                 tokenReclamo,
               });
               if (!cierre.ok) {
@@ -294,6 +438,8 @@ export default defineChannel({
                 enlaces: [],
                 tokenReclamo,
               });
+            } finally {
+              cerrarTurnoHerramientas(turnoId);
             }
           })(),
         );
