@@ -15,15 +15,16 @@ export interface MensajeAgenteAdmitido {
   canal: "whatsapp";
   idProveedor: string;
   destinatarioHash: string;
-  rol: RolMensajeAgente;
+  /** Valor exacto persistido en `agente_mensajes.rol`, sin mapear ni sustituir. */
+  rol: string;
   estado: EstadoMensajeAgente;
   reclamadoPor: string | null;
 }
 
 /**
  * Lee una fila admitida de `agente_mensajes` para la ruta `POST /api/agente/envio`.
- * El rol y el destinatario salen exclusivamente de esta fila persistida,
- * nunca del cuerpo de la solicitud HTTP.
+ * El rol y el destinatario salen exclusivamente de esta fila persistida tal como
+ * están almacenados, nunca del cuerpo de la solicitud HTTP.
  */
 export async function leerMensajeAgenteParaEnvio(
   workspaceId: string,
@@ -37,7 +38,7 @@ export async function leerMensajeAgenteParaEnvio(
       canal: "whatsapp";
       id_proveedor: string;
       destinatario_hash: string;
-      rol: RolMensajeAgente;
+      rol: string;
       estado: EstadoMensajeAgente;
       reclamado_por: string | null;
     }>(

@@ -157,6 +157,7 @@ async function transicionarEstadoMensaje(
     versionPlantilla?: string | null;
     parametros?: Record<string, string> | null;
     hechos?: Record<string, unknown> | null;
+    trazaRespuesta?: Record<string, unknown> | null;
     cuerpoRenderizado?: string | null;
     usoModelo?: boolean;
   },
@@ -205,15 +206,16 @@ async function transicionarEstadoMensaje(
               version_plantilla = coalesce($8, version_plantilla),
               parametros = coalesce($9::jsonb, parametros),
               hechos = coalesce($10::jsonb, hechos),
-              cuerpo_renderizado = coalesce($11, cuerpo_renderizado),
-              uso_modelo = uso_modelo or $12,
+              traza_respuesta = coalesce($11::jsonb, traza_respuesta),
+              cuerpo_renderizado = coalesce($12, cuerpo_renderizado),
+              uso_modelo = uso_modelo or $13,
               envio_iniciado_en = now(),
-              arrendamiento_hasta = now() + ($13::bigint * interval '1 millisecond'),
+              arrendamiento_hasta = now() + ($14::bigint * interval '1 millisecond'),
               actualizado_en = now()
         where id = $1
           and workspace_id = $2
-          and estado = any($14::text[])
-          and ($15::text is null or reclamado_por is null or reclamado_por = $15)
+          and estado = any($15::text[])
+          and ($16::text is null or reclamado_por is null or reclamado_por = $16)
         returning id, estado, reclamado_por, arrendamiento_hasta, envio_iniciado_en, intentos`,
       [
         params.mensajeId,
@@ -226,6 +228,7 @@ async function transicionarEstadoMensaje(
         params.versionPlantilla ?? null,
         params.parametros ? JSON.stringify(params.parametros) : null,
         params.hechos ? JSON.stringify(params.hechos) : null,
+        params.trazaRespuesta ? JSON.stringify(params.trazaRespuesta) : null,
         params.cuerpoRenderizado ?? null,
         params.usoModelo === true,
         String(ttlMs),
@@ -627,6 +630,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
     versionPlantilla: entrada.versionPlantilla ?? null,
     parametros: entrada.parametros ?? null,
     hechos: entrada.hechos ?? null,
+    trazaRespuesta: entrada.trazaRespuesta ?? null,
     cuerpoRenderizado: entrada.cuerpoRenderizado ?? null,
     usoModelo: entrada.usoModelo,
   });

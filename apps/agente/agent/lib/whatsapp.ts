@@ -75,6 +75,7 @@ export interface ResultadoReclamoWhatsApp {
 export interface ResultadoPreparacionEnvioHttp {
   ok: boolean;
   conflicto409: boolean;
+  sinUrlPublica503: boolean;
   status: number;
   datos?: {
     cuerpo: string;
@@ -513,6 +514,7 @@ export async function prepararEnvioWhatsApp(params: {
     return {
       ok: false,
       conflicto409: false,
+      sinUrlPublica503: false,
       status: 0,
       error: cab.error.mensaje,
     };
@@ -542,8 +544,19 @@ export async function prepararEnvioWhatsApp(params: {
       return {
         ok: false,
         conflicto409: true,
+        sinUrlPublica503: false,
         status: 409,
         error: "CAS perdido en /api/agente/envio.",
+      };
+    }
+
+    if (resp.status === 503) {
+      return {
+        ok: false,
+        conflicto409: false,
+        sinUrlPublica503: true,
+        status: 503,
+        error: "Servidor sin URL pública configurada (503 SIN_URL_PUBLICA).",
       };
     }
 
@@ -551,6 +564,7 @@ export async function prepararEnvioWhatsApp(params: {
       return {
         ok: false,
         conflicto409: false,
+        sinUrlPublica503: false,
         status: resp.status,
         error: `Error en /api/agente/envio (HTTP ${resp.status}).`,
       };
@@ -559,6 +573,7 @@ export async function prepararEnvioWhatsApp(params: {
     return {
       ok: true,
       conflicto409: false,
+      sinUrlPublica503: false,
       status: resp.status,
       datos: {
         cuerpo: json.cuerpo,
@@ -576,6 +591,7 @@ export async function prepararEnvioWhatsApp(params: {
     return {
       ok: false,
       conflicto409: false,
+      sinUrlPublica503: false,
       status: 0,
       error: "Fallo de red llamando a /api/agente/envio.",
     };

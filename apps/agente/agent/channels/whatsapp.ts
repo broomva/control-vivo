@@ -228,8 +228,8 @@ export default defineChannel({
                 usoModelo: clasificacion.usoModelo,
               });
 
-              if (preparado.conflicto409) {
-                // CAS perdido: otro worker tomó/cerró el mensaje; no enviar nada.
+              if (preparado.conflicto409 || preparado.sinUrlPublica503) {
+                // CAS perdido (409) o 503 SIN_URL_PUBLICA (ya cerrado como `fallido` en el servidor): no enviar nada.
                 return;
               }
 

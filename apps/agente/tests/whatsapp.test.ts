@@ -543,6 +543,23 @@ describe("entrega Kapso (2xx enviado, 4xx rechazadoâ†’fallido, 5xx/red inciertoâ
     });
     expect(conflicto.ok).toBe(false);
     expect(conflicto.conflicto409).toBe(true);
+
+    const sinUrl = await prepararEnvioWhatsApp({
+      idProveedor: "wamid.503",
+      tokenReclamo: "token-reclamo-1234",
+      plan: { intencion: "resumen", parametros: {} },
+      usoModelo: false,
+      http: {
+        env,
+        fetchImpl: (async () =>
+          Response.json(
+            { ok: false, error: { codigo: "SIN_URL_PUBLICA" } },
+            { status: 503 },
+          )) as typeof fetch,
+      },
+    });
+    expect(sinUrl.ok).toBe(false);
+    expect(sinUrl.sinUrlPublica503).toBe(true);
   });
 });
 

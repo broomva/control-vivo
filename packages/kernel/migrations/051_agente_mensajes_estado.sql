@@ -14,6 +14,7 @@ alter table agente_mensajes
   add column if not exists version_plantilla text,
   add column if not exists parametros jsonb not null default '{}'::jsonb,
   add column if not exists hechos jsonb not null default '{}'::jsonb,
+  add column if not exists traza_respuesta jsonb not null default '{}'::jsonb,
   add column if not exists cuerpo_renderizado text,
   add column if not exists uso_modelo boolean not null default false;
 
