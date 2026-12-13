@@ -1,6 +1,8 @@
 import { fondos } from "@/lib/atlas/fondos";
 import {
   type ContratoSecop,
+  conFactura,
+  conPago,
   enlacePublico,
   proveedor,
   type Sismo,
@@ -26,6 +28,10 @@ function leerAlbergue(datos: Sismo, contratos: ContratoSecop[]) {
     fecha: contrato.firmadoEn.slice(0, 10),
     enlace: enlacePublico(contrato.url),
     monto: formatearCop(contrato.valorCop),
+    facturado: conFactura(contrato)
+      ? formatearCop(contrato.facturadoCop)
+      : null,
+    pagado: conPago(contrato) ? formatearCop(contrato.pagadoCop) : null,
     fuentes,
   };
 }
@@ -49,7 +55,12 @@ function leerSenal(datos: Sismo, contratos: ContratoSecop[]) {
       .map((p) => p.nit),
   );
   if (!registrados.size) return null;
-  return { cantidad: registrados.size, fuente: enlacePublico(fuente.url) };
+  return { cantidad: registrados.size, fuente: ficha(fuente.id) };
+}
+
+// El catálogo humano y la API de Socrata comparten identificador.
+function ficha(id: string) {
+  return `https://www.datos.gov.co/d/${encodeURIComponent(id)}`;
 }
 
 export function resumirCorte(datos: Sismo | null) {
@@ -81,7 +92,7 @@ export function resumirCorte(datos: Sismo | null) {
     }).format((directos * 100) / contratos.length),
     directos,
     corte: datos.meta.corteDatos.slice(0, 10),
-    fuente: enlacePublico(fuente.url),
+    fuente: ficha(fuente.id),
     sedes,
   };
 }

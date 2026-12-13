@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fondos } from "@/lib/atlas/fondos";
 import { instantanea } from "@/lib/atlas/instantanea";
-import { proveedor, type Sismo } from "@/lib/atlas/sismo";
+import { conFactura, conPago, proveedor, type Sismo } from "@/lib/atlas/sismo";
 import { formatearCop } from "@/lib/formato";
 import { resumirCorte } from "./datos";
 import { Relato, WHATSAPP } from "./relato";
@@ -83,16 +83,23 @@ function esperarSecop(datos: Sismo) {
     fecha,
     ...(registros.length ? [String(registros.length)] : []),
     fecha,
+    ...(registros.length ? [String(registros.length)] : []),
     fecha,
     cantidad,
     pesos,
     fecha,
+    ...(albergue ? [monto] : []),
+    ...(albergue && conFactura(albergue)
+      ? [formatearCop(albergue.facturadoCop).slice(2)]
+      : []),
+    ...(albergue && conPago(albergue)
+      ? [formatearCop(albergue.pagadoCop).slice(2)]
+      : []),
+    fecha,
     ...(albergue ? [albergue.firmadoEn.slice(0, 10)] : []),
   ]);
-  expect(salida).toContain(
-    datos.meta.fuentes.find((f) => f.id === "jbjy-vk9h")?.url ??
-      "falta la fuente",
-  );
+  expect(salida).toContain('href="https://www.datos.gov.co/d/jbjy-vk9h"');
+  expect(salida).not.toContain("jbjy-vk9h.json");
   expect(salida).not.toMatch(
     /demo|fictici|ejemplo|Ladera Nueva|WORKSPACE_DEMO/i,
   );
@@ -102,6 +109,16 @@ function esperarSecop(datos: Sismo) {
 test("cada cifra sigue el corte y la selección de SECOP II", async () => {
   const datos = await publicado();
   const antes = esperarSecop(datos);
+  const compra = datos.contratos.find((c) =>
+    c.objeto?.includes("INSTALACION DE ALBERGUE TEMPORAL"),
+  );
+  if (!compra) throw new Error("Falta el contrato de albergue");
+  compra.facturadoCop = "1200000";
+  compra.pagadoCop = "500000";
+  expect(esperarSecop(datos)).not.toBe(antes);
+  compra.pagoDisponible = false;
+  compra.facturacionDisponible = false;
+  expect(esperarSecop(datos)).toContain("Sin reporte");
   const fila = datos.contratos[0];
   datos.meta.corteDatos = "2031-02-03";
   datos.contratos = [

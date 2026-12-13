@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { escucharVista } from "./ancla";
 import { conservarVista } from "./redireccion";
 
 test("todo filtro antiguo redirige en el servidor con la consulta completa", () => {
@@ -15,4 +16,29 @@ test("todo filtro antiguo redirige en el servidor con la consulta completa", () 
     );
   }
   expect(conservarVista({ origen: "campaña" })).toBeUndefined();
+});
+
+test("el cliente reemplaza #vista al abrir el enlace o al cambiar el fragmento", () => {
+  const destinos: string[] = [];
+  const enlace = {
+    hash: "#vista",
+    search: "",
+    replace: (url: string | URL) => {
+      destinos.push(String(url));
+    },
+  };
+  const navegador = new EventTarget();
+  const controlador = new AbortController();
+  escucharVista(navegador, enlace, controlador.signal);
+  enlace.hash = "#inicio";
+  navegador.dispatchEvent(new Event("hashchange"));
+  enlace.hash = "#vista";
+  enlace.search = "?origen=a%2Bb&origen=";
+  navegador.dispatchEvent(new Event("hashchange"));
+  controlador.abort();
+  navegador.dispatchEvent(new Event("hashchange"));
+  expect(destinos).toEqual([
+    "/vista#vista",
+    "/vista?origen=a%2Bb&origen=#vista",
+  ]);
 });

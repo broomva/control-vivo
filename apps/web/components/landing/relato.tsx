@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import type { Albergue, Corte } from "./datos";
-import { Controles, Grafo } from "./grafo";
+import type { Corte } from "./datos";
+import { Controles, Grafo, Plan, Ronda, Trazabilidad } from "./grafo";
 import { Movimiento } from "./movimiento";
 
 // Activar con la URL del canal verificado cuando esté disponible.
@@ -23,10 +23,26 @@ function Escena({
   children: ReactNode;
 }) {
   return (
-    <section id={id} aria-label={titulo}>
+    <section
+      id={id}
+      aria-label={titulo}
+      tabIndex={-1}
+      className={
+        [
+          "plan",
+          "cupo",
+          "ontologia",
+          "controles",
+          "agente",
+          "comunidad",
+        ].includes(id)
+          ? "cv-datos"
+          : undefined
+      }
+    >
       <div className="cv-plano">
         <header>
-          <a href="#inicio" className="cv-marca">
+          <div className="cv-marca">
             <svg aria-hidden="true" viewBox="0 0 48 48">
               <rect width="48" height="48" rx="13" fill="currentColor" />
               <path
@@ -39,7 +55,7 @@ function Escena({
               />
             </svg>
             Control Vivo
-          </a>
+          </div>
           <span>{titulo}</span>
           <div>{fuente}</div>
         </header>
@@ -51,7 +67,7 @@ function Escena({
             aria-label={
               siguiente === "inicio"
                 ? "Volver al inicio"
-                : "Continuar el recorrido"
+                : `Continuar a ${siguiente}`
             }
           >
             {siguiente === "inicio" ? "↑" : "↓"}
@@ -62,9 +78,20 @@ function Escena({
   );
 }
 
-function Fuente({ corte }: { corte: Corte }) {
+function Fuente({
+  corte,
+  principal = false,
+}: {
+  corte: Corte;
+  principal?: boolean;
+}) {
   return corte ? (
-    <a href={corte.fuente} target="_blank" rel="noreferrer">
+    <a
+      tabIndex={principal ? undefined : -1}
+      href={corte.fuente}
+      target="_blank"
+      rel="noreferrer"
+    >
       Datos reales · SECOP II <span>· Corte {corte.corte} ↗</span>
     </a>
   ) : (
@@ -107,67 +134,36 @@ function Cifras({ corte }: { corte: Corte }) {
   );
 }
 
-function Plan({ albergue }: { albergue: Albergue }) {
-  if (!albergue)
-    return (
-      <div className="cv-fondo">
-        Consultar fuentes en el Atlas
-        <i data-guia="" />
-      </div>
-    );
-  return (
-    <div className="cv-plan">
-      <div>
-        {albergue.fuentes.map((f) => (
-          <span key={f.nombre}>
-            {f.nombre}
-            <b>{f.monto}</b>
-          </span>
-        ))}
-      </div>
-      <svg viewBox="0 0 400 78" preserveAspectRatio="none" aria-hidden="true">
-        {albergue.fuentes.map((f, i) => {
-          const x = (400 * (i + 0.5)) / albergue.fuentes.length;
-          return (
-            <path
-              key={f.nombre}
-              d={`M${x} 0C${x} 50 200 18 200 78`}
-              pathLength="1"
-            />
-          );
-        })}
-      </svg>
-      <div className="cv-fondo">
-        Albergue temporal
-        <i data-guia="" />
-      </div>
-      <ul>
-        {[albergue.entidad, albergue.monto].map((r, i) => (
-          <li key={r} style={{ "--i": i } as CSSProperties}>
-            {r}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 // El corte no publica topes aprobados ni retiros del fondo. La animación
 // explica la relación entre las variables, sin atribuirle saldos a una entidad.
 function Cupo() {
   return (
     <div className="cv-cupo cv-cristal">
-      <small>Regla de cálculo · sin escala</small>
-      <h3>Tope = fondo vigente × porcentaje del rubro</h3>
-      <div className="cv-renglon">Tope antes del retiro</div>
-      <div className="cv-barra" />
-      <div className="cv-renglon">Tope si se retira un aporte</div>
-      <div className="cv-barra cv-menor">
-        <i data-guia="" />
+      <div className="cv-formula">
+        <small>Regla de cálculo · sin escala</small>
+        <h3>Tope = fondo vigente × porcentaje del rubro</h3>
+        <div className="cv-alerta">Si hay exceso, queda sin respaldo.</div>
       </div>
-      <div className="cv-renglon">Lo ya usado se conserva</div>
-      <div className="cv-barra cv-usado" />
-      <div className="cv-renglon cv-falta">El exceso queda sin respaldo.</div>
+      <div className="cv-barras">
+        <div data-accion="">
+          <strong>Tope antes del retiro</strong>
+          <div className="cv-barra">
+            <i data-guia="" />
+          </div>
+        </div>
+        <div data-accion="">
+          <strong>Tope si se retira un aporte</strong>
+          <div className="cv-barra cv-menor">
+            <i data-guia="" />
+          </div>
+        </div>
+        <div data-accion="">
+          <strong>Lo ya usado se conserva</strong>
+          <div className="cv-barra cv-usado">
+            <i data-guia="" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -175,10 +171,7 @@ function Cupo() {
 function Telefono({ corte }: { corte: Corte }) {
   return (
     <div className="cv-telefono cv-cristal">
-      <strong>
-        <i data-guia="" />
-        Control Vivo
-      </strong>
+      <strong>Control Vivo</strong>
       <small>WhatsApp · vista previa</small>
       <p>Contratos del sismo en SECOP</p>
       <div className="cv-respuesta">
@@ -212,11 +205,14 @@ export function Relato({ corte }: { corte: Corte }) {
   const fuente = <Fuente corte={corte} />;
   return (
     <main className="cv-relato">
+      <a className="cv-saltar" href="#problema">
+        Saltar al contenido
+      </a>
       <Movimiento sedes={corte?.sedes ?? []} />
       <Escena
         id="inicio"
         titulo="Atlas / Colombia"
-        fuente={fuente}
+        fuente={<Fuente corte={corte} principal />}
         siguiente="emergencia"
         pie="Soy el agente de IA. Te acompaño desde el aporte hasta el pago."
       >
@@ -288,11 +284,6 @@ export function Relato({ corte }: { corte: Corte }) {
             Los aportes públicos y privados se reúnen en el mismo plan. Cada
             rubro muestra cuánto hay, quién aporta y qué falta.
           </p>
-          {albergue && (
-            <a href={albergue.enlace} target="_blank" rel="noreferrer">
-              Consultar el contrato del albergue ↗
-            </a>
-          )}
         </div>
         <Plan albergue={albergue} />
       </Escena>
@@ -303,15 +294,11 @@ export function Relato({ corte }: { corte: Corte }) {
         pie="Detecto el faltante. Quien coordina puede reasignar parte de la reserva."
       >
         <div className="cv-texto">
-          <h2>
-            Sale un aporte.
-            <br />
-            Cambia el cupo.
-          </h2>
+          <h2>Sale un aporte. Cambia el cupo.</h2>
           <p>
-            El tope de cada rubro es un porcentaje del fondo vigente. Si lo
-            usado supera el nuevo tope, el rubro se congela para nuevas
-            asignaciones. Lo contratado se conserva.
+            Cada rubro tiene un porcentaje del fondo. Si lo usado supera el
+            nuevo tope, se congelan las nuevas asignaciones. Lo contratado se
+            conserva.
           </p>
         </div>
         <Cupo />
@@ -336,9 +323,12 @@ export function Relato({ corte }: { corte: Corte }) {
         <div className="cv-texto">
           <h2>Antes de mover el dinero.</h2>
           <p>
-            La IA señala qué revisar. Las reglas de Control Vivo deciden si la
-            operación puede continuar.
+            La IA señala qué revisar. Las reglas deciden si la operación puede
+            continuar.
           </p>
+        </div>
+        <Controles />
+        <div className="cv-senal">
           {corte?.senal && (
             <blockquote>
               En todo el corte,{" "}
@@ -354,41 +344,35 @@ export function Relato({ corte }: { corte: Corte }) {
           )}
           <small>Consultas DIAN y RUES simuladas</small>
         </div>
-        <Controles />
       </Escena>
       <Escena
         id="agente"
-        titulo="Agente de IA / Consulta"
+        titulo="Agente de IA / Ronda de control"
         fuente={fuente}
         siguiente="comunidad"
         pie="Reviso alertas y dejo una nota en la Mesa de Control si algo cambia."
       >
         <div className="cv-texto">
-          <h2>El agente que te acompañó.</h2>
+          <h2>La ronda del agente de IA.</h2>
           <p>
-            No mueve dinero por su cuenta. Por WhatsApp podrá mostrar datos
-            públicos a la ciudadanía y pendientes a quien aprueba, recibe o
-            coordina. Siempre con un enlace a la fuente.
+            Por WhatsApp podrá mostrar datos públicos a la ciudadanía y
+            pendientes a quien aprueba, recibe o coordina. Siempre con la
+            fuente.
           </p>
+        </div>
+        <Ronda corte={corte}>
+          <Telefono corte={corte} />
           {WHATSAPP ? (
             <a href={WHATSAPP}>Consultar por WhatsApp ↗</a>
           ) : (
             <small>WhatsApp aún no está disponible</small>
           )}
-          <div className="cv-nota cv-cristal">
-            <i data-guia="" />
-            <div>
-              <small>Agente de IA · ronda de control</small>
-              <strong>Revisar alertas y registrar cambios.</strong>
-            </div>
-          </div>
-        </div>
-        <i className="cv-puente" data-guia="" />
-        <Telefono corte={corte} />
+        </Ronda>
       </Escena>
       <Escena
         id="comunidad"
         titulo="Vista Ciudadana / Trazabilidad"
+        fuente={fuente}
         siguiente="cierre"
         pie="Sigo el rastro de cada decisión hasta su origen."
       >
@@ -396,24 +380,22 @@ export function Relato({ corte }: { corte: Corte }) {
           <h2>Una compra a la vista de todos.</h2>
           <p>
             La Junta de Acción Comunal, el municipio, el departamento y los
-            donantes pueden consultar cada compra.
-          </p>
-          <p>
-            Cada decisión queda en un registro encadenado. Cualquier cambio se
-            nota.
+            donantes pueden consultar cada compra. El registro encadenado
+            muestra cualquier cambio.
           </p>
         </div>
-        <ol className="cv-cadena">
-          {["Asignación", "Contrato", "Factura", "Recibido", "Pago"].map(
-            (paso, i) => (
-              <li key={paso} style={{ "--i": i } as CSSProperties}>
-                <i data-guia="" />
-                <strong>{paso}</strong>
-                <small>Etapa del control</small>
-              </li>
-            ),
+        <Trazabilidad albergue={albergue} />
+        <div className="cv-origen">
+          {albergue && (
+            <a href={albergue.enlace} target="_blank" rel="noreferrer">
+              Albergue temporal · Ver contrato en SECOP II ↗
+            </a>
           )}
-        </ol>
+          <span>
+            El corte no acredita la asignación interna ni el recibido a
+            satisfacción.
+          </span>
+        </div>
       </Escena>
       <Escena
         id="cierre"

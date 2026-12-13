@@ -55,6 +55,23 @@ async function verificar(width, height) {
   );
   const inicio = await pagina.evaluate(medir);
   const lcp = await pagina.evaluate(() => window.pintura);
+  const mapa = () => pagina.locator("canvas").evaluate((c) => c.toDataURL());
+  const globo = await mapa();
+  let municipios;
+  await pagina.keyboard.press("Tab");
+  assert.equal(
+    await pagina.evaluate(() => document.activeElement.hash),
+    "#problema",
+  );
+  assert.equal(
+    await pagina.locator('header a:not([tabindex="-1"])').count(),
+    1,
+  );
+  await pagina.keyboard.press("Enter");
+  await pagina.waitForURL("**/#problema");
+  await pagina.evaluate(() =>
+    history.replaceState(null, "", location.pathname),
+  );
   assert.equal(inicio.secuencias, 0);
   assert.ok(lcp.ms > 0);
   const escenas = await pagina.locator("section").evaluateAll((lista) =>
@@ -92,6 +109,17 @@ async function verificar(width, height) {
             requestAnimationFrame(() => requestAnimationFrame(done)),
           ),
       );
+      if (id === "inicio" && p === 1) municipios = await mapa();
+      if (id === "agente") {
+        const robot = await pagina.locator(".cv-robot").boundingBox();
+        const telefono = await pagina.locator(".cv-telefono").boundingBox();
+        assert.ok(
+          robot.y + robot.height <= telefono.y ||
+            robot.x + robot.width <= telefono.x ||
+            robot.x >= telefono.x + telefono.width,
+          "El agente tapa el teléfono",
+        );
+      }
       await pagina.screenshot({
         path: join(salida, `${width}-${i}-${id}-${p}.png`),
       });
@@ -101,6 +129,25 @@ async function verificar(width, height) {
   assert.ok(fin.secuencias > 0);
   console.log({ width, height, inicio, lcp, fin });
   await pagina.emulateMedia({ reducedMotion: "reduce" });
+  await pagina.evaluate(() => window.scrollTo(0, 0));
+  await pagina.waitForFunction(
+    () =>
+      document
+        .querySelector("#inicio .cv-plano")
+        .style.getPropertyValue("--p") === "1",
+  );
+  await pagina.waitForFunction(() => window.scrollY === 0);
+  await pagina.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+  assert.ok(
+    municipios && municipios !== globo && (await mapa()) === municipios,
+    "El mapa reducido debe mostrar las sedes municipales",
+  );
+  await pagina.screenshot({ path: join(salida, `${width}-reducido.png`) });
   assert.equal(await pagina.locator(".cv-robot").isVisible(), false);
   assert.equal(
     await pagina

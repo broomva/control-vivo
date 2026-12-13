@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { escucharVista } from "./ancla";
 import { prepararMapa, type Sedes } from "./mapa";
 
 const limitar = (v: number) => Math.max(0, Math.min(1, v));
@@ -19,7 +20,22 @@ function destino(plano: HTMLElement, pasos: HTMLElement[], p: number) {
   const i = Math.floor(t);
   const a = pasos[i].getBoundingClientRect();
   const b = (pasos[i + 1] ?? pasos[i]).getBoundingClientRect();
-  const k = suave((t - i - 0.28) / 0.44);
+  const k = suave((t - i - 0.14) / 0.72);
+  // Al cruzar el grafo, el agente pasa por encima de la tarjeta central.
+  const centro = plano.querySelector(".cv-centro")?.getBoundingClientRect();
+  if (centro && a.x < centro.left && b.right > centro.right) {
+    const alto = Math.max(centro.top - a.height * 0.58, rect.top + a.height);
+    const izquierda = centro.left - a.width * 0.6;
+    const derecha = centro.right + a.width * 0.6;
+    const tramo = k * 3;
+    const xs = [a.x + a.width / 2, izquierda, derecha, b.x + b.width / 2];
+    const ys = [a.y + a.height / 2, alto, alto, b.y + b.height / 2];
+    const j = Math.min(2, Math.floor(tramo));
+    return {
+      x: entre(xs[j], xs[j + 1], tramo - j),
+      y: entre(ys[j], ys[j + 1], tramo - j) - rect.y,
+    };
+  }
   return {
     x: entre(a.x + a.width / 2, b.x + b.width / 2, k),
     y: entre(a.y + a.height / 2, b.y + b.height / 2, k) - rect.y,
@@ -33,16 +49,12 @@ export function Movimiento({ sedes }: { sedes: Sedes }) {
     const raiz = guia?.closest("main");
     const canvas = raiz?.querySelector("canvas");
     if (!guia || !raiz || !canvas) return;
-    // El fragmento de los enlaces antiguos nunca se envía al servidor.
-    function conservarAncla() {
-      if (location.hash === "#vista")
-        location.replace(`/vista${location.search}#vista`);
-    }
-    conservarAncla();
+
     const media = matchMedia(
       "(prefers-reduced-motion: reduce), (max-height: 620px)",
     );
     const abortar = new AbortController();
+    escucharVista(window, location, abortar.signal);
     const planos = Array.from(raiz.querySelectorAll("section"), (seccion) => {
       const plano = seccion.querySelector<HTMLElement>(
         ".cv-plano",
@@ -60,34 +72,41 @@ export function Movimiento({ sedes }: { sedes: Sedes }) {
     let cuadro = 0;
     function pintar() {
       cuadro = 0;
+      let mostrar = true;
+      let mirada = 0;
       let x = 0,
         y = 0;
       for (const { seccion, plano, pasos, acciones, imagen } of planos) {
         const { top, bottom, height } = seccion.getBoundingClientRect();
         if (bottom < 0 || top > innerHeight) continue;
         const alto = plano.offsetHeight;
-        const p =
-          media.matches || height - alto < 1
-            ? 1
-            : limitar(-top / Math.max(1, height - alto));
+        const estatico = media.matches || height - alto < 1;
+        const p = estatico ? 1 : limitar(-top / Math.max(1, height - alto));
         plano.style.setProperty("--p", String(p));
         if (imagen) {
-          const f = Math.round(p * 15);
-          imagen.style.setProperty("--x", String(f % 4));
-          imagen.style.setProperty("--y", String(Math.floor(f / 4)));
+          const f = Math.round(p * 11);
+          imagen.style.setProperty("--x", String(f % 3));
+          imagen.style.setProperty("--y", String(Math.floor(f / 3)));
         }
-        if (seccion.id === "inicio") mapa?.(media.matches ? 0 : p);
-        if (media.matches) continue;
+        if (seccion.id === "inicio") mapa?.(p);
         const activo = Math.round(p * (acciones.length - 1));
         acciones.forEach((a, i) => {
-          a.toggleAttribute("data-activa", i === activo);
+          a.toggleAttribute("data-activa", !estatico && i === activo);
+          a.toggleAttribute("data-lista", estatico || i <= activo);
         });
+        if (media.matches) continue;
+        if (estatico) {
+          if (top < innerHeight / 2 && bottom > innerHeight / 2)
+            mostrar = false;
+          continue;
+        }
         const objetivo = destino(
           plano,
           pasos.filter((paso) => paso.offsetWidth > 0),
           p,
         );
         const k = suave(1 - top / alto);
+        mirada = entre(mirada, 1 - (2 * objetivo.x) / innerWidth, k);
         x = entre(x, objetivo.x, k);
         y = entre(y, objetivo.y, k);
       }
@@ -95,8 +114,10 @@ export function Movimiento({ sedes }: { sedes: Sedes }) {
       const fin = planos[planos.length - 1].plano.getBoundingClientRect();
       y += Math.min(0, fin.top);
       if (guia) {
+        guia.style.setProperty("--mirada", `${mirada * 4}px`);
+        guia.style.setProperty("--giro", `${mirada * 8}deg`);
         guia.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
-        guia.style.visibility = "visible";
+        guia.style.visibility = mostrar ? "visible" : "hidden";
       }
     }
     function programar() {
@@ -112,7 +133,16 @@ export function Movimiento({ sedes }: { sedes: Sedes }) {
       },
       { rootMargin: "50% 0px" },
     );
-    const cambios = new ResizeObserver(programar);
+    function ajustarAltura() {
+      for (const { seccion, plano } of planos) {
+        seccion.toggleAttribute(
+          "data-largo",
+          plano.offsetHeight > innerHeight + 1,
+        );
+      }
+      programar();
+    }
+    const cambios = new ResizeObserver(ajustarAltura);
     for (const { plano, imagen } of planos) {
       cambios.observe(plano);
       if (imagen) cercania.observe(imagen);
@@ -128,9 +158,9 @@ export function Movimiento({ sedes }: { sedes: Sedes }) {
         if (!abortar.signal.aborted) canvas.hidden = true;
       });
     const opciones = { signal: abortar.signal, passive: true };
-    window.addEventListener("hashchange", conservarAncla, opciones);
+
     window.addEventListener("scroll", programar, opciones);
-    window.addEventListener("resize", programar, opciones);
+    window.addEventListener("resize", ajustarAltura, opciones);
     media.addEventListener("change", programar, opciones);
     programar();
     return () => {
