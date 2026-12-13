@@ -1,4 +1,16 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   type Entorno,
   esArchivoDeSecretos,
@@ -446,5 +458,212 @@ describe("pre-push", () => {
         .permitido,
     ).toBe(true);
     expect(evaluarEmpuje("").permitido).toBe(true);
+  });
+});
+
+// Process tests: each one runs the real entry point as git or Claude Code
+// would, in a scratch folder with its own git configuration.
+const GUARDIA = join(import.meta.dir, "guardia.ts");
+const INSTALADOR = join(import.meta.dir, "instalar-hooks.ts");
+const BUN = process.execPath;
+const GIT = Bun.which("git") ?? "git";
+const BORRADOR = mkdtempSync(join(tmpdir(), "cv-guardia-"));
+afterAll(() => rmSync(BORRADOR, { recursive: true, force: true }));
+
+let contador = 0;
+function carpeta(nombre: string): string {
+  contador += 1;
+  const ruta = join(BORRADOR, `${contador}-${nombre}`);
+  mkdirSync(ruta, { recursive: true });
+  return ruta;
+}
+
+/** No global or system git configuration reaches the scratch repositories. */
+function entornoAislado(path = process.env.PATH ?? ""): Entorno {
+  return {
+    PATH: path,
+    HOME: BORRADOR,
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: join(BORRADOR, "sin-config-global"),
+  };
+}
+
+function correr(
+  args: string[],
+  opciones: { entrada?: string; cwd?: string; entorno?: Entorno } = {},
+): { codigo: number | null; salida: string; error: string } {
+  const r = spawnSync(args[0] ?? BUN, args.slice(1), {
+    input: opciones.entrada ?? "",
+    cwd: opciones.cwd ?? BORRADOR,
+    env: (opciones.entorno ?? entornoAislado()) as NodeJS.ProcessEnv,
+    encoding: "utf8",
+  });
+  return { codigo: r.status, salida: r.stdout ?? "", error: r.stderr ?? "" };
+}
+
+function repositorio(nombre: string): string {
+  const ruta = carpeta(nombre);
+  expect(correr([GIT, "init", "-q", ruta]).codigo).toBe(0);
+  return ruta;
+}
+
+function conArchivoPreparado(nombre: string): string {
+  const ruta = repositorio(nombre);
+  writeFileSync(join(ruta, "nota.txt"), "texto sin secretos\n");
+  expect(correr([GIT, "add", "nota.txt"], { cwd: ruta }).codigo).toBe(0);
+  return ruta;
+}
+
+/** A PATH holding git and, when given, a program named gitleaks. */
+function pathCon(gitleaks?: string): string {
+  const bin = carpeta("bin");
+  symlinkSync(GIT, join(bin, "git"));
+  if (gitleaks !== undefined) {
+    writeFileSync(join(bin, "gitleaks"), gitleaks);
+    chmodSync(join(bin, "gitleaks"), 0o755);
+  }
+  return bin;
+}
+
+describe("entradas de la guardia como procesos", () => {
+  test("un JSON mal formado en el hook opcional se rechaza con 2", () => {
+    const r = correr([BUN, GUARDIA, "claude-pretool"], {
+      entrada: "{esto no es json",
+    });
+    expect(r.codigo).toBe(2);
+    expect(r.error).toContain("carga-invalida");
+  });
+
+  test("una herramienta que el hook no conoce pasa: sus reglas son solo para las que nombra", () => {
+    // Decisión: el hook decide Bash, Read, Grep y las de edición; cualquier
+    // otra herramienta queda a los permisos del propio Claude Code.
+    const r = correr([BUN, GUARDIA, "claude-pretool"], {
+      entrada: JSON.stringify({
+        tool_name: "HerramientaNueva",
+        tool_input: { command: "git push --force origin main" },
+      }),
+    });
+    expect(r.codigo).toBe(0);
+    expect(r.error).toBe("");
+  });
+
+  describe("una regla que lanza una excepción rechaza con 2 y un mensaje", () => {
+    const envoltura = join(carpeta("envoltura"), "rota.ts");
+    writeFileSync(
+      envoltura,
+      [
+        `import { ejecutarEntrada } from ${JSON.stringify(GUARDIA)};`,
+        'const rota = (): never => { throw new Error("regla rota de prueba"); };',
+        'const reglas = process.env.REGLA_ROTA === "1" ? { herramienta: rota, secretos: rota, empuje: rota } : {};',
+        "await ejecutarEntrada(process.argv[2], reglas);",
+        "",
+      ].join("\n"),
+    );
+    const entradas: [string, () => { entrada: string; cwd?: string }][] = [
+      [
+        "claude-pretool",
+        () => ({
+          entrada: JSON.stringify({
+            tool_name: "Bash",
+            tool_input: { command: "ls" },
+          }),
+        }),
+      ],
+      ["pre-commit", () => ({ entrada: "", cwd: conArchivoPreparado("rota") })],
+      [
+        "pre-push",
+        () => ({
+          entrada: `refs/heads/x ${"a".repeat(40)} refs/heads/x ${"b".repeat(40)}\n`,
+        }),
+      ],
+    ];
+    for (const [modo, preparar] of entradas) {
+      test(modo, () => {
+        const { entrada, cwd } = preparar();
+        const rota = correr([BUN, envoltura, modo], {
+          entrada,
+          cwd,
+          entorno: { ...entornoAislado(pathCon()), REGLA_ROTA: "1" },
+        });
+        expect(rota.codigo).toBe(2);
+        expect(rota.error).toContain("guardia [error-interno]");
+        expect(rota.error).toContain("regla rota de prueba");
+        // The same call with the real rules passes, so the 2 above comes from the exception.
+        const sana = correr([BUN, envoltura, modo], {
+          entrada,
+          cwd,
+          entorno: entornoAislado(pathCon()),
+        });
+        expect(sana.codigo).toBe(0);
+      });
+    }
+  });
+
+  test("sin gitleaks instalado, el pre-commit avisa y deja pasar", () => {
+    const r = correr([BUN, GUARDIA, "pre-commit"], {
+      cwd: conArchivoPreparado("sin-gitleaks"),
+      entorno: entornoAislado(pathCon()),
+    });
+    expect(r.codigo).toBe(0);
+    expect(r.error).toContain("gitleaks is not installed");
+  });
+
+  test("un gitleaks que no puede arrancar hace fallar el commit con 2", () => {
+    const r = correr([BUN, GUARDIA, "pre-commit"], {
+      cwd: conArchivoPreparado("gitleaks-roto"),
+      entorno: entornoAislado(pathCon("#!/no/existe/interprete\n")),
+    });
+    expect(r.codigo).toBe(2);
+    expect(r.error).toContain("sin-commitear-secretos");
+  });
+});
+
+describe("instalador de hooks", () => {
+  /** A copy of the package without .git: its package.json and the installer. */
+  function copiaDelPaquete(dentroDe: string): string {
+    const copia = join(dentroDe, "control-vivo");
+    mkdirSync(join(copia, "scripts"), { recursive: true });
+    writeFileSync(join(copia, "package.json"), "{}\n");
+    copyFileSync(INSTALADOR, join(copia, "scripts", "instalar-hooks.ts"));
+    return copia;
+  }
+
+  function hooksPath(repo: string): string | null {
+    const r = correr([GIT, "-C", repo, "config", "--get", "core.hooksPath"]);
+    return r.codigo === 0 ? r.salida.trim() : null;
+  }
+
+  test("una copia sin .git dentro de otro repositorio no toca el repositorio de arriba", () => {
+    const padre = repositorio("padre");
+    const copia = copiaDelPaquete(padre);
+    const r = correr([BUN, join(copia, "scripts", "instalar-hooks.ts")], {
+      cwd: copia,
+    });
+    expect(r.codigo).toBe(0);
+    expect(r.salida).toContain("not the top of its git checkout");
+    expect(hooksPath(padre)).toBeNull();
+  });
+
+  test("en su propio checkout activa .githooks, también por un enlace simbólico", () => {
+    const real = copiaDelPaquete(carpeta("propio"));
+    expect(correr([GIT, "init", "-q", real]).codigo).toBe(0);
+    const enlace = join(carpeta("enlace"), "control-vivo");
+    symlinkSync(real, enlace);
+    const r = correr([BUN, join(enlace, "scripts", "instalar-hooks.ts")], {
+      cwd: enlace,
+    });
+    expect(r.codigo).toBe(0);
+    expect(r.salida).toContain("git hooks active from .githooks/");
+    expect(hooksPath(real)).toBe(".githooks");
+  });
+
+  test("fuera de cualquier checkout no hace nada y lo dice", () => {
+    const copia = copiaDelPaquete(carpeta("suelta"));
+    const r = correr([BUN, join(copia, "scripts", "instalar-hooks.ts")], {
+      cwd: copia,
+      entorno: { ...entornoAislado(), GIT_CEILING_DIRECTORIES: BORRADOR },
+    });
+    expect(r.codigo).toBe(0);
+    expect(r.salida).toContain("not inside a git checkout");
   });
 });

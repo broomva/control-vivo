@@ -4,7 +4,7 @@
  * repository without asking permission for every step.
  *
  * One file, three entry points:
- *   bun scripts/guardia.ts claude-pretool   Claude Code PreToolUse hook (stdin: JSON)
+ *   bun scripts/guardia.ts claude-pretool   opt-in Claude Code PreToolUse hook (stdin: JSON; AGENTS.md says how to wire it)
  *   bun scripts/guardia.ts pre-commit       git pre-commit hook
  *   bun scripts/guardia.ts pre-push         git pre-push hook (stdin: refs)
  *
@@ -425,7 +425,23 @@ function rechazarCommit(arreglo: string): never {
   rechazar({ permitido: false, regla: "sin-commitear-secretos", arreglo });
 }
 
-async function principal(modo: string | undefined): Promise<void> {
+/** The rule each entry point calls. Tests replace one to prove that a failing rule refuses. */
+export type Reglas = {
+  herramienta: typeof evaluarHerramienta;
+  secretos: typeof secretosEnDiff;
+  empuje: typeof evaluarEmpuje;
+};
+
+const REGLAS: Reglas = {
+  herramienta: evaluarHerramienta,
+  secretos: secretosEnDiff,
+  empuje: evaluarEmpuje,
+};
+
+async function principal(
+  modo: string | undefined,
+  reglas: Reglas,
+): Promise<void> {
   if (modo === "claude-pretool") {
     let carga: unknown = null;
     try {
@@ -433,7 +449,7 @@ async function principal(modo: string | undefined): Promise<void> {
     } catch {
       rechazar(CARGA_INVALIDA);
     }
-    const v = evaluarHerramienta(carga, raizDelRepositorio());
+    const v = reglas.herramienta(carga, raizDelRepositorio());
     if (!v.permitido) rechazar(v);
     return;
   }
@@ -460,7 +476,7 @@ async function principal(modo: string | undefined): Promise<void> {
         `Unstage ${secretos.join(", ")}: env files never enter the repository.`,
       );
     }
-    const hallados = secretosEnDiff(diff.salida);
+    const hallados = reglas.secretos(diff.salida);
     if (hallados.length > 0) {
       rechazarCommit(
         `The staged changes look like they contain: ${hallados.join(", ")}. Remove the value and read it from process.env.`,
@@ -489,7 +505,7 @@ async function principal(modo: string | undefined): Promise<void> {
   }
 
   if (modo === "pre-push") {
-    const v = evaluarEmpuje(await Bun.stdin.text());
+    const v = reglas.empuje(await Bun.stdin.text());
     if (!v.permitido) rechazar(v);
     return;
   }
@@ -498,6 +514,27 @@ async function principal(modo: string | undefined): Promise<void> {
   process.exit(64);
 }
 
+/**
+ * Runs one entry point and exits. An exception anywhere refuses with exit 2
+ * and a message: exit 1 with nothing printed would let a Claude Code call
+ * through, and would leave a person at a commit or push with no reason.
+ */
+export async function ejecutarEntrada(
+  modo: string | undefined,
+  reglas: Partial<Reglas> = {},
+): Promise<never> {
+  try {
+    await principal(modo, { ...REGLAS, ...reglas });
+  } catch (error) {
+    const detalle = error instanceof Error ? error.message : String(error);
+    console.error(
+      `guardia [error-interno]: blocked, the check failed before it could decide (${detalle}).\nFix: Report it to the orchestrator with this message; do not work around the check.`,
+    );
+    process.exit(2);
+  }
+  process.exit(0);
+}
+
 if (import.meta.main) {
-  await principal(process.argv[2]);
+  await ejecutarEntrada(process.argv[2]);
 }
