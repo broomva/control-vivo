@@ -12,6 +12,9 @@ export const CODIGOS_RUIDO_AGENTE = new Set<string>([
   "AGENTE_NOTA",
 ]);
 
+/** Tope máximo admitido por `GET /api/lecturas/alertas`. */
+export const LIMITE_LECTURA_ALERTAS = 200;
+
 export const ETIQUETA_REGLA_GENERICA = "Regla operativa registrada";
 
 const ETIQUETAS_REGLA: Readonly<Record<string, string>> = {
@@ -110,14 +113,22 @@ export interface AlertaOperativaLimpia {
 
 export interface SnapshotAlertasLimpias {
   totalAlertasOperativas: number;
-  resumenPorRegla: Array<{ regla: string; cantidad: number }>;
+  devueltas: number;
+  /** Alias de `devueltas` respaldado por la guarda numérica de salida. */
+  mostrados: number;
+  truncado: boolean;
+  resumenPorReglaParcial: boolean;
+  notaConteo: string;
+  resumenPorReglaDeLasDevueltas: Array<{ regla: string; cantidad: number }>;
   alertas: AlertaOperativaLimpia[];
   ultimaNotaAgente: SnapshotAlertas["ultimaNotaAgente"];
 }
 
 /**
- * Excluye `AGENTE_MENSAJE` y `AGENTE_NOTA` del listado de alertas y traduce
- * cada código técnico en MAYÚSCULAS a su etiqueta legible en español.
+ * Excluye `AGENTE_MENSAJE` y `AGENTE_NOTA` del listado de alertas como red de
+ * seguridad, preserva el conteo real del servidor (`total`, `devueltas`,
+ * `truncado`) y traduce cada código técnico en MAYÚSCULAS a su etiqueta
+ * legible en español.
  */
 export function limpiarAlertasParaConversacion(
   snapshot: SnapshotAlertas,
@@ -125,6 +136,7 @@ export function limpiarAlertasParaConversacion(
   const operativas = snapshot.alertas.filter(
     (a) => !CODIGOS_RUIDO_AGENTE.has(a.codigo.trim().toUpperCase()),
   );
+  const descartadasEnCliente = snapshot.alertas.length - operativas.length;
 
   const conteo = new Map<string, number>();
   const alertas: AlertaOperativaLimpia[] = operativas.map((a) => {
@@ -139,13 +151,34 @@ export function limpiarAlertasParaConversacion(
     };
   });
 
-  const resumenPorRegla = [...conteo.entries()]
+  const devueltas = alertas.length;
+  const totalAlertasOperativas =
+    typeof snapshot.total === "number" &&
+    Number.isFinite(snapshot.total) &&
+    snapshot.total >= 0
+      ? Math.max(devueltas, Math.trunc(snapshot.total) - descartadasEnCliente)
+      : devueltas;
+  const truncado =
+    Boolean(snapshot.truncado) || totalAlertasOperativas > devueltas;
+
+  const resumenPorReglaDeLasDevueltas = [...conteo.entries()]
     .map(([regla, cantidad]) => ({ regla, cantidad }))
     .sort((a, b) => b.cantidad - a.cantidad || a.regla.localeCompare(b.regla));
 
+  const notaDefinicion =
+    "totalAlertasOperativas cuenta las alertas operativas abiertas (excluye las trazas internas del agente); alertasAbiertas del tablero cuenta todas las alertas abiertas, incluidas las trazas internas del agente, por lo que puede ser mayor.";
+  const notaConteo = truncado
+    ? `${notaDefinicion} Listado truncado: resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas más recientes devueltas de ${totalAlertasOperativas}.`
+    : `${notaDefinicion} Listado completo: resumenPorReglaDeLasDevueltas cubre todas las ${devueltas} alertas operativas abiertas.`;
+
   return {
-    totalAlertasOperativas: alertas.length,
-    resumenPorRegla,
+    totalAlertasOperativas,
+    devueltas,
+    mostrados: devueltas,
+    truncado,
+    resumenPorReglaParcial: truncado,
+    notaConteo,
+    resumenPorReglaDeLasDevueltas,
     alertas,
     ultimaNotaAgente: snapshot.ultimaNotaAgente,
   };

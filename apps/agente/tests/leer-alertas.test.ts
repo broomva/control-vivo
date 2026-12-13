@@ -1,0 +1,210 @@
+import { describe, expect, test } from "bun:test";
+import { randomBytes, randomUUID } from "node:crypto";
+import { evaluarGuardaSalida } from "../../web/lib/agente/guarda-salida";
+import {
+  LIMITE_LECTURA_ALERTAS,
+  limpiarAlertasParaConversacion,
+} from "../agent/lib/etiquetas-alertas";
+import { prechequearRondaAntesDelModelo } from "../agent/lib/limites";
+import { construirAuthWhatsApp } from "../agent/lib/permisos-sesion";
+import type { SnapshotAlerta, SnapshotAlertas } from "../agent/lib/simulacion";
+import { resolverRolWhatsApp } from "../agent/lib/whatsapp";
+import leerAlertas, {
+  consultarAlertasOperativas,
+} from "../agent/tools/leer_alertas";
+
+const ENV_PRUEBA = {
+  CONTROL_VIVO_URL: "https://controlvivo.example",
+  CONTROL_VIVO_AGENTE_TOKEN: "tok-prueba-alertas",
+  CONTROL_VIVO_AGENTE_WORKSPACE: "ws-prueba-alertas",
+};
+
+function generarAlertasOperativas(cantidad: number): SnapshotAlerta[] {
+  return Array.from({ length: cantidad }, (_, i) => ({
+    id: `alerta-${i + 1}`,
+    codigo: i % 2 === 0 ? "CUPO_EXCEDIDO" : "FACTURA_DUPLICADA",
+    nivel: i % 2 === 0 ? "bloqueo" : "revision",
+    mensaje: `Alerta operativa ${i + 1}`,
+    creadoEn: `2026-12-13T09:${String(i % 60).padStart(2, "0")}:00.000Z`,
+  }));
+}
+
+describe("leer_alertas y limpiarAlertasParaConversacion", () => {
+  test("preserva total real 135 con 100 filas devueltas, marca truncado y desglose parcial", () => {
+    const snapshot: SnapshotAlertas = {
+      alertas: generarAlertasOperativas(100),
+      total: 135,
+      devueltas: 100,
+      limite: 100,
+      truncado: true,
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    };
+
+    const limpias = limpiarAlertasParaConversacion(snapshot);
+
+    expect(limpias.totalAlertasOperativas).toBe(135);
+    expect(limpias.devueltas).toBe(100);
+    expect(limpias.mostrados).toBe(100);
+    expect(limpias.truncado).toBe(true);
+    expect(limpias.resumenPorReglaParcial).toBe(true);
+    expect(
+      limpias.resumenPorReglaDeLasDevueltas.reduce(
+        (acc, r) => acc + r.cantidad,
+        0,
+      ),
+    ).toBe(100);
+    expect(limpias.notaConteo.toLowerCase()).toContain("parcial");
+    expect(limpias.notaConteo).toContain("100");
+    expect(limpias.notaConteo).toContain("135");
+    expect(limpias.notaConteo).toContain("alertasAbiertas");
+    expect(JSON.stringify(limpias)).not.toContain("AGENTE_NOTA");
+    expect(JSON.stringify(limpias)).not.toContain("AGENTE_MENSAJE");
+
+    // La guarda numérica de salida debe respaldar tanto 135 como 100 (via mostrados).
+    const guarda = evaluarGuardaSalida({
+      texto:
+        "Hoy hay 135 alertas operativas abiertas. El desglose por regla es parcial y cubre las 100 más recientes.",
+      resultadosHerramientas: [{ ok: true, status: 200, datos: limpias }],
+      urlBase: "https://controlvivo.example",
+      rol: "coordinador",
+    });
+    expect(guarda.ok).toBe(true);
+  });
+
+  test("mantiene la red de seguridad cliente-servidor si llegan trazas del agente", () => {
+    const snapshot: SnapshotAlertas = {
+      alertas: [
+        {
+          id: "a-ruido",
+          codigo: "AGENTE_NOTA",
+          nivel: "aviso",
+          mensaje: "Nota de ronda",
+          creadoEn: "2026-12-13T09:40:00.000Z",
+        },
+        ...generarAlertasOperativas(2),
+      ],
+      total: 10,
+      devueltas: 3,
+      truncado: true,
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    };
+
+    const limpias = limpiarAlertasParaConversacion(snapshot);
+    expect(limpias.devueltas).toBe(2);
+    expect(limpias.totalAlertasOperativas).toBe(9);
+    expect(limpias.truncado).toBe(true);
+    expect(limpias.resumenPorReglaParcial).toBe(true);
+    expect(JSON.stringify(limpias)).not.toContain("AGENTE_NOTA");
+  });
+
+  test("leer_alertas envía excluirCodigo=AGENTE_NOTA,AGENTE_MENSAJE y limite=200", async () => {
+    const urls: URL[] = [];
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = new URL(
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url,
+      );
+      urls.push(url);
+      return Response.json({
+        alertas: generarAlertasOperativas(100),
+        total: 135,
+        devueltas: 100,
+        limite: LIMITE_LECTURA_ALERTAS,
+        truncado: true,
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-13T09:43:00.000Z",
+      });
+    }) as typeof fetch;
+
+    const resultado = await consultarAlertasOperativas(
+      { nivel: "bloqueo" },
+      { env: ENV_PRUEBA, fetchImpl },
+    );
+
+    expect(urls).toHaveLength(1);
+    expect(urls[0].pathname).toBe("/api/lecturas/alertas");
+    expect(urls[0].searchParams.get("excluirCodigo")).toBe(
+      "AGENTE_NOTA,AGENTE_MENSAJE",
+    );
+    expect(urls[0].searchParams.get("limite")).toBe("200");
+    expect(urls[0].searchParams.get("nivel")).toBe("bloqueo");
+
+    expect(resultado.ok).toBe(true);
+    if (resultado.ok) {
+      expect(resultado.datos.totalAlertasOperativas).toBe(135);
+      expect(resultado.datos.devueltas).toBe(100);
+      expect(resultado.datos.truncado).toBe(true);
+      expect(resultado.datos.resumenPorReglaParcial).toBe(true);
+    }
+  });
+
+  test("la descripción de la herramienta leer_alertas explica truncado y la diferencia con el tablero", () => {
+    const destinatarioHash = randomBytes(32).toString("hex");
+    const env = {
+      CONTROL_VIVO_WA_FUNCIONARIOS: `${destinatarioHash}:auditor`,
+    };
+    const auth = construirAuthWhatsApp({
+      destinatarioHash,
+      ...resolverRolWhatsApp(destinatarioHash, env),
+      workspaceId: randomUUID(),
+    });
+    const resolver = Reflect.get(leerAlertas, Symbol.for("eve.dynamic"));
+    const herramienta = resolver({
+      session: { auth: { current: auth }, schedule: undefined },
+    }) as { description?: string } | null;
+
+    expect(herramienta).not.toBeNull();
+    expect(herramienta?.description).toContain("truncado");
+    expect(herramienta?.description).toContain("totalAlertasOperativas");
+    expect(herramienta?.description).toContain("resumenPorReglaDeLasDevueltas");
+    expect(herramienta?.description).toContain("leer_tablero");
+  });
+
+  test("prechequearRondaAntesDelModelo también pide limite=200 junto con excluirCodigo", async () => {
+    const urlsAlertas: URL[] = [];
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = new URL(
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url,
+      );
+      if (url.pathname === "/api/lecturas/tablero") {
+        return Response.json({
+          totalComprometidoCop: "0",
+          rubros: [],
+          alertasAbiertas: 0,
+          actualizadoEn: "2026-12-13T09:43:00.000Z",
+        });
+      }
+      urlsAlertas.push(url);
+      return Response.json({
+        alertas: [],
+        total: 0,
+        devueltas: 0,
+        limite: LIMITE_LECTURA_ALERTAS,
+        truncado: false,
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-13T09:43:00.000Z",
+      });
+    }) as typeof fetch;
+
+    const pre = await prechequearRondaAntesDelModelo({
+      env: ENV_PRUEBA,
+      fetchImpl,
+    });
+    expect(pre.continuar).toBe(true);
+    expect(urlsAlertas).toHaveLength(1);
+    expect(urlsAlertas[0].searchParams.get("estado")).toBe("abierta");
+    expect(urlsAlertas[0].searchParams.get("excluirCodigo")).toBe(
+      "AGENTE_NOTA,AGENTE_MENSAJE",
+    );
+    expect(urlsAlertas[0].searchParams.get("limite")).toBe("200");
+  });
+});
