@@ -29,7 +29,7 @@ const motivos = {
 const estados = [
   ["permitidos", "Permitidos", "var(--pago)"],
   ["revision", "En revisión", "var(--factura)"],
-  ["bloqueados", "Bloqueados", "var(--rubro)"],
+  ["bloqueados", "Alerta alta", "var(--rubro)"],
   ["noEvaluados", "Sin evaluar", "var(--neutro)"],
 ] as const;
 
@@ -95,8 +95,7 @@ function Cobertura({ fuente }: { fuente: string }) {
       </dl>
       <p>
         El motor usa topes de simulación y rubros estimados. Los resultados
-        describen cómo habría decidido el motor. SECOP no informa estos
-        bloqueos.
+        describen cómo habría decidido el motor. SECOP no informa estas alertas.
       </p>
     </Panel>
   );
@@ -167,10 +166,11 @@ function Semanas({ fuente }: { fuente: string }) {
       fuente={fuente}
       vista={null}
     >
-      <div className="mv-grande">{bloqueados.n} bloqueos simulados</div>
+      <div className="mv-grande">{bloqueados.n} alertas altas simuladas</div>
       <p>
-        El motor habría bloqueado <Monto valor={bloqueados.valorCop} /> y
-        enviado otros {revision.n} contratos a revisión.
+        El motor habría levantado alerta alta sobre{" "}
+        <Monto valor={bloqueados.valorCop} /> para que actúe la entidad
+        competente y enviado otros {revision.n} contratos a revisión.
       </p>
       <div className="mv-claves">
         {estados.map(([k, label, color]) => (
