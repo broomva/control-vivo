@@ -336,7 +336,7 @@ function plural(n: number, uno: string, varios: string) {
   return `${n} ${n === 1 ? uno : varios}`;
 }
 
-/** El enlace a `/` con la selección dada; omite lo vacío. */
+/** El enlace a `/vista` con la selección dada; omite lo vacío. */
 export function enlaceVista(seleccion: Seleccion, ancla = "vista"): string {
   const params = new URLSearchParams();
   for (const p of PARAMETROS) {
@@ -344,7 +344,7 @@ export function enlaceVista(seleccion: Seleccion, ancla = "vista"): string {
     if (valor) params.set(p, valor);
   }
   const query = params.toString();
-  return `/${query ? `?${query}` : ""}${ancla ? `#${ancla}` : ""}`;
+  return `/vista${query ? `?${query}` : ""}${ancla ? `#${ancla}` : ""}`;
 }
 
 function primero(valor: string | string[] | undefined): string | null {
