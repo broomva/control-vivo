@@ -11,10 +11,15 @@ import {
 } from "../agent/lib/etiquetas-alertas";
 import { prechequearRondaAntesDelModelo } from "../agent/lib/limites";
 import { construirAuthWhatsApp } from "../agent/lib/permisos-sesion";
-import type { SnapshotAlerta, SnapshotAlertas } from "../agent/lib/simulacion";
+import {
+  crearEstadoInicial,
+  type SnapshotAlerta,
+  type SnapshotAlertas,
+} from "../agent/lib/simulacion";
 import { resolverRolWhatsApp } from "../agent/lib/whatsapp";
 import leerAlertas, {
   consultarAlertasOperativas,
+  ejecutarLecturaAlertas,
 } from "../agent/tools/leer_alertas";
 
 const ENV_PRUEBA = {
@@ -34,13 +39,14 @@ function generarAlertasOperativas(cantidad: number): SnapshotAlerta[] {
 }
 
 describe("leer_alertas y limpiarAlertasParaConversacion", () => {
-  test("preserva total real 135 con 100 filas devueltas, marca truncado y desglose parcial", () => {
+  test("preserva total real 135 con 100 filas devueltas cuando el servidor confirma excluirCodigo, marca truncado y desglose parcial", () => {
     const snapshot: SnapshotAlertas = {
       alertas: generarAlertasOperativas(100),
       total: 135,
       devueltas: 100,
       limite: 100,
       truncado: true,
+      excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
       ultimaNotaAgente: null,
       consultadoEn: "2026-12-13T09:43:00.000Z",
     };
@@ -81,6 +87,58 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(guarda.ok).toBe(true);
   });
 
+  test("no confía en total=201 con página truncada limpia si excluirCodigo es null o incompleto", () => {
+    // Contraejemplo exacto: 200 alertas operativas en página 1, fila 201 no devuelta es AGENTE_NOTA.
+    const sinExclusion: SnapshotAlertas = {
+      alertas: generarAlertasOperativas(200),
+      total: 201,
+      devueltas: 200,
+      limite: 200,
+      truncado: true,
+      excluirCodigo: null,
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    };
+
+    const limpiasSinExclusion = limpiarAlertasParaConversacion(sinExclusion);
+    expect(limpiasSinExclusion.devueltas).toBe(200);
+    expect(limpiasSinExclusion.totalConfiable).toBe(false);
+    expect(limpiasSinExclusion.totalAlertasOperativas).toBeNull();
+    expect(limpiasSinExclusion.cotaSuperiorAlertasOperativas).toBe(201);
+    expect(limpiasSinExclusion.truncado).toBe(true);
+    expect(limpiasSinExclusion.resumenPorReglaParcial).toBe(true);
+    expect(limpiasSinExclusion.notaConteo.toLowerCase()).toContain(
+      "no confiable",
+    );
+    expect(limpiasSinExclusion.notaConteo).toContain("hasta 201");
+    expect(JSON.stringify(limpiasSinExclusion)).not.toContain("AGENTE_NOTA");
+    expect(JSON.stringify(limpiasSinExclusion)).not.toContain("AGENTE_MENSAJE");
+
+    // Exclusión parcial (falta AGENTE_MENSAJE) en página truncada tampoco es confiable.
+    const exclusionParcial = limpiarAlertasParaConversacion({
+      ...sinExclusion,
+      excluirCodigo: "AGENTE_NOTA",
+    });
+    expect(exclusionParcial.totalConfiable).toBe(false);
+    expect(exclusionParcial.totalAlertasOperativas).toBeNull();
+    expect(exclusionParcial.cotaSuperiorAlertasOperativas).toBe(201);
+
+    // Si la página está completa (no truncada), excluirCodigo=null sí permite conteo exacto tras filtrar en cliente.
+    const paginaCompleta = limpiarAlertasParaConversacion({
+      alertas: generarAlertasOperativas(2),
+      total: 2,
+      devueltas: 2,
+      truncado: false,
+      excluirCodigo: null,
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    });
+    expect(paginaCompleta.totalConfiable).toBe(true);
+    expect(paginaCompleta.totalAlertasOperativas).toBe(2);
+    expect(paginaCompleta.cotaSuperiorAlertasOperativas).toBeNull();
+    expect(paginaCompleta.truncado).toBe(false);
+  });
+
   test("si llegan trazas del agente en una página truncada, omite total exacto y reporta cota superior no confiable", () => {
     const snapshot: SnapshotAlertas = {
       alertas: [
@@ -96,6 +154,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
       total: 10,
       devueltas: 3,
       truncado: true,
+      excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
       ultimaNotaAgente: null,
       consultadoEn: "2026-12-13T09:43:00.000Z",
     };
@@ -130,6 +189,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
       total: 3,
       devueltas: 3,
       truncado: false,
+      excluirCodigo: null,
       ultimaNotaAgente: null,
       consultadoEn: "2026-12-13T09:43:00.000Z",
     };
@@ -161,6 +221,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
         devueltas: 100,
         limite: LIMITE_LECTURA_ALERTAS,
         truncado: true,
+        excluirCodigo: url.searchParams.get("excluirCodigo"),
         ultimaNotaAgente: null,
         consultadoEn: "2026-12-13T09:43:00.000Z",
       });
@@ -218,6 +279,116 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     }
   });
 
+  test("una llamada con filtro nivel deja intacto estado.ultimasAlertas; sin nivel sí lo actualiza", async () => {
+    const snapshotPrevio: SnapshotAlertas = {
+      alertas: generarAlertasOperativas(3),
+      total: 3,
+      devueltas: 3,
+      limite: LIMITE_LECTURA_ALERTAS,
+      truncado: false,
+      excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:00:00.000Z",
+    };
+    const snapshotBloqueo: SnapshotAlertas = {
+      alertas: [generarAlertasOperativas(1)[0]],
+      total: 1,
+      devueltas: 1,
+      limite: LIMITE_LECTURA_ALERTAS,
+      truncado: false,
+      excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    };
+    const snapshotCompletoNuevo: SnapshotAlertas = {
+      alertas: generarAlertasOperativas(4),
+      total: 4,
+      devueltas: 4,
+      limite: LIMITE_LECTURA_ALERTAS,
+      truncado: false,
+      excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:45:00.000Z",
+    };
+
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = new URL(
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url,
+      );
+      return Response.json(
+        url.searchParams.get("nivel") ? snapshotBloqueo : snapshotCompletoNuevo,
+      );
+    }) as typeof fetch;
+
+    let estado = {
+      ...crearEstadoInicial(),
+      ultimasAlertas: snapshotPrevio,
+    };
+    let actualizaciones = 0;
+    const actualizarEstado = (fn: (actual: typeof estado) => typeof estado) => {
+      actualizaciones += 1;
+      estado = fn(estado);
+    };
+
+    const salidaFiltrada = await ejecutarLecturaAlertas(
+      { nivel: "bloqueo" },
+      { actualizarEstado, http: { env: ENV_PRUEBA, fetchImpl } },
+    );
+    expect(salidaFiltrada.ok).toBe(true);
+    expect(actualizaciones).toBe(0);
+    expect(estado.ultimasAlertas).toBe(snapshotPrevio);
+
+    // También vía herramienta.execute({ nivel: "bloqueo" }) fuera de sesión eve:
+    // no debe tocar estadoAgente.update.
+    const envPrevio = {
+      CONTROL_VIVO_URL: process.env.CONTROL_VIVO_URL,
+      CONTROL_VIVO_AGENTE_TOKEN: process.env.CONTROL_VIVO_AGENTE_TOKEN,
+      CONTROL_VIVO_AGENTE_WORKSPACE: process.env.CONTROL_VIVO_AGENTE_WORKSPACE,
+    };
+    const fetchPrevio = globalThis.fetch;
+    try {
+      Object.assign(process.env, ENV_PRUEBA);
+      globalThis.fetch = fetchImpl;
+      const destinatarioHash = randomBytes(32).toString("hex");
+      const auth = construirAuthWhatsApp({
+        destinatarioHash,
+        ...resolverRolWhatsApp(destinatarioHash, {
+          CONTROL_VIVO_WA_FUNCIONARIOS: `${destinatarioHash}:auditor`,
+        }),
+        workspaceId: randomUUID(),
+      });
+      const resolver = Reflect.get(leerAlertas, Symbol.for("eve.dynamic"));
+      const herramienta = resolver({
+        session: { auth: { current: auth }, schedule: undefined },
+      }) as {
+        execute: (input: {
+          nivel?: "aviso" | "revision" | "bloqueo";
+        }) => Promise<{ ok: boolean }>;
+      };
+      const salidaHerramienta = await herramienta.execute({ nivel: "bloqueo" });
+      expect(salidaHerramienta.ok).toBe(true);
+    } finally {
+      globalThis.fetch = fetchPrevio;
+      for (const [k, v] of Object.entries(envPrevio)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+
+    // Sin filtro de nivel sí actualiza estado.ultimasAlertas.
+    const salidaCompleta = await ejecutarLecturaAlertas(
+      {},
+      { actualizarEstado, http: { env: ENV_PRUEBA, fetchImpl } },
+    );
+    expect(salidaCompleta.ok).toBe(true);
+    expect(actualizaciones).toBe(1);
+    expect(estado.ultimasAlertas).toEqual(snapshotCompletoNuevo);
+  });
+
   test("la descripción de la herramienta leer_alertas explica truncado, conteo no confiable y diferencia con filtro de nivel", () => {
     const destinatarioHash = randomBytes(32).toString("hex");
     const env = {
@@ -268,6 +439,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
         devueltas: 0,
         limite: LIMITE_LECTURA_ALERTAS,
         truncado: false,
+        excluirCodigo: url.searchParams.get("excluirCodigo"),
         ultimaNotaAgente: null,
         consultadoEn: "2026-12-13T09:43:00.000Z",
       });
@@ -293,6 +465,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
         total: 10,
         devueltas: 2,
         truncado: true,
+        excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
         ultimaNotaAgente: null,
         consultadoEn: "2026-12-13T09:43:00.000Z",
       },

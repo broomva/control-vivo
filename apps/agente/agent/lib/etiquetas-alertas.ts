@@ -135,6 +135,26 @@ export interface SnapshotAlertasLimpias {
   ultimaNotaAgente: SnapshotAlertas["ultimaNotaAgente"];
 }
 
+function exclusionAplicadaEnServidor(
+  excluirCodigo: string | null | undefined,
+): boolean {
+  if (typeof excluirCodigo !== "string" || excluirCodigo.trim() === "") {
+    return false;
+  }
+  const excluidos = new Set(
+    excluirCodigo
+      .split(",")
+      .map((codigo) => codigo.trim().toUpperCase())
+      .filter((codigo) => codigo.length > 0),
+  );
+  for (const codigo of CODIGOS_RUIDO_AGENTE) {
+    if (!excluidos.has(codigo)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * Excluye `AGENTE_MENSAJE` y `AGENTE_NOTA` del listado de alertas como red de
  * seguridad, preserva el conteo real del servidor (`total`, `devueltas`,
@@ -174,14 +194,21 @@ export function limpiarAlertasParaConversacion(
   const servidorTruncado =
     Boolean(snapshot.truncado) ||
     (totalServidor !== null && totalServidor > snapshot.alertas.length);
+  const servidorExcluyoTrazas = exclusionAplicadaEnServidor(
+    snapshot.excluirCodigo,
+  );
 
   let totalAlertasOperativas: number | null;
   let cotaSuperiorAlertasOperativas: number | null = null;
   let totalConfiable = true;
 
-  if (servidorTruncado && descartadasEnCliente > 0) {
-    // Si llegaron trazas internas en una página truncada, el servidor no aplicó
-    // `excluirCodigo` y las filas no devueltas pueden incluir más trazas.
+  if (
+    servidorTruncado &&
+    (descartadasEnCliente > 0 || !servidorExcluyoTrazas)
+  ) {
+    // Si la página está truncada y el servidor no confirmó la exclusión de todas
+    // las trazas internas (o alguna llegó en la página), las filas no devueltas
+    // pueden incluir trazas del agente y el total no es confiable.
     totalAlertasOperativas = null;
     totalConfiable = false;
     cotaSuperiorAlertasOperativas =
@@ -222,6 +249,12 @@ export function limpiarAlertasParaConversacion(
         ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
         : "No hay total operativo exacto disponible";
     notaEstado = `Conteo total no confiable: llegaron trazas internas del agente en una página truncada (el servidor no aplicó el filtro de exclusión), por lo que las filas no devueltas pueden contener más trazas. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (!totalConfiable && !servidorExcluyoTrazas) {
+    const detalleCota =
+      cotaSuperiorAlertasOperativas !== null
+        ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
+        : "No hay total operativo exacto disponible";
+    notaEstado = `Conteo total no confiable: la respuesta truncada no confirmó la exclusión de trazas internas del agente en el servidor, por lo que las filas no devueltas pueden contener trazas internas. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
   } else if (!totalConfiable) {
     notaEstado = `Conteo total no confiable: el listado está truncado y el servidor no informó el total. resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
   } else if (truncado) {
