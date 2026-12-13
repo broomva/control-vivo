@@ -114,6 +114,17 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(JSON.stringify(limpiasSinExclusion)).not.toContain("AGENTE_NOTA");
     expect(JSON.stringify(limpiasSinExclusion)).not.toContain("AGENTE_MENSAJE");
 
+    const guarda201 = evaluarGuardaSalida({
+      texto:
+        "No hay total operativo exacto: hay hasta 201 alertas operativas abiertas y el desglose parcial cubre las 200 devueltas.",
+      resultadosHerramientas: [
+        { ok: true, status: 200, datos: limpiasSinExclusion },
+      ],
+      urlBase: "https://controlvivo.example",
+      rol: "coordinador",
+    });
+    expect(guarda201.ok).toBe(true);
+
     // Exclusión parcial (falta AGENTE_MENSAJE) en página truncada tampoco es confiable.
     const exclusionParcial = limpiarAlertasParaConversacion({
       ...sinExclusion,
@@ -172,6 +183,16 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
       "no hay total operativo exacto",
     );
     expect(JSON.stringify(limpias)).not.toContain("AGENTE_NOTA");
+
+    // Extremo a extremo (limpiador → guarda de salida): citar «hasta 9» debe quedar respaldado.
+    const guarda = evaluarGuardaSalida({
+      texto:
+        "No hay total operativo exacto: hay hasta 9 alertas operativas abiertas y el desglose parcial cubre las 2 devueltas.",
+      resultadosHerramientas: [{ ok: true, status: 200, datos: limpias }],
+      urlBase: "https://controlvivo.example",
+      rol: "coordinador",
+    });
+    expect(guarda.ok).toBe(true);
   });
 
   test("en una página completa con trazas del agente, filtra en cliente y mantiene el total exacto", () => {

@@ -81,6 +81,8 @@ const camposConteo = new Set([
   "alertas",
   "alertasAbiertas",
   "totalAlertasOperativas",
+  "cotaSuperiorAlertasOperativas",
+  "devueltas",
   "compras",
   "asignacionesVivas",
   "asignacionesAbiertas",
