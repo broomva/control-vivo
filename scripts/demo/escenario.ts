@@ -201,6 +201,9 @@ export function pasosDelEscenario(dia: string): Paso[] {
     accion: "proveedor.inscribir",
     payload: () => ({
       nit,
+      // Persona jurídica declarada: la misma declaración que habilita la
+      // verificación en registros y permite mostrar el nombre.
+      tipoPersona: "juridica",
       razonSocial,
       fechaConstitucion,
       actividadCiiu,
