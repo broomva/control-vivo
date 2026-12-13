@@ -1067,6 +1067,10 @@ describe("rondas programadas, hallazgos QA W1 y escenario Calima El Darién (2 t
     expect(JSON.stringify(limpias)).not.toContain("CUPO_EXCEDIDO");
     expect(JSON.stringify(limpias)).not.toContain("FACTURA_DUPLICADA");
     expect(traducirCodigoAlerta("CUPO_EXCEDIDO")).toContain("cupo disponible");
+    expect(traducirCodigoAlerta("PAGO_SIN_FACTURA")).toContain(
+      "fechada en o antes de la fecha del pago",
+    );
+    expect(traducirCodigoAlerta("FACTURA_PARECIDA")).not.toContain("emisor");
 
     const avisos: string[] = [];
     const hashFunc = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_PRUEBA);

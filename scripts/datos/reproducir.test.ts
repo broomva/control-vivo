@@ -578,7 +578,7 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
     pagosPendientesRegistro: 51,
     pagosRechazados: 11,
     contratosConPago: 354,
-    alertas: 9,
+    alertas: 6,
   });
   expect(
     resumir(
@@ -601,6 +601,10 @@ test("reproducir procesa facturas sin CUFE y pagos en modo reanudable sin duplic
     valorCop: "100000",
     firmadoEn: "2026-09-10",
   });
+  const c3 = contrato("F3", normal, {
+    valorCop: "100000",
+    firmadoEn: "2026-09-10",
+  });
   const { facturas, pagos } = prepararFacturasYPagosSecop(
     [
       {
@@ -614,6 +618,12 @@ test("reproducir procesa facturas sin CUFE y pagos en modo reanudable sin duplic
         estado: "En Gestión",
         valorTotalCop: "60000",
         pagoConfirmado: false,
+      },
+      {
+        id: c3.id,
+        estado: "Pagado",
+        valorTotalCop: "60000",
+        pagoConfirmado: true,
       },
     ],
     [
@@ -631,12 +641,13 @@ test("reproducir procesa facturas sin CUFE y pagos en modo reanudable sin duplic
       },
     ],
     [
-      [c1.id, 1, "2026-09-01 10:00:00"],
-      [c1.id, 2, "2026-09-01 10:05:00"],
+      [c1.id, 1, "2026-09-15 10:00:00"],
+      [c1.id, 1, "2026-09-15 10:05:00"],
+      [c3.id, 5, "2026-09-01 08:00:00"],
     ],
   );
   const entrada = {
-    contratos: [c1, c2],
+    contratos: [c1, c2, c3],
     proveedores: [normal],
     facturas,
     pagos,
@@ -647,14 +658,13 @@ test("reproducir procesa facturas sin CUFE y pagos en modo reanudable sin duplic
     reanudable: { prefijo: "fix:v1:" },
   });
   expect(r1.facturacionSecop).toMatchObject({
-    facturas: 2,
-    facturasSinCufe: 2,
+    facturas: 3,
+    facturasSinCufe: 3,
     pagos: 2,
-    alertas: 6,
+    alertas: 4,
   });
   expect(r1.facturacionSecop?.porAlerta).toEqual([
-    { codigo: "DIFERENCIA_ENTRE_FUENTES", nivel: "revision", n: 1 },
-    { codigo: "FACTURA_FUERA_DE_VIGENCIA", nivel: "revision", n: 2 },
+    { codigo: "FACTURA_FUERA_DE_VIGENCIA", nivel: "revision", n: 1 },
     { codigo: "FACTURA_PARECIDA", nivel: "revision", n: 1 },
     { codigo: "PAGADO_SUPERA_FACTURADO", nivel: "revision", n: 1 },
     { codigo: "PAGO_SIN_FACTURA", nivel: "revision", n: 1 },
@@ -741,6 +751,63 @@ test("R87b: fila en cero fechada + fila positiva sin fecha dejan fechaFactura y 
     ),
   );
   expect(filas.rows).toHaveLength(4);
+  expect(
+    filas.rows.every(
+      (r) => r.fecha_factura === null && r.clase_numero === null,
+    ),
+  ).toBe(true);
+});
+
+test("P20 Stratum A: montos iguales con distinto estado/confirmación y fechas/clases distintas dejan fechaFactura y claseNumero en null", async () => {
+  const ws = crypto.randomUUID();
+  const c1 = contrato("P20A1", normal, {
+    valorCop: "10000000",
+    firmadoEn: "2026-08-25",
+  });
+  const { facturas, pagos } = prepararFacturasYPagosSecop(
+    [
+      {
+        id: c1.id,
+        estado: "Pagado",
+        valorTotalCop: "5000000",
+        pagoConfirmado: true,
+      },
+      {
+        id: c1.id,
+        estado: "En Gestión",
+        valorTotalCop: "5000000",
+        pagoConfirmado: false,
+      },
+    ],
+    [],
+    [
+      [c1.id, 10, "2026-08-11 09:00:00"],
+      [c1.id, 11, "2026-09-20 10:00:00"],
+    ],
+  );
+  expect(facturas).toHaveLength(2);
+  expect(facturas.every((f) => f.fechaFactura === null)).toBe(true);
+  expect(facturas.every((f) => f.claseNumero === null)).toBe(true);
+
+  const res = await reproducir(
+    {
+      contratos: [c1],
+      proveedores: [normal],
+      facturas,
+      pagos,
+      corteDatos: "2026-12-12",
+      motorCommit: "prueba",
+    },
+    ws,
+  );
+  expect(res.facturacionSecop?.alertas).toBe(0);
+  const filas = await conLectura((tx) =>
+    tx.query<{ fecha_factura: string | null; clase_numero: number | null }>(
+      "select fecha_factura::text, clase_numero from secop_facturas where workspace_id = $1",
+      [ws],
+    ),
+  );
+  expect(filas.rows).toHaveLength(2);
   expect(
     filas.rows.every(
       (r) => r.fecha_factura === null && r.clase_numero === null,

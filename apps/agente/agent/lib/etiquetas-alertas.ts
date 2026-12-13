@@ -58,8 +58,16 @@ const ETIQUETAS_REGLA: Readonly<Record<string, string>> = {
   FACTURA_PARECIDA:
     "Otra factura por el mismo valor en fechas cercanas; conviene revisar si es la misma",
   FACTURA_NO_EN_REVISION: "Factura no pendiente de revisión",
+  FACTURA_FUERA_DE_VIGENCIA:
+    "Factura fechada fuera de la vigencia del contrato",
+  DIFERENCIA_ENTRE_FUENTES:
+    "Facturas de clases distintas reportadas en SECOP II superan el valor del contrato",
   // Entregas y pagos
   FACTURA_NO_LIBERADA: "Factura aún en revisión o no habilitada para pago",
+  PAGO_SIN_FACTURA:
+    "Pago sin factura positiva fechada en o antes de la fecha del pago en el mismo contrato",
+  PAGADO_SUPERA_FACTURADO:
+    "Lo pagado acumulado supera lo facturado fechado hasta ese día en el contrato",
   SIN_RECIBIDO: "Falta el registro de entrega (recibido)",
   SIN_SALDO_PAGABLE: "Sin saldo pagable según las entregas registradas",
   PAGO_SUPERA_ASIGNADO: "Giro superior al saldo pendiente de la compra",

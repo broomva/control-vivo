@@ -154,13 +154,13 @@ export function prepararFacturasYPagosSecop(
     // Decidimos unicidad sobre TODAS las filas originales (incluyendo valor 0 y sin fecha).
     // Si hay filas en cero o sin fecha y el mapeo no es 1-a-1 provable, dejamos fechaFactura y claseNumero en null.
     const universoCompleto = mismoConteo && todasTienenFecha && todasPositivas;
+    // Si hay múltiples filas (incluso con montos iguales pero distinto estado/confirmación),
+    // solo persistimos fecha y clase cuando toda la evidencia comparte la misma fecha y clase.
     const asociacionFechaUnica =
       universoCompleto &&
-      (crudas.length <= 1 || montosDistintos <= 1 || fechasDistintas <= 1);
-    const asociacionClaseUnica =
-      universoCompleto &&
       todasTienenClase &&
-      (crudas.length <= 1 || montosDistintos <= 1 || clasesDistintas === 1);
+      (crudas.length <= 1 || (fechasDistintas === 1 && clasesDistintas === 1));
+    const asociacionClaseUnica = asociacionFechaUnica;
 
     // Suma por clases distintas a nivel de contrato (sin necesitar emparejar fila a fila).
     let sumaClasesContrato: string | null = null;
