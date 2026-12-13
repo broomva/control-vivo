@@ -7,6 +7,8 @@
  *
  * Variables: BETTER_AUTH_SECRET y BETTER_AUTH_URL.
  */
+import { createHash } from "node:crypto";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { phoneNumber } from "better-auth/plugins";
@@ -32,10 +34,27 @@ export interface OpcionesAuth {
 export const MAXIMO_INTENTOS_POR_MINUTO = 5;
 
 export function crearAuth(opciones: OpcionesAuth = {}) {
+  const pool = opciones.pool ?? obtenerPoolAuth();
   const google = googleConfigurado();
   return betterAuth({
     appName: "Control Vivo",
-    database: opciones.pool ?? obtenerPoolAuth(),
+    database: pool,
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/phone-number/send-otp") return;
+        const telefono = ctx.body?.phoneNumber;
+        if (typeof telefono !== "string" || normalizarTelefono(telefono) !== telefono) return;
+        // Reservar antes de que el complemento reemplace el código todavía válido.
+        const id = "wa-espera-" + createHash("sha256").update(telefono).digest("hex");
+        const reserva = await pool.query(
+          `insert into auth_verification (id, identifier, value, "expiresAt")
+           values ($1, $1, 'espera', now() + interval '60 seconds')
+           on conflict (id) do update set "expiresAt" = excluded."expiresAt", "updatedAt" = now()
+           where auth_verification."expiresAt" <= now()
+           returning id`, [id]);
+        if (!reserva.rowCount) throw new APIError("TOO_MANY_REQUESTS", {message: "Espera un minuto para pedir otro código."});
+      }),
+    },
     emailAndPassword: { enabled: true, disableSignUp: true },
     socialProviders: google ? { google } : {},
     databaseHooks: {

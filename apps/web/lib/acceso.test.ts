@@ -206,3 +206,15 @@ test("verificar WhatsApp crea un ciudadano aunque la petición incluya rol y esp
   expect(sesion?.user.rol).toBe("ciudadano");
   expect(sesion?.user.workspaceId).toBe("sin-espacio-ciudadano");
 });
+
+test("dos envíos simultáneos al mismo teléfono reservan un solo minuto", async () => {
+ let enviados = 0;
+ const instancia=crearAuth({pool,limitarIntentos:false,enviarOTP:async()=>{enviados++}});
+ const enviar=()=>instancia.handler(new Request(`${ORIGEN}/api/auth/phone-number/send-otp`,{method:"POST",headers:{"content-type":"application/json",origin:ORIGEN},body:JSON.stringify({phoneNumber:"+573001234568"})}));
+ const resultados = await Promise.all([enviar(),enviar()]);
+ expect(resultados.map(r=>r.status).sort()).toEqual([200,429]);
+ expect(enviados).toBe(1);
+ await pool.query(`update auth_verification set "expiresAt"=now() where value='espera'`);
+ expect((await enviar()).status).toBe(200);
+ expect(enviados).toBe(2);
+});
