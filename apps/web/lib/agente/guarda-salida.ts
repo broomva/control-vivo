@@ -185,6 +185,7 @@ export function construirMapaEnlacesCerrados(
 export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
   const evidencia = crearEvidenciaNumerica();
   const identificadoresExactos = new Set<string>();
+  let montos = new Map<bigint, number>();
   function visitar(
     valor: unknown,
     clave = "",
@@ -192,7 +193,7 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
     grupo?: (typeof evidencia.grupos)[number],
   ) {
     if (Array.isArray(valor)) {
-      if (!campoExcluido.test(clave) || clave === "rubros")
+      if (!campoExcluido.test(clave))
         for (const item of valor) visitar(item, clave, padre);
     } else if (valor && typeof valor === "object") {
       if (
@@ -237,11 +238,15 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
           registrarTexto(evidencia, texto);
         else if (/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(texto))
           evidencia.fechasExactas.add(texto.slice(0, 10));
-        else registrarMedida(evidencia, texto, clave, padre, grupo);
+        else registrarMedida(evidencia, texto, clave, padre, grupo, montos);
       }
     }
   }
-  for (const resultado of resultados) visitar(resultado);
+  for (const resultado of resultados) {
+    montos = new Map();
+    visitar(resultado);
+    evidencia.montosPorResultado.push(montos);
+  }
   return { ...evidencia, identificadoresExactos };
 }
 export type EvidenciaHerramientas = ReturnType<

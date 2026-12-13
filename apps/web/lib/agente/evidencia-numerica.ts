@@ -55,8 +55,10 @@ const fechaNatural = new RegExp(
 );
 const fechaIso = /\b\d{4}-\d{2}-\d{2}\b/g;
 const cifraEnTexto = /(?<![\p{L}\d])\d+(?:[.,;]\d+)*(?![\p{L}\d])/gu;
+// `rubros` es la lista del tablero, no un código: sus montos son evidencia.
+// Los códigos internos del rubro siguen fuera (`codigo`, `rubro`, `rubroId`).
 export const campoExcluido =
-  /(?:nit|ident|documento|c[eé]dula|tel|cel|m[oó]vil|token|clave|secret|cuenta|mail|correo|divipola|rubro|c[oó]digo)|^(?:id|contrato|limite|offset)$|Id$/i;
+  /(?:nit|ident|documento|c[eé]dula|tel|cel|m[oó]vil|token|clave|secret|cuenta|mail|correo|divipola|rubro(?!s$)|c[oó]digo)|^(?:id|contrato|limite|offset)$|Id$/i;
 const campoCop = /Cop$/i;
 // Conteos publicados por datos-publicos, las lecturas de la Mesa y las plantillas.
 const camposConteo = new Set([
@@ -142,6 +144,9 @@ export function crearEvidenciaNumerica() {
     cifrasTexto: new Set<string>(),
     magnitudes: new Set<string>(),
     grupos: [] as Medida[][],
+    // Montos COP enteros y positivos de cada resultado de herramienta, con sus
+    // repeticiones. Sirven solo para respaldar una suma o diferencia de dos.
+    montosPorResultado: [] as Map<bigint, number>[],
   };
 }
 type Evidencia = ReturnType<typeof crearEvidenciaNumerica>;
@@ -170,6 +175,7 @@ export function registrarMedida(
   clave: string,
   padre: string,
   grupo?: Medida[],
+  montos?: Map<bigint, number>,
 ) {
   if (!/^-?\d+(?:[.,]\d+)?$/.test(crudo)) return;
   const canonico = decimal(crudo);
@@ -178,6 +184,10 @@ export function registrarMedida(
   else if (campoPorcentaje.test(clave)) e.numeros.porcentaje.add(canonico);
   else if (campoCop.test(clave)) {
     e.numeros.cop.add(canonico);
+    if (montos && /^\d+$/.test(canonico) && BigInt(canonico) > 0n) {
+      const monto = BigInt(canonico);
+      montos.set(monto, (montos.get(monto) ?? 0) + 1);
+    }
     if (montoParaRelacion.test(clave))
       grupo?.push({ clave, ...fraccionDecimal(canonico) });
   } else if (
@@ -234,6 +244,25 @@ function montoEscalado(e: Evidencia, cifra: string, ceros: number) {
   return false;
 }
 
+// Un monto derivado solo se acepta si es la suma o la diferencia exacta de dos
+// montos distintos del mismo resultado de herramienta. No hay sumas de tres ni
+// redondeos: la cifra citada debe coincidir peso a peso.
+function esParDerivado(montos: Map<bigint, number>, citado: bigint) {
+  if (citado <= 0n) return false;
+  const hay = (b: bigint, a: bigint) =>
+    b > 0n && (montos.get(b) ?? 0) >= (b === a ? 2 : 1);
+  for (const a of montos.keys()) {
+    if (hay(citado - a, a) || hay(a - citado, a)) return true;
+  }
+  return false;
+}
+
+function montoDerivado(e: Evidencia, valor: string) {
+  if (!/^\d+$/.test(valor)) return false;
+  const citado = BigInt(valor);
+  return e.montosPorResultado.some((montos) => esParDerivado(montos, citado));
+}
+
 export function cifrasRespaldadas(
   texto: string,
   e: Evidencia,
@@ -279,7 +308,8 @@ export function cifrasRespaldadas(
       if (digitos.length < 7) return secuencia;
       if (
         !Object.values(e.numeros).some((valores) => valores.has(digitos)) &&
-        !e.cifrasTexto.has(digitos)
+        !e.cifrasTexto.has(digitos) &&
+        !montoDerivado(e, digitos)
       ) {
         if (secuenciasValidas) rechazar(fuente, inicio, secuencia);
         secuenciasValidas = false;
@@ -336,7 +366,8 @@ export function cifrasRespaldadas(
       } else if (!montoEscalado(e, cifra, ceros))
         return rechazar(resto, m.index, m[0]);
     } else if (prefijo || unidad) {
-      if (!e.numeros.cop.has(valor)) return rechazar(resto, m.index, m[0]);
+      if (!e.numeros.cop.has(valor) && !montoDerivado(e, valor))
+        return rechazar(resto, m.index, m[0]);
     } else if (
       /^(?:19|20)\d{2}$/.test(crudo) &&
       !/^\s+(?:contratos|habitantes|hogares|proveedores|entidades)\b/i.test(
