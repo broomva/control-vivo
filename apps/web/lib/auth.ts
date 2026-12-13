@@ -19,7 +19,10 @@ import {
 import { normalizarTelefono } from "./acceso-telefono";
 import { obtenerPoolAuth } from "./db";
 
+import { WORKSPACE_DEMO } from "./workspace";
+
 export interface OpcionesAuth {
+  enviarOTP?: (datos: { phoneNumber: string; code: string }) => Promise<void>;
   pool?: Pool;
   /** Falso en pruebas: el límite de intentos usa la IP y no hay IP. */
   limitarIntentos?: boolean;
@@ -52,8 +55,18 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
     user: {
       modelName: "auth_user",
       additionalFields: {
-        rol: { type: "string", required: true, input: false },
-        workspaceId: { type: "string", required: true, input: false },
+        rol: {
+          type: "string",
+          required: true,
+          input: false,
+          defaultValue: "ciudadano",
+        },
+        workspaceId: {
+          type: "string",
+          required: true,
+          input: false,
+          defaultValue: WORKSPACE_DEMO,
+        },
       },
     },
     session: { modelName: "auth_session", expiresIn: 60 * 60 * 12 },
@@ -64,7 +77,7 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
     verification: { modelName: "auth_verification" },
     plugins: [
       phoneNumber({
-        sendOTP: (datos) => enviarCodigo(datos),
+        sendOTP: opciones.enviarOTP ?? ((datos) => enviarCodigo(datos)),
         phoneNumberValidator: (n) => normalizarTelefono(n) === n,
         signUpOnVerification: {
           getTempEmail: (n) => n.slice(1) + "@telefono.invalid",

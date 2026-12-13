@@ -172,3 +172,37 @@ describe("límite de intentos", () => {
     expect(estados.at(-1)).toBe(429);
   });
 });
+
+test("verificar WhatsApp crea un ciudadano aunque la petición incluya rol y espacio", async () => {
+  let code = "";
+  const instancia = crearAuth({
+    pool,
+    limitarIntentos: false,
+    enviarOTP: async (datos) => {
+      code = datos.code;
+    },
+  });
+  const phoneNumber = "+573001234567";
+  const post = (ruta: string, body: object) =>
+    instancia.handler(
+      new Request(`${ORIGEN}/api/auth/phone-number/${ruta}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGEN },
+        body: JSON.stringify(body),
+      }),
+    );
+  expect((await post("send-otp", { phoneNumber })).status).toBe(200);
+  expect(code).toMatch(/^\d{6}$/);
+  const respuesta = await post("verify", {
+    phoneNumber,
+    code,
+    rol: "coordinador",
+    workspaceId: "otro",
+  });
+  expect(respuesta.status).toBe(200);
+  const sesion = await instancia.api.getSession({
+    headers: new Headers({ cookie: cookieDe(respuesta) }),
+  });
+  expect(sesion?.user.rol).toBe("ciudadano");
+  expect(sesion?.user.workspaceId).toBe("11111111-1111-4111-8111-111111111111");
+});

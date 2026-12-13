@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
 import { AVISO_WHATSAPP, normalizarTelefono } from "@/lib/acceso-telefono";
 import { authCliente } from "@/lib/auth-cliente";
@@ -12,7 +11,6 @@ export const BOTON =
   "inline-flex h-11 w-full items-center justify-center rounded-full px-5 text-[14px] font-semibold active:scale-[0.97] disabled:opacity-50";
 
 export function IngresoConCorreo() {
-  const router = useRouter();
   const idCorreo = useId();
   const idClave = useId();
   const idError = useId();
@@ -33,8 +31,7 @@ export function IngresoConCorreo() {
         setError(mensajeDeIngreso(fallo));
         return;
       }
-      router.push("/entrar?ingreso=1");
-      router.refresh();
+      window.location.assign("/entrar");
     } catch {
       setError(mensajeDeIngreso(null));
     } finally {
@@ -179,7 +176,11 @@ export function IngresoSocial({ google }: { google: boolean }) {
               Escribir ENTRAR por WhatsApp
             </a>
           )}
-          <button className={`${BOTON} bg-tinta text-fondo`} disabled={ocupado}>
+          <button
+            type="submit"
+            className={`${BOTON} bg-tinta text-fondo`}
+            disabled={ocupado}
+          >
             {destino ? "Verificar código" : "Recibir código"}
           </button>
           {destino && (
@@ -199,6 +200,7 @@ export function IngresoSocial({ google }: { google: boolean }) {
       </section>
       {google && (
         <button
+          type="button"
           className={`${BOTON} border border-linea`}
           onClick={async () => {
             try {
