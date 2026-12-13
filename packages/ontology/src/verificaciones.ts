@@ -152,14 +152,15 @@ export function verificarFacturaDianSimulada(cufe: string) {
 }
 
 // Afinidades orientativas por prefijo CIIU. La reserva no tiene actividad propia.
+const CONSTRUCCION = ["41", "42", "43"];
 const AFINIDADES = new Map<string, string[]>([
   ["AGUA", ["36", "37", "1104", "422"]],
   ["ALIMENTACION", ["01", "10", "11", "463", "4711", "472", "56"]],
   ["SALUD", ["21", "325", "4645", "4773", "86"]],
   ["AYUDA_NO_ALIMENTARIA", ["13", "14", "31", "464", "475"]],
   ["ALOJAMIENTO", ["41", "55", "68"]],
-  ["ESCOMBROS", ["38", "39", "43"]],
-  ["VIAS", ["42", "43", "49", "50", "51"]],
+  ["ESCOMBROS", ["38", "39", ...CONSTRUCCION]],
+  ["VIAS", [...CONSTRUCCION, "49", "50", "51"]],
   ["SERVICIOS", ["35", "36", "37", "38", "42", "61"]],
   ["EDUCACION", ["18", "4761", "58", "85"]],
   ["LOGISTICA", ["49", "50", "51", "52", "53"]],
@@ -178,6 +179,44 @@ export function actividadAfinARubro(
   rubroCodigo: string,
 ): boolean | "no determinable" {
   return evaluarActividad(ciiu, rubroCodigo).afin ?? "no determinable";
+}
+
+// Secciones representadas en AFINIDADES según CIIU Rev. 4 A.C., estructura detallada.
+// https://www.dane.gov.co/files/sen/nomenclatura/ciiu/CIIU_Rev_4_AC2022.pdf#page=90
+const SECCIONES = [
+  [1, 3],
+  [10, 33],
+  [35, 35],
+  [36, 39],
+  [41, 43],
+  [45, 47],
+  [49, 53],
+  [55, 56],
+  [58, 63],
+  [68, 68],
+  [85, 85],
+  [86, 88],
+] as const;
+
+// Para publicar una señal sobre un rubro estimado exigimos evidencia positiva
+// de otra familia. Una actividad desconocida o cercana queda sin determinar.
+export function actividadDeOtraSeccion(ciiu: string, codigo: string): boolean {
+  const { actividadCiiu, rubroCodigo } = evaluarActividad(ciiu, codigo);
+  const prefijos = AFINIDADES.get(rubroCodigo);
+  if (!prefijos || !/^\d{4}$/.test(actividadCiiu)) return false;
+  const division = (s: string) => Number(s.slice(0, 2));
+  const seccion = SECCIONES.find(
+    ([desde, hasta]) =>
+      division(actividadCiiu) >= desde && division(actividadCiiu) <= hasta,
+  );
+  if (
+    !seccion ||
+    prefijos.some((p) => division(p) >= seccion[0] && division(p) <= seccion[1])
+  )
+    return false;
+  return [...AFINIDADES.keys()].some(
+    (r) => actividadAfinARubro(actividadCiiu, r) === true,
+  );
 }
 
 export function alertaActividadProveedor(
