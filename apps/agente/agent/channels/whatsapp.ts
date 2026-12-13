@@ -297,6 +297,7 @@ export default defineChannel({
                   workspaceId: workspaceIdCanal,
                 });
                 const claveSesion = construirClaveSesionWhatsApp({
+                  workspaceId: workspaceIdCanal,
                   destinatarioHash,
                   alcance,
                   rol,

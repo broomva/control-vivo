@@ -15,7 +15,7 @@ import { exigirAgente, sinUrlPublica, urlBaseConfigurada } from "../compartido";
  *
  * Exclusivamente para la credencial de servicio del agente (`exigirAgente`).
  * Expone los datos públicos reales que muestra la web (SECOP, RUES, `reglas.json`
- * y resumen público del espacio operativo si no es DEMO), con nombres pasados por
+ *), con nombres pasados por
  * `partePublica` y enlaces cerrados.
  */
 export async function GET(solicitud: Request) {
@@ -41,9 +41,7 @@ export async function GET(solicitud: Request) {
 
   switch (seccion as SeccionDatosPublicos) {
     case "resumen":
-      return respuestaJson(
-        await leerResumenPublicoAgente(ctx, acceso.workspaceId),
-      );
+      return respuestaJson(await leerResumenPublicoAgente(ctx));
     case "contratos":
       return respuestaJson(
         await leerContratosPublicosAgente(ctx, {
@@ -57,7 +55,7 @@ export async function GET(solicitud: Request) {
       );
     case "proveedores":
       return respuestaJson(
-        await leerProveedoresPublicosAgente(ctx, acceso.workspaceId, {
+        await leerProveedoresPublicosAgente(ctx, {
           consulta: searchParams.get("consulta") ?? undefined,
           limite,
         }),

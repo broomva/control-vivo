@@ -628,7 +628,7 @@ describe("ronda programada, cursor sin tabla y control de ruido (hallazgos 3, 4 
     expect(endLlamado).toBeDefined();
     expect(llamadasAlModelo).toBe(0);
 
-    // Con alerta operativa nueva posterior al cursor => SÍ permite llamar al modelo y precarga el estado
+    // Con alerta operativa nueva posterior al cursor => precarga el estado y también termina sin modelo
     const fetchConCambio = crearFetchSimulado((url) => {
       if (url.includes("/api/lecturas/tablero")) {
         return Response.json(tableroConCongelado);
@@ -667,8 +667,8 @@ describe("ronda programada, cursor sin tabla y control de ruido (hallazgos 3, 4 
       },
       http: { env: ENV_CON_TOKEN, fetchImpl: fetchConCambio },
     });
-    expect(resultadoConCambio.llamaraAlModelo).toBe(true);
-    expect(endConCambio).toBeUndefined();
+    expect(resultadoConCambio.llamaraAlModelo).toBe(false);
+    expect(endConCambio).toBeDefined();
     expect(estado.ultimoTablero?.totalComprometidoCop).toBe("500000000");
     expect(estado.ultimasAlertas?.alertas).toHaveLength(1);
   });

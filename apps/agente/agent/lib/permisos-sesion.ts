@@ -35,6 +35,8 @@ export const HERRAMIENTAS_FUNCIONARIO = [
   "leer_alertas",
   "leer_pendientes",
   "leer_proveedores",
+  "leer_verificaciones",
+  "verificar_proveedor",
   "leer_acciones",
   "simular_accion",
 ] as const;
@@ -103,12 +105,21 @@ export function resolverWorkspaceIdEnSesion(
 export function herramientaPermitidaParaAlcance(
   herramienta: NombreHerramientaAgente,
   alcance: AlcanceSesion,
+  ronda = false,
 ): boolean {
   if (alcance === "denegado") {
     return false;
   }
   if (alcance === "whatsapp_publico") {
     return SET_PUBLICAS.has(herramienta);
+  }
+  if (
+    herramienta === "verificar_proveedor" ||
+    herramienta === "leer_verificaciones"
+  ) {
+    return (
+      alcance === "whatsapp_funcionario" || (alcance === "interno" && ronda)
+    );
   }
   if (alcance === "whatsapp_funcionario") {
     return herramienta !== "confirmar_accion";
@@ -138,7 +149,7 @@ export function construirAuthWhatsApp(params: {
 }
 
 /**
- * Clave de sesión durable de `eve` particionada por hash, alcance y rol:
+ * Clave de sesión por hash, alcance, rol y, para funcionarios, espacio:
  * si un teléfono se retira de `CONTROL_VIVO_WA_FUNCIONARIOS` (degradación a
  * `publico`), jamás reanuda su sesión anterior de funcionario ni ve su historial.
  */
@@ -146,6 +157,9 @@ export function construirClaveSesionWhatsApp(params: {
   destinatarioHash: string;
   alcance: "publico" | "funcionario";
   rol: string;
+  workspaceId?: string;
 }): string {
-  return `${params.destinatarioHash.toLowerCase()}:${params.alcance}:${params.rol.trim().toLowerCase()}`;
+  const espacio =
+    params.alcance === "funcionario" ? `:${params.workspaceId}` : "";
+  return `${params.destinatarioHash.toLowerCase()}:${params.alcance}:${params.rol.trim().toLowerCase()}${espacio}`;
 }

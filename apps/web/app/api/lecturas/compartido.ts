@@ -1,4 +1,8 @@
-import { resolverSesion, type Sesion } from "@/lib/sesion";
+import {
+  errorConfiguracionAgente,
+  resolverSesion,
+  type Sesion,
+} from "@/lib/sesion";
 
 export const CABECERAS_LECTURA = {
   "cache-control": "no-store",
@@ -48,11 +52,13 @@ export async function exigirSesionLectura(
   const sesion = await resolvedorActual(solicitud);
   if (!sesion) {
     return {
-      respuesta: respuestaError(
-        "SIN_SESION",
-        "Inicia sesión para consultar lecturas.",
-        401,
-      ),
+      respuesta:
+        errorConfiguracionAgente(solicitud.headers) ??
+        respuestaError(
+          "SIN_SESION",
+          "Inicia sesión para consultar lecturas.",
+          401,
+        ),
     };
   }
   return { sesion };

@@ -1,4 +1,4 @@
-import { conLectura } from "@control-vivo/kernel";
+import { conLectura, INSCRIPCION_SECOP_PROVEEDOR } from "@control-vivo/kernel";
 import {
   esPersonaJuridica,
   partePublica,
@@ -36,6 +36,7 @@ export async function GET(solicitud: Request) {
       proveedor_id: string;
       proveedor_razon_social: string;
       proveedor_verificacion: unknown;
+      proveedor_inscripcion_secop: boolean;
       concepto: string;
       municipio: string;
       cantidad: string | null;
@@ -52,6 +53,7 @@ export async function GET(solicitud: Request) {
               a.actor_id, ac.nombre as actor_nombre, ac.tipo as actor_tipo,
               a.proveedor_id, p.razon_social as proveedor_razon_social,
               p.verificacion as proveedor_verificacion,
+              ${INSCRIPCION_SECOP_PROVEEDOR} as proveedor_inscripcion_secop,
               a.concepto, a.municipio, a.cantidad::text as cantidad, a.unidad,
               a.precio_unitario_cop::text as precio_unitario_cop,
               a.monto_cop::text as monto_cop, a.pagado_cop::text as pagado_cop,
@@ -117,6 +119,7 @@ export async function GET(solicitud: Request) {
         id: fila.proveedor_id,
         nombre: fila.proveedor_razon_social,
         verificacion: fila.proveedor_verificacion,
+        inscripcionSecop: fila.proveedor_inscripcion_secop,
       };
       const proveedor = partePublica(registroProveedor);
 
