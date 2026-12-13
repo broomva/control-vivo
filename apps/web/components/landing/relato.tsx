@@ -8,7 +8,7 @@ import { Resultados } from "./resultados";
 
 export const WHATSAPP: string | null =
   "https://wa.me/12053515343?text=" +
-  encodeURIComponent("Hola, quiero consultar el gasto de la emergencia");
+  encodeURIComponent("Hola, quisiera consultar el gasto de la emergencia");
 
 function Escena({
   id,
@@ -358,7 +358,9 @@ export function Relato({
         <Ronda corte={corte}>
           <Telefono corte={corte} />
           {WHATSAPP ? (
-            <a href={WHATSAPP}>Consultar por WhatsApp ↗</a>
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">
+              Consultar por WhatsApp <span aria-hidden="true">↗</span>
+            </a>
           ) : (
             <small>WhatsApp aún no está disponible</small>
           )}

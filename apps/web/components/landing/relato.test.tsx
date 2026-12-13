@@ -187,12 +187,19 @@ test("el agente ofrece una consulta pública por WhatsApp con y sin corte", asyn
   expect(destino.origin).toBe("https://wa.me");
   expect(destino.pathname).toBe("/12053515343");
   expect([...destino.searchParams]).toEqual([
-    ["text", "Hola, quiero consultar el gasto de la emergencia"],
+    ["text", "Hola, quisiera consultar el gasto de la emergencia"],
   ]);
   for (const datos of [await publicado(), null]) {
     const marcado = html(datos);
-    expect(marcado.match(/Consultar por WhatsApp ↗/g)).toHaveLength(1);
-    expect(marcado).toContain(`href="${WHATSAPP}"`);
+    const enlaces = marcado
+      .match(/<a\b[^>]*>/g)
+      ?.filter((a) => a.includes(`href="${WHATSAPP}"`));
+    expect(enlaces).toHaveLength(1);
+    expect(enlaces?.[0]).toContain('target="_blank"');
+    expect(enlaces?.[0]).toContain('rel="noopener noreferrer"');
+    expect(marcado).toContain(
+      'Consultar por WhatsApp <span aria-hidden="true">↗</span>',
+    );
     expect(marcado).not.toContain("WhatsApp aún no está disponible");
   }
 });

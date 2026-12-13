@@ -339,6 +339,7 @@
   border-radius: 40px;
 }
 #agente .cv-centro > a {
+  gap: 0.25em;
   background: var(--tinta);
 }
 .cv-voz nav a:first-child {

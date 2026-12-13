@@ -163,7 +163,8 @@ async function verificar(width, height) {
       if (id === "inicio" && p === 1) municipios = await mapa();
       if (id === "agente") {
         const consulta = pagina.getByRole("link", {
-          name: "Consultar por WhatsApp ↗",
+          name: "Consultar por WhatsApp",
+          exact: true,
         });
         const caja = await consulta.boundingBox();
         assert.ok(
