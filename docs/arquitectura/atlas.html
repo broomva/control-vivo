@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Control Vivo · Atlas de arquitectura</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Geist", var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif);
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-optical-sizing: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== CROMA REVERSE-ENGINEERED DUAL-MODE TOKENS ===== */
+  .atlas {
+    /* Default light tokens (exact usecroma.com/en :root) */
+    --c-bg: #fdfcfc;
+    --c-subtle: #faf8f8;
+    --c-raised: #f5f3f1;
+    --c-tile: rgba(245, 243, 241, 0.62);
+    --c-card: #ffffff;
+    --c-fg: #09090b;
+    --c-muted: #59544f;
+    --c-muted-2: #a59f97;
+    --c-line: #ebe8e4;
+    --c-line-soft: #f0edea;
+    --c-line-strong: #d7d2cc;
+    --c-accent: #09090b;
+    --c-accent-fg: #fdfcfc;
+    --c-agent: #5967e8;
+    --c-danger: #dc2626;
+    --c-warn: #b45309;
+    --c-ok: #15803d;
+    --c-ring: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.03);
+    --c-glass-bg: linear-gradient(155deg, rgba(255,255,255,0.72) 0%, rgba(250,248,248,0.44) 52%, rgba(255,255,255,0.68) 100%);
+    --c-glass-bdr: rgba(9, 9, 11, 0.14);
+    --c-glass-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(14, 165, 233, 0.18),
+      inset 2px 0 6px rgba(89, 103, 232, 0.18),
+      inset -2px 0 6px rgba(14, 165, 233, 0.18),
+      0 14px 30px -12px rgba(9, 9, 11, 0.16);
+    --c-tick-dim: rgba(9, 9, 11, 0.11);
+    --c-tick-hi: rgba(9, 9, 11, 0.36);
+
+    width: 100%;
+    max-width: 712px;
+    margin: 0 auto;
+    color: var(--c-fg);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Auto-follow host dark mode unless user explicitly picks a mode */
+  @media (prefers-color-scheme: dark) {
+    .atlas:not([data-mode="light"]) {
+      --c-bg: #09090b;
+      --c-subtle: #0e0e11;
+      --c-raised: #18181b;
+      --c-tile: rgba(24, 24, 27, 0.72);
+      --c-card: #131316;
+      --c-fg: #fafafa;
+      --c-muted: #a1a1aa;
+      --c-muted-2: #71717a;
+      --c-line: #27272a;
+      --c-line-soft: #1f1f23;
+      --c-line-strong: #3f3f46;
+      --c-accent: #fafafa;
+      --c-accent-fg: #09090b;
+      --c-agent: #8b95f5;
+      --c-danger: #f87171;
+      --c-warn: #fbbf24;
+      --c-ok: #4ade80;
+      --c-ring: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.28);
+      --c-glass-bg: linear-gradient(155deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 52%, rgba(255,255,255,0.08) 100%);
+      --c-glass-bdr: rgba(255, 255, 255, 0.22);
+      --c-glass-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+        inset 0 -1px 0 rgba(56, 189, 248, 0.26),
+        inset 2.5px 0 7px rgba(139, 149, 245, 0.24),
+        inset -2.5px 0 7px rgba(56, 189, 248, 0.24),
+        0 16px 36px rgba(0, 0, 0, 0.52);
+      --c-tick-dim: rgba(250, 250, 250, 0.12);
+      --c-tick-hi: rgba(250, 250, 250, 0.52);
+    }
+  }
+  .atlas[data-mode="dark"] {
+    --c-bg: #09090b;
+    --c-subtle: #0e0e11;
+    --c-raised: #18181b;
+    --c-tile: rgba(24, 24, 27, 0.72);
+    --c-card: #131316;
+    --c-fg: #fafafa;
+    --c-muted: #a1a1aa;
+    --c-muted-2: #71717a;
+    --c-line: #27272a;
+    --c-line-soft: #1f1f23;
+    --c-line-strong: #3f3f46;
+    --c-accent: #fafafa;
+    --c-accent-fg: #09090b;
+    --c-agent: #8b95f5;
+    --c-danger: #f87171;
+    --c-warn: #fbbf24;
+    --c-ok: #4ade80;
+    --c-ring: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.28);
+    --c-glass-bg: linear-gradient(155deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 52%, rgba(255,255,255,0.08) 100%);
+    --c-glass-bdr: rgba(255, 255, 255, 0.22);
+    --c-glass-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+      inset 0 -1px 0 rgba(56, 189, 248, 0.26),
+      inset 2.5px 0 7px rgba(139, 149, 245, 0.24),
+      inset -2.5px 0 7px rgba(56, 189, 248, 0.24),
+      0 16px 36px rgba(0, 0, 0, 0.52);
+    --c-tick-dim: rgba(250, 250, 250, 0.12);
+    --c-tick-hi: rgba(250, 250, 250, 0.52);
+  }
+
+  /* ===== CROMA ARCHITECTURAL SHELL (HAIRLINE RAILS + CORNER DOTS) ===== */
+  .croma-shell {
+    position: relative;
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+  }
+
+  /* Top nav bar (Croma style: minimal wordmark + pill badge + Light/Dark pill switch) */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--c-line);
+    position: relative;
+  }
+  .topbar::before,
+  .topbar::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    width: 3px;
+    height: 3px;
+    background: var(--c-fg);
+    opacity: 0.45;
+  }
+  .topbar::before { left: 10px; }
+  .topbar::after { right: 10px; }
+
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--c-fg);
+  }
+  .dot-matrix {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--c-raised);
+    border: 1px solid var(--c-line);
+    color: var(--c-muted);
+  }
+  .mode-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--c-raised);
+    border: 1px solid var(--c-line);
+    gap: 2px;
+  }
+  .mode-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--c-muted);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease, transform 90ms ease;
+  }
+  .mode-btn:active { transform: scale(0.96); }
+  .mode-btn[aria-pressed="true"] {
+    background: var(--c-accent);
+    color: var(--c-accent-fg);
+  }
+
+  /* Hero section with Croma ASCII tick-field + Apple Liquid Glass Capsule */
+  .hero {
+    position: relative;
+    padding: 18px 16px 16px;
+    border-bottom: 1px solid var(--c-line);
+    overflow: hidden;
+  }
+  .tick-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 14px;
+    align-items: center;
+  }
+  .event-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 7px;
+    border-radius: 999px;
+    background: var(--c-card);
+    border: 1px solid var(--c-line);
+    box-shadow: var(--c-ring);
+    font-size: 11px;
+    color: var(--c-muted);
+    margin-bottom: 10px;
+  }
+  .event-pill strong { color: var(--c-fg); font-weight: 600; }
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-agent { background: var(--c-agent); }
+  .dot-danger { background: var(--c-danger); }
+  .dot-warn { background: var(--c-warn); }
+  .dot-ok { background: var(--c-ok); }
+
+  .hero h1 {
+    margin: 0 0 6px;
+    font-size: 23px;
+    line-height: 1.08;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    color: var(--c-fg);
+  }
+  .hero p {
+    margin: 0;
+    font-size: 12.4px;
+    color: var(--c-muted);
+    line-height: 1.5;
+  }
+
+  /* Optical Liquid Glass Refraction Capsule (real SVG feDisplacementMap rim + specular bevel) */
+  .liquid-lens {
+    position: relative;
+    border-radius: 24px;
+    padding: 15px 16px;
+    background: var(--c-glass-bg);
+    backdrop-filter: blur(18px) saturate(190%);
+    -webkit-backdrop-filter: blur(18px) saturate(190%);
+    border: 1px solid var(--c-glass-bdr);
+    box-shadow: var(--c-glass-shadow);
+    text-align: center;
+    overflow: hidden;
+  }
+  .liquid-lens::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,0.22) 0%, transparent 58%);
+    pointer-events: none;
+  }
+  .lens-kicker {
+    font-family: "Victor Mono", var(--font-mono, monospace);
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-muted);
+    margin-bottom: 3px;
+  }
+  .lens-metric {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    color: var(--c-fg);
+  }
+  .atlas a { color: var(--c-fg); text-underline-offset: 0.18em; }
+  .lens-sub {
+    margin-top: 4px;
+    font-size: 10.6px;
+    color: var(--c-muted);
+    line-height: 1.32;
+  }
+
+  /* ===== CROMA MONOCHROME INVERTED CAPSULE TABS (32px height, 9999px radius) ===== */
+  .tab-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--c-line);
+    background: var(--c-bg);
+  }
+  .tab-btn {
+    appearance: none;
+    height: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--c-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 0 12px;
+    border-radius: 9999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), background 140ms ease, color 140ms ease;
+  }
+  .tab-btn:active { transform: scale(0.96); }
+  .tab-btn:hover { color: var(--c-fg); background: var(--c-tile); }
+  .tab-btn[aria-selected="true"] {
+    background: var(--c-accent);
+    color: var(--c-accent-fg);
+    font-weight: 600;
+  }
+
+  /* ===== CONTENT STAGE ===== */
+  .stage {
+    padding: 16px;
+  }
+  .panel {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel.active {
+    display: flex;
+    animation: fadeUp 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Section header */
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .sec-head h2 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--c-fg);
+  }
+  .sec-desc {
+    margin: 3px 0 0;
+    font-size: 12.2px;
+    color: var(--c-muted);
+  }
+
+  /* 1) Single Elevated Hairline Sheet (16px radius, 1px hairline + bevel ring) */
+  .c-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: var(--c-ring);
+  }
+
+  /* 2) Croma Borderless Tinted Tile (0px border, 0 shadow, 14px radius, 14px 16px pad) */
+  .c-subcard {
+    background: var(--c-tile);
+    border: 0;
+    box-shadow: none;
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .c-subcard h3 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--c-fg);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .c-subcard p, .c-subcard li {
+    margin: 0;
+    font-size: 11.9px;
+    color: var(--c-muted);
+    line-height: 1.46;
+  }
+  .c-subcard ul {
+    margin: 4px 0 0;
+    padding-left: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Concentric 8px inner tags inside 14px borderless tiles (14 - 6 = 8px!) */
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .qtag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--c-card);
+    border: 1px solid var(--c-line);
+    color: var(--c-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .mono {
+    font-family: "Victor Mono", var(--font-mono, ui-monospace, monospace);
+    font-size: 10.6px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+  .svg-wrap { width: 100%; overflow-x: auto; }
+  svg.diag { width: 100%; height: auto; display: block; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+  th, td {
+    text-align: left;
+    padding: 8px 8px;
+    border-bottom: 1px solid var(--c-line-soft);
+    vertical-align: top;
+  }
+  th {
+    font-family: "Victor Mono", var(--font-mono, monospace);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--c-muted-2);
+    font-weight: 600;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* Borderless tinted summary band (ZERO left ribbon!) */
+  .arch-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--c-tile);
+    border: 0;
+    font-size: 12px;
+    color: var(--c-muted);
+  }
+  .arch-note strong { color: var(--c-fg); font-weight: 600; }
+
+  /* Stepper (borderless 14px tinted tiles, concentric 8px step badge) */
+  .step-list { display: flex; flex-direction: column; gap: 10px; }
+  .step {
+    display: grid;
+    grid-template-columns: 86px 1fr;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--c-tile);
+    border: 0;
+    border-radius: 14px;
+  }
+  .step-num {
+    font-family: "Victor Mono", var(--font-mono, monospace);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 6px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--c-line);
+    background: var(--c-card);
+    color: var(--c-fg);
+    text-align: center;
+    align-self: start;
+    line-height: 1.3;
+  }
+  .step-body strong { display: block; font-size: 13px; letter-spacing: -0.02em; color: var(--c-fg); margin-bottom: 3px; }
+  .step-body p { margin: 0 0 8px; font-size: 11.9px; color: var(--c-muted); line-height: 1.46; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel.active { animation: none; }
+    .tab-btn, .mode-btn, .croma-shell { transition: none; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .liquid-lens { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--c-card); }
+  }
+  @media (max-width: 620px) {
+    .hero-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .step { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="atlas" id="atlasRoot">
+  <div class="croma-shell">
+    <!-- ===== TOP BAR ===== -->
+    <div class="topbar">
+      <div class="wordmark">
+        <span>CONTROL VIVO</span>
+        <span class="dot-matrix">RETO DE RECONSTRUCCIÓN</span>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Tema">
+        <button class="mode-btn" id="btnLight" aria-pressed="false" type="button">Claro</button>
+        <button class="mode-btn" id="btnDark" aria-pressed="false" type="button">Oscuro</button>
+      </div>
+    </div>
+
+    <!-- ===== HERO STAGE (CROMA TICK FIELD + APPLE LIQUID GLASS CAPSULE) ===== -->
+    <div class="hero">
+      <svg class="tick-bg" viewBox="0 0 712 190" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <pattern id="tkDim" width="12" height="14" patternUnits="userSpaceOnUse">
+            <rect x="2" y="2" width="1.2" height="9" fill="var(--c-tick-dim)"/>
+            <rect x="6" y="2" width="1.2" height="9" fill="var(--c-tick-dim)" opacity="0.65"/>
+            <rect x="10" y="2" width="1.2" height="9" fill="var(--c-tick-dim)"/>
+          </pattern>
+          <pattern id="tkHi" width="12" height="14" patternUnits="userSpaceOnUse">
+            <rect x="2" y="2" width="1.4" height="9" fill="var(--c-tick-hi)"/>
+            <rect x="6" y="2" width="1.4" height="9" fill="var(--c-tick-hi)" opacity="0.75"/>
+            <rect x="10" y="2" width="1.4" height="9" fill="var(--c-tick-hi)"/>
+          </pattern>
+          <clipPath id="tkCurve">
+            <path d="M 380 190 L 455 158 L 520 116 L 595 66 L 665 28 L 712 10 L 712 190 Z"/>
+          </clipPath>
+          <clipPath id="lensMask">
+            <rect x="430" y="26" width="262" height="136" rx="26"/>
+          </clipPath>
+          <filter id="liquidRefract" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.014 0.028" numOctaves="2" seed="7" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+        </defs>
+        <rect width="712" height="190" fill="url(#tkDim)"/>
+        <rect width="712" height="190" fill="url(#tkHi)" clip-path="url(#tkCurve)"/>
+        <!-- Optical refractive bending zone directly beneath the Liquid Glass capsule -->
+        <g clip-path="url(#lensMask)" filter="url(#liquidRefract)" opacity="0.92">
+          <rect width="712" height="190" fill="url(#tkHi)"/>
+        </g>
+      </svg>
+
+      <div class="hero-grid">
+        <div>
+          <div class="event-pill">
+            <span class="status-dot dot-agent"></span>
+            <strong>GovTech Hackathon</strong> · Reto de Reconstrucción · PNUD · ClickHouse
+          </div>
+
+          <h1>Atlas de Topología, Ontología y Flujo Operativo</h1>
+          <p>Control Vivo sigue los recursos de una emergencia y comprueba cupos, proveedores, facturas y recibidos al evaluar el registro de un pago en la Mesa.</p>
+        </div>
+
+        <div class="liquid-lens">
+          <div class="lens-kicker">Documento técnico de arquitectura</div>
+          <div class="lens-metric">Estado al 13 dic 2026</div>
+          <div class="lens-sub"><a href="https://control-vivo.vercel.app/">control-vivo.vercel.app</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-strip" role="tablist" aria-label="Vistas del atlas">
+      <button class="tab-btn" type="button" id="tab-resumen" role="tab" aria-controls="panel-resumen" aria-selected="true" tabindex="0" data-tab="resumen">Resumen</button>
+      <button class="tab-btn" type="button" id="tab-topologia" role="tab" aria-controls="panel-topologia" aria-selected="false" tabindex="-1" data-tab="topologia">Topología</button>
+      <button class="tab-btn" type="button" id="tab-ontologia" role="tab" aria-controls="panel-ontologia" aria-selected="false" tabindex="-1" data-tab="ontologia">Ontología</button>
+      <button class="tab-btn" type="button" id="tab-linaje" role="tab" aria-controls="panel-linaje" aria-selected="false" tabindex="-1" data-tab="linaje">Linaje</button>
+      <button class="tab-btn" type="button" id="tab-problema" role="tab" aria-controls="panel-problema" aria-selected="false" tabindex="-1" data-tab="problema">Flujo PNUD</button>
+      <button class="tab-btn" type="button" id="tab-personas" role="tab" aria-controls="panel-personas" aria-selected="false" tabindex="-1" data-tab="personas">Personas</button>
+      <button class="tab-btn" type="button" id="tab-features" role="tab" aria-controls="panel-features" aria-selected="false" tabindex="-1" data-tab="features">Features</button>
+    </div>
+
+    <div class="stage">
+      <section class="panel active" id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen" tabindex="0">
+        <div class="sec-head">
+          <div>
+            <h2>Control del gasto de emergencia</h2>
+            <p class="sec-desc">Una Mesa autenticada para revisar operaciones, una vista pública para consultar evidencia y un agente de WhatsApp para explicar hallazgos.</p>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-danger"></span>Entidades públicas</h3>
+              <p>Control Vivo levanta la alerta para que actúe el órgano competente. La entidad pública conserva la decisión sobre sus pagos.</p>
+            </div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-ok"></span>Organizaciones privadas adheridas</h3>
+              <p>Las fundaciones y empresas que se adhieren se comprometen a priorizar, respetar los topes y pagar solo lo recibido.</p>
+            </div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-agent"></span>Evidencia a la vista</h3>
+              <p>La ciudadanía puede seguir el gasto publicado, consultar contratos y conocer las rutas de control disponibles según el caso.</p>
+            </div>
+          </div>
+        </div>
+        <div class="c-card">
+          <div class="sec-head"><h2>Rutas públicas</h2></div>
+          <table>
+            <thead>
+              <tr><th scope="col">Entrada</th><th scope="col">Qué se puede consultar</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><a href="https://control-vivo.vercel.app/">Portada /</a></strong></td>
+                <td>Presentación del sistema y acceso a la conversación por WhatsApp.</td>
+              </tr>
+              <tr>
+                <td><strong><a href="https://control-vivo.vercel.app/vista">Vista Ciudadana /vista</a></strong></td>
+                <td>Contratos, filtros y grafo público de actores y relaciones del corte de SECOP II.</td>
+              </tr>
+              <tr>
+                <td><strong><a href="https://control-vivo.vercel.app/atlas">Atlas de datos /atlas</a></strong></td>
+                <td>Exploración del flujo de financiación, territorio y proveedores.</td>
+              </tr>
+              <tr>
+                <td><strong><a href="https://control-vivo.vercel.app/api/publico/ocds">API /api/publico/ocds</a></strong></td>
+                <td>Descarga en JSON de un paquete de entregas OCDS a partir del corte publicado.</td>
+              </tr>
+              <tr>
+                <td><strong><a href="https://control-vivo.vercel.app/entrega">Recorrido /entrega</a></strong></td>
+                <td>Guía de verificación para el jurado. La Mesa requiere iniciar sesión.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-topologia" role="tabpanel" aria-labelledby="tab-topologia" tabindex="0">
+        <div class="sec-head">
+          <div>
+            <h2>Canales, reglas y almacenamiento</h2>
+            <p class="sec-desc">Next.js en Vercel sirve las páginas públicas, las API y la Mesa. El agente se ejecuta como un servicio eve separado.</p>
+          </div>
+        </div>
+        <div class="c-card">
+          <div class="svg-wrap">
+            <svg class="diag" viewBox="0 0 656 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="topologia-title topologia-desc">
+              <title id="topologia-title">Topología de Control Vivo</title>
+              <desc id="topologia-desc">WhatsApp se conecta al agente por Kapso. El agente consulta y simula mediante la web. La web usa el kernel de PostgreSQL, que también recibe bandas calculadas en ClickHouse. Las pantallas públicas leen el corte de SECOP II.</desc>
+              <defs>
+                <marker id="topologia-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--c-muted-2)"/>
+                </marker>
+              </defs>
+              <path d="M 204 38 H 229" fill="none" stroke="var(--c-muted-2)" marker-end="url(#topologia-arrow)"/>
+              <path d="M 426 38 H 451" fill="none" stroke="var(--c-muted-2)" marker-end="url(#topologia-arrow)"/>
+              <path d="M 550 68 V 111" fill="none" stroke="var(--c-muted-2)" marker-end="url(#topologia-arrow)"/>
+              <path d="M 426 142 H 451" fill="none" stroke="var(--c-muted-2)" marker-end="url(#topologia-arrow)"/>
+              <path d="M 648 246 H 654 V 54 H 649" fill="none" stroke="var(--c-muted-2)" marker-end="url(#topologia-arrow)"/>
+              <rect x="8" y="8" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="21" cy="25" r="3" fill="var(--c-agent)"/>
+              <text x="30" y="29" font-size="12" font-weight="600" fill="var(--c-fg)">WhatsApp · Kapso</text>
+              <text x="21" y="45" font-size="10" fill="var(--c-muted)">Webhook y envío</text>
+              <rect x="230" y="8" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="243" cy="25" r="3" fill="var(--c-agent)"/>
+              <text x="252" y="29" font-size="12" font-weight="600" fill="var(--c-fg)">Agente · Vercel eve</text>
+              <text x="243" y="45" font-size="10" fill="var(--c-muted)">Claude vía API de Anthropic</text>
+              <text x="243" y="59" font-size="10" fill="var(--c-muted)">Consulta y simulación</text>
+              <rect x="452" y="8" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="465" cy="25" r="3" fill="var(--c-agent)"/>
+              <text x="474" y="29" font-size="12" font-weight="600" fill="var(--c-fg)">Web · Next.js en Vercel</text>
+              <text x="465" y="45" font-size="10" fill="var(--c-muted)">Mesa con Better Auth</text>
+              <text x="465" y="59" font-size="10" fill="var(--c-muted)">Vistas públicas y API</text>
+              <rect x="452" y="112" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="465" cy="129" r="3" fill="var(--c-agent)"/>
+              <text x="474" y="133" font-size="12" font-weight="600" fill="var(--c-fg)">Kernel · PostgreSQL</text>
+              <text x="465" y="149" font-size="10" fill="var(--c-muted)">Reglas de packages/ontology</text>
+              <text x="465" y="163" font-size="10" fill="var(--c-muted)">Acciones y lecturas</text>
+              <rect x="230" y="112" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="243" cy="129" r="3" fill="var(--c-agent)"/>
+              <text x="252" y="133" font-size="12" font-weight="600" fill="var(--c-fg)">ClickHouse Cloud</text>
+              <text x="243" y="149" font-size="10" fill="var(--c-muted)">Bandas por ítem y unidad</text>
+              <text x="243" y="163" font-size="10" fill="var(--c-muted)">Copia a precios_referencia</text>
+              <rect x="452" y="216" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="465" cy="233" r="3" fill="var(--c-agent)"/>
+              <text x="474" y="237" font-size="12" font-weight="600" fill="var(--c-fg)">Corte de SECOP II</text>
+              <text x="465" y="253" font-size="10" fill="var(--c-muted)">Instantánea pública en JSON</text>
+              <text x="465" y="267" font-size="10" fill="var(--c-muted)">Alimenta la web y OCDS</text>
+            </svg>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-agent"></span>Agente conversacional</h3>
+              <p>Kapso entrega los mensajes al webhook firmado. Claude por la API de Anthropic consulta las lecturas de la web y puede simular acciones en el chat. Las confirmaciones operativas se hacen en la Mesa.</p>
+            </div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-ok"></span>Identidad y permisos</h3>
+              <p>Better Auth guarda usuarios y sesiones en PostgreSQL. El servidor toma el rol y el espacio de trabajo de la cuenta autenticada para autorizar lecturas y acciones.</p>
+            </div>
+          </div>
+        </div>
+        <div class="arch-note">
+          <span class="status-dot dot-agent" aria-hidden="true"></span>
+          <div>Implementación en <a href="https://github.com/broomva/control-vivo/blob/main/apps/agente/agent/agent.ts">apps/agente</a>, <a href="https://github.com/broomva/control-vivo/blob/main/apps/web/lib/auth.ts">autenticación web</a> y <a href="https://github.com/broomva/control-vivo/blob/main/packages/kernel/src/ejecutor.ts">ejecutor del kernel</a>.</div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-ontologia" role="tabpanel" aria-labelledby="tab-ontologia" tabindex="0">
+        <div class="sec-head">
+          <div>
+            <h2>Entidades y transacciones</h2>
+            <p class="sec-desc">Las reglas puras de packages/ontology definen acciones, rubros, alertas y roles. Las migraciones SQL de packages/kernel definen el esquema PostgreSQL.</p>
+          </div>
+        </div>
+        <div class="c-card">
+          <div class="svg-wrap">
+            <svg class="diag" viewBox="0 0 656 176" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ontologia-title ontologia-desc">
+              <title id="ontologia-title">Ciclo de una asignación</title>
+              <desc id="ontologia-desc">Los compromisos determinan el cupo del rubro. El saldo libre puede apartarse, contratarse y registrarse como pagado conforme a factura y recibido. Un retiro puede dejar compromisos sin respaldo.</desc>
+              <defs>
+                <marker id="ontologia-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--c-muted-2)"/>
+                </marker>
+              </defs>
+              <path d="M 158 38 H 171" fill="none" stroke="var(--c-muted-2)" marker-end="url(#ontologia-arrow)"/>
+              <path d="M 322 38 H 335" fill="none" stroke="var(--c-muted-2)" marker-end="url(#ontologia-arrow)"/>
+              <path d="M 486 38 H 499" fill="none" stroke="var(--c-muted-2)" marker-end="url(#ontologia-arrow)"/>
+              <path d="M 411 68 V 107" fill="none" stroke="var(--c-muted-2)" marker-end="url(#ontologia-arrow)"/>
+              <rect x="8" y="8" width="150" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="21" cy="25" r="3" fill="var(--c-agent)"/>
+              <text x="30" y="29" font-size="12" font-weight="600" fill="var(--c-fg)">Libre</text>
+              <text x="21" y="45" font-size="10" fill="var(--c-muted)">Cupo disponible</text>
+              <rect x="172" y="8" width="150" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="185" cy="25" r="3" fill="var(--c-agent)"/>
+              <text x="194" y="29" font-size="12" font-weight="600" fill="var(--c-fg)">Apartada</text>
+              <text x="185" y="45" font-size="10" fill="var(--c-muted)">Cupo reservado</text>
+              <rect x="336" y="8" width="150" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="349" cy="25" r="3" fill="var(--c-agent)"/>
+              <text x="358" y="29" font-size="12" font-weight="600" fill="var(--c-fg)">Contratada</text>
+              <text x="349" y="45" font-size="10" fill="var(--c-muted)">Asignación aprobada</text>
+              <rect x="500" y="8" width="148" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="513" cy="25" r="3" fill="var(--c-agent)"/>
+              <text x="522" y="29" font-size="12" font-weight="600" fill="var(--c-fg)">Pagada</text>
+              <text x="513" y="45" font-size="10" fill="var(--c-muted)">Registro de pago</text>
+              <rect x="8" y="108" width="640" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="21" cy="125" r="3" fill="var(--c-agent)"/>
+              <text x="30" y="129" font-size="12" font-weight="600" fill="var(--c-fg)">Sin respaldo</text>
+              <text x="21" y="145" font-size="10" fill="var(--c-muted)">Compromisos que quedan por encima del cupo al reducirse el presupuesto.</text>
+            </svg>
+          </div>
+        </div>
+        <div class="c-card">
+          <div class="sec-head"><h2>Qué garantiza el esquema</h2></div>
+          <table>
+            <thead>
+              <tr><th scope="col">Componente</th><th scope="col">Regla</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cupo dinámico</strong></td>
+                <td>El tope en COP enteros es el porcentaje del rubro sobre los compromisos vigentes del espacio. El ejecutor toma un bloqueo de fila del espacio con <code>SELECT … FOR UPDATE</code> y vuelve a calcular el cupo dentro de la transacción.</td>
+              </tr>
+              <tr>
+                <td><strong>Facturas y recibidos</strong></td>
+                <td>Los índices impiden repetir un CUFE o la identidad normalizada de una factura según emisor, número y tipo dentro del espacio. El motor limita el registro de pago al saldo respaldado por factura y recibido, incluida la entrega parcial.</td>
+              </tr>
+              <tr>
+                <td><strong>Acciones e idempotencia</strong></td>
+                <td>La entrada operativa es <code>POST /api/actions/:actionId</code>. En <code>simulate</code> se ejecutan las reglas y se revierte la transacción. Al confirmar, una clave de idempotencia evita repetir la misma acción.</td>
+              </tr>
+              <tr>
+                <td><strong>Espina de auditoría</strong></td>
+                <td>Cada acción confirmada registra su decisión en <code>spine_events</code>. La huella SHA-256 enlaza el evento anterior y permite verificar la secuencia.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="arch-note">
+          <span class="status-dot dot-agent" aria-hidden="true"></span>
+          <div>El rechazo de un registro en la Mesa se limita a su libro mayor. Para las entidades públicas, Control Vivo levanta alertas y la entidad conserva la decisión sobre sus pagos. Consulte las <a href="https://github.com/broomva/control-vivo/blob/main/packages/kernel/migrations/001_base.sql">tablas base</a> y los <a href="https://github.com/broomva/control-vivo/blob/main/packages/kernel/migrations/021_identidad_factura.sql">índices de identidad de factura</a>.</div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-linaje" role="tabpanel" aria-labelledby="tab-linaje" tabindex="0">
+        <div class="sec-head">
+          <div>
+            <h2>De la fuente al dato que ve el usuario</h2>
+            <p class="sec-desc">Los datos públicos, las verificaciones puntuales y el libro mayor tienen procedencias distintas.</p>
+          </div>
+        </div>
+        <div class="c-card">
+          <div class="svg-wrap">
+            <svg class="diag" viewBox="0 0 656 176" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="linaje-title linaje-desc">
+              <title id="linaje-title">Linaje de los datos públicos y de los precios</title>
+              <desc id="linaje-desc">SECOP II pasa por extracción y saneamiento al corte JSON, consumido por las vistas y OCDS. Los ítems de la Tienda Virtual del Estado Colombiano pasan por ClickHouse y sus bandas se copian a PostgreSQL.</desc>
+              <defs>
+                <marker id="linaje-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--c-muted-2)"/>
+                </marker>
+              </defs>
+              <path d="M 204 38 H 229" fill="none" stroke="var(--c-muted-2)" marker-end="url(#linaje-arrow)"/>
+              <path d="M 426 38 H 451" fill="none" stroke="var(--c-muted-2)" marker-end="url(#linaje-arrow)"/>
+              <path d="M 204 138 H 229" fill="none" stroke="var(--c-muted-2)" marker-end="url(#linaje-arrow)"/>
+              <path d="M 426 138 H 451" fill="none" stroke="var(--c-muted-2)" marker-end="url(#linaje-arrow)"/>
+              <rect x="8" y="8" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="21" cy="25" r="3" fill="var(--c-agent)"/>
+              <text x="30" y="29" font-size="12" font-weight="600" fill="var(--c-fg)">SECOP II · datos.gov.co</text>
+              <text x="21" y="45" font-size="10" fill="var(--c-muted)">Contratos, facturas y pagos</text>
+              <rect x="230" y="8" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="243" cy="25" r="3" fill="var(--c-agent)"/>
+              <text x="252" y="29" font-size="12" font-weight="600" fill="var(--c-fg)">Corte JSON</text>
+              <text x="243" y="45" font-size="10" fill="var(--c-muted)">Extracción y saneamiento</text>
+              <text x="243" y="59" font-size="10" fill="var(--c-muted)">Fecha y filtros en meta.json</text>
+              <rect x="452" y="8" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="465" cy="25" r="3" fill="var(--c-agent)"/>
+              <text x="474" y="29" font-size="12" font-weight="600" fill="var(--c-fg)">Lecturas públicas</text>
+              <text x="465" y="45" font-size="10" fill="var(--c-muted)">Vista Ciudadana y Atlas</text>
+              <text x="465" y="59" font-size="10" fill="var(--c-muted)">API OCDS</text>
+              <rect x="8" y="108" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="21" cy="125" r="3" fill="var(--c-agent)"/>
+              <text x="30" y="129" font-size="12" font-weight="600" fill="var(--c-fg)">Tienda Virtual del Estado</text>
+              <text x="21" y="145" font-size="10" fill="var(--c-muted)">Histórico de compras por ítem</text>
+              <rect x="230" y="108" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="243" cy="125" r="3" fill="var(--c-agent)"/>
+              <text x="252" y="129" font-size="12" font-weight="600" fill="var(--c-fg)">ClickHouse · bandas_precio</text>
+              <text x="243" y="145" font-size="10" fill="var(--c-muted)">Cuantiles y tamaño de muestra</text>
+              <text x="243" y="159" font-size="10" fill="var(--c-muted)">por ítem y unidad</text>
+              <rect x="452" y="108" width="196" height="60" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="465" cy="125" r="3" fill="var(--c-agent)"/>
+              <text x="474" y="129" font-size="12" font-weight="600" fill="var(--c-fg)">PostgreSQL</text>
+              <text x="465" y="145" font-size="10" fill="var(--c-muted)">Copia en precios_referencia</text>
+              <text x="465" y="159" font-size="10" fill="var(--c-muted)">Consulta desde el kernel</text>
+            </svg>
+          </div>
+        </div>
+        <div class="c-card">
+          <div class="sec-head"><h2>Procedencia y cobertura</h2></div>
+          <table>
+            <thead>
+              <tr><th scope="col">Origen</th><th scope="col">Tratamiento</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>SECOP II</strong></td>
+                <td>El corte incluye contratos ligados al sismo por un filtro textual, que puede incluir registros ajenos a la emergencia. La fecha del corte queda en <code>meta.json</code>. La falta de un pago reportado se trata como falta de información.</td>
+              </tr>
+              <tr>
+                <td><strong>Bandas de precios</strong></td>
+                <td>ClickHouse calcula percentiles sobre compras comparables por ítem y unidad de la Tienda Virtual del Estado Colombiano. El kernel lee la última copia transaccional en PostgreSQL. La comparación aplica a los artículos del catálogo con referencia suficiente.</td>
+              </tr>
+              <tr>
+                <td><strong>Verificaciones puntuales</strong></td>
+                <td>El adaptador de RUES, Procuraduría y DIAN usa Croma cuando está configurado y distingue los resultados del verificador simulado.</td>
+              </tr>
+              <tr>
+                <td><strong>Publicación y privacidad</strong></td>
+                <td>La proyección pública omite los números de documento personal. OCDS solo incluye el NIT cuando la evidencia acredita al proveedor como persona jurídica sin marcadores contradictorios. La guarda del agente aplica el filtro de datos privados a todas las consultas de búsqueda, independientemente de la edad de la persona.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="arch-note">
+          <span class="status-dot dot-agent" aria-hidden="true"></span>
+          <div>Fuentes en <a href="https://github.com/broomva/control-vivo/blob/main/docs/fuentes-de-datos.md">el inventario de datos</a>. Contratos de exportación en <a href="https://github.com/broomva/control-vivo/blob/main/docs/datos-abiertos-ocds.md">la guía OCDS</a> y <a href="https://github.com/broomva/control-vivo/blob/main/docs/precios-de-referencia.md">la política de precios</a>.</div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-problema" role="tabpanel" aria-labelledby="tab-problema" tabindex="0">
+        <div class="sec-head">
+          <div>
+            <h2>Flujo operativo del reto PNUD</h2>
+            <p class="sec-desc">El recorrido conecta necesidad, proveedor, cupo y evidencia de ejecución. La Mesa aplica sus propias reglas al registrar o simular una operación.</p>
+          </div>
+        </div>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num">Necesidad</div>
+            <div class="step-body">
+              <strong>Consolidar la necesidad y las prioridades</strong>
+              <p>La Mesa consolida necesidades por municipio, bien y actor. El coordinador establece rubros y topes en el espacio de trabajo.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">Proveedor</div>
+            <div class="step-body">
+              <strong>Revisar al proveedor</strong>
+              <p>Se comprueba el dígito de verificación del NIT y se consideran señales como actividad, experiencia y listas restrictivas según la fuente disponible. Las señales se exponen para revisión.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">Cupo</div>
+            <div class="step-body">
+              <strong>Recalcular el disponible antes de asignar</strong>
+              <p>Un retiro puede dejar compromisos sin respaldo. La Mesa conserva su rastro y muestra la diferencia. La simulación permite ensayar traslados de tope y consultar su efecto.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">Ejecución</div>
+            <div class="step-body">
+              <strong>Cotejar factura, recibido y pago</strong>
+              <p>El motor comprueba importes, duplicados, segregación de funciones y la parte efectivamente recibida. Las organizaciones privadas adheridas se comprometen a priorizar, respetar topes y pagar solo lo recibido.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">Seguimiento</div>
+            <div class="step-body">
+              <strong>Levantar la alerta y conservar la evidencia</strong>
+              <p>Para las entidades públicas, Control Vivo levanta la alerta sin bloquear el pago. Según el caso, se puede acudir a Contraloría o Procuraduría, o presentar una acción popular o solicitar una medida cautelar ante el juez competente.</p>
+            </div>
+          </div>
+        </div>
+        <div class="arch-note">
+          <span class="status-dot dot-agent" aria-hidden="true"></span>
+          <div>En la Vista Ciudadana y en las alertas de la Mesa, «Qué se puede hacer» sugiere rutas según el código de alerta y genera un borrador de derecho de petición con hechos del expediente. La persona revisa y presenta la solicitud. Consulte <a href="https://github.com/broomva/control-vivo/blob/main/apps/web/lib/rutas-control.ts">las rutas implementadas</a>.</div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-personas" role="tabpanel" aria-labelledby="tab-personas" tabindex="0">
+        <div class="sec-head">
+          <div>
+            <h2>Roles y límites de autoridad</h2>
+            <p class="sec-desc">Los permisos de la Mesa dependen de la cuenta y del espacio de trabajo. La Vista Ciudadana es pública.</p>
+          </div>
+        </div>
+        <div class="c-card">
+          <div class="sec-head"><h2>Quién interviene</h2></div>
+          <table>
+            <thead>
+              <tr><th scope="col">Rol o actor</th><th scope="col">Responsabilidad</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Coordinador</strong></td>
+                <td>Registra actores y define rubros y topes. Puede reasignar porcentajes con motivo registrado.</td>
+              </tr>
+              <tr>
+                <td><strong>Ordenador</strong></td>
+                <td>Solicita asignaciones. Quien solicita una asignación no puede aprobar esa misma solicitud.</td>
+              </tr>
+              <tr>
+                <td><strong>Aprobador</strong></td>
+                <td>Aprueba asignaciones y puede registrar el giro en el libro mayor. Para entidades públicas, la aplicación levanta alertas y la entidad conserva la decisión sobre el pago.</td>
+              </tr>
+              <tr>
+                <td><strong>Receptor</strong></td>
+                <td>Registra el recibido. Debe ser una persona distinta de quien solicitó o aprobó la asignación.</td>
+              </tr>
+              <tr>
+                <td><strong>Auditor</strong></td>
+                <td>Consulta la Mesa en modo de solo lectura, con acceso a alertas y trazabilidad.</td>
+              </tr>
+              <tr>
+                <td><strong>Ciudadanía</strong></td>
+                <td>Consulta las rutas públicas y el agente por WhatsApp. La cuenta ciudadana carece de permisos operativos en la Mesa.</td>
+              </tr>
+              <tr>
+                <td><strong>Agente</strong></td>
+                <td>Consulta y explica los datos que habilita el rol. En WhatsApp, las operaciones del motor se ejecutan en modo de simulación.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="arch-note">
+          <span class="status-dot dot-agent" aria-hidden="true"></span>
+          <div>Entrada a la <a href="https://control-vivo.vercel.app/mesa">Mesa de Control</a> con cuenta habilitada. Los permisos están en <a href="https://github.com/broomva/control-vivo/blob/main/packages/ontology/src/acciones/contrato.ts">el contrato de acciones</a> y en <a href="https://github.com/broomva/control-vivo/blob/main/apps/web/lib/sesion.ts">las reglas de sesión</a>.</div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-features" role="tabpanel" aria-labelledby="tab-features" tabindex="0">
+        <div class="sec-head">
+          <div>
+            <h2>Funciones implementadas</h2>
+            <p class="sec-desc">Las fichas enlazan con los puntos de entrada del código y la documentación del repositorio.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-agent"></span>WhatsApp y guarda de salida</h3>
+              <p>El agente conversa mediante Kapso. El servidor valida las cifras, los enlaces y la presencia de datos privados antes del envío. Si el borrador corregido también falla, se usa una plantilla. <a href="https://github.com/broomva/control-vivo/blob/main/apps/web/lib/agente/guarda-salida.ts">Guarda de salida</a>.</p>
+            </div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-agent"></span>Búsqueda web del agente</h3>
+              <p>Una ruta autenticada rechaza consultas con datos privados. La guarda de salida exige respaldo para las cifras y verifica los enlaces de búsqueda con las fuentes devueltas en ese turno. <a href="https://github.com/broomva/control-vivo/blob/main/apps/web/app/api/agente/buscar/route.ts">Ruta de búsqueda</a>.</p>
+            </div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-warn"></span>Avisos proactivos</h3>
+              <p>Después de una ronda del agente, los cambios materiales pueden generar avisos de WhatsApp para funcionarios con permisos. La función está apagada por defecto y se habilita con el indicador <code>CONTROL_VIVO_AVISOS_PROACTIVOS</code>. <a href="https://github.com/broomva/control-vivo/blob/main/apps/agente/agent/lib/proactivo.ts">Despacho y límites</a>.</p>
+            </div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-ok"></span>Grafo público y OCDS</h3>
+              <p><a href="https://control-vivo.vercel.app/vista">La Vista Ciudadana</a> muestra las relaciones entre actores del corte. <a href="https://control-vivo.vercel.app/atlas">El Atlas</a> permite recorrer el flujo y <a href="https://control-vivo.vercel.app/api/publico/ocds">la API abierta</a> exporta los contratos.</p>
+            </div>
+          </div>
+        </div>
+        <div class="c-card">
+          <div class="sec-head"><h2>Priorización y actualización de datos</h2></div>
+          <table>
+            <thead>
+              <tr><th scope="col">Función</th><th scope="col">Código y alcance</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Prioridad aprendida</strong></td>
+                <td>Ordena las alertas abiertas de la Mesa por severidad, monto y confirmaciones o descartes anteriores por regla y proveedor. La fila explica el puntaje con el historial disponible. <a href="https://github.com/broomva/control-vivo/blob/main/packages/kernel/src/riesgo.ts">Cálculo de prioridad</a>.</td>
+              </tr>
+              <tr>
+                <td><strong>Corte vivo de SECOP II</strong></td>
+                <td>Una tarea programada en Vercel ingiere cambios de SECOP II de forma incremental e idempotente en el espacio operativo configurado. Vista, Atlas y Mesa muestran la antigüedad de la última sincronización exitosa registrada. Si falta esa marca, conservan la etiqueta del corte publicado. La descarga OCDS usa la instantánea JSON del repositorio. <a href="https://github.com/broomva/control-vivo/blob/main/apps/web/app/api/cron/corte/handler.ts">Sincronización del corte</a>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="arch-note">
+          <span class="status-dot dot-agent" aria-hidden="true"></span>
+          <div>El <a href="https://github.com/broomva/control-vivo/blob/main/docs/INDICE-AGENTES.md">índice para agentes y revisores</a> reúne puntos de entrada, invariantes, migraciones y pruebas por área.</div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('atlasRoot');
+  var btnLight = document.getElementById('btnLight');
+  var btnDark = document.getElementById('btnDark');
+
+  function syncModeButtons() {
+    var mode = root.getAttribute('data-mode');
+    if (!mode) {
+      mode = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    btnLight.setAttribute('aria-pressed', mode === 'light' ? 'true' : 'false');
+    btnDark.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+  }
+  btnLight.addEventListener('click', function () { root.setAttribute('data-mode', 'light'); syncModeButtons(); });
+  btnDark.addEventListener('click', function () { root.setAttribute('data-mode', 'dark'); syncModeButtons(); });
+  syncModeButtons();
+
+  var btns = document.querySelectorAll('.tab-btn');
+  var panels = document.querySelectorAll('.panel');
+  function selectTab(id) {
+    btns.forEach(function (button) {
+      var selected = button.dataset.tab === id;
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    panels.forEach(function (p) { p.classList.toggle('active', p.id === 'panel-' + id); });
+  }
+  btns.forEach(function (button, index) {
+    button.addEventListener('click', function () { selectTab(button.dataset.tab); });
+    button.addEventListener('keydown', function (event) {
+      var next;
+      switch (event.key) {
+        case 'ArrowRight': next = (index + 1) % btns.length; break;
+        case 'ArrowLeft': next = (index + btns.length - 1) % btns.length; break;
+        case 'Home': next = 0; break;
+        case 'End': next = btns.length - 1; break;
+        default: return;
+      }
+      event.preventDefault();
+      selectTab(btns[next].dataset.tab);
+      btns[next].focus();
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -19,6 +19,8 @@ La [guía del jurado](docs/entrega/criterios.md) enlaza cada criterio del reto c
 
 ## Arquitectura
 
+[Atlas de arquitectura](docs/arquitectura/atlas.html), documento técnico de la implementación.
+
 ```mermaid
 flowchart LR
   SECOP["SECOP II y RUES<br/>datos.gov.co (Socrata)"]
