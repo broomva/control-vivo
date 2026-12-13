@@ -62,8 +62,8 @@ test("GET exporta cada contrato de SECOP con IDs estables por parte y sin docume
       } else {
         expect(proveedorRef.id).toBe(`CO-PARTE-${c.id}`);
         expect(r.parties[1].identifier).toBeUndefined();
-        const sufijo = c.proveedor.id.replace(/^secop-/i, "");
-        if (sufijo) expect(proveedorRef.id).not.toContain(sufijo);
+        expect(c.proveedor.id).toMatch(/^persona-[1-9]\d*$/);
+        expect(proveedorRef.id).not.toContain(c.proveedor.id);
         partesNoVerificadas.add(proveedorRef.id);
       }
 

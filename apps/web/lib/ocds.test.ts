@@ -453,3 +453,52 @@ test("los identificadores son estables entre dos construcciones y únicos por pa
     expect(new Set(ids).size).toBe(ids.length);
   }
 });
+
+test("filtra nombres con forma de identificador o documento y conserva nombres publicados de SECOP", () => {
+  const identificadoresComoNombre = [
+    "secop-123456",
+    "CC 1098765432",
+    "CC-1098765432",
+    "CE 987654",
+    "TI-99887766",
+    "NIT 900123456-8",
+    "PA 1234567",
+    "1098765432",
+  ];
+  const contratos = [
+    ...identificadoresComoNombre.map((nombre, i) =>
+      contratoBase({
+        id: `CO1.PCCNTR.NOM${i}`,
+        proveedor: {
+          id: `persona-${i + 1}`,
+          nombre,
+          tipo: "natural",
+          clasificacion: "persona_natural",
+        },
+      }),
+    ),
+    contratoBase({
+      id: "CO1.PCCNTR.NOMREAL",
+      proveedor: {
+        id: "persona-99",
+        nombre: "PAOLA ANDREA GOMEZ",
+        tipo: "natural",
+        clasificacion: "persona_natural",
+      },
+    }),
+  ];
+  const paquete = construirPaqueteOcdsSecop(
+    datosPrueba(contratos),
+    "https://control-vivo.example/api/publico/ocds",
+  );
+  const texto = JSON.stringify(paquete);
+  for (let i = 0; i < identificadoresComoNombre.length; i++) {
+    const r = paquete.releases[i];
+    expect(r.awards[0].suppliers[0].name).toBe("Persona natural");
+    expect(r.parties[1].name).toBe("Persona natural");
+    expect(texto).not.toContain(identificadoresComoNombre[i]);
+  }
+  const real = paquete.releases[identificadoresComoNombre.length];
+  expect(real.awards[0].suppliers[0].name).toBe("PAOLA ANDREA GOMEZ");
+  expect(real.parties[1].name).toBe("PAOLA ANDREA GOMEZ");
+});

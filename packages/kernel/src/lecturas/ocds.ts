@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
   copATexto,
   copDesdeTexto,
+  esPersonaJuridica,
   partePublica,
   type RegistroParte,
 } from "@control-vivo/ontology";
@@ -63,11 +64,21 @@ export async function leerPartes(tx: Tx, workspaceId: string) {
     [workspaceId],
   );
   const partes = new Map(
-    rows.map((r) => [`${r.clase}:${r.id}`, partePublica(r)]),
+    rows.map((r) => [
+      `${r.clase}:${r.id}`,
+      { ...partePublica(r), juridica: esPersonaJuridica(r) },
+    ]),
   );
   return (clase: RegistroParte["clase"], id: string) => {
     const parte = partes.get(`${clase}:${id}`);
-    return parte?.publica ? { name: parte.nombre } : {};
+    if (!parte) return {};
+    if (parte.publica) return { name: parte.nombre };
+    return {
+      name:
+        clase === "proveedor" && !parte.juridica
+          ? "Persona natural"
+          : "Nombre reservado",
+    };
   };
 }
 

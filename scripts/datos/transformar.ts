@@ -6,6 +6,7 @@ import {
   municipioPorCodigo,
   partePublica,
 } from "@control-vivo/ontology";
+import { asignarIdsOpacosProveedores } from "./sanear-ids-proveedores";
 
 export const FECHA_SISMO = "2026-08-10";
 export const MAX_OBJETO_CHARS = 280;
@@ -1294,6 +1295,22 @@ export function construirInstantanea(
 
   const contratos: ContratoInstantanea[] = [];
   const codigosProveedorPorBase9 = new Map<string, Set<string>>();
+  const entradasNoVerificadas: Array<{ contratoId: string; clave: string }> =
+    [];
+  for (const r of crudosOrdenados) {
+    const id = String(r.id_contrato).trim();
+    const codProv = String(r.codigo_proveedor ?? "").trim();
+    const decision = decisionPorContrato.get(id);
+    if (decision && !decision.juridicaVerificada) {
+      entradasNoVerificadas.push({
+        contratoId: id,
+        clave: codProv ? `secop-${codProv}` : id,
+      });
+    }
+  }
+  const idsOpacosNoVerificados = asignarIdsOpacosProveedores(
+    entradasNoVerificadas,
+  );
 
   for (const r of crudosOrdenados) {
     const id = String(r.id_contrato).trim();
@@ -1315,12 +1332,11 @@ export function construirInstantanea(
     }
     if (resueltoPorEntidad) resueltosPorEntidad += 1;
 
-    // El código SECOP permite unir contratos sin divulgar el documento personal.
+    // Proveedor no verificado recibe un ordinal opaco determinista, sin código SECOP ni documento.
+    const claveNoVerificada = codProv ? `secop-${codProv}` : id;
     const proveedorId = decision.juridicaVerificada
       ? decision.nitCanonico
-      : codProv
-        ? `secop-${codProv}`
-        : id;
+      : (idsOpacosNoVerificados.get(claveNoVerificada) ?? id);
     const parte = partePublica({
       clase: "proveedor",
       id: proveedorId,

@@ -3,12 +3,15 @@ import {
   copATexto,
   copDesdeTexto,
   esPersonaJuridica,
+  nombrePublicable,
 } from "@control-vivo/ontology";
 import type { ContratoSecop, Sismo } from "@/lib/atlas/sismo";
 
 export const ESQUEMA_NIT = "CO-NIT";
 export const PREFIJO_ENTIDAD_OPACA = "CO-ENT";
 export const PREFIJO_PARTE_CONTRATO = "CO-PARTE";
+export const ETIQUETA_PERSONA_NATURAL = "Persona natural";
+export const ETIQUETA_NOMBRE_RESERVADO = "Nombre reservado";
 const ESPACIO_ENTIDAD_OPACA = "control-vivo:ocds:entidad:v1";
 
 /**
@@ -22,14 +25,20 @@ export function normalizarNitPublico(valor: string | undefined): string | null {
 }
 
 /**
- * Reconoce el código prefijado que el cargador asigna a proveedores no
- * verificados de SECOP II (`secop-<codigo>`). Se valida como entrada aceptada
- * pero nunca se publica ni se deriva un ID público desde su sufijo.
+ * Reconoce el código prefijado heredado de SECOP II (`secop-<codigo>`). Se
+ * valida como entrada aceptada pero nunca se publica ni se deriva un ID público
+ * desde su sufijo.
  */
 export function codigoSecopOpaco(valor: string | undefined): string | null {
   if (!valor) return null;
   const coincidencia = /^secop-([a-z0-9]+)$/i.exec(valor.trim());
   return coincidencia ? coincidencia[1].toLowerCase() : null;
+}
+
+/** Reconoce el ordinal opaco asignado por el generador (`persona-<n>`). */
+export function esIdPersonaOpaco(valor: string | undefined): boolean {
+  if (!valor) return false;
+  return /^persona-[1-9]\d*$/i.test(valor.trim());
 }
 
 /**
@@ -52,7 +61,7 @@ function esIdContratoSecop(valor: string): boolean {
 }
 
 function esTipoDocumentoNit(valor: unknown): boolean {
-  return typeof valor === "string" && valor.trim().toUpperCase() === "NIT";
+  return valor == null || valor === "NIT";
 }
 
 function esClasificacionJuridica(valor: unknown): boolean {
@@ -70,6 +79,20 @@ function elegirMarcador<T>(
     valido = valor;
   }
   return valido as T | undefined;
+}
+
+function filtrarNombrePublico(
+  clase: "aportante" | "proveedor",
+  id: string,
+  nombre: string | null | undefined,
+  respaldo: string,
+): string | undefined {
+  if (nombre == null) return undefined;
+  const registro =
+    clase === "aportante"
+      ? { clase: "aportante" as const, id, nombre, tipo: "publico" }
+      : { clase: "proveedor" as const, id, nombre, verificacion: null };
+  return nombrePublicable(registro) ? nombre : respaldo;
 }
 
 /**
@@ -123,18 +146,24 @@ export function parteEntidadOcds(contrato: ContratoOcdsEntrada): {
   identificador?: IdentificadorOcds;
 } {
   const { entidad } = contrato;
+  const name = filtrarNombrePublico(
+    "aportante",
+    entidad.nit,
+    entidad.nombre,
+    ETIQUETA_NOMBRE_RESERVADO,
+  );
   const nit =
     entidad.nitDisponible === false ? null : normalizarNitPublico(entidad.nit);
   if (nit) {
     return {
-      referencia: { id: `${ESQUEMA_NIT}-${nit}`, name: entidad.nombre },
+      referencia: { id: `${ESQUEMA_NIT}-${nit}`, name },
       identificador: { scheme: ESQUEMA_NIT, id: nit },
     };
   }
   return {
     referencia: {
       id: idEntidadOpacaOcds(entidad.divipola, entidad.nombre),
-      name: entidad.nombre,
+      name,
     },
   };
 }
@@ -152,7 +181,12 @@ function esProveedorJuridicoVerificado(
       ? (proveedor.verificacion as Record<string, unknown>)
       : {};
   const tipoDocumento = elegirMarcador(
-    [proveedor.tipoDocumento, extra.tipoDocumento],
+    [
+      proveedor.tipoDocumento,
+      extra.tipoDocumento,
+      extra.tipo_documento,
+      extra.document_type,
+    ],
     esTipoDocumentoNit,
   );
   const clasificacion = elegirMarcador(
@@ -194,9 +228,15 @@ export function parteProveedorOcds(
   identificador?: IdentificadorOcds;
 } {
   const { proveedor } = contrato;
-  const name = proveedor.nombre ?? undefined;
+  const esJuridica = esProveedorJuridicoVerificado(proveedor, nitsVerificados);
+  const name = filtrarNombrePublico(
+    "proveedor",
+    proveedor.id,
+    proveedor.nombre,
+    esJuridica ? ETIQUETA_NOMBRE_RESERVADO : ETIQUETA_PERSONA_NATURAL,
+  );
 
-  if (esProveedorJuridicoVerificado(proveedor, nitsVerificados)) {
+  if (esJuridica) {
     const nit = normalizarNitPublico(proveedor.id);
     if (nit) {
       return {
@@ -207,7 +247,12 @@ export function parteProveedorOcds(
   }
 
   const crudo = proveedor.id.trim();
-  if (!crudo || codigoSecopOpaco(crudo) || esIdContratoSecop(crudo)) {
+  if (
+    !crudo ||
+    esIdPersonaOpaco(crudo) ||
+    codigoSecopOpaco(crudo) ||
+    esIdContratoSecop(crudo)
+  ) {
     return {
       referencia: {
         id: `${PREFIJO_PARTE_CONTRATO}-${contrato.id}`,
@@ -270,8 +315,9 @@ function combinarPartes(
  * Publica `CO-NIT-<nit>` únicamente para entidades con NIT público y
  * proveedores verificados como persona jurídica (`esPersonaJuridica` + RUES).
  * Para todo proveedor no verificado usa siempre el identificador por contrato
- * `CO-PARTE-<contrato>` (nunca el código de proveedor de SECOP ni un documento)
- * y rechaza entradas numéricas o con forma de documento.
+ * `CO-PARTE-<contrato>` (nunca el código de proveedor de SECOP ni un documento),
+ * filtra nombres con `nombrePublicable` y rechaza entradas numéricas o con
+ * forma de documento.
  */
 export function construirPaqueteOcdsSecop(datos: CorteOcdsSecop, uri: string) {
   const publishedDate = datos.meta.extraidoEn;

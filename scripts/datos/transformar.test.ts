@@ -567,10 +567,11 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     const pn = res.contratos[1];
     expect(pn.proveedor).toEqual({
       tipo: "natural",
-      id: pn.id,
+      id: "persona-1",
       nombre: fixtureContratos[0].proveedor_adjudicado ?? null,
       clasificacion: "persona_natural",
     });
+    expect(JSON.stringify(res)).not.toMatch(/\bsecop-\d+\b/i);
     expect(pn.objeto).toBe(fixtureContratos[0].objeto_del_contrato ?? null);
     const texto = JSON.stringify(res);
     expect(texto).toContain("PERSONA FICTICIA UNO");
@@ -1014,5 +1015,33 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       expect(c.proveedor.nombre).toBe(fuente?.proveedor_adjudicado ?? null);
       expect(c.objeto).toBe(normalizarObjeto(fuente?.objeto_del_contrato));
     }
+  });
+
+  test("un proveedor no verificado con codigo_proveedor numérico recibe persona-<n> y nunca secop-<código>", () => {
+    const res = construirInstantanea({
+      extraidoEn: "2026-12-12T19:00:00.000Z",
+      corteDatos: "2026-12-12",
+      fuentes: [
+        {
+          id: "jbjy-vk9h",
+          nombre: "SECOP II",
+          publicador: "CCE",
+          url: "https://www.datos.gov.co/resource/jbjy-vk9h.json",
+          filas: 1,
+        },
+      ],
+      contratosCrudos: [
+        {
+          ...fixtureContratos[0],
+          codigo_proveedor: "700999888",
+        },
+      ],
+      proveedoresSecop: [],
+      registrosRues: [],
+      sanciones: [],
+    });
+    expect(res.contratos[0].proveedor.id).toBe("persona-1");
+    expect(JSON.stringify(res)).not.toContain("700999888");
+    expect(JSON.stringify(res)).not.toMatch(/\bsecop-\d+\b/i);
   });
 });

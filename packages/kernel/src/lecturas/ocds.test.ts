@@ -253,3 +253,39 @@ test.each([
   });
   expect(JSON.stringify(paquete)).toContain("Nombre reservado");
 });
+
+test.each([
+  "secop-987654",
+  "CC 1098765432",
+  "CE-776655",
+  "NIT 900123456-8",
+])("reemplaza razón social con forma de identificador (%s) por etiqueta neutra en OCDS", async (nombreRechazado) => {
+  const espacio = await base.crearWorkspace();
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      `with comprador as (
+           insert into actores (workspace_id, nombre, tipo, nit)
+           values ($1, 'Alcaldía de Prueba', 'publico', '800100524-1') returning id
+         ), vendedor as (
+           insert into proveedores (workspace_id, nit, razon_social, fecha_constitucion,
+             actividad_ciiu, estado, monto_maximo_cop, verificacion)
+           values ($1, '990088001-1', $2, '2020-01-01', '3600',
+             'precalificado', 100, '{"tipoPersona":"natural"}') returning id
+         ), rubro as (
+           insert into rubros (workspace_id, codigo, nombre, frente, urgencia, tope_bps)
+           values ($1, 'INTERNO', 'Agua', 'Atención', 1, 10000) returning id
+         )
+         insert into asignaciones (workspace_id, rubro_id, actor_id, proveedor_id,
+           concepto, municipio, monto_cop, estado, solicitada_por)
+         select $1, rubro.id, comprador.id, vendedor.id, 'Agua', 'Lunalta', 100,
+           'apartada', 'prueba' from comprador, vendedor, rubro`,
+      [espacio, nombreRechazado],
+    );
+    return { confirmar: true, valor: undefined };
+  });
+  const paquete = await leerPaqueteOcds(espacio, uri);
+  if (!paquete) throw new Error("Falta el paquete");
+  const [compra] = paquete.releases;
+  expect(compra.parties[1].name).toBe("Persona natural");
+  expect(JSON.stringify(paquete)).not.toContain(nombreRechazado);
+});
