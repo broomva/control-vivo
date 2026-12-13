@@ -8,7 +8,7 @@ import { embudo } from "./indicadores";
 test("el embudo suma los contratos del corte y cuadra con meta.json", async () => {
   const datos = await instantanea((archivo) =>
     readFile(
-      join(import.meta.dir, "../../public/datos/sismo", archivo + ".json"),
+      join(import.meta.dir, "../../public/datos/sismo", `${archivo}.json`),
       "utf8",
     ),
   );
