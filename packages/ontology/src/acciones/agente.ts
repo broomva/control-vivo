@@ -7,6 +7,28 @@ export const CODIGO_ALERTA_NOTA_AGENTE = "AGENTE_NOTA";
 /** Código estable de la alerta tipo aviso generada por agente.mensaje. */
 export const CODIGO_ALERTA_MENSAJE_AGENTE = "AGENTE_MENSAJE";
 
+/** Estados del ciclo de vida durable de un mensaje de canal externo. */
+export const ESTADOS_MENSAJE_AGENTE = [
+  "recibido",
+  "respondido",
+  "rechazado_limite",
+  "fallido",
+] as const;
+
+export type EstadoMensajeAgente = (typeof ESTADOS_MENSAJE_AGENTE)[number];
+
+/** Etiquetas cerradas de intención / resultado (nunca texto libre). */
+export const INTENCIONES_MENSAJE_AGENTE = [
+  "consulta_publica",
+  "consulta_mesa",
+  "limite_tasa",
+  "sin_respuesta",
+  "error_entrega",
+] as const;
+
+export type IntencionMensajeAgente =
+  (typeof INTENCIONES_MENSAJE_AGENTE)[number];
+
 /**
  * Nota de control del agente siempre activo. Solo `service_agent` puede
  * escribirla; deja un evento encadenado en la espina y una alerta `aviso`
@@ -33,16 +55,16 @@ export const agenteNota = definirAccion({
 const HASH_SHA256_HEX = /^[0-9a-f]{64}$/i;
 
 /**
- * Registro auditable de cada mensaje entrante o saliente del agente en canales
- * externos (como WhatsApp). Exige hash HMAC-SHA256 del destinatario (nunca el
- * número telefónico), acota resumen y enlaces, y es idempotente sobre
- * `idProveedor`.
+ * Registro auditable y estado durable de cada mensaje en canales externos
+ * (WhatsApp). Prohibido incluir texto escrito por personas o generado por el
+ * modelo: únicamente metadatos estructurados, longitud, intención cerrada,
+ * hash HMAC-SHA256 del destinatario y enlaces construidos por lista blanca.
  */
 export const agenteMensaje = definirAccion({
   id: "agente.mensaje",
   titulo: "Registrar mensaje del agente",
   descripcion:
-    "Deja constancia en la espina de un mensaje entrante o saliente del agente con destinatario anonimizado por hash y los enlaces entregados.",
+    "Admite o cierra en la espina un mensaje de canal externo con metadatos estructurados, destinatario anonimizado por hash y enlaces emitidos (sin texto libre).",
   pieza: 6,
   roles: ["service_agent"],
   entrada: z
@@ -64,18 +86,13 @@ export const agenteMensaje = definirAccion({
           HASH_SHA256_HEX,
           "destinatarioHash debe ser un hash hexadecimal de 64 caracteres, nunca un número telefónico",
         ),
-      resumen: z.string().trim().min(1).max(600),
-      enlaces: z.array(z.string().trim().min(1).max(300)).max(10).default([]),
       idProveedor: z.string().trim().min(1).max(160),
-      estadoEntrega: z
-        .enum([
-          "recibido",
-          "enviado",
-          "fuera_de_ventana_24h",
-          "limite_tasa",
-          "error_envio",
-        ])
-        .default("enviado"),
+      estadoEntrega: z.enum(ESTADOS_MENSAJE_AGENTE),
+      intencion: z.enum(INTENCIONES_MENSAJE_AGENTE),
+      longitudTexto: z.number().int().min(0).max(100_000),
+      enlaces: z.array(z.string().trim().min(1).max(300)).max(10).default([]),
+      marcaProveedorMs: z.number().int().min(0).optional(),
+      idSalidaProveedor: z.string().trim().min(1).max(160).optional(),
     })
     .strict(),
 });

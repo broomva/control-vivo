@@ -2,10 +2,9 @@ import { defineHook } from "eve/hooks";
 import { estadoAgente } from "../lib/estado";
 import { manejarInicioTurno, manejarSolicitudModelo } from "../lib/limites";
 import { resolverAlcanceSesion } from "../lib/permisos-sesion";
-import { entregarAlertaProactivaARonda } from "../lib/whatsapp";
 
 /**
- * Guardas de costo, límites por canal y entrega proactiva:
+ * Guardas de costo y límites por canal:
  *
  * 1. `turn.started`: antes de cualquier llamada al modelo en una ronda
  *    programada, consulta Control Vivo por HTTP y retira la sesión con
@@ -14,10 +13,8 @@ import { entregarAlertaProactivaARonda } from "../lib/whatsapp";
  * 2. `model.requested`: aplica el tope máximo de pasos por turno según el
  *    alcance de sesión (`whatsapp_publico`: 3, `whatsapp_funcionario`: 6,
  *    programado: 6, interno: 10).
- * 3. `turn.settled`: cuando una ronda programada confirmó una `agente.nota`,
- *    dispara la entrega proactiva por WhatsApp a los funcionarios suscritos
- *    dentro de su ventana de 24h (máximo 1 mensaje por funcionario y ronda) y
- *    retira la sesión de ronda.
+ * 3. `turn.settled`: retira la sesión al concluir cada ronda programada para
+ *    no acumular historial entre rondas.
  */
 export default defineHook({
   events: {
@@ -37,16 +34,8 @@ export default defineHook({
         control: ctx,
       });
     },
-    async "turn.settled"(_event, ctx) {
+    "turn.settled"(_event, ctx) {
       if (ctx.session.schedule !== undefined) {
-        const nota = estadoAgente.get().ultimaNotaConfirmadaEnRonda;
-        if (nota) {
-          await entregarAlertaProactivaARonda({
-            claveOcurrencia: nota.claveOcurrencia,
-            resumenCambio: nota.resumen,
-            vistaMesa: "alertas",
-          });
-        }
         ctx.end("Ronda programada completada.");
       }
     },

@@ -1,10 +1,6 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import {
-  invocarAccion,
-  type OpcionesHttp,
-  urlBaseControlVivo,
-} from "./cliente";
-import { enlaceMesa, enlacePublico, type VistaMesa } from "./enlaces";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { invocarAccion, type OpcionesHttp } from "./cliente";
+import { enlaceMesa, enlacePublico } from "./enlaces";
 
 export const ROLES_FUNCIONARIO_WA = [
   "coordinador",
@@ -18,63 +14,77 @@ export type RolFuncionarioWa = (typeof ROLES_FUNCIONARIO_WA)[number];
 export type RolWhatsApp = "publico" | RolFuncionarioWa;
 export type AlcanceWhatsApp = "publico" | "funcionario";
 
-/** Límites de tasa por conversación (ventana deslizante de 10 minutos). */
-export const VENTANA_TASA_WA_MS = 10 * 60 * 1000;
+export type EstadoMensajeWhatsApp =
+  | "recibido"
+  | "respondido"
+  | "rechazado_limite"
+  | "fallido";
+
+export type IntencionMensajeWhatsApp =
+  | "consulta_publica"
+  | "consulta_mesa"
+  | "limite_tasa"
+  | "sin_respuesta"
+  | "error_entrega";
+
+/** Límites por conversación en ventana deslizante de 10 minutos (espejo del kernel). */
 export const LIMITE_WA_PUBLICO_POR_VENTANA = 6;
 export const LIMITE_WA_FUNCIONARIO_POR_VENTANA = 20;
 
-/** Ventana de servicio al cliente de WhatsApp Cloud API (24 horas). */
-export const VENTANA_SERVICIO_WA_MS = 24 * 60 * 60 * 1000;
-
-const HEX_64 = /^[0-9a-f]{64}$/i;
-const URL_KAPSO_DEFECTO = "https://api.kapso.ai";
+const KAPSO_API_BASE_POR_DEFECTO = "https://api.kapso.ai";
 const VERSION_GRAPH_KAPSO = "v24.0";
 const TIMEOUT_KAPSO_MS = 15_000;
-const MAX_MENSAJES_VISTOS = 2_000;
+const HASH_HEX_64 = /^[0-9a-f]{64}$/i;
 
-export interface MensajeEntranteWhatsApp {
+export interface MensajeEntranteKapso {
   idProveedor: string;
+  /** Número telefónico crudo: solo en RAM para enviar la respuesta por Kapso. */
   remitenteCrudo: string;
   texto: string;
   phoneNumberId: string | null;
-  marcaTiempoIso: string;
+  marcaProveedorMs: number;
 }
 
-export interface ResolucionRolWhatsApp {
-  alcance: AlcanceWhatsApp;
-  rol: RolWhatsApp;
+export interface ResultadoEnvioKapso {
+  ok: boolean;
+  status: number;
+  idProveedor: string | null;
+  error?: string;
 }
 
-export interface EntradaVentana24h {
-  /** Conservado solo en RAM del proceso; nunca entra a estado de sesión, logs ni BD. */
-  destinoCrudo: string;
-  rol: RolFuncionarioWa;
-  ultimoEntranteMs: number;
+export interface ResultadoAdmisionWhatsApp {
+  ok: boolean;
+  status: number;
+  duplicado: boolean;
+  permitidoPorCuota: boolean;
+  debeEnviarAvisoLimite: boolean;
+  estadoEntrega?: EstadoMensajeWhatsApp;
+  error?: string;
+}
+
+export interface ResultadoCierreWhatsApp {
+  ok: boolean;
+  status: number;
+  error?: string;
 }
 
 /**
- * Normaliza un número telefónico o identificador BSUID antes de aplicar el
- * HMAC con clave, eliminando espacios y signos de formato telefónico.
+ * Normaliza un número telefónico a dígitos puros (E.164 sin '+') antes del hash.
  */
-export function normalizarIdentificadorRemitente(valor: string): string {
-  const limpio = valor.trim();
-  if (/^[+\d\s().-]+$/u.test(limpio)) {
-    return limpio.replace(/\D/gu, "");
-  }
-  return limpio;
+export function normalizarTelefono(crudo: string): string {
+  return crudo.replace(/\D+/gu, "");
 }
 
 /**
- * Calcula un hash HMAC-SHA256 con clave (`CONTROL_VIVO_WA_HASH_KEY`) del
- * número telefónico o identificador del remitente. El número crudo nunca sale
- * de la petición entrante hacia logs, estado de sesión, el modelo ni Control Vivo.
+ * Hash HMAC-SHA256 con clave secreta del entorno (`CONTROL_VIVO_WA_HASH_KEY`).
+ * Identifica conversaciones sin almacenar ni registrar el número telefónico.
  */
 export function hashDestinatario(
-  remitenteCrudo: string,
+  telefonoCrudo: string,
   claveHash: string | undefined,
 ): string | null {
   const clave = claveHash?.trim();
-  const normalizado = normalizarIdentificadorRemitente(remitenteCrudo);
+  const normalizado = normalizarTelefono(telefonoCrudo);
   if (!clave || !normalizado) {
     return null;
   }
@@ -82,344 +92,245 @@ export function hashDestinatario(
 }
 
 /**
- * Verifica la firma HMAC-SHA256 de Kapso (`X-Webhook-Signature`, hex sin prefijo)
- * sobre el cuerpo crudo exacto en tiempo constante (`timingSafeEqual`).
- * Documentación: https://docs.kapso.ai/docs/platform/webhooks/security
+ * Verifica la cabecera `X-Webhook-Signature` de Kapso v2 sobre los bytes exactos
+ * del cuerpo HTTP (HMAC-SHA256 en hex minúscula, sin prefijo `sha256=`),
+ * usando comparación en tiempo constante. Falla cerrada ante cualquier error.
  */
 export function verificarFirmaKapso(
-  cuerpoCrudo: string | Uint8Array,
+  cuerpoCrudo: Uint8Array | string,
   firmaCabecera: string | null | undefined,
   secreto: string | undefined,
 ): boolean {
-  const clave = secreto?.trim();
-  const firma = firmaCabecera?.trim().toLowerCase();
-  if (!clave || !firma || !HEX_64.test(firma)) {
+  const secretoLimpio = secreto?.trim();
+  const firmaLimpia = firmaCabecera?.trim();
+  if (!secretoLimpio || !firmaLimpia) {
     return false;
   }
-  const esperado = createHmac("sha256", clave)
+  if (!HASH_HEX_64.test(firmaLimpia)) {
+    return false;
+  }
+  const esperada = createHmac("sha256", secretoLimpio)
     .update(cuerpoCrudo)
-    .digest("hex");
-  const bufEsperado = Buffer.from(esperado, "hex");
-  const bufRecibido = Buffer.from(firma, "hex");
-  if (bufEsperado.length !== bufRecibido.length) {
+    .digest();
+  const recibida = Buffer.from(firmaLimpia, "hex");
+  if (esperada.length !== recibida.length) {
     return false;
   }
-  return timingSafeEqual(bufEsperado, bufRecibido);
+  return timingSafeEqual(esperada, recibida);
+}
+
+function esRegistro(valor: unknown): valor is Record<string, unknown> {
+  return valor !== null && typeof valor === "object" && !Array.isArray(valor);
+}
+
+function parsearMarcaProveedorMs(valor: unknown, fallbackMs: number): number {
+  if (typeof valor === "number" && Number.isFinite(valor) && valor > 0) {
+    return valor < 1e12 ? Math.trunc(valor * 1000) : Math.trunc(valor);
+  }
+  if (typeof valor === "string" && /^\d+$/u.test(valor.trim())) {
+    const n = Number(valor.trim());
+    if (Number.isFinite(n) && n > 0) {
+      return n < 1e12 ? Math.trunc(n * 1000) : Math.trunc(n);
+    }
+  }
+  return fallbackMs;
+}
+
+function extraerUno(
+  item: unknown,
+  phoneNumberIdSuperior: string | null,
+  ahoraMs: number,
+): MensajeEntranteKapso | null {
+  if (!esRegistro(item)) {
+    return null;
+  }
+  const mensaje = esRegistro(item.message) ? item.message : null;
+  if (!mensaje) {
+    return null;
+  }
+
+  const tipo = typeof mensaje.type === "string" ? mensaje.type : null;
+  if (tipo !== "text") {
+    return null;
+  }
+
+  const kapso = esRegistro(mensaje.kapso) ? mensaje.kapso : null;
+  if (kapso && typeof kapso.direction === "string") {
+    if (kapso.direction !== "inbound") {
+      return null;
+    }
+  }
+
+  const idProveedor =
+    typeof mensaje.id === "string" && mensaje.id.trim().length > 0
+      ? mensaje.id.trim()
+      : null;
+  if (!idProveedor) {
+    return null;
+  }
+
+  const conv = esRegistro(item.conversation) ? item.conversation : null;
+  const remitenteCrudo =
+    typeof mensaje.from === "string" && mensaje.from.trim().length > 0
+      ? mensaje.from.trim()
+      : conv &&
+          typeof conv.phone_number === "string" &&
+          conv.phone_number.trim().length > 0
+        ? conv.phone_number.trim()
+        : null;
+  if (!remitenteCrudo) {
+    return null;
+  }
+
+  const bloqueTexto = esRegistro(mensaje.text) ? mensaje.text : null;
+  const texto =
+    bloqueTexto && typeof bloqueTexto.body === "string"
+      ? bloqueTexto.body.trim()
+      : kapso && typeof kapso.content === "string"
+        ? kapso.content.trim()
+        : "";
+  if (!texto) {
+    return null;
+  }
+
+  const phoneNumberId =
+    (typeof item.phone_number_id === "string" && item.phone_number_id.trim()) ||
+    (conv &&
+      typeof conv.phone_number_id === "string" &&
+      conv.phone_number_id.trim()) ||
+    phoneNumberIdSuperior ||
+    null;
+
+  return {
+    idProveedor,
+    remitenteCrudo,
+    texto,
+    phoneNumberId,
+    marcaProveedorMs: parsearMarcaProveedorMs(mensaje.timestamp, ahoraMs),
+  };
 }
 
 /**
- * Analiza `CONTROL_VIVO_WA_FUNCIONARIOS` en formato `<hash64>:<rol>,<hash64>:<rol>`.
- * Nunca acepta números telefónicos sin hash ni el rol `service_agent`.
+ * Extrae únicamente mensajes entrantes de texto desde un webhook v2 de Kapso
+ * (entrega individual o por lotes `batch: true`). Cualquier otro evento
+ * (estados de entrega, multimedia, reacciones, salientes) se ignora.
+ */
+export function extraerMensajesEntrantesKapso(
+  cuerpo: unknown,
+  eventoCabecera?: string | null,
+  ahoraMs: number = Date.now(),
+): MensajeEntranteKapso[] {
+  const evento = eventoCabecera?.trim();
+  if (evento && evento !== "whatsapp.message.received") {
+    return [];
+  }
+  if (!esRegistro(cuerpo)) {
+    return [];
+  }
+
+  const tipoCuerpo = typeof cuerpo.type === "string" ? cuerpo.type.trim() : "";
+  if (tipoCuerpo && tipoCuerpo !== "whatsapp.message.received") {
+    return [];
+  }
+
+  const phoneNumberIdSuperior =
+    typeof cuerpo.phone_number_id === "string" && cuerpo.phone_number_id.trim()
+      ? cuerpo.phone_number_id.trim()
+      : null;
+
+  if (cuerpo.batch === true && Array.isArray(cuerpo.data)) {
+    const lista: MensajeEntranteKapso[] = [];
+    for (const entrada of cuerpo.data) {
+      const m = extraerUno(entrada, phoneNumberIdSuperior, ahoraMs);
+      if (m) {
+        lista.push(m);
+      }
+    }
+    return lista;
+  }
+
+  const uno = extraerUno(cuerpo, phoneNumberIdSuperior, ahoraMs);
+  return uno ? [uno] : [];
+}
+
+/**
+ * Parsea `CONTROL_VIVO_WA_FUNCIONARIOS` (formato `<hash64>:<rol>,<hash64>:<rol>`).
+ * Nota de arquitectura: esta lista en entorno es el vínculo de demostración;
+ * la vinculación durable corresponde a un registro de contacto en el kernel.
+ * Solo acepta hashes hex de 64 caracteres y roles humanos válidos (nunca
+ * `service_agent`, nunca números telefónicos crudos).
  */
 export function parsearFuncionarios(
-  valor: string | undefined,
+  valorEnv: string | undefined,
 ): Map<string, RolFuncionarioWa> {
   const mapa = new Map<string, RolFuncionarioWa>();
-  if (!valor) {
+  if (!valorEnv?.trim()) {
     return mapa;
   }
   const rolesValidos = new Set<string>(ROLES_FUNCIONARIO_WA);
-  for (const entrada of valor.split(",")) {
-    const limpia = entrada.trim();
+  for (const parte of valorEnv.split(",")) {
+    const limpia = parte.trim();
     if (!limpia) {
       continue;
     }
-    const [hashRaw, rolRaw, extra] = limpia.split(":");
-    if (extra !== undefined || !hashRaw || !rolRaw) {
+    const [hashRaw, rolRaw] = limpia.split(":").map((s) => s.trim());
+    if (!hashRaw || !rolRaw) {
       continue;
     }
-    const hash = hashRaw.trim().toLowerCase();
-    const rol = rolRaw.trim();
-    if (!HEX_64.test(hash) || !rolesValidos.has(rol)) {
+    if (!HASH_HEX_64.test(hashRaw) || !rolesValidos.has(rolRaw)) {
       continue;
     }
-    mapa.set(hash, rol as RolFuncionarioWa);
+    mapa.set(hashRaw.toLowerCase(), rolRaw as RolFuncionarioWa);
   }
   return mapa;
 }
 
+/**
+ * Resuelve el rol exclusivamente a partir del hash firmado del remitente y la
+ * lista de funcionarios en servidor. Todo remitente desconocido cae en público.
+ */
 export function resolverRolWhatsApp(
   destinatarioHash: string,
   env: Record<string, string | undefined> = process.env,
-): ResolucionRolWhatsApp {
-  const mapa = parsearFuncionarios(env.CONTROL_VIVO_WA_FUNCIONARIOS);
-  const rol = mapa.get(destinatarioHash.toLowerCase());
+): { alcance: AlcanceWhatsApp; rol: RolWhatsApp } {
+  const funcionarios = parsearFuncionarios(env.CONTROL_VIVO_WA_FUNCIONARIOS);
+  const rol = funcionarios.get(destinatarioHash.toLowerCase());
   if (rol) {
     return { alcance: "funcionario", rol };
   }
   return { alcance: "publico", rol: "publico" };
 }
 
-function esObjeto(valor: unknown): valor is Record<string, unknown> {
-  return valor !== null && typeof valor === "object" && !Array.isArray(valor);
-}
-
-function extraerItemEntrante(
-  item: unknown,
-  phoneNumberIdFallback: string | null,
-): MensajeEntranteWhatsApp | null {
-  if (!esObjeto(item)) {
-    return null;
-  }
-  const msg = item.message;
-  if (!esObjeto(msg)) {
-    return null;
-  }
-  if (msg.type !== "text") {
-    return null;
-  }
-  const kapsoMeta = esObjeto(msg.kapso) ? msg.kapso : null;
-  if (
-    kapsoMeta &&
-    typeof kapsoMeta.direction === "string" &&
-    kapsoMeta.direction !== "inbound"
-  ) {
-    return null;
-  }
-
-  const idProveedor = typeof msg.id === "string" ? msg.id.trim() : "";
-  const textoObjeto = esObjeto(msg.text) ? msg.text : null;
-  const textoBody =
-    typeof textoObjeto?.body === "string"
-      ? textoObjeto.body.trim()
-      : typeof kapsoMeta?.content === "string"
-        ? kapsoMeta.content.trim()
-        : "";
-
-  const conv = esObjeto(item.conversation) ? item.conversation : null;
-  const remitenteCrudo =
-    typeof msg.from === "string" && msg.from.trim() !== ""
-      ? msg.from.trim()
-      : typeof conv?.phone_number === "string" &&
-          conv.phone_number.trim() !== ""
-        ? conv.phone_number.trim()
-        : typeof conv?.business_scoped_user_id === "string" &&
-            conv.business_scoped_user_id.trim() !== ""
-          ? conv.business_scoped_user_id.trim()
-          : "";
-
-  if (!idProveedor || !textoBody || !remitenteCrudo) {
-    return null;
-  }
-
-  const phoneNumberId =
-    typeof item.phone_number_id === "string" &&
-    item.phone_number_id.trim() !== ""
-      ? item.phone_number_id.trim()
-      : typeof conv?.phone_number_id === "string" &&
-          conv.phone_number_id.trim() !== ""
-        ? conv.phone_number_id.trim()
-        : phoneNumberIdFallback;
-
-  let marcaTiempoIso = new Date().toISOString();
-  if (typeof msg.timestamp === "string" && /^\d+$/u.test(msg.timestamp)) {
-    const segundos = Number(msg.timestamp);
-    if (Number.isFinite(segundos) && segundos > 0) {
-      marcaTiempoIso = new Date(segundos * 1000).toISOString();
-    }
-  }
-
-  return {
-    idProveedor,
-    remitenteCrudo,
-    texto: textoBody,
-    phoneNumberId,
-    marcaTiempoIso,
-  };
-}
-
-/**
- * Extrae únicamente mensajes entrantes de texto desde un sobre v2 de Kapso
- * (tanto entregas individuales como por lotes `batch: true`). Ignora estados,
- * entregas salientes, multimedia y cualquier evento distinto de
- * `whatsapp.message.received`.
- */
-export function extraerMensajesEntrantesKapso(
-  cuerpo: unknown,
-  eventoCabecera?: string | null,
-): MensajeEntranteWhatsApp[] {
-  if (!esObjeto(cuerpo)) {
-    return [];
-  }
-  const evento =
-    eventoCabecera?.trim() ||
-    (typeof cuerpo.event === "string" ? cuerpo.event.trim() : "") ||
-    (typeof cuerpo.type === "string" ? cuerpo.type.trim() : "");
-
-  if (evento && evento !== "whatsapp.message.received") {
-    return [];
-  }
-
-  const phoneNumberIdTop =
-    typeof cuerpo.phone_number_id === "string" &&
-    cuerpo.phone_number_id.trim() !== ""
-      ? cuerpo.phone_number_id.trim()
-      : null;
-
-  if (cuerpo.batch === true && Array.isArray(cuerpo.data)) {
-    const salida: MensajeEntranteWhatsApp[] = [];
-    for (const item of cuerpo.data) {
-      const parsed = extraerItemEntrante(item, phoneNumberIdTop);
-      if (parsed) {
-        salida.push(parsed);
-      }
-    }
-    return salida;
-  }
-
-  const unico = extraerItemEntrante(cuerpo, phoneNumberIdTop);
-  return unico ? [unico] : [];
-}
-
-/** Deduplicación en memoria acotada por id de mensaje del proveedor. */
-export class RegistroMensajesVistos {
-  private readonly vistos = new Set<string>();
-
-  registrarSiNuevo(idProveedor: string): boolean {
-    if (this.vistos.has(idProveedor)) {
-      return false;
-    }
-    if (this.vistos.size >= MAX_MENSAJES_VISTOS) {
-      const masViejo = this.vistos.values().next().value;
-      if (masViejo !== undefined) {
-        this.vistos.delete(masViejo);
-      }
-    }
-    this.vistos.add(idProveedor);
-    return true;
-  }
-
-  limpiar(): void {
-    this.vistos.clear();
-  }
-}
-
-/** Limitador de tasa por conversación (ventana deslizante de 10 minutos). */
-export class LimitadorConversacionWa {
-  private readonly marcas = new Map<string, number[]>();
-
-  verificarYRegistrar(
-    destinatarioHash: string,
-    alcance: AlcanceWhatsApp,
-    ahoraMs: number = Date.now(),
-  ): { permitido: boolean; limite: number; restantes: number } {
-    const limite =
-      alcance === "funcionario"
-        ? LIMITE_WA_FUNCIONARIO_POR_VENTANA
-        : LIMITE_WA_PUBLICO_POR_VENTANA;
-    const corte = ahoraMs - VENTANA_TASA_WA_MS;
-    const previas = (this.marcas.get(destinatarioHash) ?? []).filter(
-      (t) => t > corte,
-    );
-    if (previas.length >= limite) {
-      this.marcas.set(destinatarioHash, previas);
-      return { permitido: false, limite, restantes: 0 };
-    }
-    previas.push(ahoraMs);
-    this.marcas.set(destinatarioHash, previas);
-    return {
-      permitido: true,
-      limite,
-      restantes: Math.max(0, limite - previas.length),
-    };
-  }
-
-  limpiar(): void {
-    this.marcas.clear();
-  }
-}
-
 export function mensajeRechazoLimiteTasa(
   alcance: AlcanceWhatsApp,
   env: Record<string, string | undefined> = process.env,
-): string {
+): { texto: string; enlaces: string[] } {
   if (alcance === "funcionario") {
-    return `Se alcanzó el límite de ${LIMITE_WA_FUNCIONARIO_POR_VENTANA} mensajes cada 10 minutos en WhatsApp para esta conversación. Puedes continuar la revisión directamente en la Mesa de Control: ${enlaceMesa("alertas", env)}`;
+    const enlace = enlaceMesa("alertas", env);
+    return {
+      texto: `Se alcanzó el límite de ${LIMITE_WA_FUNCIONARIO_POR_VENTANA} mensajes cada 10 minutos en WhatsApp para esta conversación. Puedes continuar la revisión directamente en la Mesa de Control (requiere inicio de sesión): ${enlace}`,
+      enlaces: [enlace],
+    };
   }
-  return `Se alcanzó el límite de ${LIMITE_WA_PUBLICO_POR_VENTANA} consultas cada 10 minutos por WhatsApp. Puedes consultar el seguimiento público en tiempo real aquí: ${enlacePublico("inicio", {}, env)}`;
+  const enlace = enlacePublico("inicio", {}, env);
+  return {
+    texto: `Se alcanzó el límite de ${LIMITE_WA_PUBLICO_POR_VENTANA} consultas cada 10 minutos por WhatsApp. Puedes consultar el seguimiento público en tiempo real aquí: ${enlace}`,
+    enlaces: [enlace],
+  };
 }
-
-/**
- * Registro en RAM (nunca persistido en estado de sesión, logs ni BD) de la
- * ventana de servicio de 24 horas para funcionarios verificados que han
- * escrito por WhatsApp, y control de 1 entrega proactiva por funcionario/ronda.
- */
-export class RegistroVentana24h {
-  private readonly entradas = new Map<string, EntradaVentana24h>();
-  private readonly enviadosPorRonda = new Set<string>();
-
-  registrarEntranteFuncionario(
-    destinatarioHash: string,
-    destinoCrudo: string,
-    rol: RolFuncionarioWa,
-    ahoraMs: number = Date.now(),
-  ): void {
-    this.entradas.set(destinatarioHash.toLowerCase(), {
-      destinoCrudo,
-      rol,
-      ultimoEntranteMs: ahoraMs,
-    });
-  }
-
-  obtenerEnVentana(
-    destinatarioHash: string,
-    ahoraMs: number = Date.now(),
-  ): EntradaVentana24h | null {
-    const entrada = this.entradas.get(destinatarioHash.toLowerCase());
-    if (!entrada) {
-      return null;
-    }
-    if (ahoraMs - entrada.ultimoEntranteMs >= VENTANA_SERVICIO_WA_MS) {
-      return null;
-    }
-    return entrada;
-  }
-
-  marcarProactivoRonda(
-    claveOcurrencia: string,
-    destinatarioHash: string,
-  ): boolean {
-    const clave = `${claveOcurrencia}:${destinatarioHash.toLowerCase()}`;
-    if (this.enviadosPorRonda.has(clave)) {
-      return false;
-    }
-    if (this.enviadosPorRonda.size > 1_000) {
-      this.enviadosPorRonda.clear();
-    }
-    this.enviadosPorRonda.add(clave);
-    return true;
-  }
-
-  limpiar(): void {
-    this.entradas.clear();
-    this.enviadosPorRonda.clear();
-  }
-}
-
-/** Instancias de proceso para el canal WhatsApp y la ronda programada. */
-export const mensajesVistosWa = new RegistroMensajesVistos();
-export const limitadorTasaWa = new LimitadorConversacionWa();
-export const ventana24hWa = new RegistroVentana24h();
 
 export function urlBaseKapso(
   env: Record<string, string | undefined> = process.env,
 ): string {
-  const cruda = env.KAPSO_API_BASE_URL?.trim() || URL_KAPSO_DEFECTO;
-  return cruda.replace(/\/+$/u, "");
-}
-
-export interface ResultadoEnvioKapso {
-  ok: boolean;
-  status: number;
-  idProveedor: string | null;
-  fueraDeVentana24h: boolean;
-  error?: string;
+  const cruda = env.KAPSO_API_BASE_URL?.trim();
+  const base = cruda && cruda.length > 0 ? cruda : KAPSO_API_BASE_POR_DEFECTO;
+  return base.replace(/\/+$/u, "");
 }
 
 /**
- * Envía un mensaje de texto por WhatsApp Cloud API a través de Kapso.
- * Endpoint oficial: `POST https://api.kapso.ai/meta/whatsapp/v24.0/{phoneNumberId}/messages`
- * con cabecera `X-API-Key`. Nunca devuelve ni imprime el número destino ni la clave.
+ * Envía un mensaje de texto saliente a través del proxy Graph de Kapso.
+ * `KAPSO_PHONE_NUMBER_ID` se lee siempre del entorno (o del sobre del webhook).
+ * Nunca incluye la clave API ni el número telefónico en el resultado o errores.
  */
 export async function enviarTextoKapso(params: {
   destinoCrudo: string;
@@ -439,7 +350,6 @@ export async function enviarTextoKapso(params: {
       ok: false,
       status: 0,
       idProveedor: null,
-      fueraDeVentana24h: false,
       error: "Faltan KAPSO_API_KEY o KAPSO_PHONE_NUMBER_ID.",
     };
   }
@@ -472,267 +382,201 @@ export async function enviarTextoKapso(params: {
     }
 
     if (!resp.ok) {
-      const errObj = esObjeto(cuerpo?.error) ? cuerpo.error : null;
-      const errCode = errObj?.code;
-      const errMsg =
-        typeof errObj?.message === "string" ? errObj.message : textoResp;
-      const fueraDeVentana24h =
-        errCode === 131047 ||
-        /24.?hour|re-?engagement|outside.*window/iu.test(errMsg);
+      const bloqueErr =
+        cuerpo && esRegistro(cuerpo.error) ? cuerpo.error : null;
+      const codigoErr =
+        bloqueErr &&
+        (typeof bloqueErr.code === "number" ||
+          typeof bloqueErr.code === "string")
+          ? String(bloqueErr.code)
+          : String(resp.status);
       return {
         ok: false,
         status: resp.status,
         idProveedor: null,
-        fueraDeVentana24h,
-        error: `Kapso respondió HTTP ${resp.status}.`,
+        error: `Kapso rechazó el envío (código ${codigoErr}).`,
       };
     }
 
-    const mensajes = Array.isArray(cuerpo?.messages) ? cuerpo.messages : [];
-    const primero = esObjeto(mensajes[0]) ? mensajes[0] : null;
-    const idProveedor =
-      typeof primero?.id === "string" && primero.id.trim() !== ""
-        ? primero.id.trim()
-        : null;
+    let idProveedor: string | null = null;
+    if (
+      cuerpo &&
+      Array.isArray(cuerpo.messages) &&
+      cuerpo.messages.length > 0
+    ) {
+      const primero = cuerpo.messages[0];
+      if (esRegistro(primero) && typeof primero.id === "string") {
+        idProveedor = primero.id;
+      }
+    }
 
     return {
       ok: true,
       status: resp.status,
       idProveedor,
-      fueraDeVentana24h: false,
     };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
       status: 0,
       idProveedor: null,
-      fueraDeVentana24h: false,
-      error: "Error de red enviando mensaje a Kapso.",
+      error:
+        err instanceof Error
+          ? `Fallo de red hacia Kapso: ${err.name}`
+          : "Fallo de red hacia Kapso.",
     };
   }
 }
 
-export function extraerEnlacesDeTexto(texto: string): string[] {
-  const encontrados =
-    texto.match(
-      /https?:\/\/[^\s<>()]+|\/(?:atlas|constancia|mesa)[^\s<>()]*/gu,
-    ) ?? [];
-  const unicos: string[] = [];
-  for (const crudo of encontrados) {
-    const limpio = crudo.replace(/[.,;:!?)\]]+$/u, "");
-    if (limpio && limpio.length <= 300 && !unicos.includes(limpio)) {
-      unicos.push(limpio);
-    }
-    if (unicos.length >= 10) {
-      break;
-    }
-  }
-  return unicos;
-}
-
 /**
- * Garantiza en código que toda respuesta saliente por WhatsApp incluya el
- * enlace acorde al rol (`/atlas` para público; `/mesa/alertas` para
- * funcionario), incluso si el modelo omitió la URL al final del texto.
+ * Admite un mensaje entrante de WhatsApp de forma durable a través del kernel
+ * (`POST /api/actions/agente.mensaje` con `estadoEntrega: "recibido"`).
+ * Nunca envía texto del usuario ni números telefónicos; solo metadatos
+ * estructurados y longitud.
  */
-export function garantizarEnlaceEnRespuesta(
-  texto: string,
-  alcance: AlcanceWhatsApp,
-  env: Record<string, string | undefined> = process.env,
-): { texto: string; enlaces: string[] } {
-  const base = urlBaseControlVivo(env);
-  const actuales = extraerEnlacesDeTexto(texto);
-  const cumplePublico = actuales.some(
-    (e) =>
-      /\/(?:atlas|constancia)/u.test(e) ||
-      e === base ||
-      e === `${base}/` ||
-      e.startsWith(`${base}/?`),
-  );
-  const cumpleFuncionario = actuales.some((e) => /\/mesa/u.test(e));
-
-  if (alcance === "publico" && !cumplePublico) {
-    const enlace = enlacePublico("atlas", {}, env);
-    const ajustado = `${texto.trim()}\nConsulta pública: ${enlace}`;
-    return { texto: ajustado, enlaces: extraerEnlacesDeTexto(ajustado) };
-  }
-
-  if (alcance === "funcionario" && !cumpleFuncionario) {
-    const enlace = enlaceMesa("alertas", env);
-    const ajustado = `${texto.trim()}\nMesa de Control (requiere inicio de sesión): ${enlace}`;
-    return { texto: ajustado, enlaces: extraerEnlacesDeTexto(ajustado) };
-  }
-
-  return { texto: texto.trim(), enlaces: actuales };
-}
-
-export function resumirAcotado(texto: string, max = 550): string {
-  const limpio = texto.replace(/\s+/gu, " ").trim();
-  if (!limpio) {
-    return "Sin contenido.";
-  }
-  if (limpio.length <= max) {
-    return limpio;
-  }
-  return `${limpio.slice(0, max - 1)}…`;
-}
-
-export interface ParamsRegistroMensaje {
-  direccion: "entrante" | "saliente";
+export async function admitirMensajeWhatsApp(params: {
   rol: RolWhatsApp;
   destinatarioHash: string;
-  resumen: string;
-  enlaces: string[];
   idProveedor: string;
-  estadoEntrega:
-    | "recibido"
-    | "enviado"
-    | "fuera_de_ventana_24h"
-    | "limite_tasa"
-    | "error_envio";
+  intencion: IntencionMensajeWhatsApp;
+  longitudTexto: number;
+  marcaProveedorMs: number;
   http?: OpcionesHttp;
-}
-
-/**
- * Registra cada mensaje entrante o saliente en la espina de Control Vivo
- * mediante `POST /api/actions/agente.mensaje` con idempotencia derivada de
- * `(direccion, idProveedor)` y únicamente el hash del destinatario.
- */
-export async function registrarMensajeEnEspina(params: ParamsRegistroMensaje) {
-  const hashId = createHash("sha256")
-    .update(`${params.direccion}:${params.idProveedor}`)
-    .digest("hex")
-    .slice(0, 24);
-  const idempotencyKey = `wa-msg-${params.direccion}-${hashId}`;
-
-  return invocarAccion(
+}): Promise<ResultadoAdmisionWhatsApp> {
+  const respuesta = await invocarAccion(
     {
       actionId: "agente.mensaje",
       mode: "commit",
-      idempotencyKey,
+      idempotencyKey: `wa:admitir:${params.idProveedor}`,
       payload: {
         canal: "whatsapp",
-        direccion: params.direccion,
+        direccion: "entrante",
         rol: params.rol,
-        destinatarioHash: params.destinatarioHash.toLowerCase(),
-        resumen: resumirAcotado(params.resumen, 550),
-        enlaces: params.enlaces.slice(0, 10),
-        idProveedor: params.idProveedor.slice(0, 160),
-        estadoEntrega: params.estadoEntrega,
+        destinatarioHash: params.destinatarioHash,
+        idProveedor: params.idProveedor,
+        estadoEntrega: "recibido",
+        intencion: params.intencion,
+        longitudTexto: params.longitudTexto,
+        enlaces: [],
+        marcaProveedorMs: params.marcaProveedorMs,
       },
     },
     params.http,
   );
-}
 
-export interface ResultadoEntregaProactiva {
-  destinatarioHash: string;
-  rol: RolFuncionarioWa;
-  estado:
-    | "enviado"
-    | "fuera_de_ventana_24h"
-    | "ya_enviado_en_ronda"
-    | "error_envio";
-  idProveedor: string | null;
+  if (!respuesta.ok || !respuesta.datos) {
+    return {
+      ok: false,
+      status: respuesta.status,
+      duplicado: false,
+      permitidoPorCuota: false,
+      debeEnviarAvisoLimite: false,
+      error:
+        respuesta.error?.mensaje ??
+        "No se pudo admitir el mensaje en el kernel.",
+    };
+  }
+
+  const cuerpo = respuesta.datos as Record<string, unknown>;
+  if (cuerpo.ok !== true) {
+    return {
+      ok: false,
+      status: respuesta.status,
+      duplicado: false,
+      permitidoPorCuota: false,
+      debeEnviarAvisoLimite: false,
+      error: "El kernel rechazó la admisión del mensaje.",
+    };
+  }
+
+  const datos = esRegistro(cuerpo.datos) ? cuerpo.datos : {};
+  const duplicado = cuerpo.repetido === true || datos.duplicado === true;
+  if (duplicado) {
+    return {
+      ok: true,
+      status: respuesta.status,
+      duplicado: true,
+      permitidoPorCuota: false,
+      debeEnviarAvisoLimite: false,
+      estadoEntrega:
+        typeof datos.estadoEntrega === "string"
+          ? (datos.estadoEntrega as EstadoMensajeWhatsApp)
+          : undefined,
+    };
+  }
+
+  return {
+    ok: true,
+    status: respuesta.status,
+    duplicado: false,
+    permitidoPorCuota: datos.permitidoPorCuota === true,
+    debeEnviarAvisoLimite: datos.debeEnviarAvisoLimite === true,
+    estadoEntrega:
+      typeof datos.estadoEntrega === "string"
+        ? (datos.estadoEntrega as EstadoMensajeWhatsApp)
+        : "recibido",
+  };
 }
 
 /**
- * Entrega proactiva por ronda programada (Parte 3): envía a lo sumo un mensaje
- * por funcionario suscrito en `CONTROL_VIVO_WA_FUNCIONARIOS` que esté dentro
- * de la ventana de 24 horas de WhatsApp; fuera de ventana no envía nada y deja
- * registro auditable en `agente.mensaje` con `fuera_de_ventana_24h`.
+ * Transiciona un mensaje admitido en `agente_mensajes` a su estado terminal
+ * (`respondido`, `fallido` o `rechazado_limite`) a través del kernel.
+ * Nunca envía texto del modelo ni de usuarios; solo longitud, intención cerrada
+ * y enlaces construidos por lista blanca.
  */
-export async function entregarAlertaProactivaARonda(params: {
-  claveOcurrencia: string;
-  resumenCambio: string;
-  vistaMesa?: VistaMesa;
-  ventana?: RegistroVentana24h;
-  ahoraMs?: number;
-  env?: Record<string, string | undefined>;
-  fetchImpl?: typeof fetch;
-}): Promise<ResultadoEntregaProactiva[]> {
-  const env = params.env ?? process.env;
-  const ahoraMs = params.ahoraMs ?? Date.now();
-  const ventana = params.ventana ?? ventana24hWa;
-  const funcionarios = parsearFuncionarios(env.CONTROL_VIVO_WA_FUNCIONARIOS);
-  const enlace = enlaceMesa(params.vistaMesa ?? "alertas", env);
-  const resultados: ResultadoEntregaProactiva[] = [];
-
-  for (const [destinatarioHash, rol] of funcionarios.entries()) {
-    if (
-      !ventana.marcarProactivoRonda(params.claveOcurrencia, destinatarioHash)
-    ) {
-      resultados.push({
-        destinatarioHash,
-        rol,
-        estado: "ya_enviado_en_ronda",
-        idProveedor: null,
-      });
-      continue;
-    }
-
-    const enVentana = ventana.obtenerEnVentana(destinatarioHash, ahoraMs);
-    const sufijoId = `${params.claveOcurrencia}:${destinatarioHash.slice(0, 16)}`;
-
-    if (!enVentana) {
-      const idLocal = `ventana24h:${sufijoId}`;
-      await registrarMensajeEnEspina({
-        direccion: "saliente",
-        rol,
-        destinatarioHash,
-        resumen: `No se pudo entregar alerta proactiva fuera de la ventana de 24h de WhatsApp: ${resumirAcotado(params.resumenCambio, 400)}`,
-        enlaces: [enlace],
-        idProveedor: idLocal,
-        estadoEntrega: "fuera_de_ventana_24h",
-        http: { env, fetchImpl: params.fetchImpl },
-      });
-      resultados.push({
-        destinatarioHash,
-        rol,
-        estado: "fuera_de_ventana_24h",
-        idProveedor: idLocal,
-      });
-      continue;
-    }
-
-    const mensajeTexto = [
-      resumirAcotado(params.resumenCambio, 380),
-      `Revisa y gestiona en la Mesa de Control (requiere inicio de sesión): ${enlace}`,
-    ].join("\n");
-    const envio = await enviarTextoKapso({
-      destinoCrudo: enVentana.destinoCrudo,
-      texto: mensajeTexto,
-      env,
-      fetchImpl: params.fetchImpl,
-    });
-
-    const estadoEntrega = envio.ok
-      ? "enviado"
-      : envio.fueraDeVentana24h
-        ? "fuera_de_ventana_24h"
-        : "error_envio";
-    const idProveedor = envio.idProveedor ?? `${estadoEntrega}:${sufijoId}`;
-
-    await registrarMensajeEnEspina({
-      direccion: "saliente",
-      rol,
-      destinatarioHash,
-      resumen: envio.ok
-        ? mensajeTexto
-        : `Fallo al entregar alerta proactiva (${estadoEntrega}): ${resumirAcotado(params.resumenCambio, 380)}`,
-      enlaces: [enlace],
-      idProveedor,
-      estadoEntrega,
-      http: { env, fetchImpl: params.fetchImpl },
-    });
-
-    resultados.push({
-      destinatarioHash,
-      rol,
-      estado: estadoEntrega,
-      idProveedor,
-    });
+export async function cerrarMensajeWhatsApp(params: {
+  rol: RolWhatsApp;
+  destinatarioHash: string;
+  idProveedor: string;
+  estadoEntrega: Exclude<EstadoMensajeWhatsApp, "recibido">;
+  intencion: IntencionMensajeWhatsApp;
+  longitudTexto: number;
+  enlaces: string[];
+  idSalidaProveedor?: string;
+  http?: OpcionesHttp;
+}): Promise<ResultadoCierreWhatsApp> {
+  const payload: Record<string, unknown> = {
+    canal: "whatsapp",
+    direccion: "saliente",
+    rol: params.rol,
+    destinatarioHash: params.destinatarioHash,
+    idProveedor: params.idProveedor,
+    estadoEntrega: params.estadoEntrega,
+    intencion: params.intencion,
+    longitudTexto: params.longitudTexto,
+    enlaces: params.enlaces.slice(0, 10),
+  };
+  if (params.idSalidaProveedor) {
+    payload.idSalidaProveedor = params.idSalidaProveedor;
   }
 
-  return resultados;
+  const respuesta = await invocarAccion(
+    {
+      actionId: "agente.mensaje",
+      mode: "commit",
+      idempotencyKey: `wa:cerrar:${params.estadoEntrega}:${params.idProveedor}`,
+      payload,
+    },
+    params.http,
+  );
+
+  if (!respuesta.ok || !respuesta.datos) {
+    return {
+      ok: false,
+      status: respuesta.status,
+      error:
+        respuesta.error?.mensaje ?? "No se pudo cerrar la traza del mensaje.",
+    };
+  }
+
+  const cuerpo = respuesta.datos as Record<string, unknown>;
+  if (cuerpo.ok !== true) {
+    return {
+      ok: false,
+      status: respuesta.status,
+      error: "El kernel rechazó el cierre del mensaje.",
+    };
+  }
+
+  return { ok: true, status: respuesta.status };
 }

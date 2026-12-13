@@ -1,4 +1,5 @@
 import { conLectura } from "@control-vivo/kernel";
+import { nombrePublicable } from "@control-vivo/ontology";
 import {
   exigirSesionLectura,
   fechaIso,
@@ -132,10 +133,12 @@ export async function GET(solicitud: Request) {
       const maximo = BigInt(fila.monto_maximo_cop);
       const comprometido = BigInt(fila.comprometido_cop);
       const disponible = maximo > comprometido ? maximo - comprometido : 0n;
-      const cruda = fila.verificacion ?? {};
-      const esPersonaNatural =
-        cruda.tipoPersona === "natural" || cruda.esPersonaJuridica === false;
-      const esPersonaJuridica = !esPersonaNatural;
+      const esPersonaJuridica = nombrePublicable({
+        clase: "proveedor",
+        id: fila.id,
+        nombre: fila.razon_social,
+        verificacion: fila.verificacion,
+      });
       return {
         id: fila.id,
         esPersonaJuridica,

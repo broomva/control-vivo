@@ -94,7 +94,7 @@ beforeAll(async () => {
          (workspace_id, nit, razon_social, fecha_constitucion, actividad_ciiu, estado, monto_maximo_cop, verificacion)
        values
          ($1, '901234567-8', 'Suministros Andinos Ficticios SAS', '2018-04-12', '4690', 'precalificado', 500000000,
-          '{"simulado":true,"fuente":"RUES_SIMULADO","estadoRues":"activo","matriculaActiva":true,"representanteLegal":"Persona Ficticia Privada","beneficiariosFinales":["Propietario Oculto Uno"],"propietarios":[{"nombre":"Socio Secreto"}]}'::jsonb)
+          '{"simulado":true,"tipoPersona":"juridica","fuente":"RUES_SIMULADO","estadoRues":"activo","matriculaActiva":true,"representanteLegal":"Persona Ficticia Privada","beneficiariosFinales":["Propietario Oculto Uno"],"propietarios":[{"nombre":"Socio Secreto"}]}'::jsonb)
        returning id`,
       [workspaceId],
     );
@@ -320,8 +320,71 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     expect(textoCrudo).not.toContain("propietarios");
 
     const cuerpo = JSON.parse(textoCrudo);
+    expect(cuerpo.proveedores[0].esPersonaJuridica).toBe(true);
+    expect(cuerpo.proveedores[0].razonSocial).toBe(
+      "Suministros Andinos Ficticios SAS",
+    );
+    expect(cuerpo.proveedores[0].nit).toBe("901234567-8");
     expect(cuerpo.proveedores[0].verificacion.simulado).toBe(true);
     expect(cuerpo.proveedores[0].verificacion.estadoRues).toBe("activo");
+  });
+
+  test("Class A3: GET /api/lecturas/proveedores usa nombrePublicable canónico (ausente, vacío, mayúsculas o espacio final quedan anónimos)", async () => {
+    const casosAnonimos = [
+      {
+        nit: "900000001-1",
+        nombre: "Proveedor Sin Tipo Ficticio",
+        verificacion: { simulado: true, estadoRues: "activo" },
+      },
+      {
+        nit: "900000002-2",
+        nombre: "Proveedor Objeto Vacio Ficticio",
+        verificacion: {},
+      },
+      {
+        nit: "900000003-3",
+        nombre: "Proveedor Mayusculas Ficticio",
+        verificacion: { tipoPersona: "JURIDICA" },
+      },
+      {
+        nit: "900000004-4",
+        nombre: "Proveedor Espacio Final Ficticio",
+        verificacion: { tipoPersona: "juridica " },
+      },
+    ];
+
+    await conTransaccion(async (tx) => {
+      for (const caso of casosAnonimos) {
+        await tx.query(
+          `insert into proveedores
+             (workspace_id, nit, razon_social, fecha_constitucion, actividad_ciiu, estado, monto_maximo_cop, verificacion)
+           values ($1, $2, $3, '2020-01-01', '4690', 'precalificado', 50000000, $4::jsonb)`,
+          [
+            workspaceId,
+            caso.nit,
+            caso.nombre,
+            JSON.stringify(caso.verificacion),
+          ],
+        );
+      }
+      return { confirmar: true, valor: undefined };
+    });
+
+    for (const caso of casosAnonimos) {
+      const resp = await getProveedores(
+        solicitudConSesion(
+          `/api/lecturas/proveedores?nit=${encodeURIComponent(caso.nit)}`,
+        ),
+      );
+      expect(resp.status).toBe(200);
+      const textoCrudo = await resp.text();
+      expect(textoCrudo).not.toContain(caso.nombre);
+      const cuerpo = JSON.parse(textoCrudo);
+      expect(cuerpo.proveedores).toHaveLength(1);
+      expect(cuerpo.proveedores[0].esPersonaJuridica).toBe(false);
+      expect(cuerpo.proveedores[0].razonSocial).toBeNull();
+      expect(cuerpo.proveedores[0].nit).toBeNull();
+    }
   });
 
   test("GET /api/lecturas/tablero mantiene aislados ambos workspaces", async () => {

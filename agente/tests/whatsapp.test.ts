@@ -6,6 +6,7 @@ import { leerAtlasPublico } from "../agent/lib/atlas-publico";
 import {
   enlaceMesa,
   enlacePublico,
+  formatearRespuestaWhatsApp,
   PARAMETROS_VISTA_INICIO,
 } from "../agent/lib/enlaces";
 import {
@@ -20,22 +21,19 @@ import {
   type NombreHerramientaAgente,
   resolverAlcanceSesion,
 } from "../agent/lib/permisos-sesion";
-import { evaluarCambioRonda } from "../agent/lib/simulacion";
 import {
-  entregarAlertaProactivaARonda,
+  calcularHuellaRubrosCongelados,
+  evaluarCambioRonda,
+} from "../agent/lib/simulacion";
+import {
+  admitirMensajeWhatsApp,
+  cerrarMensajeWhatsApp,
   enviarTextoKapso,
   extraerMensajesEntrantesKapso,
-  garantizarEnlaceEnRespuesta,
   hashDestinatario,
-  LIMITE_WA_FUNCIONARIO_POR_VENTANA,
-  LIMITE_WA_PUBLICO_POR_VENTANA,
-  LimitadorConversacionWa,
   mensajeRechazoLimiteTasa,
   parsearFuncionarios,
-  RegistroMensajesVistos,
-  RegistroVentana24h,
   resolverRolWhatsApp,
-  VENTANA_SERVICIO_WA_MS,
   verificarFirmaKapso,
 } from "../agent/lib/whatsapp";
 
@@ -46,7 +44,17 @@ const KAPSO_KEY_PRUEBA = randomBytes(24).toString("hex");
 const PHONE_NUMBER_ID_FICTICIO = "000000000000001";
 const TELEFONO_CIUDADANO = "570000000001";
 const TELEFONO_FUNCIONARIO = "570000000002";
-const TELEFONO_FUNCIONARIO_SIN_VENTANA = "570000000003";
+
+const ENV_AISLADO_KEYS = [
+  "KAPSO_WEBHOOK_SECRET",
+  "KAPSO_API_KEY",
+  "KAPSO_PHONE_NUMBER_ID",
+  "KAPSO_API_BASE_URL",
+  "CONTROL_VIVO_URL",
+  "CONTROL_VIVO_AGENTE_TOKEN",
+  "CONTROL_VIVO_WA_HASH_KEY",
+  "CONTROL_VIVO_WA_FUNCIONARIOS",
+] as const;
 
 function hashObligatorio(numero: string, clave = CLAVE_HASH_PRUEBA): string {
   const valor = hashDestinatario(numero, clave);
@@ -67,8 +75,11 @@ function resolverDinamico(modulo: unknown, ctx: unknown): unknown {
   return obj[sym](ctx);
 }
 
-function firmar(cuerpoCrudo: string, secreto = SECRETO_PRUEBA): string {
-  return createHmac("sha256", secreto).update(cuerpoCrudo).digest("hex");
+function firmarBytes(
+  cuerpo: Uint8Array | string,
+  secreto = SECRETO_PRUEBA,
+): string {
+  return createHmac("sha256", secreto).update(cuerpo).digest("hex");
 }
 
 function sobreKapsoTexto(params: {
@@ -77,12 +88,13 @@ function sobreKapsoTexto(params: {
   body: string;
   direction?: string;
   type?: string;
+  timestamp?: string;
 }) {
   return {
     phone_number_id: PHONE_NUMBER_ID_FICTICIO,
     message: {
       id: params.id,
-      timestamp: "1730092800",
+      timestamp: params.timestamp ?? "1730092800",
       type: params.type ?? "text",
       from: params.from,
       text: { body: params.body },
@@ -99,42 +111,76 @@ function sobreKapsoTexto(params: {
   };
 }
 
-describe("Parte 1: firma Kapso, sobre v2, deduplicación y hash sin número crudo", () => {
-  test("verifica firma HMAC-SHA256 sobre cuerpo crudo en tiempo constante y rechaza manipulaciones", () => {
-    const crudo = JSON.stringify(
+function guardarEntorno(): Record<string, string | undefined> {
+  const copia: Record<string, string | undefined> = {};
+  for (const k of ENV_AISLADO_KEYS) {
+    copia[k] = process.env[k];
+  }
+  return copia;
+}
+
+function restaurarEntorno(copia: Record<string, string | undefined>): void {
+  for (const k of ENV_AISLADO_KEYS) {
+    if (copia[k] === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = copia[k];
+    }
+  }
+}
+
+describe("Parte 1 y Hallazgo 8: firma HMAC sobre bytes crudos, extracción Kapso v2 y hash de conversación", () => {
+  test("verifica X-Webhook-Signature sobre bytes crudos UTF-8 (Uint8Array) y falla cerrada ante cualquier alteración", () => {
+    const textoMultibyte = JSON.stringify(
       sobreKapsoTexto({
-        id: "wamid.1",
+        id: "wamid.bytes.1",
         from: TELEFONO_CIUDADANO,
-        body: "Hola",
+        body: "¿Cuánto se pagó en café y acueducto?",
       }),
     );
-    const firmaValida = firmar(crudo);
-    expect(verificarFirmaKapso(crudo, firmaValida, SECRETO_PRUEBA)).toBe(true);
+    const bytesCrudos = new TextEncoder().encode(textoMultibyte);
+    const firmaValida = firmarBytes(bytesCrudos);
 
-    // Un solo espacio adicional en el cuerpo crudo invalida la firma
-    expect(verificarFirmaKapso(`${crudo} `, firmaValida, SECRETO_PRUEBA)).toBe(
+    expect(verificarFirmaKapso(bytesCrudos, firmaValida, SECRETO_PRUEBA)).toBe(
+      true,
+    );
+
+    // Alterar un solo byte invalida la firma
+    const bytesAlterados = new Uint8Array(bytesCrudos);
+    bytesAlterados[bytesAlterados.length - 1] ^= 0x01;
+    expect(
+      verificarFirmaKapso(bytesAlterados, firmaValida, SECRETO_PRUEBA),
+    ).toBe(false);
+    expect(verificarFirmaKapso(bytesCrudos, null, SECRETO_PRUEBA)).toBe(false);
+    expect(verificarFirmaKapso(bytesCrudos, "no-es-hex", SECRETO_PRUEBA)).toBe(
       false,
     );
-    expect(verificarFirmaKapso(crudo, null, SECRETO_PRUEBA)).toBe(false);
-    expect(verificarFirmaKapso(crudo, "no-es-hex", SECRETO_PRUEBA)).toBe(false);
-    expect(verificarFirmaKapso(crudo, firmaValida, "otro-secreto")).toBe(false);
+    expect(
+      verificarFirmaKapso(
+        bytesCrudos,
+        firmaValida,
+        randomBytes(24).toString("hex"),
+      ),
+    ).toBe(false);
   });
 
-  test("extrae solo mensajes entrantes de texto en sobres v2 simples y batch, ignorando lo demás", () => {
+  test("extrae solo mensajes entrantes de texto en sobres v2 simples y batch, conservando marcaProveedorMs", () => {
     const individual = sobreKapsoTexto({
-      id: "wamid.txt.1",
+      id: "wamid.ind.1",
       from: TELEFONO_CIUDADANO,
-      body: "¿Dónde se necesita ayuda?",
+      body: "¿Cuánto se ha contratado en Pereira?",
+      timestamp: "1730092800",
     });
     const extraidos = extraerMensajesEntrantesKapso(
       individual,
       "whatsapp.message.received",
     );
     expect(extraidos).toHaveLength(1);
-    expect(extraidos[0].idProveedor).toBe("wamid.txt.1");
-    expect(extraidos[0].texto).toBe("¿Dónde se necesita ayuda?");
+    expect(extraidos[0].idProveedor).toBe("wamid.ind.1");
+    expect(extraidos[0].texto).toBe("¿Cuánto se ha contratado en Pereira?");
+    expect(extraidos[0].marcaProveedorMs).toBe(1_730_092_800_000);
 
-    // Otros eventos (estado delivered/read) se ignoran
+    // Evento distinto de whatsapp.message.received se ignora
     expect(
       extraerMensajesEntrantesKapso(individual, "whatsapp.message.delivered"),
     ).toEqual([]);
@@ -158,24 +204,17 @@ describe("Parte 1: firma Kapso, sobre v2, deduplicación y hash sin número crud
           direction: "outbound",
         }),
         sobreKapsoTexto({
-          id: "wamid.ok",
+          id: "wamid.ok.2",
           from: TELEFONO_CIUDADANO,
-          body: "Consulta real",
+          body: "Consulta ciudadana válida",
         }),
       ],
     };
-    const filtrados = extraerMensajesEntrantesKapso(
+    const desdeLote = extraerMensajesEntrantesKapso(
       lote,
       "whatsapp.message.received",
     );
-    expect(filtrados.map((m) => m.idProveedor)).toEqual(["wamid.ok"]);
-  });
-
-  test("es idempotente por id de mensaje del proveedor", () => {
-    const vistos = new RegistroMensajesVistos();
-    expect(vistos.registrarSiNuevo("wamid.dup.1")).toBe(true);
-    expect(vistos.registrarSiNuevo("wamid.dup.1")).toBe(false);
-    expect(vistos.registrarSiNuevo("wamid.dup.2")).toBe(true);
+    expect(desdeLote.map((m) => m.idProveedor)).toEqual(["wamid.ok.2"]);
   });
 
   test("direcciona conversaciones por hash HMAC con clave y nunca incluye el número crudo en auth", () => {
@@ -197,8 +236,8 @@ describe("Parte 1: firma Kapso, sobre v2, deduplicación y hash sin número crud
   });
 });
 
-describe("Parte 2: control de acceso por rol en código, Atlas público y personas naturales", () => {
-  const TODAS_LAS_HERRAMIENTAS: NombreHerramientaAgente[] = [
+describe("Parte 2 y Class A2: control de acceso por rol, Atlas público y constructor único de enlaces", () => {
+  const todasLasHerramientas: NombreHerramientaAgente[] = [
     "leer_atlas_publico",
     "leer_tablero",
     "leer_alertas",
@@ -219,113 +258,161 @@ describe("Parte 2: control de acceso por rol en código, Atlas público y person
       CONTROL_VIVO_WA_FUNCIONARIOS: `${hashOficial}:coordinador,${TELEFONO_CIUDADANO}:coordinador,${hashPublico}:service_agent`,
     };
 
-    // Números sin hash y el rol service_agent son rechazados por el parser
     const mapa = parsearFuncionarios(env.CONTROL_VIVO_WA_FUNCIONARIOS);
     expect(mapa.size).toBe(1);
     expect(mapa.get(hashOficial)).toBe("coordinador");
 
-    const rolPublico = resolverRolWhatsApp(hashPublico, env);
-    expect(rolPublico).toEqual({ alcance: "publico", rol: "publico" });
+    expect(resolverRolWhatsApp(hashPublico, env)).toEqual({
+      alcance: "publico",
+      rol: "publico",
+    });
+    expect(resolverRolWhatsApp(hashOficial, env)).toEqual({
+      alcance: "funcionario",
+      rol: "coordinador",
+    });
 
-    const rolOficial = resolverRolWhatsApp(hashOficial, env);
-    expect(rolOficial).toEqual({ alcance: "funcionario", rol: "coordinador" });
-
-    const alcancePublico = resolverAlcanceSesion(
-      construirAuthWhatsApp({
-        destinatarioHash: hashPublico,
-        alcance: rolPublico.alcance,
-        rol: rolPublico.rol,
-      }),
-    );
-    const alcanceOficial = resolverAlcanceSesion(
-      construirAuthWhatsApp({
-        destinatarioHash: hashOficial,
-        alcance: rolOficial.alcance,
-        rol: rolOficial.rol,
-      }),
-    );
-
-    const permitidasPublico = TODAS_LAS_HERRAMIENTAS.filter((h) =>
-      herramientaPermitidaParaAlcance(h, alcancePublico),
+    const permitidasPublico = todasLasHerramientas.filter((h) =>
+      herramientaPermitidaParaAlcance(h, "whatsapp_publico"),
     );
     expect(permitidasPublico).toEqual(["leer_atlas_publico"]);
 
-    const permitidasOficial = TODAS_LAS_HERRAMIENTAS.filter((h) =>
-      herramientaPermitidaParaAlcance(h, alcanceOficial),
+    const permitidasFuncionario = todasLasHerramientas.filter((h) =>
+      herramientaPermitidaParaAlcance(h, "whatsapp_funcionario"),
     );
-    expect(permitidasOficial).toContain("leer_tablero");
-    expect(permitidasOficial).toContain("leer_alertas");
-    expect(permitidasOficial).not.toContain("confirmar_accion");
+    expect(permitidasFuncionario).not.toContain("confirmar_accion");
+    expect(permitidasFuncionario).toContain("leer_tablero");
+    expect(permitidasFuncionario).toContain("leer_alertas");
+    expect(permitidasFuncionario).toContain("simular_accion");
+
+    const permitidasInterno = todasLasHerramientas.filter((h) =>
+      herramientaPermitidaParaAlcance(h, "interno"),
+    );
+    expect(permitidasInterno).toContain("confirmar_accion");
+
+    expect(
+      resolverAlcanceSesion(
+        construirAuthWhatsApp({
+          destinatarioHash: hashPublico,
+          alcance: "publico",
+          rol: "publico",
+        }),
+      ),
+    ).toBe("whatsapp_publico");
+    expect(
+      resolverAlcanceSesion(
+        construirAuthWhatsApp({
+          destinatarioHash: hashOficial,
+          alcance: "funcionario",
+          rol: "coordinador",
+        }),
+      ),
+    ).toBe("whatsapp_funcionario");
+    expect(resolverAlcanceSesion(null)).toBe("interno");
   });
 
-  test("leerAtlasPublico consulta /datos/sismo sin Authorization y anonimiza personas naturales", async () => {
-    const cabecerasVistas: Headers[] = [];
+  test("leerAtlasPublico lee sin Authorization y anonimiza personas naturales (Ley 1581)", async () => {
+    let cabecerasEnviadas: HeadersInit | undefined;
     const fetchFalso = (async (
-      input: RequestInfo | URL,
+      _url: string | URL | Request,
       init?: RequestInit,
     ) => {
-      cabecerasVistas.push(new Headers(init?.headers));
-      const url = String(input);
-      expect(url).toContain("/datos/sismo/contratos.json");
-      return new Response(
-        JSON.stringify([
-          {
-            id: "C-1",
-            valorCop: "8400000",
-            facturadoCop: "0",
-            pagadoCop: "0",
-            entidad: { nombre: "MUNICIPIO PEREIRA", municipio: "PEREIRA" },
-            proveedor: {
-              id: "123456789",
-              nombre: "Juan Perez",
-              tipo: "natural",
-            },
+      cabecerasEnviadas = init?.headers;
+      return Response.json([
+        {
+          id: "c-1",
+          valorCop: "12000000",
+          proveedor: {
+            id: "1012345678",
+            nombre: "Juan Carlos Perez Persona Natural",
+            tipo: "natural",
           },
-          {
-            id: "C-2",
-            valorCop: "50000000",
-            facturadoCop: "25000000",
-            pagadoCop: "25000000",
-            entidad: { nombre: "MUNICIPIO PEREIRA", municipio: "PEREIRA" },
-            proveedor: {
-              id: "901829561",
-              nombre: "DELTA CONSTRUCCIONES S.A.S",
-              tipo: "juridica",
-            },
+        },
+        {
+          id: "c-2",
+          valorCop: "250000000",
+          proveedor: {
+            id: "901829561",
+            nombre: "DELTA CONSTRUCCIONES S.A.S",
+            tipo: "juridica",
           },
-        ]),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
+        },
+        {
+          id: "c-3",
+          valorCop: "5000000",
+          proveedor: {
+            id: "901000111",
+            nombre: "Contratista Sin Tipo Declarado",
+          },
+        },
+      ]);
     }) as typeof fetch;
 
-    const res = await leerAtlasPublico(
-      { seccion: "contratos", filtro: "PEREIRA" },
+    const resultado = await leerAtlasPublico(
+      { seccion: "contratos" },
       {
         env: { CONTROL_VIVO_URL: "https://control-vivo.example" },
         fetchImpl: fetchFalso,
       },
     );
 
-    expect(res.ok).toBe(true);
-    expect(cabecerasVistas[0].get("authorization")).toBeNull();
-    expect(res.enlaces.atlas).toBe("https://control-vivo.example/atlas");
+    expect(resultado.ok).toBe(true);
+    expect(new Headers(cabecerasEnviadas).get("authorization")).toBeNull();
 
-    const filas = (
-      res as { datos: Array<{ proveedor: Record<string, unknown> }> }
-    ).datos;
-    expect(filas).toHaveLength(2);
-    // Persona natural: jamás se expone nombre ni documento
-    expect(filas[0].proveedor).toEqual({
-      tipo: "natural",
-      nit: null,
-      nombre: null,
-    });
-    // Persona jurídica: sí conserva nombre y NIT
-    expect(filas[1].proveedor).toEqual({
-      tipo: "juridica",
-      nit: "901829561",
-      nombre: "DELTA CONSTRUCCIONES S.A.S",
-    });
+    const serializado = JSON.stringify(resultado.datos);
+    expect(serializado).not.toContain("Juan Carlos Perez");
+    expect(serializado).not.toContain("1012345678");
+    expect(serializado).not.toContain("Contratista Sin Tipo Declarado");
+    expect(serializado).toContain("DELTA CONSTRUCCIONES S.A.S");
+  });
+
+  test("Class A2: formatearRespuestaWhatsApp elimina URL de Mesa, origen externo y tokens en respuestas públicas y solo adjunta enlaces construidos", () => {
+    const env = { CONTROL_VIVO_URL: "https://control-vivo.example" };
+
+    // Caso 1: respuesta pública con URL de Mesa, URL extranjera, dominio suelto y URLs con tokens
+    const respuestaPeligrosa = [
+      "Pereira registra 203 contratos.",
+      "Ver Mesa: https://control-vivo.example/mesa/alertas?secret=1",
+      "Externo: https://atacante.example/phish?x=1 y evil.example/robo?k=9",
+      "Con token: https://control-vivo.example/?aportante=act-1&token=secreto123",
+      "Atlas con token: https://control-vivo.example/atlas?vista=flujo&access_token=abc999",
+    ].join(" ");
+
+    const pub = formatearRespuestaWhatsApp(respuestaPeligrosa, "publico", env);
+    expect(pub.texto).not.toContain("/mesa");
+    expect(pub.texto).not.toContain("atacante.example");
+    expect(pub.texto).not.toContain("evil.example");
+    expect(pub.texto).not.toContain("token=");
+    expect(pub.texto).not.toContain("secreto123");
+    expect(pub.texto).not.toContain("access_token");
+    expect(pub.texto).not.toContain("abc999");
+    expect(pub.texto).not.toContain("secret=1");
+    expect(pub.enlaces).toEqual([
+      `https://control-vivo.example/?${PARAMETROS_VISTA_INICIO.actorId}=act-1`,
+      "https://control-vivo.example/atlas?vista=flujo",
+    ]);
+
+    // Caso 2: respuesta pública que solo trae URL de Mesa y URL externa → cae en enlace público por defecto (/atlas)
+    const soloIlegales =
+      "Revisa /mesa/acciones y https://otro-sitio.example/trampa?token=xyz";
+    const pubFallback = formatearRespuestaWhatsApp(
+      soloIlegales,
+      "publico",
+      env,
+    );
+    expect(pubFallback.texto).not.toContain("/mesa");
+    expect(pubFallback.texto).not.toContain("otro-sitio.example");
+    expect(pubFallback.texto).not.toContain("token=xyz");
+    expect(pubFallback.enlaces).toEqual(["https://control-vivo.example/atlas"]);
+
+    // Caso 3: funcionario conserva /mesa reconstruida sin query string y elimina orígenes externos
+    const fun = formatearRespuestaWhatsApp(
+      "Hay 2 alertas abiertas en https://control-vivo.example/mesa/alertas?token=leak y https://externo.example/x",
+      "funcionario",
+      env,
+    );
+    expect(fun.texto).not.toContain("externo.example");
+    expect(fun.texto).not.toContain("token=leak");
+    expect(fun.enlaces).toEqual(["https://control-vivo.example/mesa/alertas"]);
   });
 
   test("enlacePublico y enlaceMesa centralizan todas las rutas públicas (/, constancia, seguimiento, atlas) y autenticadas (/mesa)", () => {
@@ -368,200 +455,139 @@ describe("Parte 2: control de acceso por rol en código, Atlas público y person
       "https://control-vivo.example/mesa/acciones",
     );
   });
-
-  test("garantizarEnlaceEnRespuesta asegura enlace público para ciudadano y /mesa para funcionario", () => {
-    const env = { CONTROL_VIVO_URL: "https://control-vivo.example" };
-    const pub = garantizarEnlaceEnRespuesta(
-      "Pereira registra 203 contratos.",
-      "publico",
-      env,
-    );
-    expect(pub.texto).toContain("https://control-vivo.example/atlas");
-    expect(pub.enlaces).toContain("https://control-vivo.example/atlas");
-
-    // También acepta la vista ciudadana/donante en `/` con parámetros
-    const pubInicio = garantizarEnlaceEnRespuesta(
-      "Consulta el aporte en https://control-vivo.example/?aportante=act-1",
-      "publico",
-      env,
-    );
-    expect(pubInicio.texto).not.toContain("/atlas");
-    expect(pubInicio.enlaces).toContain(
-      "https://control-vivo.example/?aportante=act-1",
-    );
-
-    const fun = garantizarEnlaceEnRespuesta(
-      "Hay 2 alertas abiertas en AGU-01.",
-      "funcionario",
-      env,
-    );
-    expect(fun.texto).toContain("https://control-vivo.example/mesa/alertas");
-    expect(fun.enlaces).toContain("https://control-vivo.example/mesa/alertas");
-  });
 });
 
-describe("Parte 3: entrega proactiva dentro de ventana 24h, tope 1 por funcionario/ronda y sin bucle por AGENTE_MENSAJE", () => {
-  test("envía 1 mensaje dentro de 24h, omite y registra fuera de 24h, y nunca duplica en la misma ronda", async () => {
-    const hashEnVentana = hashObligatorio(
-      TELEFONO_FUNCIONARIO,
-      CLAVE_HASH_PRUEBA,
-    );
-    const hashFueraVentana = hashObligatorio(
-      TELEFONO_FUNCIONARIO_SIN_VENTANA,
-      CLAVE_HASH_PRUEBA,
-    );
-    const ahoraMs = Date.UTC(2026, 11, 12, 18, 0, 0);
-
-    const ventana = new RegistroVentana24h();
-    ventana.registrarEntranteFuncionario(
-      hashEnVentana,
-      TELEFONO_FUNCIONARIO,
-      "coordinador",
-      ahoraMs - 2 * 60 * 60 * 1000, // hace 2 horas -> dentro de 24h
-    );
-    ventana.registrarEntranteFuncionario(
-      hashFueraVentana,
-      TELEFONO_FUNCIONARIO_SIN_VENTANA,
-      "aprobador",
-      ahoraMs - VENTANA_SERVICIO_WA_MS - 60_000, // > 24h -> fuera de ventana
-    );
-
-    const enviosKapso: Array<{
-      url: string;
-      apiKey: string | null;
-      body: unknown;
-    }> = [];
-    const registrosEspina: Array<Record<string, unknown>> = [];
-
-    const fetchFalso = (async (
-      input: RequestInfo | URL,
+describe("Class B: admisión y cierre durable vía kernel, exclusión de AGENTE_MENSAJE y límites de pasos", () => {
+  test("admitirMensajeWhatsApp y cerrarMensajeWhatsApp no envían campo resumen ni filtran fallos del kernel", async () => {
+    const payloadsEnviados: Record<string, unknown>[] = [];
+    const fetchOk = (async (
+      _url: string | URL | Request,
       init?: RequestInit,
     ) => {
-      const url = String(input);
-      const body = init?.body ? JSON.parse(String(init.body)) : null;
-      if (url.includes("/meta/whatsapp/v24.0/")) {
-        enviosKapso.push({
-          url,
-          apiKey: new Headers(init?.headers).get("x-api-key"),
-          body,
-        });
-        return new Response(
-          JSON.stringify({
-            messaging_product: "whatsapp",
-            messages: [{ id: "wamid.proactivo.1" }],
-          }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
-      }
-      if (url.includes("/api/actions/agente.mensaje")) {
-        registrosEspina.push(body as Record<string, unknown>);
-        return new Response(
-          JSON.stringify({ ok: true, decision: "permitido", alertas: [] }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
-      }
-      throw new Error(`URL inesperada: ${url}`);
+      const cuerpo = JSON.parse(String(init?.body ?? "{}")) as Record<
+        string,
+        unknown
+      >;
+      payloadsEnviados.push(cuerpo);
+      return Response.json({
+        ok: true,
+        repetido: false,
+        datos: {
+          duplicado: false,
+          permitidoPorCuota: true,
+          debeEnviarAvisoLimite: false,
+          estadoEntrega: "recibido",
+        },
+      });
     }) as typeof fetch;
 
-    const env = {
-      CONTROL_VIVO_URL: "https://control-vivo.example",
-      CONTROL_VIVO_AGENTE_TOKEN: TOKEN_AGENTE_PRUEBA,
-      KAPSO_API_KEY: KAPSO_KEY_PRUEBA,
-      KAPSO_API_BASE_URL: "https://kapso.example",
-      KAPSO_PHONE_NUMBER_ID: PHONE_NUMBER_ID_FICTICIO,
-      CONTROL_VIVO_WA_FUNCIONARIOS: `${hashEnVentana}:coordinador,${hashFueraVentana}:aprobador`,
+    const hashPub = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_PRUEBA);
+    const http = {
+      env: {
+        CONTROL_VIVO_URL: "https://control-vivo.example",
+        CONTROL_VIVO_AGENTE_TOKEN: TOKEN_AGENTE_PRUEBA,
+      },
+      fetchImpl: fetchOk,
     };
 
-    const res1 = await entregarAlertaProactivaARonda({
-      claveOcurrencia: "ronda:2026-12-12T18:00Z",
-      resumenCambio:
-        "Nuevo bloqueo por cupo en AGU-01: faltan 25.000.000 COP sobre total 500.000.000 COP.",
-      ventana,
-      ahoraMs,
-      env,
-      fetchImpl: fetchFalso,
+    const adm = await admitirMensajeWhatsApp({
+      rol: "publico",
+      destinatarioHash: hashPub,
+      idProveedor: "wamid.cli.1",
+      intencion: "consulta_publica",
+      longitudTexto: 42,
+      marcaProveedorMs: 1_730_092_800_000,
+      http,
     });
+    expect(adm.ok).toBe(true);
+    expect(adm.duplicado).toBe(false);
+    expect(adm.permitidoPorCuota).toBe(true);
 
-    // Solo el funcionario en ventana recibe WhatsApp
-    expect(enviosKapso).toHaveLength(1);
-    expect(enviosKapso[0].url).toBe(
-      `https://kapso.example/meta/whatsapp/v24.0/${PHONE_NUMBER_ID_FICTICIO}/messages`,
-    );
-    expect(enviosKapso[0].apiKey).toBe(KAPSO_KEY_PRUEBA);
-    expect(res1.map((r) => r.estado)).toEqual([
-      "enviado",
-      "fuera_de_ventana_24h",
-    ]);
-
-    // Ambos dejan constancia en agente.mensaje sin número crudo
-    expect(registrosEspina).toHaveLength(2);
-    expect(JSON.stringify(registrosEspina)).not.toContain(TELEFONO_FUNCIONARIO);
-    expect(JSON.stringify(registrosEspina)).not.toContain(
-      TELEFONO_FUNCIONARIO_SIN_VENTANA,
-    );
-    const payloads = registrosEspina.map(
-      (r) => r.payload as Record<string, unknown>,
-    );
-    expect(payloads[0].estadoEntrega).toBe("enviado");
-    expect(payloads[0].idProveedor).toBe("wamid.proactivo.1");
-    expect(payloads[1].estadoEntrega).toBe("fuera_de_ventana_24h");
-
-    // Reintento en la misma ronda -> jamás envía un segundo mensaje
-    const res2 = await entregarAlertaProactivaARonda({
-      claveOcurrencia: "ronda:2026-12-12T18:00Z",
-      resumenCambio: "Misma ronda.",
-      ventana,
-      ahoraMs,
-      env,
-      fetchImpl: fetchFalso,
+    const cierre = await cerrarMensajeWhatsApp({
+      rol: "publico",
+      destinatarioHash: hashPub,
+      idProveedor: "wamid.cli.1",
+      estadoEntrega: "respondido",
+      intencion: "consulta_publica",
+      longitudTexto: 88,
+      enlaces: ["https://control-vivo.example/atlas"],
+      idSalidaProveedor: "wamid.out.cli.1",
+      http,
     });
-    expect(res2.every((r) => r.estado === "ya_enviado_en_ronda")).toBe(true);
-    expect(enviosKapso).toHaveLength(1);
+    expect(cierre.ok).toBe(true);
+
+    // Ningún payload contiene `resumen`
+    for (const p of payloadsEnviados) {
+      const inner = p.payload as Record<string, unknown>;
+      expect("resumen" in inner).toBe(false);
+    }
+
+    // Un 500 del kernel se propaga como ok: false (nunca se ignora)
+    const admError = await admitirMensajeWhatsApp({
+      rol: "publico",
+      destinatarioHash: hashPub,
+      idProveedor: "wamid.cli.err",
+      intencion: "consulta_publica",
+      longitudTexto: 12,
+      marcaProveedorMs: 1_730_092_800_000,
+      http: {
+        env: http.env,
+        fetchImpl: (async () =>
+          Response.json({ ok: false }, { status: 500 })) as typeof fetch,
+      },
+    });
+    expect(admError.ok).toBe(false);
+    expect(admError.status).toBe(500);
   });
 
-  test("evaluarCambioRonda ignora AGENTE_MENSAJE para no disparar rondas en bucle", () => {
+  test("AGENTE_MENSAJE queda excluido de la detección de cambios en rondas para evitar bucles", () => {
     const tablero = {
-      workspace: { id: "ws-1", nombre: "Demo", totalComprometidoCop: "1000" },
-      alertasAbiertas: 1,
+      workspace: {
+        id: "ws-1",
+        nombre: "Ficticio",
+        totalComprometidoCop: "1000",
+      },
       rubros: [],
     };
-    const cambioInicial = evaluarCambioRonda(tablero, {
-      alertas: [],
-      ultimaNotaAgente: null,
-      consultadoEn: "2026-12-12T18:00:00.000Z",
-    });
-    const alertasSoloMensaje = {
+    const alertas = {
       alertas: [
         {
-          id: "al-msg-1",
-          nivel: "aviso",
+          id: "a-msg-1",
           codigo: "AGENTE_MENSAJE",
-          mensaje: "Respuesta enviada",
+          nivel: "aviso",
+          mensaje: "Mensaje whatsapp (recibido) · rol publico · 18 caracteres.",
           creadoEn: "2026-12-12T18:05:00.000Z",
+        },
+        {
+          id: "a-nota-1",
+          codigo: "AGENTE_NOTA",
+          nivel: "aviso",
+          mensaje: "Ronda previa",
+          creadoEn: "2026-12-12T18:00:00.000Z",
         },
       ],
       ultimaNotaAgente: {
-        eventoId: "ev-prev-1",
-        resumen: "Sin novedades previas",
+        eventoId: "ev-1",
+        resumen: "Ronda previa",
+        referencias: [
+          "cursor:2026-12-12T18:00:00.000Z",
+          `estado:${calcularHuellaRubrosCongelados(tablero)}`,
+        ],
         creadoEn: "2026-12-12T18:00:00.000Z",
-        referencias: [`estado:${cambioInicial.huellaEstadoActual}`],
       },
       consultadoEn: "2026-12-12T18:10:00.000Z",
     };
-    const evaluacion = evaluarCambioRonda(tablero, alertasSoloMensaje);
-    expect(evaluacion.cambioDetectado).toBe(false);
+
+    const evalSinCambio = evaluarCambioRonda(tablero, alertas);
+    expect(evalSinCambio.cambioDetectado).toBe(false);
+    expect(evalSinCambio.alertasNuevas).toHaveLength(0);
   });
 
-  test("enviarTextoKapso detecta error 131047 fuera de ventana 24h sin exponer clave ni número", async () => {
+  test("enviarTextoKapso nunca filtra la clave API ni el teléfono en errores", async () => {
     const fetchFalso = (async () =>
-      new Response(
-        JSON.stringify({
-          error: {
-            code: 131047,
-            message: "Re-engagement message outside 24-hour window",
-          },
-        }),
-        { status: 400, headers: { "content-type": "application/json" } },
+      Response.json(
+        { error: { code: 131047, message: "Re-engagement message" } },
+        { status: 400 },
       )) as typeof fetch;
 
     const res = await enviarTextoKapso({
@@ -574,281 +600,435 @@ describe("Parte 3: entrega proactiva dentro de ventana 24h, tope 1 por funcionar
       fetchImpl: fetchFalso,
     });
     expect(res.ok).toBe(false);
-    expect(res.fueraDeVentana24h).toBe(true);
     expect(JSON.stringify(res)).not.toContain(KAPSO_KEY_PRUEBA);
     expect(JSON.stringify(res)).not.toContain(TELEFONO_FUNCIONARIO);
   });
-});
 
-describe("Parte 5: límites de tasa por conversación y pasos por turno según rol", () => {
-  test("aplica tope de tasa por conversación y devuelve mensaje de rechazo acorde al rol", () => {
-    const limitador = new LimitadorConversacionWa();
-    const ahora = 1_700_000_000_000;
-    const hashPub = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_PRUEBA);
-    const hashFun = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_PRUEBA);
+  test("mensajeRechazoLimiteTasa y límites de pasos por turno diferencian público, funcionario e interno", () => {
+    const pubMsg = mensajeRechazoLimiteTasa("publico", {
+      CONTROL_VIVO_URL: "https://control-vivo.example",
+    });
+    expect(pubMsg.enlaces).toEqual(["https://control-vivo.example/"]);
+    expect(pubMsg.texto).toContain("https://control-vivo.example/");
 
-    for (let i = 0; i < LIMITE_WA_PUBLICO_POR_VENTANA; i += 1) {
-      expect(
-        limitador.verificarYRegistrar(hashPub, "publico", ahora + i * 1000)
-          .permitido,
-      ).toBe(true);
-    }
-    const rechazadoPub = limitador.verificarYRegistrar(
-      hashPub,
-      "publico",
-      ahora + 10_000,
-    );
-    expect(rechazadoPub.permitido).toBe(false);
+    const funMsg = mensajeRechazoLimiteTasa("funcionario", {
+      CONTROL_VIVO_URL: "https://control-vivo.example",
+    });
+    expect(funMsg.enlaces).toEqual([
+      "https://control-vivo.example/mesa/alertas",
+    ]);
+    expect(funMsg.texto).toContain("https://control-vivo.example/mesa/alertas");
+
     expect(
-      mensajeRechazoLimiteTasa("publico", {
-        CONTROL_VIVO_URL: "https://control-vivo.example",
-      }),
-    ).toContain("https://control-vivo.example/");
-
-    for (let i = 0; i < LIMITE_WA_FUNCIONARIO_POR_VENTANA; i += 1) {
-      expect(
-        limitador.verificarYRegistrar(hashFun, "funcionario", ahora + i * 1000)
-          .permitido,
-      ).toBe(true);
-    }
-    const rechazadoFun = limitador.verificarYRegistrar(
-      hashFun,
-      "funcionario",
-      ahora + 25_000,
-    );
-    expect(rechazadoFun.permitido).toBe(false);
+      evaluarLimitePasos({
+        pasosActuales: MAX_PASOS_TURNO_WA_PUBLICO - 1,
+        esProgramada: false,
+        alcance: "whatsapp_publico",
+      }).excedido,
+    ).toBe(false);
     expect(
-      mensajeRechazoLimiteTasa("funcionario", {
-        CONTROL_VIVO_URL: "https://control-vivo.example",
-      }),
-    ).toContain("https://control-vivo.example/mesa/alertas");
-  });
-
-  test("la sesión pública tiene menos pasos máximos por turno que funcionario e interno", () => {
-    expect(MAX_PASOS_TURNO_WA_PUBLICO).toBeLessThan(
-      MAX_PASOS_TURNO_WA_FUNCIONARIO,
-    );
-    expect(MAX_PASOS_TURNO_WA_FUNCIONARIO).toBeLessThan(
-      MAX_PASOS_TURNO_INTERACTIVO,
-    );
-
-    const pasoPublicoOk = evaluarLimitePasos({
-      pasosActuales: MAX_PASOS_TURNO_WA_PUBLICO - 1,
-      esProgramada: false,
-      alcance: "whatsapp_publico",
-    });
-    expect(pasoPublicoOk.excedido).toBe(false);
-
-    const pasoPublicoExcedido = evaluarLimitePasos({
-      pasosActuales: MAX_PASOS_TURNO_WA_PUBLICO,
-      esProgramada: false,
-      alcance: "whatsapp_publico",
-    });
-    expect(pasoPublicoExcedido.excedido).toBe(true);
-
-    const pasoFuncionarioMismoNumero = evaluarLimitePasos({
-      pasosActuales: MAX_PASOS_TURNO_WA_PUBLICO,
-      esProgramada: false,
-      alcance: "whatsapp_funcionario",
-    });
-    expect(pasoFuncionarioMismoNumero.excedido).toBe(false);
+      evaluarLimitePasos({
+        pasosActuales: MAX_PASOS_TURNO_WA_PUBLICO,
+        esProgramada: false,
+        alcance: "whatsapp_publico",
+      }).excedido,
+    ).toBe(true);
+    expect(
+      evaluarLimitePasos({
+        pasosActuales: MAX_PASOS_TURNO_WA_FUNCIONARIO - 1,
+        esProgramada: false,
+        alcance: "whatsapp_funcionario",
+      }).excedido,
+    ).toBe(false);
+    expect(
+      evaluarLimitePasos({
+        pasosActuales: MAX_PASOS_TURNO_WA_FUNCIONARIO,
+        esProgramada: false,
+        alcance: "whatsapp_funcionario",
+      }).excedido,
+    ).toBe(true);
+    expect(
+      evaluarLimitePasos({
+        pasosActuales: MAX_PASOS_TURNO_INTERACTIVO - 1,
+        esProgramada: false,
+        alcance: "interno",
+      }).excedido,
+    ).toBe(false);
   });
 });
 
+// Hallazgo 7: en CI, si falta `eve` en agente/node_modules, las pruebas de
+// integración DEBEN FALLAR (nunca omitirse en silencio con describe.if).
 const TIENE_EVE_INSTALADO = existsSync(
   resolve(import.meta.dir, "../node_modules/eve/package.json"),
 );
 
-describe.if(TIENE_EVE_INSTALADO)(
-  "integración real eve: defineDynamic y ruta POST /eve/v1/whatsapp/webhook",
-  () => {
-    test("las herramientas defineDynamic reales retornan null en sesión pública y ocultan confirmar_accion a funcionarios por WhatsApp", async () => {
-      const leerTableroDyn = (await import("../agent/tools/leer_tablero"))
-        .default;
-      const confirmarDyn = (await import("../agent/tools/confirmar_accion"))
-        .default;
+function exigirEveEnIntegracion(): boolean {
+  if (TIENE_EVE_INSTALADO) {
+    return true;
+  }
+  if (process.env.CI) {
+    throw new Error(
+      "Dependencia 'eve' ausente en agente/node_modules durante CI; las pruebas de integración no pueden omitirse.",
+    );
+  }
+  return false;
+}
 
-      const hashPub = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_PRUEBA);
-      const hashFun = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_PRUEBA);
+describe("integración con eve (defineDynamic y ruta POST /eve/v1/whatsapp/webhook)", () => {
+  test("las herramientas defineDynamic reales filtran herramientas por rol en el código de eve", async () => {
+    if (!exigirEveEnIntegracion()) {
+      return;
+    }
 
-      const ctxPublico = {
-        session: {
-          auth: {
-            current: construirAuthWhatsApp({
-              destinatarioHash: hashPub,
-              alcance: "publico",
-              rol: "publico",
-            }),
-          },
+    const { default: atlasTool } = await import(
+      "../agent/tools/leer_atlas_publico"
+    );
+    const { default: tableroTool } = await import(
+      "../agent/tools/leer_tablero"
+    );
+    const { default: alertasTool } = await import(
+      "../agent/tools/leer_alertas"
+    );
+    const { default: simularTool } = await import(
+      "../agent/tools/simular_accion"
+    );
+    const { default: confirmarTool } = await import(
+      "../agent/tools/confirmar_accion"
+    );
+
+    const hashPub = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_PRUEBA);
+    const hashFun = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_PRUEBA);
+
+    const ctxPublico = {
+      session: {
+        auth: {
+          current: construirAuthWhatsApp({
+            destinatarioHash: hashPub,
+            alcance: "publico",
+            rol: "publico",
+          }),
         },
-      };
-      const ctxFuncionario = {
-        session: {
-          auth: {
-            current: construirAuthWhatsApp({
-              destinatarioHash: hashFun,
-              alcance: "funcionario",
-              rol: "coordinador",
-            }),
-          },
+      },
+    };
+    const ctxFuncionario = {
+      session: {
+        auth: {
+          current: construirAuthWhatsApp({
+            destinatarioHash: hashFun,
+            alcance: "funcionario",
+            rol: "coordinador",
+          }),
         },
-      };
-      const ctxInterno = { session: { auth: { current: null } } };
+      },
+    };
+    const ctxInterno = {
+      session: { auth: { current: null } },
+    };
 
-      expect(resolverDinamico(leerTableroDyn, ctxPublico)).toBeNull();
-      expect(resolverDinamico(leerTableroDyn, ctxFuncionario)).not.toBeNull();
-      expect(resolverDinamico(confirmarDyn, ctxPublico)).toBeNull();
-      expect(resolverDinamico(confirmarDyn, ctxFuncionario)).toBeNull();
-      expect(resolverDinamico(confirmarDyn, ctxInterno)).not.toBeNull();
-    });
+    // leer_atlas_publico es estática (disponible para público y funcionario)
+    expect(typeof atlasTool.execute).toBe("function");
+    expect(resolverDinamico(tableroTool, ctxPublico)).toBeNull();
+    expect(resolverDinamico(alertasTool, ctxPublico)).toBeNull();
+    expect(resolverDinamico(simularTool, ctxPublico)).toBeNull();
+    expect(resolverDinamico(confirmarTool, ctxPublico)).toBeNull();
 
-    test("la ruta POST /eve/v1/whatsapp/webhook rechaza sin firma (401), ignora no-texto, acepta firmado con hash y descarta redelivery", async () => {
-      const canal = (await import("../agent/channels/whatsapp"))
-        .default as unknown as {
-        routes: Array<{
-          method: string;
-          path: string;
-          handler: (
-            req: Request,
-            ctx: {
-              from: (address: string) => {
-                send: (
-                  msg: string,
-                  opts: Record<string, unknown>,
-                ) => Promise<{
-                  deliveryId: string;
-                  sessionId: string;
-                  result: () => Promise<{ reply?: string }>;
-                }>;
-              };
-              waitUntil: (p: Promise<unknown>) => void;
+    expect(resolverDinamico(tableroTool, ctxFuncionario)).not.toBeNull();
+    expect(resolverDinamico(alertasTool, ctxFuncionario)).not.toBeNull();
+    expect(resolverDinamico(simularTool, ctxFuncionario)).not.toBeNull();
+    expect(resolverDinamico(confirmarTool, ctxFuncionario)).toBeNull();
+
+    expect(resolverDinamico(confirmarTool, ctxInterno)).not.toBeNull();
+  });
+
+  test("la ruta POST /eve/v1/whatsapp/webhook aísla su entorno, rechaza 401/503, dedup durable, cuota con aviso único, URLs limpias y estado terminal fallido", async () => {
+    if (!exigirEveEnIntegracion()) {
+      return;
+    }
+
+    const { default: canalWa } = await import("../agent/channels/whatsapp");
+    const ruta = canalWa.routes[0];
+    expect(ruta.method).toBe("POST");
+    expect(ruta.path).toBe("/eve/v1/whatsapp/webhook");
+
+    const envPrevio = guardarEntorno();
+    const fetchPrevio = globalThis.fetch;
+
+    // Aislamiento total de variables de entorno: no hereda nada de un .env raíz
+    process.env.KAPSO_WEBHOOK_SECRET = SECRETO_PRUEBA;
+    process.env.KAPSO_API_KEY = KAPSO_KEY_PRUEBA;
+    process.env.KAPSO_PHONE_NUMBER_ID = PHONE_NUMBER_ID_FICTICIO;
+    process.env.KAPSO_API_BASE_URL = "https://kapso.test";
+    process.env.CONTROL_VIVO_URL = "https://control-vivo.test";
+    process.env.CONTROL_VIVO_AGENTE_TOKEN = TOKEN_AGENTE_PRUEBA;
+    process.env.CONTROL_VIVO_WA_HASH_KEY = CLAVE_HASH_PRUEBA;
+    process.env.CONTROL_VIVO_WA_FUNCIONARIOS = "";
+
+    // Simulador de tabla durable `agente_mensajes` + Kapso para probar la ruta real
+    let simularFalloAdmision = false;
+    let contadorCuota = 0;
+    let avisoLimiteEmitido = false;
+    const vistosDb = new Set<string>();
+    const accionesKernel: Array<Record<string, unknown>> = [];
+    const enviosKapso: Array<{ to: string; body: string }> = [];
+
+    globalThis.fetch = (async (
+      url: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const u = String(url);
+      const body = JSON.parse(String(init?.body ?? "{}")) as Record<
+        string,
+        unknown
+      >;
+      if (u.includes("/api/actions/agente.mensaje")) {
+        accionesKernel.push(body);
+        const payload = body.payload as Record<string, unknown>;
+        const idProv = String(payload.idProveedor);
+        if (payload.estadoEntrega === "recibido") {
+          if (simularFalloAdmision) {
+            return Response.json(
+              { ok: false, error: { codigo: "DB_DOWN", mensaje: "caída" } },
+              { status: 500 },
+            );
+          }
+          if (vistosDb.has(idProv)) {
+            return Response.json({
+              ok: true,
+              repetido: false,
+              datos: {
+                duplicado: true,
+                permitidoPorCuota: false,
+                debeEnviarAvisoLimite: false,
+              },
+            });
+          }
+          vistosDb.add(idProv);
+          contadorCuota += 1;
+          const permitido = contadorCuota <= 2;
+          const debeAviso = !permitido && !avisoLimiteEmitido;
+          if (debeAviso) {
+            avisoLimiteEmitido = true;
+          }
+          return Response.json({
+            ok: true,
+            repetido: false,
+            datos: {
+              duplicado: false,
+              permitidoPorCuota: permitido,
+              debeEnviarAvisoLimite: debeAviso,
+              estadoEntrega: permitido ? "recibido" : "rechazado_limite",
             },
-          ) => Promise<Response>;
-        }>;
-      };
+          });
+        }
+        return Response.json({
+          ok: true,
+          repetido: false,
+          datos: {
+            duplicado: false,
+            estadoEntrega: payload.estadoEntrega,
+          },
+        });
+      }
+      if (u.startsWith("https://kapso.test/")) {
+        const text = body.text as { body: string };
+        enviosKapso.push({ to: String(body.to), body: text.body });
+        return Response.json({
+          messages: [{ id: `wamid.kapso.out.${enviosKapso.length}` }],
+        });
+      }
+      throw new Error(`Fetch inesperado en prueba de ruta: ${u}`);
+    }) as typeof fetch;
 
-      expect(canal.routes).toHaveLength(1);
-      const ruta = canal.routes[0];
-      expect(ruta.method).toBe("POST");
-      expect(ruta.path).toBe("/eve/v1/whatsapp/webhook");
+    const enviosEve: Array<{ address: string; text: string; auth: unknown }> =
+      [];
+    const pendientes: Promise<unknown>[] = [];
+    let respuestaModeloSiguiente: string | null =
+      "Pereira tiene 203 contratos. Ver https://control-vivo.test/mesa/alertas y https://atacante.test/x?token=secreto";
 
-      const prevSecret = process.env.KAPSO_WEBHOOK_SECRET;
-      const prevHashKey = process.env.CONTROL_VIVO_WA_HASH_KEY;
-      const prevFunc = process.env.CONTROL_VIVO_WA_FUNCIONARIOS;
-      process.env.KAPSO_WEBHOOK_SECRET = SECRETO_PRUEBA;
-      process.env.CONTROL_VIVO_WA_HASH_KEY = CLAVE_HASH_PRUEBA;
-      process.env.CONTROL_VIVO_WA_FUNCIONARIOS = "";
-
-      const envios: Array<{
-        address: string;
-        msg: string;
-        opts: Record<string, unknown>;
-      }> = [];
-      const pendientes: Promise<unknown>[] = [];
-      const ctxFalso = {
-        from: (address: string) => ({
-          send: async (msg: string, opts: Record<string, unknown>) => {
-            envios.push({ address, msg, opts });
+    const ctx = {
+      from(address: string) {
+        return {
+          async send(text: string, opts?: { auth?: unknown }) {
+            enviosEve.push({ address, text, auth: opts?.auth });
+            const reply = respuestaModeloSiguiente;
             return {
-              deliveryId: "del-1",
-              sessionId: "ses-1",
-              result: async () => ({ reply: undefined }),
+              deliveryId: `del-${enviosEve.length}`,
+              async result() {
+                return { reply };
+              },
             };
           },
+        };
+      },
+      waitUntil(promesa: Promise<unknown>) {
+        pendientes.push(promesa);
+      },
+    };
+
+    try {
+      const cuerpo1 = new TextEncoder().encode(
+        JSON.stringify(
+          sobreKapsoTexto({
+            id: "wamid.ruta.1",
+            from: TELEFONO_CIUDADANO,
+            body: "Soy Ana Gómez, dime cuánto va en Pereira",
+          }),
+        ),
+      );
+
+      // 1. Sin firma → 401
+      const sinFirma = await ruta.handler(
+        new Request("http://localhost/eve/v1/whatsapp/webhook", {
+          method: "POST",
+          body: cuerpo1,
         }),
-        waitUntil: (p: Promise<unknown>) => {
-          pendientes.push(p);
-        },
-      };
+        ctx as never,
+      );
+      expect(sinFirma.status).toBe(401);
 
-      try {
-        // 1. Sin firma -> 401
-        const bodyTexto = JSON.stringify(
+      // 2. Fallo de admisión en kernel → 503 y NO admite en eve ni marca visto
+      simularFalloAdmision = true;
+      const falloAdm = await ruta.handler(
+        new Request("http://localhost/eve/v1/whatsapp/webhook", {
+          method: "POST",
+          headers: {
+            "x-webhook-event": "whatsapp.message.received",
+            "x-webhook-signature": firmarBytes(cuerpo1),
+          },
+          body: cuerpo1,
+        }),
+        ctx as never,
+      );
+      expect(falloAdm.status).toBe(503);
+      expect(enviosEve).toHaveLength(0);
+
+      // 3. Reintento con kernel disponible → 202, limpia URLs del modelo y cierra como respondido sin texto libre
+      simularFalloAdmision = false;
+      const ok1 = await ruta.handler(
+        new Request("http://localhost/eve/v1/whatsapp/webhook", {
+          method: "POST",
+          headers: {
+            "x-webhook-event": "whatsapp.message.received",
+            "x-webhook-signature": firmarBytes(cuerpo1),
+          },
+          body: cuerpo1,
+        }),
+        ctx as never,
+      );
+      expect(ok1.status).toBe(202);
+      await Promise.all(pendientes.splice(0));
+
+      expect(enviosEve).toHaveLength(1);
+      expect(enviosEve[0].address).not.toContain(TELEFONO_CIUDADANO);
+      expect(enviosKapso).toHaveLength(1);
+      expect(enviosKapso[0].body).not.toContain("/mesa");
+      expect(enviosKapso[0].body).not.toContain("atacante.test");
+      expect(enviosKapso[0].body).not.toContain("token=secreto");
+      expect(enviosKapso[0].body).toContain("https://control-vivo.test/atlas");
+
+      // Cero texto del usuario ("Ana Gómez") en las acciones enviadas al kernel
+      expect(JSON.stringify(accionesKernel)).not.toContain("Ana Gómez");
+      expect(JSON.stringify(accionesKernel)).not.toContain(TELEFONO_CIUDADANO);
+
+      // 4. Redelivery del mismo idProveedor → 200 duplicado, cero envíos nuevos
+      const dup = await ruta.handler(
+        new Request("http://localhost/eve/v1/whatsapp/webhook", {
+          method: "POST",
+          headers: {
+            "x-webhook-event": "whatsapp.message.received",
+            "x-webhook-signature": firmarBytes(cuerpo1),
+          },
+          body: cuerpo1,
+        }),
+        ctx as never,
+      );
+      expect(dup.status).toBe(200);
+      expect((await dup.json()).duplicados).toBe(1);
+      expect(enviosEve).toHaveLength(1);
+
+      // 5. Respuesta vacía del modelo → deja estado terminal `fallido` (`sin_respuesta`)
+      respuestaModeloSiguiente = "";
+      const cuerpo2 = new TextEncoder().encode(
+        JSON.stringify(
           sobreKapsoTexto({
-            id: "wamid.route.1",
+            id: "wamid.ruta.2",
             from: TELEFONO_CIUDADANO,
-            body: "¿Cómo va el gasto?",
+            body: "Segunda consulta",
           }),
-        );
-        const respSinFirma = await ruta.handler(
-          new Request("http://localhost/eve/v1/whatsapp/webhook", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: bodyTexto,
-          }),
-          ctxFalso,
-        );
-        expect(respSinFirma.status).toBe(401);
-        expect(envios).toHaveLength(0);
+        ),
+      );
+      const ok2 = await ruta.handler(
+        new Request("http://localhost/eve/v1/whatsapp/webhook", {
+          method: "POST",
+          headers: {
+            "x-webhook-event": "whatsapp.message.received",
+            "x-webhook-signature": firmarBytes(cuerpo2),
+          },
+          body: cuerpo2,
+        }),
+        ctx as never,
+      );
+      expect(ok2.status).toBe(202);
+      await Promise.all(pendientes.splice(0));
+      const ultimoCierreVacio = accionesKernel[accionesKernel.length - 1]
+        .payload as Record<string, unknown>;
+      expect(ultimoCierreVacio.idProveedor).toBe("wamid.ruta.2");
+      expect(ultimoCierreVacio.estadoEntrega).toBe("fallido");
+      expect(ultimoCierreVacio.intencion).toBe("sin_respuesta");
 
-        // 2. Firmado pero tipo imagen -> 200 ignorado
-        const bodyImagen = JSON.stringify(
+      // 6. Sobre cuota #1 → envía 1 aviso de límite; sobre cuota #2 → envía 0 avisos
+      const enviosAntesLimite = enviosKapso.length;
+      const cuerpo3 = new TextEncoder().encode(
+        JSON.stringify(
           sobreKapsoTexto({
-            id: "wamid.route.img",
+            id: "wamid.ruta.3",
             from: TELEFONO_CIUDADANO,
-            body: "foto",
-            type: "image",
+            body: "Tercera (sobre cuota 1)",
           }),
-        );
-        const respImagen = await ruta.handler(
-          new Request("http://localhost/eve/v1/whatsapp/webhook", {
-            method: "POST",
-            headers: {
-              "content-type": "application/json",
-              "x-webhook-event": "whatsapp.message.received",
-              "x-webhook-signature": firmar(bodyImagen),
-            },
-            body: bodyImagen,
-          }),
-          ctxFalso,
-        );
-        expect(respImagen.status).toBe(200);
-        expect(envios).toHaveLength(0);
+        ),
+      );
+      const lim1 = await ruta.handler(
+        new Request("http://localhost/eve/v1/whatsapp/webhook", {
+          method: "POST",
+          headers: {
+            "x-webhook-event": "whatsapp.message.received",
+            "x-webhook-signature": firmarBytes(cuerpo3),
+          },
+          body: cuerpo3,
+        }),
+        ctx as never,
+      );
+      expect(lim1.status).toBe(200);
+      await Promise.all(pendientes.splice(0));
+      expect(enviosKapso.length).toBe(enviosAntesLimite + 1);
 
-        // 3. Firmado válido -> 202, dirección es hash (jamás el número)
-        const respValida = await ruta.handler(
-          new Request("http://localhost/eve/v1/whatsapp/webhook", {
-            method: "POST",
-            headers: {
-              "content-type": "application/json",
-              "x-webhook-event": "whatsapp.message.received",
-              "x-webhook-signature": firmar(bodyTexto),
-            },
-            body: bodyTexto,
+      const cuerpo4 = new TextEncoder().encode(
+        JSON.stringify(
+          sobreKapsoTexto({
+            id: "wamid.ruta.4",
+            from: TELEFONO_CIUDADANO,
+            body: "Cuarta (sobre cuota 2)",
           }),
-          ctxFalso,
-        );
-        expect(respValida.status).toBe(202);
-        expect(envios).toHaveLength(1);
-        expect(envios[0].address).toBe(
-          hashDestinatario(TELEFONO_CIUDADANO, CLAVE_HASH_PRUEBA),
-        );
-        expect(JSON.stringify(envios[0])).not.toContain(TELEFONO_CIUDADANO);
-
-        // 4. Redelivery del mismo wamid -> 200 duplicado, no dispara un segundo send
-        const respDup = await ruta.handler(
-          new Request("http://localhost/eve/v1/whatsapp/webhook", {
-            method: "POST",
-            headers: {
-              "content-type": "application/json",
-              "x-webhook-event": "whatsapp.message.received",
-              "x-webhook-signature": firmar(bodyTexto),
-            },
-            body: bodyTexto,
-          }),
-          ctxFalso,
-        );
-        expect(respDup.status).toBe(200);
-        const jsonDup = (await respDup.json()) as { duplicados: number };
-        expect(jsonDup.duplicados).toBe(1);
-        expect(envios).toHaveLength(1);
-
-        await Promise.allSettled(pendientes);
-      } finally {
-        process.env.KAPSO_WEBHOOK_SECRET = prevSecret;
-        process.env.CONTROL_VIVO_WA_HASH_KEY = prevHashKey;
-        process.env.CONTROL_VIVO_WA_FUNCIONARIOS = prevFunc;
-      }
-    });
-  },
-);
+        ),
+      );
+      const lim2 = await ruta.handler(
+        new Request("http://localhost/eve/v1/whatsapp/webhook", {
+          method: "POST",
+          headers: {
+            "x-webhook-event": "whatsapp.message.received",
+            "x-webhook-signature": firmarBytes(cuerpo4),
+          },
+          body: cuerpo4,
+        }),
+        ctx as never,
+      );
+      expect(lim2.status).toBe(200);
+      await Promise.all(pendientes.splice(0));
+      expect(enviosKapso.length).toBe(enviosAntesLimite + 1);
+    } finally {
+      globalThis.fetch = fetchPrevio;
+      restaurarEntorno(envPrevio);
+    }
+  });
+});

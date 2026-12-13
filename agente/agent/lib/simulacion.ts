@@ -78,18 +78,12 @@ export interface AutorizacionSimulacion {
   claveOcurrencia?: string;
 }
 
-export interface NotaConfirmadaEnRonda {
-  claveOcurrencia: string;
-  resumen: string;
-}
-
 export interface EstadoSesionAgente {
   autorizaciones: Record<string, AutorizacionSimulacion>;
   notasProgramadasPorOcurrencia: Record<string, number>;
   pasosEnTurno: number;
   ultimoTablero?: SnapshotTablero;
   ultimasAlertas?: SnapshotAlertas;
-  ultimaNotaConfirmadaEnRonda?: NotaConfirmadaEnRonda;
 }
 
 export function crearEstadoInicial(): EstadoSesionAgente {
@@ -664,17 +658,6 @@ export async function ejecutarConfirmacion(params: ParamsConfirmacion) {
           }
         : actual.notasProgramadasPorOcurrencia;
 
-    const notaConfirmada =
-      confirmado &&
-      claveOcurrencia !== undefined &&
-      params.actionId === "agente.nota" &&
-      typeof params.payload.resumen === "string"
-        ? {
-            claveOcurrencia,
-            resumen: params.payload.resumen,
-          }
-        : actual.ultimaNotaConfirmadaEnRonda;
-
     return {
       ...actual,
       autorizaciones: {
@@ -686,7 +669,6 @@ export async function ejecutarConfirmacion(params: ParamsConfirmacion) {
         },
       },
       notasProgramadasPorOcurrencia: notasActualizadas,
-      ultimaNotaConfirmadaEnRonda: notaConfirmada,
     };
   });
 

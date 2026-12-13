@@ -1,17 +1,14 @@
 import { defineChannel, POST } from "eve/channels";
+import { formatearRespuestaWhatsApp } from "../lib/enlaces";
 import { construirAuthWhatsApp } from "../lib/permisos-sesion";
 import {
+  admitirMensajeWhatsApp,
+  cerrarMensajeWhatsApp,
   enviarTextoKapso,
-  extraerEnlacesDeTexto,
   extraerMensajesEntrantesKapso,
-  garantizarEnlaceEnRespuesta,
   hashDestinatario,
-  limitadorTasaWa,
   mensajeRechazoLimiteTasa,
-  mensajesVistosWa,
-  registrarMensajeEnEspina,
   resolverRolWhatsApp,
-  ventana24hWa,
   verificarFirmaKapso,
 } from "../lib/whatsapp";
 
@@ -19,30 +16,38 @@ import {
  * Canal personalizado de WhatsApp vía webhooks v2 de Kapso.
  *
  * Ruta única: `POST /eve/v1/whatsapp/webhook`
- * - Verifica `X-Webhook-Signature` (HMAC-SHA256 hex sobre el cuerpo crudo,
- *   comparación en tiempo constante). Sin firma válida responde 401.
+ * - Verifica `X-Webhook-Signature` sobre los bytes exactos del cuerpo HTTP
+ *   (`request.arrayBuffer()`, HMAC-SHA256 hex en tiempo constante) antes de
+ *   decodificar UTF-8. Sin firma válida responde 401.
  * - Ignora todo lo que no sea un mensaje entrante de texto.
- * - Idempotente por id de mensaje del proveedor (redelivery no hace nada).
- * - Direcciona sesiones solo por hash HMAC del teléfono; el número crudo
- *   permanece únicamente en la clausura en memoria para responder vía Kapso y
- *   nunca entra a logs, estado de sesión, el modelo ni Control Vivo.
+ * - Admite cada `idProveedor` de forma durable a través del kernel
+ *   (`agente.mensaje` → tabla `agente_mensajes`): deduplicación, cuota por
+ *   ventana deslizante de 10 minutos, aviso único de límite por ventana y
+ *   estado terminal (`respondido` / `rechazado_limite` / `fallido`) sobreviven
+ *   reinicios y múltiples workers sin estado en memoria.
+ * - Nunca guarda texto del usuario ni del modelo en la traza ni números
+ *   telefónicos crudos fuera de esta clausura efímera.
  */
 export default defineChannel({
   routes: [
     POST("/eve/v1/whatsapp/webhook", async (request, { from, waitUntil }) => {
-      const cuerpoCrudo = await request.text();
+      const bytesCrudos = new Uint8Array(await request.arrayBuffer());
       const firma = request.headers.get("x-webhook-signature");
       const secreto = process.env.KAPSO_WEBHOOK_SECRET;
 
-      if (!verificarFirmaKapso(cuerpoCrudo, firma, secreto)) {
+      if (!verificarFirmaKapso(bytesCrudos, firma, secreto)) {
         return Response.json(
           { ok: false, error: "FIRMA_INVALIDA" },
           { status: 401 },
         );
       }
 
+      let cuerpoCrudo: string;
       let cuerpoJson: unknown;
       try {
+        cuerpoCrudo = new TextDecoder("utf-8", { fatal: true }).decode(
+          bytesCrudos,
+        );
         cuerpoJson = cuerpoCrudo ? (JSON.parse(cuerpoCrudo) as unknown) : null;
       } catch {
         return Response.json(
@@ -72,13 +77,9 @@ export default defineChannel({
       let aceptados = 0;
       let duplicados = 0;
       let limitados = 0;
+      let erroresAdmision = 0;
 
       for (const msg of entrantes) {
-        if (!mensajesVistosWa.registrarSiNuevo(msg.idProveedor)) {
-          duplicados += 1;
-          continue;
-        }
-
         const destinatarioHash = hashDestinatario(
           msg.remitenteCrudo,
           claveHash,
@@ -91,114 +92,181 @@ export default defineChannel({
           destinatarioHash,
           process.env,
         );
+        const intencionConsulta =
+          alcance === "publico" ? "consulta_publica" : "consulta_mesa";
 
-        // Conservar la ventana de 24h solo en memoria del proceso para
-        // funcionarios verificados (nunca en estado de sesión ni en la BD).
-        if (alcance === "funcionario" && rol !== "publico") {
-          ventana24hWa.registrarEntranteFuncionario(
-            destinatarioHash,
-            msg.remitenteCrudo,
-            rol,
-          );
+        // 1. Admisión durable en PostgreSQL vía kernel ANTES de admitir en eve.
+        //    Un fallo de escritura se propaga como 503 para que Kapso reintente.
+        const admision = await admitirMensajeWhatsApp({
+          rol,
+          destinatarioHash,
+          idProveedor: msg.idProveedor,
+          intencion: intencionConsulta,
+          longitudTexto: msg.texto.length,
+          marcaProveedorMs: msg.marcaProveedorMs,
+        });
+
+        if (!admision.ok) {
+          erroresAdmision += 1;
+          continue;
         }
 
-        const tasa = limitadorTasaWa.verificarYRegistrar(
-          destinatarioHash,
-          alcance,
-        );
+        if (admision.duplicado) {
+          duplicados += 1;
+          continue;
+        }
 
         // El número crudo vive únicamente en esta variable local para la entrega
         // HTTP hacia Kapso; jamás entra a auth, sesión, logs, modelo ni espina.
         const destinoCrudoLocal = msg.remitenteCrudo;
         const phoneNumberIdLocal = msg.phoneNumberId;
 
-        if (!tasa.permitido) {
+        if (!admision.permitidoPorCuota) {
           limitados += 1;
-          const textoRechazo = mensajeRechazoLimiteTasa(alcance, process.env);
-          const enlacesRechazo = extraerEnlacesDeTexto(textoRechazo);
-          waitUntil(
-            (async () => {
-              await registrarMensajeEnEspina({
-                direccion: "entrante",
-                rol,
-                destinatarioHash,
-                resumen: msg.texto,
-                enlaces: [],
-                idProveedor: msg.idProveedor,
-                estadoEntrega: "limite_tasa",
-              });
-              const envio = await enviarTextoKapso({
-                destinoCrudo: destinoCrudoLocal,
-                texto: textoRechazo,
-                phoneNumberId: phoneNumberIdLocal,
-              });
-              await registrarMensajeEnEspina({
-                direccion: "saliente",
-                rol,
-                destinatarioHash,
-                resumen: textoRechazo,
-                enlaces: enlacesRechazo,
-                idProveedor:
-                  envio.idProveedor ?? `limite-tasa:${msg.idProveedor}`,
-                estadoEntrega: envio.ok ? "limite_tasa" : "error_envio",
-              });
-            })(),
-          );
+          if (admision.debeEnviarAvisoLimite) {
+            const { texto: textoRechazo, enlaces: enlacesRechazo } =
+              mensajeRechazoLimiteTasa(alcance, process.env);
+            waitUntil(
+              (async () => {
+                const envio = await enviarTextoKapso({
+                  destinoCrudo: destinoCrudoLocal,
+                  texto: textoRechazo,
+                  phoneNumberId: phoneNumberIdLocal,
+                });
+                const cierre = await cerrarMensajeWhatsApp({
+                  rol,
+                  destinatarioHash,
+                  idProveedor: msg.idProveedor,
+                  estadoEntrega: envio.ok ? "rechazado_limite" : "fallido",
+                  intencion: envio.ok ? "limite_tasa" : "error_entrega",
+                  longitudTexto: textoRechazo.length,
+                  enlaces: enlacesRechazo,
+                  idSalidaProveedor: envio.idProveedor ?? undefined,
+                });
+                if (!cierre.ok) {
+                  console.error("agente.whatsapp.cierre_limite_fallido", {
+                    idProveedor: msg.idProveedor,
+                    status: cierre.status,
+                  });
+                }
+              })(),
+            );
+          }
           continue;
         }
 
-        aceptados += 1;
         const auth = construirAuthWhatsApp({
           destinatarioHash,
           alcance,
           rol,
         });
 
-        const delivery = await from(destinatarioHash).send(msg.texto, {
-          auth,
-          idempotencyKey: `wa:in:${msg.idProveedor}`,
-        });
+        let delivery: Awaited<ReturnType<ReturnType<typeof from>["send"]>>;
+        try {
+          delivery = await from(destinatarioHash).send(msg.texto, {
+            auth,
+            idempotencyKey: `wa:in:${msg.idProveedor}`,
+          });
+        } catch {
+          erroresAdmision += 1;
+          await cerrarMensajeWhatsApp({
+            rol,
+            destinatarioHash,
+            idProveedor: msg.idProveedor,
+            estadoEntrega: "fallido",
+            intencion: "error_entrega",
+            longitudTexto: 0,
+            enlaces: [],
+          });
+          continue;
+        }
+
+        aceptados += 1;
 
         waitUntil(
           (async () => {
-            await registrarMensajeEnEspina({
-              direccion: "entrante",
-              rol,
-              destinatarioHash,
-              resumen: msg.texto,
-              enlaces: [],
-              idProveedor: msg.idProveedor,
-              estadoEntrega: "recibido",
-            });
+            try {
+              const resultado = await delivery.result();
+              const respuestaBruta = resultado.reply?.trim();
+              if (!respuestaBruta) {
+                const cierreVacio = await cerrarMensajeWhatsApp({
+                  rol,
+                  destinatarioHash,
+                  idProveedor: msg.idProveedor,
+                  estadoEntrega: "fallido",
+                  intencion: "sin_respuesta",
+                  longitudTexto: 0,
+                  enlaces: [],
+                });
+                if (!cierreVacio.ok) {
+                  console.error("agente.whatsapp.cierre_vacio_fallido", {
+                    idProveedor: msg.idProveedor,
+                    status: cierreVacio.status,
+                  });
+                }
+                return;
+              }
 
-            const resultado = await delivery.result();
-            const respuestaBruta = resultado.reply?.trim();
-            if (!respuestaBruta) {
-              return;
+              const { texto: respuestaTexto, enlaces } =
+                formatearRespuestaWhatsApp(
+                  respuestaBruta,
+                  alcance,
+                  process.env,
+                );
+              const envio = await enviarTextoKapso({
+                destinoCrudo: destinoCrudoLocal,
+                texto: respuestaTexto,
+                phoneNumberId: phoneNumberIdLocal,
+              });
+
+              const cierre = await cerrarMensajeWhatsApp({
+                rol,
+                destinatarioHash,
+                idProveedor: msg.idProveedor,
+                estadoEntrega: envio.ok ? "respondido" : "fallido",
+                intencion: envio.ok ? intencionConsulta : "error_entrega",
+                longitudTexto: respuestaTexto.length,
+                enlaces: envio.ok ? enlaces : [],
+                idSalidaProveedor: envio.idProveedor ?? undefined,
+              });
+              if (!cierre.ok) {
+                console.error("agente.whatsapp.cierre_fallido", {
+                  idProveedor: msg.idProveedor,
+                  status: cierre.status,
+                });
+              }
+            } catch {
+              const cierreError = await cerrarMensajeWhatsApp({
+                rol,
+                destinatarioHash,
+                idProveedor: msg.idProveedor,
+                estadoEntrega: "fallido",
+                intencion: "error_entrega",
+                longitudTexto: 0,
+                enlaces: [],
+              });
+              if (!cierreError.ok) {
+                console.error("agente.whatsapp.cierre_error_fallido", {
+                  idProveedor: msg.idProveedor,
+                  status: cierreError.status,
+                });
+              }
             }
-
-            const { texto: respuestaTexto, enlaces } =
-              garantizarEnlaceEnRespuesta(respuestaBruta, alcance, process.env);
-            const envio = await enviarTextoKapso({
-              destinoCrudo: destinoCrudoLocal,
-              texto: respuestaTexto,
-              phoneNumberId: phoneNumberIdLocal,
-            });
-
-            await registrarMensajeEnEspina({
-              direccion: "saliente",
-              rol,
-              destinatarioHash,
-              resumen: respuestaTexto,
-              enlaces,
-              idProveedor: envio.idProveedor ?? `out:${delivery.deliveryId}`,
-              estadoEntrega: envio.ok
-                ? "enviado"
-                : envio.fueraDeVentana24h
-                  ? "fuera_de_ventana_24h"
-                  : "error_envio",
-            });
           })(),
+        );
+      }
+
+      if (erroresAdmision > 0) {
+        return Response.json(
+          {
+            ok: false,
+            error: "ADMISION_FALLIDA",
+            aceptados,
+            duplicados,
+            limitados,
+            erroresAdmision,
+          },
+          { status: 503 },
         );
       }
 
