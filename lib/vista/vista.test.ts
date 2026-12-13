@@ -112,6 +112,15 @@ async function vista(parametros: Record<string, string>) {
   return datos;
 }
 
+/** La clave de un rubro, tomada de la lectura como la toma quien enlaza. */
+async function claveDe(nombre: string) {
+  const opcion = (await vista({})).vista.opciones.rubros.find(
+    (r) => r.nombre === nombre,
+  );
+  if (!opcion) throw new Error(`sin rubro ${nombre}`);
+  return opcion.clave;
+}
+
 beforeAll(async () => {
   base = await prepararBaseDePrueba();
   const semilla = Bun.spawn(["bun", "packages/kernel/scripts/seed.ts"], {
@@ -195,7 +204,7 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
   test("combinación sin compras: lo dice con «No hay»", async () => {
     const d = await vista({
       aportante: actores["Fundación Manos Solidarias (demo)"],
-      rubro: "salud",
+      rubro: await claveDe("Salud"),
       estado: "pagado",
     });
     expect(d.frase).toBe(
@@ -294,7 +303,7 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
     const selecciones: Record<string, string>[] = [
       {},
       { estado: "bloqueado" },
-      { rubro: "educacion" },
+      { rubro: await claveDe("Educación") },
       { aportante: actores["Fondo Público de Emergencias (demo)"] },
     ];
     for (const parametros of selecciones) {
@@ -420,8 +429,9 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
   test("el código de un rubro no sale ni en el HTML ni en la carga RSC, en ninguna selección", async () => {
     const todo = await vista({});
     const claves = todo.vista.opciones.rubros.map((r) => r.clave);
-    // Los valores de `rubro` que el agente de WhatsApp puede construir.
-    expect(claves).toEqual([
+    // Cada valor de `rubro`: el slug del nombre y 8 caracteres de huella. Se
+    // toma de la lectura, nunca se construye a mano.
+    expect(claves.map((c) => c.replace(/-[0-9a-f]{8}$/, ""))).toEqual([
       "agua-y-saneamiento",
       "alimentacion",
       "salud",
@@ -449,10 +459,10 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
       {},
       ...claves.map((rubro) => ({ rubro })),
       ...todo.vista.opciones.estados.map((estado) => ({ estado })),
-      { rubro: "apoyo-complementario", estado: "asignado" },
+      { rubro: await claveDe("Apoyo complementario"), estado: "asignado" },
       {
         aportante: actores["Fondo Público de Emergencias (demo)"],
-        rubro: "salud",
+        rubro: await claveDe("Salud"),
       },
       { compra },
       { rubro: RUBRO_NEUTRO.codigo },

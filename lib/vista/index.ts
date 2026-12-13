@@ -6,8 +6,9 @@
  *
  * Parámetros de la dirección (todos opcionales, combinables):
  *   - `aportante`: id de un aportante publicable.
- *   - `rubro`: clave pública del rubro: el slug de su nombre (por ejemplo
- *     `salud`), con sufijo `-2` si dos nombres coinciden. Nunca su código.
+ *   - `rubro`: clave pública del rubro, `<slug del nombre>-<huella>` (por
+ *     ejemplo `salud-1a2b3c4d`). Se toma de `vista.opciones.rubros[].clave`;
+ *     no se construye a mano. Se resuelve solo por la huella. Nunca el código.
  *   - `estado`: etapa del dinero (`ESTADOS`).
  *   - `compra`: id de una compra de la selección, abierta en detalle.
  */

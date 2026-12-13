@@ -5,6 +5,7 @@
  * tablero y con el flujo, y que nada nombra a una persona natural.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import {
   ACCIONES,
   digitoVerificacionNit,
@@ -20,11 +21,14 @@ import {
 import { totalesFacturados } from "./facturado";
 import { flujoDelFondo } from "./flujo";
 import {
+  camposExigidos,
   clavesDeRubros,
   ETAPAS_VISTA,
+  huellaSha256,
   leerPaginaPublica,
   leerVistaPublica,
-  SUJETO_DE_ACCION,
+  rubroDeClave,
+  sujetoDeAccion,
   type VistaPublica,
 } from "./vista";
 
@@ -432,7 +436,7 @@ describe("leerVistaPublica", () => {
     const alojamiento = await leer({ rubro: claves.alojamiento });
     expect(compras(alojamiento)).toEqual([ids.a2]);
     expect(alojamiento.porRubro.map((r) => r.clave)).toEqual([
-      "alojamiento-temporal",
+      claves.alojamiento,
     ]);
     expect(codigos(alojamiento)).toEqual([
       "CUPO_EXCEDIDO",
@@ -494,12 +498,18 @@ describe("leerVistaPublica", () => {
   });
 
   test("la clave pública de un rubro sale de su nombre y vuelve al mismo rubro", async () => {
-    // Las tres claves son distintas; las dos «Agua» se distinguen con «-2».
-    expect(Object.values(claves).sort()).toEqual([
-      "agua-y-saneamiento",
-      "agua-y-saneamiento-2",
-      "alojamiento-temporal",
-    ]);
+    // Cada clave es el slug de su nombre y los 8 primeros caracteres del
+    // SHA-256 de su id: depende solo de su fila. Las dos «Agua» comparten
+    // slug y se distinguen por la huella.
+    for (const [nombre, slug] of [
+      ["agua", "agua-y-saneamiento"],
+      ["aguaBis", "agua-y-saneamiento"],
+      ["alojamiento", "alojamiento-temporal"],
+    ] as const) {
+      const h = createHash("sha256").update(rubroIds[nombre]).digest("hex");
+      expect(claves[nombre]).toBe(`${slug}-${h.slice(0, 8)}`);
+    }
+    expect(new Set(Object.values(claves)).size).toBe(3);
     for (const [nombre, clave] of Object.entries(claves)) {
       const v = await leer({ rubro: clave });
       expect([nombre, v.filtro.rubro?.rubroId, v.filtro.ignorados]).toEqual([
@@ -540,17 +550,119 @@ describe("leerVistaPublica", () => {
     }
   });
 
-  test("clavesDeRubros: un nombre que ya termina en «-2» conserva su clave", () => {
-    const c = clavesDeRubros([
-      { id: "c", nombre: "Salud 2" },
+  test("la clave se resuelve solo por la huella: el slug es decoración", async () => {
+    const h = claves.agua.slice(-8);
+    // Otro slug, o ninguno, con la misma huella: el mismo rubro.
+    for (const clave of [`otro-nombre-${h}`, `-${h}`, `x-${h.toUpperCase()}`]) {
+      expect((await leer({ rubro: clave })).filtro.rubro?.rubroId).toBe(
+        rubroIds.agua,
+      );
+    }
+    // El slug de un rubro real con una huella que no es de ninguno: se ignora.
+    for (const clave of [
+      "agua-y-saneamiento-00000000",
+      "agua-y-saneamiento",
+      `agua-y-saneamiento-${h.slice(0, 7)}`,
+    ]) {
+      const v = await leer({ rubro: clave });
+      expect([clave, v.filtro.rubro, v.filtro.ignorados]).toEqual([
+        clave,
+        null,
+        ["rubro"],
+      ]);
+    }
+  });
+
+  test("un enlace compartido no cambia de rubro: ni otro con el mismo nombre y un id menor, ni un cambio de nombre", async () => {
+    const espacio = await base.crearWorkspace("Fondo de los enlaces");
+    const { rubroId } = await accion(
+      espacio,
+      "rubro.crear",
+      {
+        codigo: "CC5544332211",
+        nombre: "Agua y saneamiento",
+        frente: "Atención",
+        urgencia: 1,
+        pisoBps: 0,
+      },
+      "coordinador",
+    );
+    const vista = async (filtro = {}) =>
+      (await leerVistaPublica(espacio, filtro)) as VistaPublica;
+    const [enlace] = (await vista()).opciones.rubros.map((r) => r.clave);
+    expect(enlace).toMatch(/^agua-y-saneamiento-[0-9a-f]{8}$/);
+    // El caso del revisor: otra línea cuyo nombre da el mismo slug, con un id
+    // que ordena antes. Y otra sin una letra ni un número.
+    await conTransaccion(async (tx) => {
+      await tx.query(
+        `insert into rubros (workspace_id, id, codigo, nombre, frente, urgencia, tope_bps, piso_bps)
+         values ($1, '00000000-0000-4000-8000-000000000001', 'TI 11223344', 'Agua y saneamiento!', 'Atención', 1, 0, 0),
+                ($1, '00000000-0000-4000-8000-000000000002', 'NIT 900111222', '¡¡ !!', 'Atención', 1, 0, 0)`,
+        [espacio],
+      );
+      return { confirmar: true, valor: undefined };
+    });
+    const elegido = async (clave: string) =>
+      (await vista({ rubro: clave })).filtro.rubro?.rubroId;
+    expect(await elegido(enlace)).toBe(rubroId);
+    const opciones = (await vista()).opciones.rubros;
+    expect(opciones.map((r) => r.nombre).sort()).toEqual([
+      "Agua y saneamiento",
+      "Agua y saneamiento!",
+      "Rubro sin nombre",
+    ]);
+    const sinNombre = opciones.find((r) => r.nombre === "Rubro sin nombre");
+    expect(sinNombre?.clave).toMatch(/^sin-nombre-[0-9a-f]{8}$/);
+    expect(await elegido(sinNombre?.clave ?? "")).toBe(
+      "00000000-0000-4000-8000-000000000002",
+    );
+    // Cambio de nombre: el enlace viejo sigue en el mismo rubro, y la clave
+    // nueva solo cambia la decoración.
+    await conTransaccion(async (tx) => {
+      await tx.query(
+        "update rubros set nombre = 'Saneamiento básico' where id = $1",
+        [rubroId],
+      );
+      return { confirmar: true, valor: undefined };
+    });
+    expect(await elegido(enlace)).toBe(rubroId);
+    const nueva = (await vista()).opciones.rubros.find(
+      (r) => r.nombre === "Saneamiento básico",
+    )?.clave;
+    expect(nueva).toBe(`saneamiento-basico-${enlace.slice(-8)}`);
+    expect(JSON.stringify(await vista({ rubro: enlace }))).not.toMatch(
+      /CC5544332211|TI 11223344|NIT 900111222/,
+    );
+  });
+
+  test("clavesDeRubros: dos huellas con los mismos 8 caracteres se alargan las dos, y solo ellas", () => {
+    // Huella forzada: «a» y «b» comparten 8 caracteres y difieren en el 12.
+    const huellas: Record<string, string> = {
+      a: `12345678aaaa${"0".repeat(52)}`,
+      b: `12345678bbbb${"0".repeat(52)}`,
+      c: `abcdef01${"0".repeat(56)}`,
+    };
+    const huella = (id: string) => huellas[id];
+    const filas = [
       { id: "a", nombre: "Salud" },
-      { id: "b", nombre: "SALUD" },
-    ]);
+      { id: "b", nombre: "Salud" },
+      { id: "c", nombre: "!!!" },
+    ];
+    const c = clavesDeRubros(filas, huella);
     expect([c.get("a"), c.get("b"), c.get("c")]).toEqual([
-      "salud",
-      "salud-3",
-      "salud-2",
+      "salud-12345678aaaa",
+      "salud-12345678bbbb",
+      "sin-nombre-abcdef01",
     ]);
+    expect(rubroDeClave("salud-12345678aaaa", filas, huella)).toBe("a");
+    expect(rubroDeClave("salud-12345678bbbb", filas, huella)).toBe("b");
+    // Los 8 caracteres comunes ya no eligen a ninguno de los dos.
+    expect(rubroDeClave("salud-12345678", filas, huella)).toBeUndefined();
+    expect(rubroDeClave("sin-nombre-abcdef01", filas, huella)).toBe("c");
+    // Sin colisión, la huella real de 8.
+    expect(clavesDeRubros([{ id: "c", nombre: "Agua" }]).get("c")).toBe(
+      `agua-${huellaSha256("c").slice(0, 8)}`,
+    );
   });
 
   test("una sola instantánea: el total del encabezado y el de la vista no se separan con una escritura a mitad", async () => {
@@ -604,14 +716,39 @@ describe("leerVistaPublica", () => {
   });
 });
 
-describe("a qué compra toca una alerta: por el sujeto de su acción", () => {
-  test("la tabla cubre las acciones de compra, factura, recibido y pago, y nada más", () => {
-    const esperado = Object.fromEntries(
-      ACCIONES.map((a) => a.id)
-        .filter((id) => /^(asignacion|factura|recibido|pago)\./.test(id))
-        .map((id) => [id, id.startsWith("asignacion.") ? "compra" : "factura"]),
+describe("a qué compra toca una alerta: por el sujeto que exige el contrato de su acción", () => {
+  test("cada acción de la ontología: su sujeto es el id que exige su contrato", () => {
+    // Escrito a mano desde los contratos de `packages/ontology/src/acciones`.
+    // Una acción nueva rompe esta prueba hasta que alguien la clasifique aquí.
+    const esperado: Record<string, [string[], "compra" | "factura" | null]> = {
+      "actor.registrar": [[], null],
+      "agente.nota": [[], null],
+      "asignacion.anular": [["asignacionId"], "compra"],
+      "asignacion.aprobar": [["asignacionId"], "compra"],
+      "asignacion.crear": [["rubroId", "actorId"], null],
+      "factura.registrar": [["asignacionId"], "compra"],
+      "factura.resolver": [["facturaId"], "factura"],
+      "necesidad.registrar": [[], null],
+      "pago.girar": [["facturaId"], "factura"],
+      "presupuesto.comprometer": [["actorId"], null],
+      "presupuesto.retirar": [[], null],
+      "proveedor.inscribir": [[], null],
+      "proveedor.resolver": [[], null],
+      "proveedor.verificar": [[], null],
+      "recibido.registrar": [["asignacionId"], "compra"],
+      "rubro.crear": [[], null],
+      "sistema.ping": [[], null],
+      "topes.definir": [[], null],
+      "topes.reasignar": [[], null],
+    };
+    expect(ACCIONES.map((a) => a.id).sort()).toEqual(
+      Object.keys(esperado).sort(),
     );
-    expect({ ...SUJETO_DE_ACCION } as Record<string, string>).toEqual(esperado);
+    for (const { id } of ACCIONES) {
+      const real: unknown[] = [id, camposExigidos(id), sujetoDeAccion(id)];
+      expect(real).toEqual([id, ...esperado[id]]);
+    }
+    expect(sujetoDeAccion("accion.inexistente")).toBeNull();
   });
 
   test("una aprobación detenida toca su compra aunque el pedido traiga la factura de otra", async () => {
@@ -736,6 +873,56 @@ describe("a qué compra toca una alerta: por el sujeto de su acción", () => {
       { facturaId: idFacturaB, asignacionId: a },
       "aprobador",
     );
+    // C: de la Alcaldía, aprobada y facturada (otro importe: no es parecida).
+    const c = (await crear(alcaldia, habilitado)).asignacionId;
+    await accion(otro, "asignacion.aprobar", { asignacionId: c }, "aprobador");
+    const facturaC = await ejecutarAccion(
+      otro,
+      "factura.registrar",
+      {
+        asignacionId: c,
+        nitEmisor: nit("901666777"),
+        numero: "FS-2",
+        cufe: "d".repeat(96),
+        montoCop: "8000000",
+        fecha: "2026-04-15",
+      },
+      "ordenador",
+    );
+    const idFacturaC = (facturaC.datos as { facturaId: string }).facturaId;
+    // El caso del revisor: recibidos de una compra con la factura de otra en
+    // el pedido. El contrato de `recibido.registrar` exige `asignacionId`: su
+    // sujeto es la compra, y la factura que el pedido traiga no cuenta.
+    const recibido = (asignacionId: string, facturaId: string, quien: string) =>
+      ejecutar({
+        workspaceId: otro,
+        actionId: "recibido.registrar",
+        payload: {
+          asignacionId,
+          facturaId,
+          cantidadEsperada: "10",
+          cantidadRecibida: "5",
+          receptor: "Receptora de prueba",
+          canal: "web",
+          evidencia: { acta: "Acta de prueba" },
+        },
+        usuario: { rol: "receptor", id: quien },
+        mode: "commit",
+        idempotencyKey: llaveDePrueba(crypto.randomUUID()),
+      });
+    const recibidos = [
+      // Con datos propios (ENTREGA_PARCIAL nombra B).
+      await recibido(b, idFacturaC, "receptor"),
+      // Sin datos propios: quien pidió la compra no puede recibirla.
+      await recibido(b, idFacturaC, "ordenador"),
+      // La otra dirección: C con la factura de B.
+      await recibido(c, idFacturaB, "ordenador"),
+    ];
+    expect(recibidos.map((r) => r.alertas.map((x) => x.codigo))).toEqual([
+      ["ENTREGA_PARCIAL"],
+      ["SEGREGACION_DE_FUNCIONES"],
+      ["SEGREGACION_DE_FUNCIONES"],
+    ]);
 
     const v = await leerVistaPublica(otro);
     const porCodigo = (codigo: string) =>
@@ -748,6 +935,15 @@ describe("a qué compra toca una alerta: por el sujeto de su acción", () => {
     const pagoDetenido = v?.alertas.filter((x) => x.accion === "pago.girar");
     expect(pagoDetenido?.length).toBeGreaterThan(0);
     for (const x of pagoDetenido ?? []) expect(x.compraId).toBe(b);
+    expect(
+      v?.alertas
+        .filter((x) => x.accion === "recibido.registrar")
+        .map((x) => [x.codigo, x.compraId]),
+    ).toEqual([
+      ["ENTREGA_PARCIAL", b],
+      ["SEGREGACION_DE_FUNCIONES", b],
+      ["SEGREGACION_DE_FUNCIONES", c],
+    ]);
     // Bajo el Gobierno (dueño de B) no aparece la aprobación de A.
     const soloGobierno = await leerVistaPublica(otro, { aportante: gobierno });
     expect(soloGobierno?.alertas.map((x) => x.accion)).not.toContain(

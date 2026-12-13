@@ -16,7 +16,7 @@
  *     (código), fecha y a qué compra, rubro o aportante tocan.
  *   - El código de un rubro no sale de aquí: lo define el coordinador y puede
  *     llevar cualquier texto. Un rubro se elige y se enlaza por su `clave`,
- *     derivada solo de su nombre público (ver `clavesDeRubros`).
+ *     el slug de su nombre y la huella de su id (ver `clavesDeRubros`).
  *
  * Atribución: el aporte entra a un fondo común. Lo único que liga una compra
  * a un aportante es la columna `asignaciones.actor_id`, que registra a nombre
@@ -27,7 +27,10 @@
  * (`facturaCuentaComoFacturada`, `facturaEnRevision`), y las etapas de cada
  * compra son las del flujo (`etapasDeAsignacion`).
  */
+import { createHash } from "node:crypto";
 import {
+  ACCIONES,
+  buscarAccion,
   nombrePublicable,
   partePublica,
   type Tablero,
@@ -182,65 +185,112 @@ function sumarEtapas(
   for (const e of ETAPAS_VISTA) destino[e] += compra.etapas.get(e) ?? 0n;
 }
 
-/**
- * De qué es cada acción que puede dejar una alerta ligada a una compra: la
- * compra misma (`asignacion.*`) o una factura, un recibido o un pago, que se
- * resuelven por su factura. Una acción que no está aquí se resuelve solo por
- * los datos de la propia alerta, nunca por su pedido.
- */
-export const SUJETO_DE_ACCION: Readonly<Record<string, "compra" | "factura">> =
-  {
-    "asignacion.crear": "compra",
-    "asignacion.aprobar": "compra",
-    "asignacion.anular": "compra",
-    "factura.registrar": "factura",
-    "factura.resolver": "factura",
-    "recibido.registrar": "factura",
-    "pago.girar": "factura",
-  };
+/** Campos de un pedido que pueden ligar una alerta a una compra, un rubro o un aportante. */
+export const CAMPOS_DEL_PEDIDO = [
+  "asignacionId",
+  "facturaId",
+  "rubroId",
+  "actorId",
+] as const;
+export type CampoDelPedido = (typeof CAMPOS_DEL_PEDIDO)[number];
 
-function accionesDe(sujeto: "compra" | "factura"): string[] {
-  return Object.entries(SUJETO_DE_ACCION)
-    .filter(([, s]) => s === sujeto)
-    .map(([accion]) => accion);
+/**
+ * Los campos de `CAMPOS_DEL_PEDIDO` que el contrato de entrada de la acción
+ * (en la ontología) exige. Solo esos se leen del pedido guardado: un campo que
+ * el contrato no declara puede venir crudo en el pedido y no dice nada.
+ */
+export function camposExigidos(accionId: string): CampoDelPedido[] {
+  const forma = (
+    buscarAccion(accionId)?.entrada as
+      | {
+          shape?: Record<
+            string,
+            { safeParse(v: unknown): { success: boolean } }
+          >;
+        }
+      | undefined
+  )?.shape;
+  if (!forma) return [];
+  return CAMPOS_DEL_PEDIDO.filter(
+    (campo) => forma[campo] && !forma[campo].safeParse(undefined).success,
+  );
 }
 
 /**
- * La clave pública de cada rubro: el slug de su nombre (lo único que ya se
- * publica), y si dos nombres dan el mismo slug, un sufijo `-2`, `-3`… en el
- * orden de su id (opaco). Nunca deriva del código.
+ * El sujeto de una acción, por el id que su contrato exige: `asignacionId`
+ * es una compra; `facturaId`, una factura. Sin ninguno, la acción no tiene
+ * sujeto y su alerta se liga solo por sus propios datos. Una acción que
+ * exigiera los dos debe declarar su sujeto en la ontología antes de leerse aquí.
+ */
+export function sujetoDeAccion(accionId: string): "compra" | "factura" | null {
+  const campos = camposExigidos(accionId);
+  const compra = campos.includes("asignacionId");
+  const factura = campos.includes("facturaId");
+  if (compra && factura) {
+    throw new Error(
+      `${accionId} exige asignacionId y facturaId: declare su sujeto en la ontología.`,
+    );
+  }
+  return compra ? "compra" : factura ? "factura" : null;
+}
+
+function accionesQueExigen(campo: CampoDelPedido): string[] {
+  return ACCIONES.map((a) => a.id).filter((id) =>
+    camposExigidos(id).includes(campo),
+  );
+}
+
+/** Huella de un id persistido: SHA-256 en hexadecimal (64 caracteres). */
+export type Huella = (id: string) => string;
+export const huellaSha256: Huella = (id) =>
+  createHash("sha256").update(id.toLowerCase()).digest("hex");
+
+const LARGOS_DE_HUELLA = [8, 12, 16, 20, 24, 32, 64];
+
+/**
+ * La clave pública de cada rubro: `<slug del nombre>-<h>`, con `h` los
+ * primeros 8 caracteres de la huella de su id. Depende solo de la fila: otro
+ * rubro con el mismo nombre no la mueve. El slug es decoración para quien lee;
+ * la clave se resuelve solo por `h` (`rubroDeClave`), así que renombrar un
+ * rubro tampoco rompe un enlace. Si dos rubros del espacio comparten los 8
+ * caracteres, los dos se alargan a 12, 16… hasta distinguirse.
  */
 export function clavesDeRubros(
   rubros: readonly { id: string; nombre: string }[],
+  huella: Huella = huellaSha256,
 ): Map<string, string> {
+  const huellas = rubros.map((r) => ({ ...r, h: huella(r.id) }));
   const claves = new Map<string, string>();
-  const ocupadas = new Set<string>();
-  const porId = [...rubros].sort((a, b) =>
-    a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
-  );
-  // Primero los slugs sin sufijo, para que un nombre que ya termina en «-2»
-  // no le quite la suya a nadie.
-  const base = new Map(porId.map((r) => [r.id, slugFlujo(r.nombre)]));
-  const cuenta = new Map<string, number>();
-  for (const slug of base.values())
-    cuenta.set(slug, (cuenta.get(slug) ?? 0) + 1);
-  for (const r of porId) {
-    const slug = base.get(r.id) as string;
-    if (cuenta.get(slug) === 1) {
-      claves.set(r.id, slug);
-      ocupadas.add(slug);
-    }
-  }
-  for (const r of porId) {
-    if (claves.has(r.id)) continue;
-    const slug = base.get(r.id) as string;
-    let clave = slug;
-    for (let n = 2; ocupadas.has(clave); n++) clave = `${slug}-${n}`;
-    ocupadas.add(clave);
-    claves.set(r.id, clave);
+  for (const r of huellas) {
+    const largo =
+      LARGOS_DE_HUELLA.find((n) =>
+        huellas.every(
+          (o) => o.id === r.id || o.h.slice(0, n) !== r.h.slice(0, n),
+        ),
+      ) ?? 64;
+    claves.set(r.id, `${slugFlujo(r.nombre)}-${r.h.slice(0, largo)}`);
   }
   return claves;
 }
+
+/**
+ * El rubro de una clave, por su huella y nada más: el texto después del
+ * último guion, de 8 a 64 caracteres hexadecimales, debe ser el comienzo de
+ * la huella de exactamente un rubro. Si no, la clave no elige nada.
+ */
+export function rubroDeClave(
+  clave: string,
+  rubros: readonly { id: string }[],
+  huella: Huella = huellaSha256,
+): string | undefined {
+  const parte = /-([0-9a-f]{8,64})$/.exec(clave.trim().toLowerCase())?.[1];
+  if (!parte) return undefined;
+  const candidatos = rubros.filter((r) => huella(r.id).startsWith(parte));
+  return candidatos.length === 1 ? candidatos[0].id : undefined;
+}
+
+/** Un nombre sin una letra ni un número se muestra con una etiqueta visible. */
+const RUBRO_SIN_NOMBRE = "Rubro sin nombre";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -296,6 +346,11 @@ async function leer(
       order by es_reserva, urgencia, nombre, id`,
     [workspaceId],
   );
+  // La clave sale del nombre guardado; la etiqueta visible, después.
+  const claves = clavesDeRubros(rubros.rows);
+  for (const r of rubros.rows) {
+    if (!/[\p{L}\p{N}]/u.test(r.nombre)) r.nombre = RUBRO_SIN_NOMBRE;
+  }
   const asignaciones = await asignacionesConEtapas(tx, workspaceId);
   const facturas = await tx.query<{
     asignacion_id: string;
@@ -315,15 +370,14 @@ async function leer(
       order by f.creado_en, f.id`,
     [workspaceId],
   );
-  // A qué compra, rubro y aportante toca cada alerta abierta: por el sujeto
-  // de la acción que la registró (`SUJETO_DE_ACCION`). Los ids se comparan
-  // como uuid validados, nunca como texto: un id en mayúsculas es el mismo id.
-  //   - compra: la compra que nombran los datos de la alerta, luego la del
-  //     pedido. Una factura que el pedido mencione de paso no cuenta.
-  //   - factura: la compra de la factura que nombran los datos, luego la del
-  //     pedido, luego la compra que nombren (un pago se resuelve por su
-  //     factura aunque el pedido traiga otro `asignacionId`).
-  //   - otra acción, o sin evento: solo los datos de la propia alerta.
+  // A qué compra, rubro y aportante toca cada alerta abierta. Los ids se
+  // comparan como uuid validados, nunca como texto.
+  //   1. Los datos de la propia alerta mandan. Con dos ids en ellos, primero
+  //      el del sujeto de la acción (`sujetoDeAccion`).
+  //   2. Si los datos no ligan, el pedido guardado, pero solo en los campos
+  //      que el contrato de la acción exige (`camposExigidos`): un id que el
+  //      contrato no declara puede venir crudo en el pedido y no cuenta.
+  //   3. Sin evento, o una acción sin esos campos: solo los datos.
   const alertas = await tx.query<{
     id: string;
     nivel: AlertaVista["nivel"];
@@ -338,37 +392,35 @@ async function leer(
     `with base as (
        select al.id, al.nivel, al.codigo, al.creado_en,
               e.action_id as accion, e.decision,
-              case when e.action_id = any($2::text[]) then 'compra'
-                   when e.action_id = any($3::text[]) then 'factura'
-              end as sujeto,
+              (e.action_id = any($3::text[])) as sujeto_factura,
               ${comoUuid("al.datos->>'asignacionId'")} as datos_compra,
-              ${comoUuid("e.payload->>'asignacionId'")} as pedido_compra,
               fd.asignacion_id as datos_factura,
+              case when e.action_id = any($2::text[])
+                   then ${comoUuid("e.payload->>'asignacionId'")} end as pedido_compra,
               fp.asignacion_id as pedido_factura,
               ${comoUuid("al.datos->>'rubroId'")} as datos_rubro,
-              ${comoUuid("e.payload->>'rubroId'")} as pedido_rubro,
+              case when e.action_id = any($4::text[])
+                   then ${comoUuid("e.payload->>'rubroId'")} end as pedido_rubro,
               ${comoUuid("al.datos->>'actorId'")} as datos_actor,
-              ${comoUuid("e.payload->>'actorId'")} as pedido_actor
+              case when e.action_id = any($5::text[])
+                   then ${comoUuid("e.payload->>'actorId'")} end as pedido_actor
          from alertas al
          left join spine_events e on e.id = al.evento_id and e.workspace_id = al.workspace_id
          left join facturas fd on fd.workspace_id = al.workspace_id
                and fd.id = ${comoUuid("al.datos->>'facturaId'")}
          left join facturas fp on fp.workspace_id = al.workspace_id
+               and e.action_id = any($3::text[])
                and fp.id = ${comoUuid("e.payload->>'facturaId'")}
         where al.workspace_id = $1 and al.estado = 'abierta'
      ),
      sujetos as (
        select b.*,
-              case b.sujeto
-                when 'compra' then coalesce(b.datos_compra, b.pedido_compra)
-                when 'factura' then coalesce(b.datos_factura, b.pedido_factura,
-                                             b.datos_compra, b.pedido_compra)
-                else coalesce(b.datos_factura, b.datos_compra)
+              case when b.sujeto_factura
+                   then coalesce(b.datos_factura, b.datos_compra, b.pedido_factura)
+                   else coalesce(b.datos_compra, b.datos_factura, b.pedido_compra)
               end as asignacion,
-              case when b.sujeto is null then b.datos_rubro
-                   else coalesce(b.datos_rubro, b.pedido_rubro) end as rubro,
-              case when b.sujeto = 'compra' then coalesce(b.datos_actor, b.pedido_actor)
-                   else b.datos_actor end as actor
+              coalesce(b.datos_rubro, b.pedido_rubro) as rubro,
+              coalesce(b.datos_actor, b.pedido_actor) as actor
          from base b
      )
      select b.id, b.nivel, b.codigo, b.creado_en, b.accion, b.decision,
@@ -380,7 +432,13 @@ async function leer(
        left join rubros r on r.workspace_id = $1 and r.id = b.rubro
        left join actores ac on ac.workspace_id = $1 and ac.id = b.actor
       order by b.creado_en, b.id`,
-    [workspaceId, accionesDe("compra"), accionesDe("factura")],
+    [
+      workspaceId,
+      accionesQueExigen("asignacionId"),
+      accionesQueExigen("facturaId"),
+      accionesQueExigen("rubroId"),
+      accionesQueExigen("actorId"),
+    ],
   );
   const {
     rows: [ultimo],
@@ -411,12 +469,12 @@ async function leer(
       )
     : undefined;
   if (pedidoAportante && !aportante) ignorados.push("aportante");
-  const claves = clavesDeRubros(rubros.rows);
   const claveDe = (rubroId: string) => claves.get(rubroId) as string;
-  const pedidoRubro = pedido.rubro?.trim().toLowerCase() || null;
-  const rubro = pedidoRubro
-    ? rubros.rows.find((r) => claveDe(r.id) === pedidoRubro)
+  const pedidoRubro = pedido.rubro?.trim() || null;
+  const idRubro = pedidoRubro
+    ? rubroDeClave(pedidoRubro, rubros.rows)
     : undefined;
+  const rubro = idRubro ? rubros.rows.find((r) => r.id === idRubro) : undefined;
   if (pedidoRubro && !rubro) ignorados.push("rubro");
   const pedidoEstado = pedido.estado?.trim() || null;
   const estado = (ETAPAS_VISTA as string[]).includes(pedidoEstado ?? "")
