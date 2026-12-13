@@ -1,5 +1,9 @@
 // Cada cuadro se reconstruye desde el tiempo absoluto. Coordenadas en píxeles de salida.
-const ctx = document.querySelector("canvas").getContext("2d");
+// Mantener el mismo rasterizado de las letras grandes al saltar al cierre
+// y al recorrer todos los cuadros. El lienzo también se relee para el vidrio.
+const ctx = document.querySelector("canvas").getContext("2d", {
+  willReadFrequently: true,
+});
 const paper = "#fdfcfc",
   ink = "#09090b",
   muted = "#59544f",
@@ -183,6 +187,10 @@ function sismo(t) {
   }
   stroke(pulse, ink, 4);
   dot(end, tip, 9);
+  meta("Aportes", 160, 520);
+  if (t >= 2) meta("Pago", 1110, 520);
+  if (t >= 4) meta("Control posterior", 1760, 520, "right", red);
+  if (t >= 6) lens("¿Qué revisar antes de pagar?", 385, 641, 905, t);
 }
 function contratos(t) {
   label(film.contratos, 145, 300, 192, 700);
@@ -222,7 +230,7 @@ function privacidad(t) {
   if (t >= 5.8) status("Señales para revisión humana", 980, 755, amber);
 }
 function cupo(t) {
-  const p = move((t - 5) / 1.8);
+  const p = move((t - 6) / 1.8);
   label(
     p < 0.5 ? "Educación · Cupo vigente" : "Educación · Retiro de un aporte",
     155,
@@ -275,7 +283,7 @@ function rescate(t) {
   }
   rule(755, 539, 1120, 539, muted, 2);
   dot(755 + 365 * p, 539, 10);
-  if (t < 4) pill("Reasignar porcentaje", 160, 746);
+  if (t < 2.8) pill("Reasignar porcentaje", 160, 746);
   else
     status(
       "Transporte de kits escolares · Asignación permitida",
@@ -345,24 +353,40 @@ function espina(t) {
   }
   if (t >= 3) status("Cadena verificada", 170, 767, green);
 }
-function controles(t) {
-  frame("Control Vivo · Verificaciones", "Capacidad del producto");
-  label("Proveedor y factura", 155, 235, 88, 700);
-  const demo = t < 5;
-  for (const [i, [source, item]] of [
-    ["RUES", "Registro mercantil"],
-    ["DIAN", "Factura electrónica"],
-  ].entries()) {
-    const y = 445 + i * 150;
-    rule(155, y - 75, 1765, y - 75);
-    label(source, 160, y, 52, 660);
-    label(item, 560, y, 45, 500, muted);
-    meta("Simulado en la demo", 1740, y, "right");
+function comprobacion(t, titulo, objeto, regla, resultado, color, mostrar) {
+  label(titulo, 155, 232, 84, 700);
+  const y = 535;
+  grid(160, 350, 1600, 340);
+  ribbon(605, y, 735, y, t, 8, ink);
+  ribbon(1185, y, 1310, y, t, 8, color, 0.32);
+  const list = [
+    ["Solicitud", objeto],
+    ["Control", regla],
+    ["Decisión", resultado],
+  ];
+  for (const [i, [nombre, valor]] of list.entries()) {
+    const x = 380 + i * 580;
+    meta(nombre, x, 393, "center");
+    if (i === 2 && !mostrar) {
+      label("En consulta…", x, y, 38, 550, muted, "center");
+      continue;
+    }
+    if (i === 2) lens(valor, x - 230, y - 57, 460, t);
+    else {
+      box(x - 225, y - 55, 450, 110, paper, 20);
+      label(valor, x, y, 43, 610, ink, "center", 426);
+    }
+    dot(x, 651, 8, i === 2 ? color : ink);
   }
-  rule(155, 670, 1765, 670);
-  if (!demo)
-    pill("Personas jurídicas · Requiere clave e intermediario", 160, 755);
-  else meta("Escenario de demostración", 160, 755);
+  if (mostrar) {
+    const detalle = {
+      "Revisión humana": "Comparar el precio antes de decidir",
+      "Sin aprobación": "Se puede reservar, pero no contratar ni pagar",
+      "Pago bloqueado": "La factura por sí sola no autoriza el giro",
+      Seguimiento: "La constancia identifica el aporte al fondo",
+    };
+    status(detalle[resultado], 170, 766, color);
+  }
 }
 function territorio(t) {
   label("Territorio", 150, 257, 90, 700);
@@ -410,35 +434,142 @@ function cierre(t) {
     ribbon(80, 298 + i * 37, 580, 480, t, 3, ink, i / 11);
   label("Control Vivo", 620, 470, 172, 700, ink, "left", 1120);
   label("Equipo J&C   ·   Reconstrucción   ·   PNUD", 632, 628, 46, 550, muted);
+  meta("control-vivo.vercel.app", 635, 734);
 }
 const product = {
-  contratos: ["Atlas ciudadano · Datos abiertos", film.fuente, contratos],
-  territorio: ["Atlas · Contratos por municipio", film.fuente, territorio],
-  privacidad: ["Atlas · Datos abiertos", film.fuente, privacidad],
-  cupo: ["Mesa de Control · Cupo dinámico", "Demostración", cupo],
-  rescate: ["Mesa de Control · Reasignación", "Demostración", rescate],
-  simular: [
-    "Mesa de Control · Simular",
-    "Demostración",
-    (t) => factura(t, false),
+  prioridad: [1, "Prioridad", cupo],
+  retiro: [1, "Prioridad", (t) => cupo(t + 6)],
+  rescate: [1, "Prioridad", rescate],
+  precio: [
+    2,
+    "Sobrecostos",
+    (t) =>
+      comprobacion(
+        t,
+        "¿Cuánto cuesta cada botiquín?",
+        "Botiquines",
+        "Precio unitario",
+        "Por revisar",
+        amber,
+        false,
+      ),
   ],
-  confirmar: [
-    "Mesa de Control · Confirmar",
-    "Demostración",
-    (t) => factura(t, true),
+  referencia: [
+    2,
+    "Sobrecostos",
+    (t) =>
+      comprobacion(
+        t,
+        "Falta una referencia comparable",
+        "Botiquines",
+        "Sin referencia",
+        "Revisión humana",
+        amber,
+        true,
+      ),
   ],
-  espina: ["Auditoría · Espina de eventos", "Demostración", espina],
-  certificado: ["Control Vivo · Aportes", "Demostración", certificado],
+  trayectoria: [
+    3,
+    "Trayectoria",
+    (t) =>
+      comprobacion(
+        t,
+        "¿Quién provee los módulos?",
+        "Proveedor nuevo",
+        "Sin contratos reportados",
+        "Revisión",
+        amber,
+        false,
+      ),
+  ],
+  revision: [
+    3,
+    "Trayectoria",
+    (t) =>
+      comprobacion(
+        t,
+        "Proveedor en revisión",
+        "Reserva con alerta",
+        "Precalificación",
+        "Sin aprobación",
+        red,
+        true,
+      ),
+  ],
+  factura: [4, "Factura duplicada", (t) => factura(t * 0.6, false)],
+  coincidencia: [4, "Factura duplicada", (t) => factura(t + 3.5, false)],
+  simular: [4, "Factura duplicada", (t) => factura(t + 4, false)],
+  confirmar: [4, "Factura duplicada", (t) => factura(t, true)],
+  espina: [4, "Factura duplicada", (t) => espina(t * 3.3)],
+  entrega: [
+    5,
+    "Soporte del pago",
+    (t) =>
+      comprobacion(
+        t,
+        "¿Quién recibió los kits?",
+        "Kits escolares",
+        "Entrega",
+        "Pago bloqueado",
+        red,
+        false,
+      ),
+  ],
+  giro: [
+    5,
+    "Soporte del pago",
+    (t) =>
+      comprobacion(
+        t,
+        "Falta la constancia de recibido",
+        "Factura registrada",
+        "Sin recibido",
+        "Pago bloqueado",
+        red,
+        true,
+      ),
+  ],
+  aporte: [
+    0,
+    "Vista ciudadana",
+    (t) =>
+      comprobacion(
+        t,
+        "Aportantes",
+        "Aporte vigente",
+        "Constancia",
+        "Seguimiento",
+        green,
+        true,
+      ),
+  ],
+  certificado: [0, "Vista ciudadana", certificado],
+  atlas: [0, "Atlas público", contratos],
+  territorio: [0, "Atlas · Sedes de las entidades", territorio],
+  privacidad: [0, "Atlas · Datos abiertos", privacidad],
 };
-const graphics = { sismo, controles, cierre };
+const graphics = { sismo, cierre };
 window.renderAt = (seconds) => {
-  const { id, copy, time } = film.cues.findLast((c) => c.start <= seconds);
-  const t = seconds - film.shots[id];
+  const { copy } = film.cues.findLast((c) => c.start <= seconds);
+  const { id, start } = film.timeline.findLast((c) => c.start <= seconds);
+  const t = seconds - start;
   ctx.save();
   if (product[id]) {
-    const [title, source, draw] = product[id];
-    const img = assets[`${id}-${time.replace(":", "")}`] ?? assets[id];
-    frame(title, img ? source : `Esquema · ${source}`);
+    const [chapter, title, draw] = product[id];
+    const img = assets[id];
+    const source =
+      chapter || id === "aporte" || id === "certificado"
+        ? "Demostración"
+        : film.fuente;
+    const heading = chapter
+      ? `Antes de pagar · ${chapter} de 5 · ${title}`
+      : title;
+    frame(heading, img ? source : `Esquema · ${source}`);
+    if (chapter) {
+      for (let i = 0; i < 5; i++)
+        box(965 + 65 * i, 55, 54, 7, i < chapter ? ink : line, 4);
+    }
+    if (!img && chapter === 3) meta("RUES simulado", 1792, 766, "right");
     if (img) {
       const scale =
         Math.min(1680 / img.width, 740 / img.height) *
