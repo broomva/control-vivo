@@ -107,9 +107,11 @@ export function IngresoSocial({
   const [destino, enviado] = useState("");
   const [error, avisar] = useState("");
   const [ocupado, esperar] = useState(false);
-  const contacto = normalizarTelefono(
-    process.env.NEXT_PUBLIC_CONTROL_VIVO_WA_NUMERO ?? "",
-  );
+  const numeroContacto = process.env.NEXT_PUBLIC_CONTROL_VIVO_WA_NUMERO ?? "";
+  // El número público puede venir sin «+» (por ejemplo 12053515343).
+  const contacto =
+    normalizarTelefono(numeroContacto) ??
+    normalizarTelefono(`+${numeroContacto.replace(/\D/g, "")}`);
   async function continuar(e: FormEvent) {
     e.preventDefault();
     const numero = normalizarTelefono(telefono);
