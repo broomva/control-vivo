@@ -1,10 +1,9 @@
-import { createHash } from "node:crypto";
 import type { ReactNode } from "react";
 import { fondos } from "@/lib/atlas/fondos";
 import { instantanea } from "@/lib/atlas/instantanea";
 import type { Sismo } from "@/lib/atlas/sismo";
 import { Control } from "./control";
-import { fuenteCorte, nombresPublicos, sedes } from "./corte";
+import { fuenteCorte, huellaCorte, nombresPublicos, sedes } from "./corte";
 import { Desglose } from "./desglose";
 import { Estado } from "./estado";
 import { Panel } from "./panel";
@@ -13,25 +12,12 @@ import { Geografia } from "./territorio";
 import "@/app/atlas/atlas.css";
 import "./mesa.css";
 
-export function huellaRuta(datos: Sismo) {
-  return createHash("sha256")
-    .update(
-      JSON.stringify([
-        datos.meta.corteDatos,
-        datos.meta.totales.valorCop,
-        datos.flujo,
-        datos.contratos,
-      ]),
-    )
-    .digest("hex");
-}
-
 export async function cargarRuta(huella: string) {
   "use server";
   const corte = await instantanea();
   if (!corte) return null;
   const datos = nombresPublicos(corte);
-  if (huellaRuta(datos) !== huella) return null;
+  if (huellaCorte(datos) !== huella) return null;
   const { flujo, contratos, meta } = datos;
   return {
     red: fondos(flujo, contratos, true),
@@ -57,7 +43,7 @@ export async function recorrido({
   const fuente = fuenteCorte(datos);
   const lugares = sedes(datos);
   const publico = !mesa;
-  const huella = huellaRuta(datos);
+  const huella = huellaCorte(datos);
   return (
     <>
       <nav className="mv-indice" aria-label="Preguntas del tablero">

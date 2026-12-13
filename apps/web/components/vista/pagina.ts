@@ -1,3 +1,4 @@
+import { huellaCorte } from "@/components/mesa/corte";
 import { conFactura, conPago, type Sismo } from "@/lib/atlas/sismo";
 import facturas from "@/public/datos/sismo/facturas.json";
 
@@ -7,10 +8,15 @@ const porContrato = Map.groupBy(facturas.registros, (f) => f.id);
 const tamano = 20;
 
 export function paginaContratos(
-  { meta, contratos }: Sismo,
+  datos: Sismo,
   consulta: string,
   desde: number,
+  huellaAnterior?: string,
 ) {
+  const { meta, contratos } = datos;
+  const huella = huellaCorte(datos);
+  const reiniciada = desde > 0 && huellaAnterior !== huella;
+  const inicio = reiniciada ? 0 : desde;
   const clave = normalizar(consulta);
   const resultados = clave
     ? contratos.filter((c) =>
@@ -25,8 +31,10 @@ export function paginaContratos(
       )
     : contratos;
   return {
+    huella,
+    reiniciada,
     total: resultados.length,
-    filas: resultados.slice(desde, desde + tamano).map((c) => ({
+    filas: resultados.slice(inicio, inicio + tamano).map((c) => ({
       id: c.id,
       url: c.url,
       entidad: c.entidad.nombre || "Sin nombre publicado",

@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { nombresPublicos } from "@/components/mesa/corte";
-import { Contratos } from "@/components/vista/contratos";
+import { huellaCorte, nombresPublicos } from "@/components/mesa/corte";
+import { Contratos, integrarPagina } from "@/components/vista/contratos";
 import { paginaContratos } from "@/components/vista/pagina";
+import { buscarContratos } from "@/components/vista/secop";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { formatearCop } from "@/lib/formato";
 import contratos from "@/public/datos/sismo/contratos.json";
@@ -81,15 +82,46 @@ test("la lista pagina en el servidor y conserva el orden, las facturas y la bús
   expect(primera.total).toBe(contratos.length);
   expect(primera.filas.length).toBe(20);
   expect(primera.filas.some((c) => c.facturas?.length)).toBe(true);
-  expect(paginaContratos(datos, "", 20).filas.map((c) => c.id)).toEqual(
-    contratos.slice(20, 40).map((c) => c.id),
-  );
-  expect(paginaContratos(datos, "", contratos.length).filas).toEqual([]);
+  expect(
+    paginaContratos(datos, "", 20, primera.huella).filas.map((c) => c.id),
+  ).toEqual(contratos.slice(20, 40).map((c) => c.id));
+  expect(
+    paginaContratos(datos, "", contratos.length, primera.huella).filas,
+  ).toEqual([]);
   expect(paginaContratos(datos, " cálima ", 0).filas.map((c) => c.id)).toEqual(
     calima.slice(0, 20).map((c) => c.id),
   );
   expect(JSON.stringify(primera)).not.toMatch(
     /"(nit|rubro|codigo|numero|documento)":/,
+  );
+});
+
+test("si se inserta un contrato al inicio, mostrar más reinicia la lista sin duplicados", async () => {
+  const corte = await instantanea();
+  if (!corte) throw Error("Falta el corte");
+  const nuevo = nombresPublicos(corte);
+  const anterior = { ...nuevo, contratos: nuevo.contratos.slice(1) };
+  const primera = paginaContratos(anterior, "", 0);
+  const respuesta = await buscarContratos("", 20, primera.huella);
+  if (!respuesta) throw Error("Falta la página del nuevo corte");
+  const lista = integrarPagina(primera, respuesta, 20);
+  expect(lista.reiniciada).toBe(true);
+  expect(lista.total).toBe(nuevo.contratos.length);
+  expect(lista.huella).not.toBe(primera.huella);
+  expect(lista.filas.map((c) => c.id)).toEqual(
+    nuevo.contratos.slice(0, 20).map((c) => c.id),
+  );
+  expect(
+    renderToStaticMarkup(
+      <Contratos primera={lista} inicial="" cargar={buscarContratos} />,
+    ),
+  ).toContain("Datos actualizados");
+  const segunda = await buscarContratos("", 20, lista.huella);
+  if (!segunda) throw Error("Falta la segunda página");
+  const siguientes = integrarPagina(lista, segunda, 20);
+  expect(siguientes.reiniciada).toBe(false);
+  expect(siguientes.filas.map((c) => c.id)).toEqual(
+    nuevo.contratos.slice(0, 40).map((c) => c.id),
   );
 });
 
@@ -140,13 +172,13 @@ test("un campo de entidad que solo contiene dígitos no se usa como nombre", asy
   expect(publico.flujo.nodos[0].etiqueta).toBe("Sin nombre publicado");
 });
 
-import { cargarRuta, huellaRuta } from "@/components/mesa/recorrido";
+import { cargarRuta } from "@/components/mesa/recorrido";
 
 test("el desglose exige el mismo corte, total y contratos que el tablero", async () => {
   const corte = await instantanea();
   if (!corte) throw Error("Falta el corte");
   const datos = nombresPublicos(corte);
-  expect((await cargarRuta(huellaRuta(datos)))?.total).toBe(
+  expect((await cargarRuta(huellaCorte(datos)))?.total).toBe(
     datos.meta.totales.valorCop,
   );
   for (const otro of [
@@ -160,5 +192,5 @@ test("el desglose exige el mismo corte, total y contratos que el tablero", async
     },
     { ...datos, contratos: datos.contratos.slice(1) },
   ])
-    expect((await cargarRuta(huellaRuta(otro))) === null).toBe(true);
+    expect((await cargarRuta(huellaCorte(otro))) === null).toBe(true);
 });

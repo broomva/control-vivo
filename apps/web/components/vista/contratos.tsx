@@ -7,6 +7,16 @@ import { formatearCop } from "@/lib/formato";
 import type { paginaContratos } from "./pagina";
 
 type Pagina = ReturnType<typeof paginaContratos>;
+
+export function integrarPagina(previa: Pagina, datos: Pagina, desde: number) {
+  if (!desde || datos.reiniciada) return datos;
+  return {
+    ...datos,
+    agotada: datos.filas.length === 0,
+    filas: [...previa.filas.slice(0, desde), ...datos.filas],
+  };
+}
+
 const monto = (valor?: string | null) =>
   valor ? formatearCop(valor) : "Sin reporte";
 export function Contratos({
@@ -16,11 +26,19 @@ export function Contratos({
 }: {
   primera: Pagina;
   inicial: string;
-  cargar: (consulta: string, desde: number) => Promise<Pagina | null>;
+  cargar: (
+    consulta: string,
+    desde: number,
+    huella?: string,
+  ) => Promise<Pagina | null>;
 }) {
   const [consulta, buscar] = useState(inicial);
   const [pagina, guardar] = useState<Pagina & { agotada?: boolean }>(primera);
-  const [desde, cambiarDesde] = useState(0);
+  const [continuacion, continuar] = useState<{
+    desde: number;
+    huella: string;
+  }>();
+  const desde = continuacion?.desde ?? 0;
   const [pendiente, esperar] = useState(false);
   const [error, fallo] = useState(false);
   const [intento, reintentar] = useState(0);
@@ -35,13 +53,11 @@ export function Contratos({
     )
       return;
     buscar((actual) => (actual === consultaUrl ? actual : consultaUrl.trim()));
-    cambiarDesde(0);
+    continuar(undefined);
   }, [consultaUrl]);
 
   const primeraActual = useEffectEvent(() => primera);
-  const cargarPagina = useEffectEvent((texto: string, inicio: number) =>
-    cargar(texto, inicio),
-  );
+  const cargarPagina = useEffectEvent(cargar);
   useEffect(() => {
     fallo(false);
     if (!desde && consulta === inicial) {
@@ -54,18 +70,14 @@ export function Contratos({
     const reloj = setTimeout(
       async () => {
         try {
-          const datos = await cargarPagina(consulta, desde);
+          const datos = await cargarPagina(
+            consulta,
+            desde,
+            continuacion?.huella,
+          );
           if (!vigente) return;
           if (!datos) throw Error();
-          guardar((previa) =>
-            desde
-              ? {
-                  ...datos,
-                  agotada: datos.filas.length === 0,
-                  filas: [...previa.filas.slice(0, desde), ...datos.filas],
-                }
-              : datos,
-          );
+          guardar((previa) => integrarPagina(previa, datos, desde));
         } catch {
           if (vigente) fallo(true);
         } finally {
@@ -78,7 +90,7 @@ export function Contratos({
       vigente = false;
       clearTimeout(reloj);
     };
-  }, [consulta, desde, inicial, intento]);
+  }, [consulta, continuacion?.huella, desde, inicial, intento]);
   const { total, filas, agotada } = pagina;
   const ocultarLista = !desde && (pendiente || error);
   return (
@@ -105,7 +117,7 @@ export function Contratos({
             const texto = e.currentTarget.value;
             buscar(texto);
             reintentar(0);
-            cambiarDesde(0);
+            continuar(undefined);
             const url = new URL(window.location.href);
             if (texto) url.searchParams.set("q", texto);
             else url.searchParams.delete("q");
@@ -113,6 +125,12 @@ export function Contratos({
           }}
         />
       </header>
+      {pagina.reiniciada && !ocultarLista && (
+        <output>
+          Datos actualizados. La lista volvió al inicio. Actualiza la página
+          para ver el nuevo corte en todo el tablero.
+        </output>
+      )}
       {error && !desde && (
         <button
           className="mv-accion"
@@ -220,7 +238,9 @@ export function Contratos({
             type="button"
             disabled={pendiente}
             onClick={() =>
-              error ? reintentar(intento + 1) : cambiarDesde(filas.length)
+              error
+                ? reintentar(intento + 1)
+                : continuar({ desde: filas.length, huella: pagina.huella })
             }
             className="min-h-11 self-center rounded-full border border-linea px-5 py-2"
           >

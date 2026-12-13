@@ -7,13 +7,17 @@ import { Contratos } from "./contratos";
 import { paginaContratos } from "./pagina";
 import { DescargaOcds } from "./vista";
 
-async function buscarContratos(consulta: string, desde: number) {
+export async function buscarContratos(
+  consulta: string,
+  desde: number,
+  huella?: string,
+) {
   "use server";
   if (typeof consulta !== "string" || !Number.isSafeInteger(desde) || desde < 0)
     return null;
   const corte = await instantanea();
   if (!corte) return null;
-  return paginaContratos(nombresPublicos(corte), consulta, desde);
+  return paginaContratos(nombresPublicos(corte), consulta, desde, huella);
 }
 
 export async function VistaSecop({

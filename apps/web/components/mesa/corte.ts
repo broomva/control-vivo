@@ -1,6 +1,20 @@
+import { createHash } from "node:crypto";
 import { cobertura, pagosInformados } from "@/lib/atlas/fondos";
 import type { Sismo } from "@/lib/atlas/sismo";
 import { nombreVisible } from "./indicadores";
+
+export function huellaCorte(datos: Sismo) {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        datos.meta.corteDatos,
+        datos.meta.totales.valorCop,
+        datos.flujo,
+        datos.contratos,
+      ]),
+    )
+    .digest("hex");
+}
 
 export function nombresPublicos(datos: Sismo): Sismo {
   return {
