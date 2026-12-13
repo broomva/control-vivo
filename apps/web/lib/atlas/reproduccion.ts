@@ -114,8 +114,11 @@ const rubros = new Map(
     SIN_MAPEO: "sin rubro identificable",
   }),
 );
+const nombresRubroPublicos = new Set(rubros.values());
 export function nombreRubro(codigo: string | null) {
-  return rubros.get(codigo ?? "") ?? "sin rubro identificable";
+  if (!codigo) return "sin rubro identificable";
+  if (nombresRubroPublicos.has(codigo)) return codigo;
+  return rubros.get(codigo) ?? "sin rubro identificable";
 }
 const motivos = new Map(
   Object.entries({

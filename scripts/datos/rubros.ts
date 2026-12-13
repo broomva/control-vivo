@@ -69,3 +69,15 @@ export function rubroDe({
     ? "ALOJAMIENTO"
     : "SIN_MAPEO";
 }
+
+const NOMBRES_PUBLICOS = new Map<string, string>([
+  ...PERFIL.map(([codigo, nombre]) => [codigo, nombre] as const),
+  ["SIN_MAPEO", "sin rubro identificable"],
+]);
+
+const NOMBRES_PUBLICOS_SET = new Set(NOMBRES_PUBLICOS.values());
+
+export function nombrePublicoRubro(codigoONombre: string): string {
+  if (NOMBRES_PUBLICOS_SET.has(codigoONombre)) return codigoONombre;
+  return NOMBRES_PUBLICOS.get(codigoONombre) ?? "sin rubro identificable";
+}

@@ -2,8 +2,9 @@ import {
   type Decision,
   formatearCop,
   MAXIMO_ORDINARIO_COP,
+  type NivelAlerta,
 } from "@control-vivo/ontology";
-import type { rubroDe } from "./rubros";
+import { nombrePublicoRubro } from "./rubros";
 import {
   type CodigoSenalProveedor,
   type ContratoInstantanea,
@@ -31,7 +32,7 @@ type Motivo =
 
 export type Evaluacion = {
   id: string;
-  rubro: ReturnType<typeof rubroDe>;
+  rubro: string;
   senalesRegistro: CodigoSenalProveedor[];
   alertas: string[];
 } & (
@@ -63,11 +64,30 @@ function sumar(grupo: ReturnType<typeof contador>, valor: bigint) {
   grupo.valorCop = (BigInt(grupo.valorCop) + valor).toString();
 }
 
+export interface ResumenFacturacionSecop {
+  facturas: number;
+  facturasSinCufe: number;
+  facturasConValor: number;
+  facturadoCop: string;
+  contratosConFactura: number;
+  pagos: number;
+  pagosPagados: number;
+  pagadoCop: string;
+  pagosPlaneados: number;
+  planeadoCop: string;
+  pagosPendientesRegistro: number;
+  pagosRechazados: number;
+  contratosConPago: number;
+  alertas: number;
+  porAlerta: { codigo: string; nivel: NivelAlerta; n: number }[];
+}
+
 export function resumir(
   filas: { contrato: Contrato; evaluacion: Evaluacion }[],
   corteDatos: string,
   motorCommit: string,
   rubrosHuella: string,
+  facturacionSecop?: ResumenFacturacionSecop,
 ) {
   const porMotivo = {
     PERSONA_NATURAL: contador(),
@@ -182,7 +202,11 @@ export function resumir(
     porAlerta: [...alertas.values()],
     porEntidad: [...entidades.values()],
     porSemana: [...semanas.values()],
-    contratos: filas.map((f) => f.evaluacion),
+    ...(facturacionSecop ? { facturacionSecop } : {}),
+    contratos: filas.map((f) => ({
+      ...f.evaluacion,
+      rubro: nombrePublicoRubro(f.evaluacion.rubro),
+    })),
     limites: [
       "El archivo refleja el motor en motorCommit. Se regenera con bun run datos:reproducir y no se actualiza automáticamente con cada cambio del motor.",
       "La base de los topes es el valor total contratado en el corte, incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro son valores de simulación.",
@@ -194,6 +218,11 @@ export function resumir(
       "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
       "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
       `El motor evaluó ${totales.contratos - totales.noEvaluados.n} de ${totales.contratos} contratos y dejó ${totales.noEvaluados.n} sin evaluar (${porMotivo.PERSONA_NATURAL.n} por tratarse de personas naturales, ${porMotivo.SIN_MAPEO.n} por falta de un rubro compatible, ${porMotivo.REGISTRO_INCOMPLETO.n} por datos de registro incompletos y ${porMotivo.MONTO_CERO.n} por valor cero).`,
+      ...(facturacionSecop
+        ? [
+            `Las ${facturacionSecop.facturas} facturas (${facturacionSecop.contratosConFactura} contratos) y ${facturacionSecop.pagos} filas de pagos (${facturacionSecop.pagosPagados} pagadas con fecha real, ${facturacionSecop.pagosPlaneados} planeadas, ${facturacionSecop.pagosPendientesRegistro} pendientes de registro y ${facturacionSecop.pagosRechazados} rechazadas, en ${facturacionSecop.contratosConPago} contratos) de SECOP II pasaron por el ejecutor con clave determinística marcada sin CUFE (sin inventar CUFE). El corte no publica fecha de fin del contrato y omite alertas por fila cuando el contrato tiene filas sin fecha, en cero o sin asociación única fecha-monto.`,
+          ]
+        : []),
     ],
   };
 }
