@@ -4,6 +4,8 @@ import { type CSSProperties, useState } from "react";
 // SECOP no publica el saldo del fondo. El recorrido es visual, sin montos.
 const contratado = 86;
 const aporte = 42;
+const avisoFaltante =
+  "Las rayas rojas muestran cuánto falta para cubrir lo contratado. Se pausan las nuevas compras de alojamiento.";
 
 export function Limite() {
   const [retiro, cambiar] = useState(100);
@@ -27,26 +29,22 @@ export function Limite() {
             type="range"
             value={retiro}
             onChange={(e) => cambiar(e.currentTarget.valueAsNumber)}
-            aria-valuetext={
-              retiro === 0
-                ? "Sin retiro"
-                : falta
-                  ? "El límite ya no cubre lo contratado"
-                  : "El límite cubre lo contratado"
-            }
+            aria-valuetext={`Retira ${retiro} % del aporte. ${falta ? "El límite ya no cubre lo contratado" : "El límite cubre lo contratado"}.`}
           />
         </label>
         <div className="cv-extremos">
           <span>Nada</span>
           <span>Todo su aporte</span>
         </div>
-        <div className="cv-alerta" data-falta={falta} aria-live="polite">
-          <span aria-hidden={!falta}>
-            Las rayas rojas muestran cuánto falta para cubrir lo contratado. Se
-            pausan las nuevas compras de alojamiento.
-          </span>
-          <span aria-hidden={falta}>
-            El límite alcanza para cubrir lo contratado.
+        <div
+          className="cv-alerta"
+          data-falta={falta}
+          data-reserva={avisoFaltante}
+        >
+          <span aria-live="polite">
+            {falta
+              ? avisoFaltante
+              : "El límite alcanza para cubrir lo contratado."}
           </span>
         </div>
       </div>
