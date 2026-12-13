@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
-import { authCliente } from "@/lib/auth-cliente";
 import { AVISO_WHATSAPP, normalizarTelefono } from "@/lib/acceso-telefono";
+import { authCliente } from "@/lib/auth-cliente";
 import { mensajeDeIngreso } from "@/lib/errores-acceso";
 
 export const CAMPO =
@@ -92,33 +92,129 @@ export function IngresoConCorreo() {
   );
 }
 
-export function IngresoSocial({google}:{google:boolean}) {
- const [telefono, cambiar] = useState("");
- const [codigo, escribir] = useState("");
- const [destino, enviado] = useState("");
- const [error, avisar] = useState("");
- const [ocupado, esperar] = useState(false);
- const contacto = normalizarTelefono(process.env.NEXT_PUBLIC_CONTROL_VIVO_WA_NUMERO ?? "");
- async function continuar(e:FormEvent) {
- e.preventDefault();
- const numero = normalizarTelefono(telefono);
- if (!numero) {avisar("Escribe un número de teléfono válido.");return;}
- esperar(true);avisar("");
- try {
- if(destino) {
- const res = await authCliente.phoneNumber.verify({phoneNumber:destino,code:codigo});
- if(res.error) avisar("No se pudo verificar el código. Revisa los seis dígitos o solicita otro código.");
- else window.location.assign("/entrar");
- } else {
- const res = await authCliente.phoneNumber.sendOtp({phoneNumber:numero});
- if(res.error) avisar(res.error.status === 429 ? "Espera un minuto para pedir otro código." : AVISO_WHATSAPP);
- else enviado(numero);
- }
- } catch {avisar(destino ? "No se pudo verificar el código." : AVISO_WHATSAPP);} finally {esperar(false);}
- }
- return <><section className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5"><h2 className="font-semibold">Entrar con WhatsApp</h2><form onSubmit={continuar} className="flex flex-col gap-4"><label>Teléfono<input type="tel" autoComplete="tel" required className={CAMPO} value={telefono} disabled={Boolean(destino)||ocupado} onChange={e=>cambiar(e.target.value)}/></label>
- {destino && <label>Código de seis dígitos<input className={CAMPO} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required value={codigo} onChange={e=>escribir(e.target.value)}/></label>}
- {error && <p role="alert">{error}</p>}{error===AVISO_WHATSAPP && contacto && <a className="underline" href={`https://wa.me/${contacto.slice(1)}?text=ENTRAR`}>Escribir ENTRAR por WhatsApp</a>}
- <button className={`${BOTON} bg-tinta text-fondo`} disabled={ocupado}>{destino?"Verificar código":"Recibir código"}</button>{destino && <button type="button" disabled={ocupado} onClick={()=>{enviado("");escribir("");avisar("");}}>Solicitar otro código</button>}</form></section>
- {google && <button className={`${BOTON} border border-linea`} onClick={async()=>{try{const res=await authCliente.signIn.social({provider:"google",callbackURL:"/entrar"});if(res.error) avisar("No se pudo entrar con Google.");}catch{avisar("No se pudo entrar con Google.");}}}>Entrar con Google</button>}</>;
+export function IngresoSocial({ google }: { google: boolean }) {
+  const [telefono, cambiar] = useState("");
+  const [codigo, escribir] = useState("");
+  const [destino, enviado] = useState("");
+  const [error, avisar] = useState("");
+  const [ocupado, esperar] = useState(false);
+  const contacto = normalizarTelefono(
+    process.env.NEXT_PUBLIC_CONTROL_VIVO_WA_NUMERO ?? "",
+  );
+  async function continuar(e: FormEvent) {
+    e.preventDefault();
+    const numero = normalizarTelefono(telefono);
+    if (!numero) {
+      avisar("Escribe un número de teléfono válido.");
+      return;
+    }
+    esperar(true);
+    avisar("");
+    try {
+      if (destino) {
+        const res = await authCliente.phoneNumber.verify({
+          phoneNumber: destino,
+          code: codigo,
+        });
+        if (res.error)
+          avisar(
+            "No se pudo verificar el código. Revisa los seis dígitos o solicita otro código.",
+          );
+        else window.location.assign("/entrar");
+      } else {
+        const res = await authCliente.phoneNumber.sendOtp({
+          phoneNumber: numero,
+        });
+        if (res.error)
+          avisar(
+            res.error.status === 429
+              ? "Espera un minuto para pedir otro código."
+              : AVISO_WHATSAPP,
+          );
+        else enviado(numero);
+      }
+    } catch {
+      avisar(destino ? "No se pudo verificar el código." : AVISO_WHATSAPP);
+    } finally {
+      esperar(false);
+    }
+  }
+  return (
+    <>
+      <section className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5">
+        <h2 className="font-semibold">Entrar con WhatsApp</h2>
+        <form onSubmit={continuar} className="flex flex-col gap-4">
+          <label>
+            Teléfono
+            <input
+              type="tel"
+              autoComplete="tel"
+              required
+              className={CAMPO}
+              value={telefono}
+              disabled={Boolean(destino) || ocupado}
+              onChange={(e) => cambiar(e.target.value)}
+            />
+          </label>
+          {destino && (
+            <label>
+              Código de seis dígitos
+              <input
+                className={CAMPO}
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                required
+                value={codigo}
+                onChange={(e) => escribir(e.target.value)}
+              />
+            </label>
+          )}
+          {error && <p role="alert">{error}</p>}
+          {error === AVISO_WHATSAPP && contacto && (
+            <a
+              className="underline"
+              href={`https://wa.me/${contacto.slice(1)}?text=ENTRAR`}
+            >
+              Escribir ENTRAR por WhatsApp
+            </a>
+          )}
+          <button className={`${BOTON} bg-tinta text-fondo`} disabled={ocupado}>
+            {destino ? "Verificar código" : "Recibir código"}
+          </button>
+          {destino && (
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={() => {
+                enviado("");
+                escribir("");
+                avisar("");
+              }}
+            >
+              Solicitar otro código
+            </button>
+          )}
+        </form>
+      </section>
+      {google && (
+        <button
+          className={`${BOTON} border border-linea`}
+          onClick={async () => {
+            try {
+              const res = await authCliente.signIn.social({
+                provider: "google",
+                callbackURL: "/entrar",
+              });
+              if (res.error) avisar("No se pudo entrar con Google.");
+            } catch {
+              avisar("No se pudo entrar con Google.");
+            }
+          }}
+        >
+          Entrar con Google
+        </button>
+      )}
+    </>
+  );
 }

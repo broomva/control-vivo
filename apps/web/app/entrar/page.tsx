@@ -1,14 +1,14 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
-import {auth} from "@/lib/auth";
-import {googleConfigurado} from "@/lib/acceso-proveedores";
+import { googleConfigurado } from "@/lib/acceso-proveedores";
+import { auth } from "@/lib/auth";
 import { IngresoConCorreo, IngresoSocial } from "./ingreso";
 
 export const metadata = { title: "Entrar a la Mesa · Control Vivo" };
 
 export default async function Entrar() {
-  const sesion = await auth.api.getSession({headers: await headers()});
+  const sesion = await auth.api.getSession({ headers: await headers() });
   if (sesion) redirect(sesion.user.rol === "ciudadano" ? "/vista" : "/mesa");
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 px-6 py-14">
@@ -22,8 +22,9 @@ export default async function Entrar() {
         <h1 className="text-4xl font-bold tracking-tight">Mesa de Control</h1>
         <p className="text-[15px] leading-relaxed text-tinta-suave">
           La Mesa muestra el cupo de cada rubro y las alertas de las facturas.
-          Como ciudadano entrarás a la Vista Ciudadana. Para entrar a la Mesa necesitas un rol asignado. Los contratos
-          publicados en SECOP se consultan sin iniciar sesión.
+          Como ciudadano entrarás a la Vista Ciudadana. Para entrar a la Mesa
+          necesitas un rol asignado. Los contratos publicados en SECOP se
+          consultan sin iniciar sesión.
         </p>
       </div>
       <IngresoSocial google={Boolean(googleConfigurado())} />

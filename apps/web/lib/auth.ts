@@ -10,9 +10,13 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { phoneNumber } from "better-auth/plugins";
-import { normalizarTelefono } from "./acceso-telefono";
-import { enviarCodigo, googleConfigurado, nuevoCiudadano } from "./acceso-proveedores";
 import type { Pool } from "pg";
+import {
+  enviarCodigo,
+  googleConfigurado,
+  nuevoCiudadano,
+} from "./acceso-proveedores";
+import { normalizarTelefono } from "./acceso-telefono";
 import { obtenerPoolAuth } from "./db";
 
 export interface OpcionesAuth {
@@ -31,7 +35,9 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
     database: opciones.pool ?? obtenerPoolAuth(),
     emailAndPassword: { enabled: true, disableSignUp: true },
     socialProviders: google ? { google } : {},
-    databaseHooks: {user:{create:{before: async (user) => nuevoCiudadano(user)}}},
+    databaseHooks: {
+      user: { create: { before: async (user) => nuevoCiudadano(user) } },
+    },
     rateLimit: {
       enabled: opciones.limitarIntentos ?? process.env.NODE_ENV !== "test",
       storage: "database",
@@ -39,7 +45,7 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
       window: 60,
       max: 30,
       customRules: {
-        "/phone-number/send-otp": {window:60,max:3},
+        "/phone-number/send-otp": { window: 60, max: 3 },
         "/sign-in/email": { window: 60, max: MAXIMO_INTENTOS_POR_MINUTO },
       },
     },
@@ -51,9 +57,25 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
       },
     },
     session: { modelName: "auth_session", expiresIn: 60 * 60 * 12 },
-    account: { modelName: "auth_account", accountLinking:{enabled:true,trustedProviders:["google"]} },
+    account: {
+      modelName: "auth_account",
+      accountLinking: { enabled: true, trustedProviders: ["google"] },
+    },
     verification: { modelName: "auth_verification" },
-    plugins: [phoneNumber({sendOTP: (datos) => enviarCodigo(datos), phoneNumberValidator: (n) => normalizarTelefono(n) === n, signUpOnVerification:{getTempEmail:(n)=>n.slice(1)+"@telefono.invalid", getTempName:()=>"Ciudadano"},otpLength:6,expiresIn:300,allowedAttempts:3}), nextCookies()],
+    plugins: [
+      phoneNumber({
+        sendOTP: (datos) => enviarCodigo(datos),
+        phoneNumberValidator: (n) => normalizarTelefono(n) === n,
+        signUpOnVerification: {
+          getTempEmail: (n) => n.slice(1) + "@telefono.invalid",
+          getTempName: () => "Ciudadano",
+        },
+        otpLength: 6,
+        expiresIn: 300,
+        allowedAttempts: 3,
+      }),
+      nextCookies(),
+    ],
   });
 }
 
