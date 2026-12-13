@@ -21,10 +21,12 @@ import type {
 } from "@/lib/agente";
 import {
   evaluarGuardaSalida,
+  extraerEvidenciaDeHerramientas,
   partirMensajeWhatsApp,
   type ViolacionGuarda,
 } from "@/lib/agente/guarda-salida";
 import { soloSecop } from "@/lib/agente-publico";
+import { formatearCop } from "@/lib/formato";
 import { LITERALES } from "./agente/plantillas";
 
 const ROLES_CONOCIDOS = new Set<RolMensajeAgente>([
@@ -384,6 +386,24 @@ export type ResultadoEnvioConversacional =
       mensaje: string;
     };
 
+/** Agrupa solo enteros COP con marcador monetario y respaldo en este turno. */
+export function formatearMontosCop(
+  texto: string,
+  resultadosHerramientas: readonly unknown[],
+): string {
+  const { cop } = extraerEvidenciaDeHerramientas(
+    resultadosHerramientas,
+  ).numeros;
+  const montos =
+    /(\$ ?)\d{4,}(?![\p{L}\p{N}_]|[.,-]\d| \d)|(?<![\p{L}\p{N}_.,-])(?<!\d )\d{4,}(?= (?:COP|(?:de )?pesos)\b)/giu;
+  return texto.replace(montos, (original, prefijo: string | undefined) => {
+    const cifra = original.slice(prefijo?.length ?? 0);
+    if (!cop.has(cifra)) return original;
+    const agrupado = formatearCop(cifra);
+    return prefijo ? agrupado : agrupado.slice("$ ".length);
+  });
+}
+
 /**
  * Núcleo de `POST /api/agente/envio-conversacional`:
  * 1. Lee el rol desde la fila admitida en `agente_mensajes` (jamás desde la petición).
@@ -422,7 +442,7 @@ export async function prepararEnvioConversacionalAgente(
   const {
     idProveedor,
     tokenReclamo,
-    texto,
+    texto: borrador,
     resultadosHerramientas,
     usoModelo,
   } = leido.data;
@@ -489,6 +509,7 @@ export async function prepararEnvioConversacionalAgente(
           return new Set<string>(claves.values());
         });
 
+  const texto = formatearMontosCop(borrador, resultadosHerramientas);
   const guarda = evaluarGuardaSalida({
     texto,
     resultadosHerramientas,

@@ -32,6 +32,7 @@ import {
   crearEvidenciaNumerica,
   registrarMedida,
   registrarTexto,
+  textoSinIndicesDeLista,
 } from "./evidencia-numerica";
 
 export type CodigoViolacionGuarda =
@@ -198,6 +199,20 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
         clave !== "contrato"
       )
         return;
+      const { totalCoincidencias, mostrados } = valor as Record<
+        string,
+        unknown
+      >;
+      if (
+        typeof totalCoincidencias === "number" &&
+        Number.isSafeInteger(totalCoincidencias) &&
+        typeof mostrados === "number" &&
+        Number.isSafeInteger(mostrados) &&
+        mostrados >= 0 &&
+        totalCoincidencias >= mostrados
+      ) {
+        evidencia.numeros.conteo.add(String(totalCoincidencias - mostrados));
+      }
       const medidas: (typeof evidencia.grupos)[number] = [];
       for (const [campo, dato] of Object.entries(valor))
         visitar(dato, campo, clave, medidas);
@@ -287,7 +302,7 @@ export function evaluarGuardaSalida(params: {
       ) {
         enlacesValidados.push(par);
       }
-      textoSinEnlacesValidos = textoSinEnlacesValidos.split(url).join(" ");
+      textoSinEnlacesValidos = textoSinEnlacesValidos.split(url).join(" · ");
     } else {
       violaciones.push({
         codigo: "ENLACE_NO_AUTORIZADO",
@@ -300,7 +315,7 @@ export function evaluarGuardaSalida(params: {
   // para que no disparen falsos positivos de dominio desnudo ni de cifras sueltas
   let textoSinIdsNiEnlaces = textoSinEnlacesValidos;
   for (const idExacto of evidencia.identificadoresExactos) {
-    textoSinIdsNiEnlaces = textoSinIdsNiEnlaces.split(idExacto).join(" ");
+    textoSinIdsNiEnlaces = textoSinIdsNiEnlaces.split(idExacto).join(" · ");
   }
 
   // Dominios desnudos con cualquier TLD (ej. evil.site/x, phish.xyz)
@@ -377,9 +392,9 @@ export function evaluarGuardaSalida(params: {
     });
   }
 
-  // 6. Cifras de CUALQUIER tamaño (1+ dígitos, porcentajes y montos) con procedencia estricta de valores
-  // Retira primero fechas ISO exactas respaldadas por las herramientas del turno (ej. 2026-08-21)
-  let textoParaNumeros = textoSinIdsNiEnlaces;
+  // La numeración de lista no es un dato. Se conserva en el mensaje enviado y
+  // las reglas de privacidad anteriores siguen evaluando la línea completa.
+  let textoParaNumeros = textoSinIndicesDeLista(textoSinIdsNiEnlaces);
   // Para funcionarios, los códigos de rubro permitidos (ej. AGU-01) no deben fallar como cifra suelta "01"
   if (esFuncionario) {
     for (const patron of PATRONES_CODIGO_RUBRO) {

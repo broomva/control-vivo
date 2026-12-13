@@ -3,6 +3,52 @@ const meses =
   "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(
     " ",
   );
+const marcadorLista = /^ *(\d+)[.)] +(.*)$/u;
+const iniciaContinuacion = new RegExp(
+  `^(?:[%\\d]|(?:de|del|mill[oó]n|millones|mil|bill[oó]n|billones|pesos|COP|contratos|proveedores|entidades|hogares|habitantes|viviendas|personas|${meses.join("|")})\\b)`,
+  "iu",
+);
+
+// Solo se omiten índices de una secuencia completa 1…N. Las líneas de
+// continuación conservan todo su contenido y siguen pasando por la guarda.
+export function textoSinIndicesDeLista(texto: string): string {
+  const lineas = texto.split(/\r\n|[\n\r\u2028\u2029]/u);
+  let indices: number[] = [];
+  let consecutivos = true;
+
+  function cerrarLista() {
+    const esLista = consecutivos && indices.length >= 2;
+    for (const i of indices) {
+      const marca = marcadorLista.exec(lineas[i]);
+      if (!marca) continue;
+      const contenido = marca[2].trimStart();
+      const visible = contenido.replace(/^[*_\x60]+/u, "").trimStart();
+      if (iniciaContinuacion.test(visible)) {
+        // "11. de agosto" conserva el 11 como día; el punto no debe
+        // convertir una fecha o un porcentaje en un conteo independiente.
+        lineas[i] = marca[1] + " " + visible;
+      } else if (esLista && visible) {
+        lineas[i] = contenido;
+      }
+    }
+    indices = [];
+    consecutivos = true;
+  }
+
+  for (const [i, linea] of lineas.entries()) {
+    const marca = marcadorLista.exec(linea);
+    if (marca) {
+      indices.push(i);
+      if (marca[1].length > 2 || marca[1] !== String(indices.length))
+        consecutivos = false;
+    } else if (linea.trim() && !/^[ \t]/u.test(linea)) {
+      cerrarLista();
+    }
+  }
+  cerrarLista();
+  return lineas.join("\n");
+}
+
 const fechaNatural = new RegExp(
   `\\b(?:(\\d{1,2})\\s+de\\s+)?(${meses.join("|")})\\s+de\\s+(\\d{4})\\b`,
   "gi",

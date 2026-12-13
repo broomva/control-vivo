@@ -209,3 +209,85 @@ test("las hojas especiales requieren el contenedor publicado y los campos sensib
   expect(permite("15", { tokenAcceso: { contratos: 15 } })).toBe(false);
   expect(permite("15", { resumen: { asignacionesAbiertas: 15 } })).toBe(true);
 });
+
+test("solo omite marcadores de lista al comienzo de una línea", () => {
+  const permite = (texto: string) =>
+    evaluarGuardaSalida({ texto, resultadosHerramientas: [], urlBase }).ok;
+  expect(permite("Compras:\n  1. Albergue\n2) Vías")).toBe(true);
+  expect(permite("1. Albergue\n  para familias\n\n2. Vías")).toBe(true);
+  for (const texto of [
+    "1. Albergue\n2. Llame al 3046774881",
+    "2. Llame al 3046774881",
+    "2. Vías\n3. Albergue",
+    "2. Albergue\n12) Vías",
+    "1. Albergue\n3. Vías",
+    "1. Albergue\nTexto intermedio\n2. Vías",
+    "1. 12 contratos",
+    "1. 12 contratos\n2. Vías",
+    "2 contratos nuevos",
+    "Hay 2. Albergue",
+    "100. Albergue",
+    "2.Albergue",
+    "2)Albergue",
+    urlBase + "/atlas 2. Albergue",
+    "2. Hay 7 contratos",
+  ])
+    expect(permite(texto)).toBe(false);
+});
+
+test("respalda únicamente la diferencia de conteos válidos del mismo objeto", () => {
+  const permite = (texto: string, datos: unknown[]) =>
+    evaluarGuardaSalida({ texto, resultadosHerramientas: datos, urlBase }).ok;
+  const pagina = [{ totalCoincidencias: 11, mostrados: 5 }];
+  expect(permite("Los otros 6 contratos", pagina)).toBe(true);
+  expect(permite("hay 7 contratos", pagina)).toBe(false);
+  expect(permite("2 contratos nuevos", [{ contratos: 2 }])).toBe(true);
+  for (const datos of [
+    [{ totalCoincidencias: 11 }, { mostrados: 5 }],
+    [{ totalCoincidencias: 11, detalle: { mostrados: 5 } }],
+    [{ totalCoincidencias: 5, mostrados: -1 }],
+    [{ totalCoincidencias: 11.5, mostrados: 5.5 }],
+  ])
+    expect(permite("Los otros 6 contratos", datos)).toBe(false);
+});
+
+test("los falsos índices siguen siendo afirmaciones numéricas", () => {
+  const datos = [
+    {
+      municipios: [{ contratos: 11, valorCop: "3046774881", proveedores: 8 }],
+      firmadoEn: "2026-08-18",
+    },
+  ];
+  const permite = (texto: string) =>
+    evaluarGuardaSalida({ texto, resultadosHerramientas: datos, urlBase }).ok;
+  for (const texto of [
+    "Resumen:\n12. contratos vencidos",
+    "Avance:\n90. % de avance",
+    "Total:\n40. millones de pesos",
+    "\n11. de agosto de 2026",
+    "\n64. contratos",
+  ])
+    expect(permite(texto)).toBe(false);
+  for (const token of [
+    "%",
+    "de",
+    "del",
+    "millones",
+    "mil",
+    "billones",
+    "pesos",
+    "COP",
+    "contratos",
+    "proveedores",
+    "entidades",
+    "hogares",
+    "habitantes",
+    "viviendas",
+    "personas",
+    "agosto",
+    "9",
+  ]) {
+    expect(permite("1. Albergue\n2. " + token)).toBe(false);
+  }
+  expect(permite("11. contratos")).toBe(true);
+});
