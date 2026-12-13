@@ -25,7 +25,7 @@ el mismo contrato por `ocid` y evite sumar dos veces su valor.
 | `uri`, `publishedDate` | URL sin parámetros y fecha de extracción del corte. |
 | `ocid`, `id`, `date` | Prefijo provisional e ID del contrato. La entrega agrega la fecha de extracción. |
 | `tag`, `initiationType` | Adjudicación y contrato. El código de inicio `tender` del esquema no determina la modalidad de selección. |
-| `parties`, `buyer`, `awards[].suppliers` | Nombres de la entidad y del proveedor en SECOP II. Las referencias locales por rol y contrato excluyen documentos de identidad. |
+| `parties`, `buyer`, `awards[].suppliers` | Nombres e identificadores estables de cada parte: `CO-NIT-<nit>` (con `identifier` en `parties`) únicamente para entidades con NIT público y personas jurídicas verificadas mediante `esPersonaJuridica` (fallando cerrado ante cualquier marcador contradictorio) y registro RUES; `CO-PARTE-<contrato>` para todo proveedor no verificado (personas naturales o registros sin verificación jurídica, sin publicar nunca el código de proveedor de SECOP ni ningún documento); `CO-ENT-<hash16>` (sobre código DIVIPOLA y nombre público) si la entidad no publica NIT; y `CO-HASH-<hash16>` sobre UUID internos en descargas de la Mesa. La exportación rechaza entradas numéricas o con forma de documento en partes no verificadas. |
 | `awards[].id`, `contracts[].awardID`, `contracts[].id` | El ID de SECOP II relaciona contrato y adjudicación en este corte. |
 | `value` | Mismo valor contratado en pesos enteros COP en ambos bloques. |
 | `contracts[].dateSigned`, `description` | Fecha de firma con precisión de día, representada a medianoche de Colombia, y extracto del objeto si está disponible. |

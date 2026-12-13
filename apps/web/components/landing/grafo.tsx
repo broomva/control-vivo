@@ -133,7 +133,13 @@ function Red({
   );
 }
 
-export function Plan({ albergue }: { albergue: Albergue }) {
+export function Plan({
+  albergue,
+  corte,
+}: {
+  albergue: Albergue;
+  corte?: string;
+}) {
   if (!albergue)
     return (
       <div className="cv-vacio">
@@ -167,15 +173,22 @@ export function Plan({ albergue }: { albergue: Albergue }) {
         <small>Destino de los recursos</small>
         <strong>Albergue temporal</strong>
         <div className="cv-carga" />
-        <a href={albergue.enlace} target="_blank" rel="noreferrer">
+        <a href={albergue.enlace} target="_blank" rel="noopener noreferrer">
           Consultar contrato ↗
         </a>
+        {corte && <small>SECOP II · corte {corte}</small>}
       </div>
     </Red>
   );
 }
 
-export function Grafo({ albergue }: { albergue: Albergue }) {
+export function Grafo({
+  albergue,
+  corte,
+}: {
+  albergue: Albergue;
+  corte?: string;
+}) {
   const registro = albergue?.matricula;
   const fuentes = albergue?.fuentes ?? [];
   const secop = albergue ? "SECOP II" : undefined;
@@ -191,7 +204,7 @@ export function Grafo({ albergue }: { albergue: Albergue }) {
         {
           nombre: "Proveedor",
           origen: registro ? (
-            <a href={registro.fuente} target="_blank" rel="noreferrer">
+            <a href={registro.fuente} target="_blank" rel="noopener noreferrer">
               RUES · corte del {registro.corte} ↗
             </a>
           ) : (
@@ -244,7 +257,11 @@ export function Grafo({ albergue }: { albergue: Albergue }) {
           {albergue ? (
             <>
               Contrato{" "}
-              <a href={albergue.enlace} target="_blank" rel="noreferrer">
+              <a
+                href={albergue.enlace}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {albergue.id} ↗
               </a>
             </>
@@ -257,7 +274,11 @@ export function Grafo({ albergue }: { albergue: Albergue }) {
         </strong>
         {albergue && <b>{albergue.monto}</b>}
         <div className="cv-carga" />
-        <small>Datos y reglas aplicables</small>
+        <small>
+          {albergue && corte
+            ? `SECOP II · corte ${corte}`
+            : "Datos y reglas aplicables"}
+        </small>
       </div>
     </Red>
   );
@@ -330,7 +351,7 @@ const controles: Nodo[] = [
   },
   {
     nombre: "Factura duplicada",
-    valor: "Bloquear si se repite",
+    valor: "Bloquea si se repite",
     detalle: "Se verifica el CUFE o la combinación de emisor, número y tipo.",
     icono: "nota",
     tono: "bloqueo",

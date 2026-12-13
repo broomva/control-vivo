@@ -1,6 +1,6 @@
 import { partePublica } from "@control-vivo/ontology";
 import { validarProveedores } from "@/lib/atlas/opcionales";
-import { nombreRubro } from "@/lib/atlas/reproduccion";
+import { esRubroConocido, nombreRubro } from "@/lib/atlas/reproduccion";
 import { type ContratoSecop, conPago, enlacePublico } from "@/lib/atlas/sismo";
 import contratos from "@/public/datos/sismo/contratos.json";
 import entregas from "@/public/datos/sismo/entregas.json";
@@ -10,7 +10,7 @@ import meta from "@/public/datos/sismo/meta.json";
 import pagos from "@/public/datos/sismo/pagos.json";
 import proveedores from "@/public/datos/sismo/proveedores.json";
 import reglas from "@/public/datos/sismo/reglas.json";
-import { rubroDe } from "../../../../scripts/datos/rubros";
+import reproduccion from "@/public/datos/sismo/reproduccion.json";
 import type { Caso } from "./modelo";
 
 export const corte = meta.corteDatos;
@@ -40,6 +40,11 @@ export function casosSecop(): Caso[] {
   const documentos = porContrato(facturas);
   const ejecucion = porContrato(entregas);
   const plan = porContrato(pagos);
+  const rubros = new Map(
+    reproduccion.corteDatos === corte
+      ? reproduccion.contratos.map((e) => [e.id, e.rubro])
+      : [],
+  );
   return (contratos as ContratoSecop[])
     .map((c): Caso => {
       const proveedor = partePublica({
@@ -54,7 +59,7 @@ export function casosSecop(): Caso[] {
         nombre: c.entidad.nombre,
         tipo: c.entidad.orden,
       });
-      const rubro = rubroDe(c);
+      const rubro = rubros.get(c.id);
       const senales: Caso["senales"] = (ejemplos.get(c.id) ?? []).map((e) => ({
         tipo: "contrato",
         texto: e.hecho,
@@ -79,7 +84,7 @@ export function casosSecop(): Caso[] {
         proveedor: proveedor.nombre,
         municipio: c.entidad.municipio,
         departamento: c.entidad.departamento,
-        rubro: rubro === "SIN_MAPEO" ? undefined : nombreRubro(rubro),
+        rubro: esRubroConocido(rubro) ? nombreRubro(rubro) : undefined,
         fecha: c.firmadoEn,
         concepto: c.objeto || c.tipoContrato,
         valor: c.valorCop,

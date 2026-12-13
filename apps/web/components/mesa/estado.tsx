@@ -5,26 +5,37 @@ import {
   formatearPorcentaje as pct,
   proporcionBps,
 } from "@/lib/formato";
-import semanas from "@/public/datos/sismo/semanas.json";
+
 import { embudo } from "./indicadores";
-import { Monto, Pie, Tabla } from "./panel";
+import { Pie, Tabla } from "./panel";
 
 export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
+  const { semanas } = datos;
   const etapas = embudo(datos.contratos);
-  const { contratos, municipios, entidades, proveedoresJuridicos } =
-    datos.meta.totales;
+  const pago = etapas[2];
   const maximo = semanas.reduce(
     (m, s) =>
-      mayorCop(m, mayorCop(s.valorCop, mayorCop(s.facturadoCop, s.pagadoCop))),
+      mayorCop(
+        m,
+        mayorCop(s.valorCop, mayorCop(s.facturadoCop ?? "0", s.pagadoCop)),
+      ),
     "0",
   );
   const inicio = datos.meta.filtro.match(/\d{4}-\d{2}-\d{2}/)?.[0];
   return (
     <section
-      aria-label="Estado del corte público"
+      id="dinero"
+      aria-labelledby="mv-dinero"
       className="mv-panel mv-estado"
     >
       <div className="mv-principal">
+        <h2 id="mv-dinero">¿Cuánto se contrató?</h2>
+        <p className="text-sm font-semibold">
+          Totales del corte completo · {datos.meta.totales.contratos} contratos
+        </p>
+        <strong className="mv-total">
+          {etapas[0].valor === null ? "Sin reporte" : cop(etapas[0].valor)}
+        </strong>
         <div className="mv-embudo">
           {etapas.map(({ nombre, valor, cantidad, porcentaje }) => (
             <div className="mv-etapa" key={nombre}>
@@ -33,7 +44,11 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
                 {nombre}
               </div>
               <strong>
-                {valor === null ? "Sin reporte" : <Monto valor={valor} />}
+                {nombre === "Firmado"
+                  ? `${cantidad} contratos`
+                  : valor === null
+                    ? "Sin reporte"
+                    : cop(valor)}
               </strong>
               <div className="mv-carril">
                 <span>
@@ -43,29 +58,24 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
                     }}
                   />
                 </span>
-                <b>{porcentaje === null ? "—" : pct(porcentaje)}</b>
+                <b>{porcentaje === null ? "Sin dato" : pct(porcentaje)}</b>
               </div>
-              {cantidad < contratos && (
+              {cantidad < datos.contratos.length && (
                 <small>{cantidad} contratos con reporte</small>
               )}
             </div>
           ))}
         </div>
-        <nav className="mv-conteos" aria-label="Explorar el corte">
-          {[
-            ["Contratos", contratos, "ruta"],
-            ["Entidades", entidades, "entidades"],
-            ["Municipios", municipios, "territorio"],
-            ["Proveedores jurídicos", proveedoresJuridicos, "proveedores"],
-          ].map(([t, n, id]) => (
-            <a key={t} href={`#${id}`}>
-              <span>
-                {t} <span aria-hidden="true">↓</span>
-              </span>
-              <strong>{n}</strong>
-            </a>
-          ))}
-        </nav>
+        <p className="mv-lectura">
+          {pago.porcentaje === null ? (
+            "No se puede calcular el avance del pago."
+          ) : (
+            <>
+              Los pagos reportados equivalen al{" "}
+              <strong>{pct(pago.porcentaje)}</strong> del valor firmado.
+            </>
+          )}
+        </p>
       </div>
       <div className="mv-ritmo">
         <h2>Por semana de firma</h2>
@@ -73,9 +83,13 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
           {semanas.map((s) => (
             <div
               key={s.semana}
-              title={`${s.inicio} · Firmado ${cop(s.valorCop)} · Facturado ${cop(s.facturadoCop)} · Pagado ${cop(s.pagadoCop)}`}
+              title={`${s.inicio ?? s.semana} · Firmado ${cop(s.valorCop)} · Facturado ${s.facturadoCop ? cop(s.facturadoCop) : "Sin dato"} · Pagado ${cop(s.pagadoCop)}`}
               className={
-                inicio && s.inicio <= inicio && inicio <= s.fin
+                inicio &&
+                s.inicio &&
+                s.fin &&
+                s.inicio <= inicio &&
+                inicio <= s.fin
                   ? "mv-sismo"
                   : ""
               }
@@ -83,28 +97,37 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
               {[s.valorCop, s.facturadoCop, s.pagadoCop].map((v, i) => (
                 <i
                   key={etapas[i].nombre}
-                  style={{ height: `${proporcionBps(v, maximo) / 100}%` }}
+                  style={{
+                    height: `${proporcionBps(v ?? "0", maximo) / 100}%`,
+                  }}
                 />
               ))}
             </div>
           ))}
         </div>
         <div className="mv-eje">
-          <span>Sismo · {inicio}</span>
-          <span>{semanas.at(-1)?.fin}</span>
+          <span>
+            {inicio
+              ? `Sismo · ${inicio}`
+              : (semanas[0]?.inicio ?? semanas[0]?.semana)}
+          </span>
+          <span>{semanas.at(-1)?.fin ?? semanas.at(-1)?.semana}</span>
         </div>
         <Tabla
           titulo="Ver montos semanales"
           campos={["Desde", "Firmado", "Facturado", "Pagado"]}
           filas={semanas.map((s) => [
-            s.inicio,
+            s.inicio ?? s.semana,
             cop(s.valorCop),
-            cop(s.facturadoCop),
+            s.facturadoCop ? cop(s.facturadoCop) : "Sin dato",
             cop(s.pagadoCop),
           ])}
         />
       </div>
-      <Pie fuente={`${fuente} · COP · Porcentaje del valor firmado`} />
+      <Pie
+        fuente={`${fuente} · COP · La búsqueda de «sismo» o «terremoto» puede incluir contratos ajenos a la emergencia.`}
+        vista={null}
+      />
     </section>
   );
 }

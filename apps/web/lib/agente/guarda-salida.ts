@@ -24,6 +24,7 @@ import { digitosAscii } from "@control-vivo/ontology";
  * La nota de corrección (`notaCorreccion`) nunca incrusta el texto bloqueado;
  * solo indica el tipo de contenido detenido.
  */
+import { evidenciaBusqueda } from "./busqueda";
 import { ROLES_OFICIALES } from "./catalogo";
 import { describirCita } from "./diagnostico-guarda";
 import { type EnlaceAgente, TIPOS_ENLACE_AGENTE, urlDeEnlace } from "./enlaces";
@@ -142,6 +143,19 @@ const PATRON_URL_EXPLICITA =
 // Cualquier dominio desnudo con cualquier TLD de 2 a 24 letras (ej. evil.site/x, phish.xyz)
 const PATRON_DOMINIO_CUALQUIER_TLD =
   /(?<![@/\w.-])\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.[a-z]{2,24}(?:\/[^\s<>()[\]"'`]*)?\b/gi;
+
+/** Detecta documentos, teléfonos, secretos y códigos de rubro antes de una consulta externa. */
+export function contieneDatoPrivado(texto: string): boolean {
+  const normalizado = normalizarTextoGuarda(texto);
+  return [
+    ...PATRONES_DOCUMENTO,
+    ...PATRONES_SECRETO,
+    ...PATRONES_CODIGO_RUBRO,
+  ].some((patron) => {
+    patron.lastIndex = 0;
+    return patron.test(normalizado);
+  });
+}
 
 /**
  * Normaliza NFKC, elimina caracteres invisibles/de ancho cero y convierte
@@ -262,8 +276,23 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
       }
     }
   }
-  for (const resultado of resultados) visitar(resultado);
-  return { ...evidencia, identificadoresExactos };
+  const urlsWeb = new Set<string>();
+  for (const resultado of resultados) {
+    if (
+      !resultado ||
+      typeof resultado !== "object" ||
+      !("herramienta" in resultado) ||
+      resultado.herramienta !== "buscar_en_la_web"
+    ) {
+      visitar(resultado);
+      continue;
+    }
+    const busqueda = evidenciaBusqueda.safeParse(resultado);
+    if (!busqueda.success) continue;
+    for (const pagina of busqueda.data.salida.resultados)
+      urlsWeb.add(pagina.url);
+  }
+  return { ...evidencia, identificadoresExactos, urlsWeb };
 }
 export type EvidenciaHerramientas = ReturnType<
   typeof extraerEvidenciaDeHerramientas
@@ -302,7 +331,6 @@ export function evaluarGuardaSalida(params: {
   );
 
   // 5. Enlaces (solo URLs exactas de los 7 tipos cerrados sobre `urlBase`)
-  let textoSinEnlacesValidos = textoNormalizado;
   for (const _m of textoNormalizado.matchAll(PATRON_MARKDOWN_LINK)) {
     violaciones.push({
       codigo: "ENLACE_NO_AUTORIZADO",
@@ -312,33 +340,46 @@ export function evaluarGuardaSalida(params: {
     break;
   }
 
-  const urlsEncontradas = new Set<string>();
-  for (const m of textoNormalizado.matchAll(PATRON_URL_EXPLICITA)) {
-    const limpia = limpiarPuntuacionFinalUrl(m[0]);
-    if (limpia) urlsEncontradas.add(limpia);
-  }
-
-  for (const url of urlsEncontradas) {
-    const par = mapaEnlaces.get(url);
-    if (par) {
-      if (
-        !enlacesValidados.some((e) => e.kind === par.kind && e.key === par.key)
-      ) {
-        enlacesValidados.push(par);
+  // Comparamos el enlace externo original, antes de normalizar el texto.
+  const externas: string[] = [];
+  const autorizadas = [...evidencia.urlsWeb];
+  const sinExternas = params.texto.replace(/\S+/gu, (cita) => {
+    const sinApertura = cita.replace(/^[(«“‘"']+/u, "");
+    const url = autorizadas.find(
+      (fuente) =>
+        sinApertura.startsWith(fuente) &&
+        /^[.,)?!;:"'”’»]*$/u.test(sinApertura.slice(fuente.length)),
+    );
+    if (!url) return cita;
+    externas.push(url);
+    return " · ";
+  });
+  const textoSinEnlacesValidos = normalizarTextoGuarda(sinExternas).replace(
+    PATRON_URL_EXPLICITA,
+    (cita) => {
+      const url = limpiarPuntuacionFinalUrl(cita);
+      const par = mapaEnlaces.get(url);
+      if (par) {
+        if (
+          !enlacesValidados.some(
+            (e) => e.kind === par.kind && e.key === par.key,
+          )
+        )
+          enlacesValidados.push(par);
+        return " · ";
       }
-      textoSinEnlacesValidos = textoSinEnlacesValidos.split(url).join(" · ");
-    } else {
       violaciones.push({
         codigo: "ENLACE_NO_AUTORIZADO",
-        detalle: "URL fuera de los tipos cerrados del producto.",
+        detalle: "URL no devuelta por las herramientas.",
         diagnostico: describirCita(
           textoNormalizado,
           textoNormalizado.indexOf(url),
           url,
         ),
       });
-    }
-  }
+      return cita;
+    },
+  );
 
   // Retirar identificadores de contrato SECOP exactos devueltos por herramientas (ej. CO1.PCCNTR.9826578)
   // para que no disparen falsos positivos de dominio desnudo ni de cifras sueltas
@@ -363,14 +404,18 @@ export function evaluarGuardaSalida(params: {
     break;
   }
 
+  const textoSensible = [
+    textoSinIdsNiEnlaces,
+    ...externas.map(normalizarTextoGuarda),
+  ].join("\n");
   // 1. Números de documento (NIT, cédula, `900 123 456 7`) y teléfonos crudos (`+57 300 123 45 67`)
   for (const patron of PATRONES_DOCUMENTO) {
     patron.lastIndex = 0;
-    const m = patron.exec(textoSinIdsNiEnlaces);
+    const m = patron.exec(textoSensible);
     if (m) {
       violaciones.push({
         codigo: "NUMERO_DOCUMENTO",
-        diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, m[0]),
+        diagnostico: describirCita(textoSensible, m.index, m[0]),
         detalle: "Posible número de documento o teléfono detectado.",
       });
       break;
@@ -380,11 +425,11 @@ export function evaluarGuardaSalida(params: {
   // 2. Secretos, tokens y asignaciones de credenciales
   for (const patron of PATRONES_SECRETO) {
     patron.lastIndex = 0;
-    const m = patron.exec(textoSinIdsNiEnlaces);
+    const m = patron.exec(textoSensible);
     if (m) {
       violaciones.push({
         codigo: "SECRETO_O_CREDENCIAL",
-        diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, m[0]),
+        diagnostico: describirCita(textoSensible, m.index, m[0]),
         detalle: "Posible credencial o cadena tipo token detectada.",
       });
       break;
@@ -395,11 +440,11 @@ export function evaluarGuardaSalida(params: {
   if (!esFuncionario) {
     for (const patron of PATRONES_CODIGO_RUBRO) {
       patron.lastIndex = 0;
-      const m = patron.exec(textoSinIdsNiEnlaces);
+      const m = patron.exec(textoSensible);
       if (m) {
         violaciones.push({
           codigo: "CODIGO_RUBRO_INTERNO",
-          diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, m[0]),
+          diagnostico: describirCita(textoSensible, m.index, m[0]),
           detalle: "Código interno de rubro no permitido en alcance público.",
         });
         break;
@@ -408,7 +453,7 @@ export function evaluarGuardaSalida(params: {
   }
 
   // 4. Palabras / formas verbales acusatorias y palabra "demo" / variantes
-  const sinTildes = normalizarSinTildes(textoSinIdsNiEnlaces);
+  const sinTildes = normalizarSinTildes(textoSensible);
   for (const patron of PALABRAS_ACUSATORIAS) {
     patron.lastIndex = 0;
     const m = patron.exec(sinTildes);
