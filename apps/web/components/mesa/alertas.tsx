@@ -1,7 +1,9 @@
 import { InsigniaNivel } from "@/components/nivel";
+import { RutasControl } from "@/components/rutas-control";
 import { type ContratoSecop, enlacePublico } from "@/lib/atlas/sismo";
 import { formatearCop, formatearFecha } from "@/lib/formato";
 import type { AlertaFila } from "@/lib/lecturas";
+import { CONDICIONES, codigoConocido } from "@/lib/vista";
 import { nombreVisible } from "./indicadores";
 
 // La inscripción se reconstruye con el corte. Un dato ausente en ese corte
@@ -46,6 +48,16 @@ function Fila({
   const motivo = reproduccion
     ? (motivos.get(alerta.codigo) ?? alerta.mensaje)
     : alerta.mensaje;
+  const codigo = codigoConocido(alerta.codigo) ?? "";
+  const condicion = codigo ? CONDICIONES[codigo] : undefined;
+  const hecho = reproduccion
+    ? "En la simulación: " +
+      (motivos.get(codigo) ??
+        condicion ??
+        "el motor registró una alerta para revisión.")
+    : condicion
+      ? `La Mesa registró esta condición: ${condicion}.`
+      : "La Mesa registró una alerta para revisión.";
   return (
     <li className="grid min-w-0 gap-2 py-5 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-6">
       <div className="grid min-w-0 gap-2 wrap-anywhere">
@@ -65,6 +77,17 @@ function Fila({
           </h3>
         )}
         <p className="text-[15px]">{motivo}</p>
+        <RutasControl
+          codigo={codigo}
+          hecho={hecho}
+          contrato={
+            contrato && {
+              id: contrato.id,
+              entidad: contrato.entidad.nombre,
+              url,
+            }
+          }
+        />
         {contrato && (
           <p className="text-[13px] text-tinta-suave">
             {nombreVisible(contrato.entidad.nombre) ||

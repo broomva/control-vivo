@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import contratos from "@/public/datos/sismo/contratos.json";
+import reproduccion from "@/public/datos/sismo/reproduccion.json";
 import Vista from "./page";
 
 const cwd = process.cwd();
@@ -40,3 +41,16 @@ for (const q of ["", "CALIMA", ["CALIMA", "PEREIRA"]]) {
     ).toEqual(esperados.slice(0, 20).map((c) => c.id));
   });
 }
+
+test("cada alerta del expediente aparece una vez con su ruta de control", async () => {
+  const expediente = reproduccion.contratos.find((c) => c.alertas.length);
+  if (!expediente) throw new Error("El corte no tiene alertas");
+  const html = renderToStaticMarkup(
+    await Vista({ searchParams: Promise.resolve({ q: expediente.id }) }),
+  );
+  expect(html.match(/Qué se puede hacer/g)?.length).toBe(
+    expediente.alertas.length,
+  );
+  expect(html).toContain("En la simulación");
+  expect(html).toContain("Preparar solicitud");
+});

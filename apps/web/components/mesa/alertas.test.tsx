@@ -51,6 +51,7 @@ test("cada alerta del corte se enlaza al intento o al primer contrato de la insc
         contratos={contratos}
       />,
     );
+    expect(html.match(/Qué se puede hacer/g)?.length).toBe(filas.length);
     expect(html).toContain("Motor de reglas");
     expect(html).toContain("Registro del proveedor");
     expect(

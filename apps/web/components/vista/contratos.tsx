@@ -1,6 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { RutasControl } from "@/components/rutas-control";
 import { enlacePublico } from "@/lib/atlas/sismo";
 import { formatearCop } from "@/lib/formato";
 
@@ -15,6 +16,7 @@ type Fila = {
   facturado?: string | null;
   pagado?: string | null;
   objeto: string | null;
+  alertas?: { codigo: string; hecho: string }[];
   facturas?: {
     estado?: string;
     valorTotalCop: string | null;
@@ -115,6 +117,21 @@ export function Contratos({
                     f.id
                   )}
                 </p>
+                {f.alertas?.length ? (
+                  <details className="mt-2 text-sm">
+                    <summary className="cursor-pointer">
+                      Alertas de la simulación ({f.alertas.length})
+                    </summary>
+                    <ul>
+                      {f.alertas.map((a) => (
+                        <li key={a.codigo} className="my-2">
+                          <p>{a.hecho}</p>
+                          <RutasControl {...a} contrato={f} />
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
                 {f.objeto && (
                   <details className="mt-2 text-sm">
                     <summary className="cursor-pointer">
