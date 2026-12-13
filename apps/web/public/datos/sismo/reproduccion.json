@@ -1,6 +1,6 @@
 {
   "corteDatos": "2026-12-12",
-  "motorCommit": "e77c81783f38ef0fe0cb400d4665a7f4a245cfad",
+  "motorCommit": "e07aa32b11b7c787266ba8547ae116af570c06c6",
   "rubrosHuella": "ba7114fb9271d318e9b5cc9b007473d7408c6a48",
   "totales": {
     "contratos": 979,
@@ -1151,6 +1151,23 @@
       "noEvaluados": 39
     }
   ],
+  "facturacionSecop": {
+    "facturas": 813,
+    "facturasSinCufe": 813,
+    "facturasConValor": 758,
+    "facturadoCop": "36081113036",
+    "contratosConFactura": 529,
+    "pagos": 590,
+    "pagosConValor": 528,
+    "pagadoCop": "31198505093",
+    "contratosConPago": 354,
+    "alertas": 24,
+    "porAlerta": [
+      { "codigo": "FACTURA_FUERA_DE_VIGENCIA", "nivel": "revision", "n": 18 },
+      { "codigo": "FACTURA_PARECIDA", "nivel": "revision", "n": 3 },
+      { "codigo": "FACTURADO_SUPERA_ASIGNADO", "nivel": "bloqueo", "n": 3 }
+    ]
+  },
   "contratos": [
     {
       "id": "CO1.PCCNTR.9788942",
@@ -9888,6 +9905,7 @@
     "La fuente pública omite representantes y beneficiarios finales. La experiencia solo incluye contratos anteriores de esta instantánea. La inscripción simulada queda en revisión por falta de beneficiarios publicados. Por eso ningún contrato puede resultar permitido en esta reproducción.",
     "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
     "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
-    "El motor evaluó 43 de 979 contratos y dejó 936 sin evaluar (761 por tratarse de personas naturales, 124 por falta de un rubro compatible, 38 por datos de registro incompletos y 13 por valor cero)."
+    "El motor evaluó 43 de 979 contratos y dejó 936 sin evaluar (761 por tratarse de personas naturales, 124 por falta de un rubro compatible, 38 por datos de registro incompletos y 13 por valor cero).",
+    "Las 813 facturas (529 contratos) y 590 pagos (354 contratos) de SECOP II pasaron por el ejecutor con clave determinística marcada como sin_cufe (sin inventar CUFE). El corte no publica fecha de fin del contrato."
   ]
 }

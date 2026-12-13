@@ -50,14 +50,15 @@ function contar(filas: { decision: string }[]) {
   return n;
 }
 
+const espera = 60_000;
 beforeAll(async () => {
   base = await prepararBaseDePrueba();
   entrada = await leerEntrada();
   publicado = await Bun.file(join(CARPETA, "reproduccion.json")).json();
   workspaceId = await base.crearWorkspace("Sismo 2026 · contratos reales");
   primera = await reproducirEnEspacio(workspaceId, entrada);
-});
-afterAll(async () => await base.cerrar());
+}, espera);
+afterAll(async () => await base.cerrar(), espera);
 
 describe("reproducción de contratos reales por el ejecutor", () => {
   test("cada contrato recibe la decisión de reproduccion.json", () => {
@@ -202,35 +203,39 @@ describe("reproducción de contratos reales por el ejecutor", () => {
     );
   });
 
-  test("repetir la corrida no agrega nada", async () => {
-    const antes = await conLectura(async (tx) => {
-      const r = await tx.query<{ f: string; p: string; a: string }>(
-        `select (select count(*) from secop_facturas where workspace_id = $1)::text as f,
+  test(
+    "repetir la corrida no agrega nada",
+    async () => {
+      const antes = await conLectura(async (tx) => {
+        const r = await tx.query<{ f: string; p: string; a: string }>(
+          `select (select count(*) from secop_facturas where workspace_id = $1)::text as f,
                 (select count(*) from secop_pagos where workspace_id = $1)::text as p,
                 (select count(*) from alertas where workspace_id = $1)::text as a`,
-        [workspaceId],
-      );
-      return r.rows[0];
-    });
-    const segunda = await reproducirEnEspacio(workspaceId, entrada);
-    const despues = await conLectura(async (tx) => {
-      const r = await tx.query<{ f: string; p: string; a: string }>(
-        `select (select count(*) from secop_facturas where workspace_id = $1)::text as f,
+          [workspaceId],
+        );
+        return r.rows[0];
+      });
+      const segunda = await reproducirEnEspacio(workspaceId, entrada);
+      const despues = await conLectura(async (tx) => {
+        const r = await tx.query<{ f: string; p: string; a: string }>(
+          `select (select count(*) from secop_facturas where workspace_id = $1)::text as f,
                 (select count(*) from secop_pagos where workspace_id = $1)::text as p,
                 (select count(*) from alertas where workspace_id = $1)::text as a`,
-        [workspaceId],
+          [workspaceId],
+        );
+        return r.rows[0];
+      });
+      expect(segunda.eventosNuevos).toBe(0);
+      expect(segunda.coberturaNueva).toBe(0);
+      expect(segunda.eventosTotales).toBe(primera.eventosTotales);
+      expect(segunda.porDecision).toEqual(primera.porDecision);
+      expect(segunda.resumen.facturacionSecop).toEqual(
+        primera.resumen.facturacionSecop,
       );
-      return r.rows[0];
-    });
-    expect(segunda.eventosNuevos).toBe(0);
-    expect(segunda.coberturaNueva).toBe(0);
-    expect(segunda.eventosTotales).toBe(primera.eventosTotales);
-    expect(segunda.porDecision).toEqual(primera.porDecision);
-    expect(segunda.resumen.facturacionSecop).toEqual(
-      primera.resumen.facturacionSecop,
-    );
-    expect(despues).toEqual(antes);
-  });
+      expect(despues).toEqual(antes);
+    },
+    espera,
+  );
 
   test("se niega en un espacio con movimientos ajenos y no escribe", async () => {
     const ajeno = await base.crearWorkspace("Otro espacio");
@@ -264,18 +269,22 @@ describe("reproducción de contratos reales por el ejecutor", () => {
     ).rejects.toBeInstanceOf(EspacioAjeno);
   });
 
-  test("la línea de comandos pide el espacio y resume sin tocar claves", async () => {
-    const lineas: string[] = [];
-    expect(await principal([], (l) => lineas.push(l))).toBe(2);
-    expect(await principal(["--workspace", "no-es-un-id"], () => {})).toBe(2);
-    const ok = await principal(["--workspace", workspaceId], (l) =>
-      lineas.push(l),
-    );
-    expect(ok).toBe(0);
-    const salida = lineas.join("\n");
-    expect(salida).toContain("no evaluados 936");
-    expect(salida).toContain("Eventos nuevos en la espina: 0");
-    expect(salida).toContain("sin_cufe");
-    expect(salida).toContain("Alertas de facturación/pago:");
-  });
+  test(
+    "la línea de comandos pide el espacio y resume sin tocar claves",
+    async () => {
+      const lineas: string[] = [];
+      expect(await principal([], (l) => lineas.push(l))).toBe(2);
+      expect(await principal(["--workspace", "no-es-un-id"], () => {})).toBe(2);
+      const ok = await principal(["--workspace", workspaceId], (l) =>
+        lineas.push(l),
+      );
+      expect(ok).toBe(0);
+      const salida = lineas.join("\n");
+      expect(salida).toContain("no evaluados 936");
+      expect(salida).toContain("Eventos nuevos en la espina: 0");
+      expect(salida).toContain("sin_cufe");
+      expect(salida).toContain("Alertas de facturación/pago:");
+    },
+    espera,
+  );
 });

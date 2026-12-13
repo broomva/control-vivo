@@ -643,9 +643,9 @@ test("reproducir procesa facturas sin CUFE y pagos en modo reanudable sin duplic
     alertas: 6,
   });
   expect(r1.facturacionSecop?.porAlerta).toEqual([
-    { codigo: "FACTURADO_SUPERA_ASIGNADO", nivel: "bloqueo", n: 1 },
     { codigo: "FACTURA_FUERA_DE_VIGENCIA", nivel: "revision", n: 2 },
     { codigo: "FACTURA_PARECIDA", nivel: "revision", n: 1 },
+    { codigo: "FACTURADO_SUPERA_ASIGNADO", nivel: "bloqueo", n: 1 },
     { codigo: "PAGADO_SUPERA_FACTURADO", nivel: "bloqueo", n: 1 },
     { codigo: "PAGO_SIN_FACTURA", nivel: "bloqueo", n: 1 },
   ]);
