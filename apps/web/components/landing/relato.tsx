@@ -1,14 +1,25 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { normalizarTelefono } from "@/lib/acceso-telefono";
 import type { Corte } from "./datos";
 import { Controles, Grafo, Plan, Ronda, Trazabilidad } from "./grafo";
+import { Limite } from "./limite";
 import { Movimiento } from "./movimiento";
 import type { Resultado } from "./reglas";
 import { Resultados } from "./resultados";
 
-export const WHATSAPP: string | null =
-  "https://wa.me/12053515343?text=" +
-  encodeURIComponent("Hola, quisiera consultar el gasto de la emergencia");
+export function enlaceWhatsApp(valor = "") {
+  const numero = normalizarTelefono(valor) ?? normalizarTelefono(`+${valor}`);
+  return (
+    "https://wa.me/" +
+    (numero?.slice(1) ?? "12053515343") +
+    "?text=" +
+    encodeURIComponent("Hola, quisiera consultar el gasto de la emergencia")
+  );
+}
+export const WHATSAPP = enlaceWhatsApp(
+  process.env.NEXT_PUBLIC_CONTROL_VIVO_WA_NUMERO,
+);
 
 function Escena({
   id,
@@ -64,7 +75,10 @@ function Escena({
         </header>
         <div className="cv-escena">{children}</div>
         <footer>
-          <span>{pie}</span>
+          <span>
+            <b>Agente</b>
+            {pie}
+          </span>
           <a
             href={`#${siguiente}`}
             aria-label={
@@ -137,40 +151,6 @@ function Cifras({ corte }: { corte: Corte }) {
   );
 }
 
-// El corte no publica topes aprobados ni retiros del fondo. La animación
-// explica la relación entre las variables, sin atribuirle saldos a una entidad.
-function Cupo() {
-  return (
-    <div className="cv-cupo cv-cristal">
-      <div className="cv-formula">
-        <small>Regla de cálculo · sin escala</small>
-        <h3>Tope = fondo vigente × porcentaje del rubro</h3>
-        <div className="cv-alerta">Si hay exceso, queda sin respaldo.</div>
-      </div>
-      <div className="cv-barras">
-        <div data-accion="">
-          <strong>Tope antes del retiro</strong>
-          <div className="cv-barra">
-            <i data-guia="" />
-          </div>
-        </div>
-        <div data-accion="">
-          <strong>Tope si se retira un aporte</strong>
-          <div className="cv-barra cv-menor">
-            <i data-guia="" />
-          </div>
-        </div>
-        <div data-accion="">
-          <strong>Lo ya usado se conserva</strong>
-          <div className="cv-barra cv-usado">
-            <i data-guia="" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function Telefono({ corte }: { corte: Corte }) {
   return (
     <div className="cv-telefono cv-cristal">
@@ -220,10 +200,10 @@ export function Relato({
       <Movimiento sedes={corte?.sedes ?? []} />
       <Escena
         id="inicio"
-        titulo="Atlas / Colombia"
+        titulo="Sismo de Calima"
         fuente={<Fuente corte={corte} principal />}
         siguiente="emergencia"
-        pie="Soy el agente de IA. Te acompaño desde el aporte hasta el pago."
+        pie="Escríbeme por WhatsApp para saber qué contrató tu municipio."
       >
         <div className="cv-mundo">
           <canvas
@@ -233,16 +213,33 @@ export function Relato({
           <i data-guia="" />
         </div>
         <div className="cv-intro">
-          <small>Reconstrucción</small>
-          <h1>
-            Comprar hoy.
-            <br />
-            Revisar a tiempo.
-          </h1>
-          <p>No frena lo urgente, lo hace seguro.</p>
-          <a href="#cierre">
-            Ir al producto <span>↘</span>
-          </a>
+          <h1>Hola, soy el agente de Control Vivo.</h1>
+          <p>
+            Antes de que los funcionarios paguen una compra por el sismo de
+            Calima, reviso el proveedor, el presupuesto y lo que se entregó.
+          </p>
+          <nav aria-label="Consultar la emergencia">
+            <a
+              className="cv-whatsapp"
+              href={WHATSAPP}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Pregúntale al agente por WhatsApp ↗
+            </a>
+            <Link href="/entrar" prefetch={false}>
+              Mesa para funcionarios →
+            </Link>
+          </nav>
+          <div className="cv-publico">
+            Para todos{" "}
+            <Link href="/atlas" prefetch={false}>
+              Atlas
+            </Link>
+            <Link href="/vista" prefetch={false}>
+              Vista Ciudadana
+            </Link>
+          </div>
         </div>
       </Escena>
       <Escena
@@ -250,13 +247,13 @@ export function Relato({
         titulo="La emergencia / Alojamiento"
         fuente={fuente}
         siguiente="problema"
-        pie="Busco alojamiento temporal. La ayuda tiene que llegar hoy."
+        pie="Te muestro cómo reviso la compra de un albergue para familias como la de Ema."
       >
         <Casa escena="umbral" />
         <div className="cv-voz">
           <p>Soy Ema.</p>
           <h2>Desde el temblor, mis nietos y yo dormimos donde mi hermana.</h2>
-          <p>En una emergencia hay que comprar de inmediato.</p>
+          <p>Necesitamos un lugar donde quedarnos hoy.</p>
           <i data-guia="" />
         </div>
       </Escena>
@@ -265,13 +262,15 @@ export function Relato({
         titulo="Atlas / Contratos del sismo"
         fuente={fuente}
         siguiente="plan"
-        pie="Consulto en el Atlas cuántos contratos se firmaron por contratación directa."
+        pie="En el Atlas te muestro cuántos contratos se firmaron directamente."
       >
         <div className="cv-texto">
-          <h2>¿Quién revisa antes de pagar?</h2>
+          <h2>¿Ya está listo el albergue?</h2>
           <p>
-            Cuando se simplifican los trámites, el control puede llegar después
-            del pago. Los datos públicos no dicen quién revisó.
+            En una emergencia, el gobierno puede contratar directamente, sin
+            esperar una licitación. El contrato público no dice quién revisó si
+            las familias recibieron el albergue. Si nadie lo comprueba a tiempo,
+            el gobierno podría pagar antes de la entrega.
           </p>
           <Link href="/atlas" prefetch={false}>
             Explorar la fuente en el Atlas ↗
@@ -281,44 +280,45 @@ export function Relato({
       </Escena>
       <Escena
         id="plan"
-        titulo="Plan / Fuentes de financiación"
+        titulo="Plan / Aportes"
         fuente={fuente}
         siguiente="cupo"
-        pie="Sigo las fuentes de financiación hasta el contrato."
+        pie="Te muestro de dónde sale el dinero del contrato."
       >
         <div className="cv-texto">
-          <h2>Un solo tablero para la ayuda.</h2>
+          <h2>¿Quién paga el albergue?</h2>
           <p>
-            Los aportes públicos y privados se reúnen en el mismo plan. Cada
-            rubro muestra cuánto hay, quién aporta y qué falta.
+            En la Mesa, los funcionarios ven cuánto aportan el gobierno y los
+            donantes, cuánto cuesta alojar a las familias y cuánto falta para
+            cubrir ese gasto.
           </p>
         </div>
         <Plan albergue={albergue} corte={corte?.corte} />
       </Escena>
       <Escena
         id="cupo"
-        titulo="Plan / Cupo dinámico"
+        titulo="Plan / Límites de gasto"
         siguiente="ontologia"
-        pie="Detecto el faltante. Quien coordina puede reasignar parte de la reserva."
+        pie="Si falta dinero, aviso al equipo para que revise qué puede cubrir con la reserva."
       >
         <div className="cv-texto">
-          <h2>Sale un aporte. Cambia el cupo.</h2>
+          <h2>¿Qué pasa si un donante retira dinero?</h2>
           <p>
-            Cada rubro tiene un porcentaje del fondo. Si lo usado supera el
-            nuevo tope, se congelan las nuevas asignaciones. Lo contratado se
-            conserva.
+            Cada tipo de gasto tiene un límite que depende del dinero
+            disponible. Si el fondo se reduce, baja el límite para alojamiento.
+            Los contratos firmados se mantienen.
           </p>
         </div>
-        <Cupo />
+        <Limite />
       </Escena>
       <Escena
         id="ontologia"
-        titulo="Ontología / Modelo del contrato"
+        titulo="Contrato / Proveedor"
         fuente={fuente}
         siguiente="controles"
-        pie="La ontología conecta la compra con su rubro, su proveedor y sus reglas."
+        pie="Comparo los datos del proveedor con los registros públicos de SECOP y RUES."
       >
-        <h2>Un contrato, todos sus vínculos.</h2>
+        <h2>¿Quién se comprometió a entregar el albergue?</h2>
         <Grafo albergue={albergue} corte={corte?.corte} />
       </Escena>
       <Escena
@@ -326,13 +326,13 @@ export function Relato({
         titulo="Controles / Factura y entrega"
         fuente={fuente}
         siguiente="agente"
-        pie="El pago se limita a lo que otra persona confirma que recibió."
+        pie="Señalo lo que merece una revisión. Una persona autoriza el pago."
       >
         <div className="cv-texto">
-          <h2>Antes de mover el dinero.</h2>
+          <h2>Solo se paga lo recibido.</h2>
           <p>
-            La IA señala qué revisar. Las reglas deciden si la operación puede
-            continuar.
+            Comparo la factura con lo que otra persona confirma que recibió. Si
+            algo no coincide, aviso a quien aprueba el pago.
           </p>
         </div>
         <Controles />
@@ -349,26 +349,22 @@ export function Relato({
         pie="Reviso alertas y dejo una nota en la Mesa de Control si algo cambia."
       >
         <div className="cv-texto">
-          <h2>La ronda del agente de IA.</h2>
+          <h2>¿Qué contrató mi municipio?</h2>
           <p>
-            Por WhatsApp muestra el gasto y su fuente, y los pendientes de quien
-            aprueba, recibe o coordina.
+            Ema y cualquier vecino pueden preguntarme por WhatsApp. Respondo con
+            datos públicos y un enlace para comprobarlos.
           </p>
         </div>
         <Ronda corte={corte}>
           <Telefono corte={corte} />
-          {WHATSAPP ? (
-            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">
-              Consultar por WhatsApp <span aria-hidden="true">↗</span>
-            </a>
-          ) : (
-            <small>WhatsApp aún no está disponible</small>
-          )}
+          <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">
+            Consultar por WhatsApp <span aria-hidden="true">↗</span>
+          </a>
         </Ronda>
       </Escena>
       <Escena
         id="comunidad"
-        titulo="Vista Ciudadana / Trazabilidad"
+        titulo="Vista Ciudadana / Compras"
         fuente={fuente}
         siguiente="cierre"
         pie="Sigo el rastro de cada decisión hasta su origen."
@@ -376,9 +372,8 @@ export function Relato({
         <div className="cv-texto">
           <h2>Una compra a la vista de todos.</h2>
           <p>
-            La Junta de Acción Comunal, el municipio, el departamento y los
-            donantes pueden consultar cada compra. El registro encadenado
-            muestra cualquier cambio.
+            En la Vista Ciudadana puedes seguir cada compra, desde la decisión
+            de contratar hasta el pago. El historial muestra qué cambió.
           </p>
         </div>
         <Trazabilidad albergue={albergue} />
@@ -390,8 +385,8 @@ export function Relato({
           )}
           <span>
             {corte ? `Fuente: SECOP II, corte ${corte.corte}. ` : ""}
-            El corte no acredita la asignación interna ni el recibido a
-            satisfacción.
+            Estos datos no confirman quién autorizó el gasto ni quién recibió la
+            entrega.
           </span>
         </div>
       </Escena>
@@ -425,7 +420,7 @@ export function Relato({
               "La fecha del contrato no confirma la entrega a cada familia."
             )}
           </p>
-          <h2>Control previo, a tiempo y para la gente.</h2>
+          <h2>Control Vivo. Control previo, a tiempo y para la gente.</h2>
           <nav aria-label="Entrar al producto">
             <Link href="/vista" prefetch={false}>
               Vista Ciudadana ↗
