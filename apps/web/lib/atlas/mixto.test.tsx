@@ -317,26 +317,46 @@ test("un pago reportado en cero sobre contratos de valor cero tiene avance cero"
   });
 });
 
-test("una señal muestra el día del registro junto a su fuente solo si lo trae", () => {
+test("una señal muestra 'registro actualizado el' solo para fecha de fila y 'corte del' para fecha de corte", () => {
   const senal = {
     codigo: "REGISTRO_SECOP_POSTERIOR",
-    detalle: "Registro posterior al sismo.",
+    detalle:
+      "Registrado en SECOP II el 2026-08-20, en o después de la fecha del sismo.",
     fuente: "qmzu-gj57",
   };
-  for (const fechaFuente of [undefined, "2025-03-18"]) {
+  for (const [fechaFuente, tipoFechaFuente, esperada] of [
+    [undefined, undefined, null],
+    [
+      "2025-03-18",
+      "registro" as const,
+      "SECOP II · Proveedores registrados, registro actualizado el 2025-03-18",
+    ],
+    [
+      "2026-12-12",
+      "corte" as const,
+      "SECOP II · Proveedores registrados, corte del 2026-12-12",
+    ],
+  ] as const) {
     const datos = {
       ...muestra,
       proveedores: [
-        { ...muestra.proveedores[0], senales: [{ ...senal, fechaFuente }] },
+        {
+          ...muestra.proveedores[0],
+          senales: [{ ...senal, fechaFuente, tipoFechaFuente }],
+        },
       ],
     };
     const html = renderToStaticMarkup(<Territorio datos={datos} senales />);
-    expect(
-      html.includes(
-        "SECOP II · Proveedores registrados, registro del 2025-03-18",
-      ),
-    ).toBe(!!fechaFuente);
-    if (!fechaFuente) expect(html).not.toContain("registro del");
+    expect(html).not.toContain("registro del ");
+    if (esperada) {
+      expect(html).toContain(esperada);
+      if (tipoFechaFuente === "corte") {
+        expect(html).not.toContain("registro actualizado el 2026-12-12");
+      }
+    } else {
+      expect(html).not.toContain("registro actualizado el");
+      expect(html).not.toContain("corte del");
+    }
   }
 });
 
@@ -524,7 +544,9 @@ test("el lector conserva la señal sin fechas inventadas ni tipos incorrectos", 
     const html = renderToStaticMarkup(
       <Territorio datos={{ ...muestra, proveedores }} senales />,
     );
-    expect(html.includes("registro del")).toBe(fechaFuente === "2024-02-29");
+    expect(html.includes("corte del 2024-02-29")).toBe(
+      fechaFuente === "2024-02-29",
+    );
     expect(html).toContain(p.senales[0].detalle);
   }
 });

@@ -1,4 +1,5 @@
-import { corte, dinero, filas, fuente, publicar } from "./fuentes";
+import { corte, dinero, filas, fuente, prepararEnStaging } from "./fuentes";
+import { publicarDesdeStaging } from "./publicar";
 
 type Fila = {
   id_contrato?: string;
@@ -146,7 +147,7 @@ export function ejecucion(
   return {
     fuente: fuente(corteDatos, { [f.id]: f.nombre }),
     limites: [
-      "Solo se publica detalle de personas jurídicas. Para personas naturales se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+      "Solo se publica detalle de personas jurídicas verificadas. Para proveedores anonimizados se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
       ...(nombre === "facturas" || nombre === "pagos"
         ? [
             "No se suman facturas, plan de pagos y valor contratado entre sí. Pueden representar la misma obligación en etapas distintas.",
@@ -166,7 +167,7 @@ export function ejecucion(
           }
         : {}),
     },
-    personasNaturales: {
+    proveedoresAnonimizados: {
       filas: filasAnonimas,
       contratos: anonimos.size,
       sumaFilasCop: suma?.toString() ?? null,
@@ -185,14 +186,15 @@ if (import.meta.main) {
         const f = fuentes[nombre];
         const registros = await filas<Fila>(f.id, f.clave, ids, f.campos);
         const datos = ejecucion(nombre, registros, contratos, corteDatos);
-        await publicar(nombre, datos);
+        await prepararEnStaging(nombre, datos);
         console.log(
           nombre,
           datos.total,
           datos.registros.length,
-          datos.personasNaturales.filas,
+          datos.proveedoresAnonimizados.filas,
         );
       }),
     );
   }
+  await publicarDesdeStaging();
 }

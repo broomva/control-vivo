@@ -41,7 +41,6 @@ export function fuenteSenal(codigo: string) {
       return ["qmzu-gj57"];
     case "SANCION_PREVIA":
       return ["4n4q-k399"];
-    case "ACTIVIDAD_DISTINTA":
     case "EMPRESA_RECIENTE":
       return ["c82u-588k", "jbjy-vk9h"];
     default:

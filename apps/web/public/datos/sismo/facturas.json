@@ -1,7 +1,7 @@
 {
   "fuente": {
     "corteDatos": "2026-12-12",
-    "extraidoEn": "2026-12-12T22:59:28.812Z",
+    "extraidoEn": "2026-12-13T01:11:53.253Z",
     "plataforma": "SECOP II",
     "conjuntos": [
       {
@@ -12,7 +12,7 @@
     ]
   },
   "limites": [
-    "Solo se publica detalle de personas jurídicas. Para personas naturales se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+    "Solo se publica detalle de personas jurídicas verificadas. Para proveedores anonimizados se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
     "No se suman facturas, plan de pagos y valor contratado entre sí. Pueden representar la misma obligación en etapas distintas.",
     "El pago confirmado es el registrado en SECOP II. No se verificó el CUFE ante la DIAN. No se suman estas filas al plan de pagos."
   ],
@@ -21,29 +21,17 @@
     "contratos": 529,
     "pagoConfirmado": { "filas": 232, "contratos": 160 }
   },
-  "personasNaturales": {
-    "filas": 679,
-    "contratos": 462,
-    "sumaFilasCop": "5482449733"
+  "proveedoresAnonimizados": {
+    "filas": 707,
+    "contratos": 472,
+    "sumaFilasCop": "6792495122"
   },
-  "contratosConRegistro": 67,
+  "contratosConRegistro": 57,
   "registros": [
     {
       "id": "CO1.PCCNTR.10000738",
       "estado": "En Gestión",
       "valorTotalCop": "10000000",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10015891",
-      "estado": "En Gestión",
-      "valorTotalCop": "20000000",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10029603",
-      "estado": "En Gestión",
-      "valorTotalCop": "50066000",
       "pagoConfirmado": false
     },
     {
@@ -59,12 +47,6 @@
       "pagoConfirmado": false
     },
     {
-      "id": "CO1.PCCNTR.10079630",
-      "estado": "En Gestión",
-      "valorTotalCop": "27500000",
-      "pagoConfirmado": false
-    },
-    {
       "id": "CO1.PCCNTR.10083932",
       "estado": "Pagado",
       "valorTotalCop": "1654013333",
@@ -77,100 +59,10 @@
       "pagoConfirmado": true
     },
     {
-      "id": "CO1.PCCNTR.10112550",
-      "estado": "Pagado",
-      "valorTotalCop": "85193853",
-      "pagoConfirmado": true
-    },
-    {
       "id": "CO1.PCCNTR.10118901",
       "estado": "Pagado",
       "valorTotalCop": "30000000",
       "pagoConfirmado": true
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "1282800",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "187466",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "231953",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "337438",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "4059041",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "4199701",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "461918",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "505674",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "562397",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "5659480",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "702986",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "7595743",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "7781250",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "En Gestión",
-      "valorTotalCop": "9762697",
-      "pagoConfirmado": false
     },
     {
       "id": "CO1.PCCNTR.10122240",
@@ -224,12 +116,6 @@
       "id": "CO1.PCCNTR.10178534",
       "estado": "En Gestión",
       "valorTotalCop": "21253400",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10214773",
-      "estado": "En Gestión",
-      "valorTotalCop": "420171931",
       "pagoConfirmado": false
     },
     {
@@ -515,30 +401,6 @@
       "pagoConfirmado": true
     },
     {
-      "id": "CO1.PCCNTR.9904983",
-      "estado": "En Gestión",
-      "valorTotalCop": "16916667",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.9904983",
-      "estado": "En Gestión",
-      "valorTotalCop": "17500000",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.9904983",
-      "estado": "En Gestión",
-      "valorTotalCop": "17500000",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.9904983",
-      "estado": "En Gestión",
-      "valorTotalCop": "17500000",
-      "pagoConfirmado": false
-    },
-    {
       "id": "CO1.PCCNTR.9920118",
       "estado": "En Gestión",
       "valorTotalCop": "39000470",
@@ -555,30 +417,6 @@
       "estado": "Pagado",
       "valorTotalCop": "40162769",
       "pagoConfirmado": true
-    },
-    {
-      "id": "CO1.PCCNTR.9926229",
-      "estado": "En Gestión",
-      "valorTotalCop": "50815000",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.9926229",
-      "estado": "Registro",
-      "valorTotalCop": "0",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.9934380",
-      "estado": "En Gestión",
-      "valorTotalCop": "14981916",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.9934380",
-      "estado": "En Gestión",
-      "valorTotalCop": "94080727",
-      "pagoConfirmado": false
     },
     {
       "id": "CO1.PCCNTR.9936711",
@@ -639,12 +477,6 @@
       "estado": "Pagado",
       "valorTotalCop": "276000000",
       "pagoConfirmado": true
-    },
-    {
-      "id": "CO1.PCCNTR.9960774",
-      "estado": "En Gestión",
-      "valorTotalCop": "434488751",
-      "pagoConfirmado": false
     },
     {
       "id": "CO1.PCCNTR.9965953",

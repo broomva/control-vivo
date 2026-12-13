@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { rename } from "node:fs/promises";
 import { join } from "node:path";
 import { conTransaccion, ejecutar } from "@control-vivo/kernel";
 import {
@@ -9,6 +8,11 @@ import {
   type ResultadoAccion,
 } from "@control-vivo/ontology";
 import { cerrarPool } from "../../packages/kernel/src/db";
+import {
+  escribirEnStaging,
+  leerPublicado,
+  publicarDesdeStaging,
+} from "./publicar";
 import { type Contrato, type Evaluacion, resumir } from "./reproducir-resumen";
 import { PERFIL, rubroDe } from "./rubros";
 import { esNitPersonaJuridica, type ProveedorInstantanea } from "./transformar";
@@ -202,7 +206,9 @@ export async function reproducir(
       const motivo =
         monto === 0n
           ? "MONTO_CERO"
-          : proveedor.tipo === "natural"
+          : proveedor.tipo === "natural" &&
+              (proveedor.motivoAnonimizacion === undefined ||
+                proveedor.motivoAnonimizacion === "persona_natural")
             ? "PERSONA_NATURAL"
             : !completo
               ? "REGISTRO_INCOMPLETO"
@@ -268,8 +274,6 @@ export function huellaRubros() {
 if (import.meta.main) {
   const hospedada = process.argv.slice(2).includes("--hospedada");
   validarDestino(process.env.DATABASE_URL, hospedada);
-  const directorio = join(import.meta.dir, "../../apps/web/public/datos/sismo");
-  const leer = (nombre: string) => Bun.file(join(directorio, nombre)).json();
   const motorCommit = huellaGit([
     "log",
     "-1",
@@ -280,18 +284,21 @@ if (import.meta.main) {
   ]);
   const workspaceId = randomUUID();
   try {
+    const [contratos, proveedores, meta] = await Promise.all([
+      leerPublicado<Contrato[]>("contratos.json"),
+      leerPublicado<ProveedorInstantanea[]>("proveedores.json"),
+      leerPublicado<{ corteDatos: string }>("meta.json"),
+    ]);
     const resumen = await reproducir(
       {
-        contratos: await leer("contratos.json"),
-        proveedores: await leer("proveedores.json"),
-        corteDatos: (await leer("meta.json")).corteDatos,
+        contratos,
+        proveedores,
+        corteDatos: meta.corteDatos,
         motorCommit,
       },
       workspaceId,
       hospedada,
     );
-    const archivo = join(directorio, "reproduccion.json");
-    const temporal = `${archivo}.${workspaceId}.tmp`;
     // Escapar controles C1 conserva los nombres originales al formatear el JSON.
     const input = JSON.stringify(resumen).replace(
       /\p{Cc}/gu,
@@ -299,11 +306,11 @@ if (import.meta.main) {
     );
     const json = execFileSync(
       join(import.meta.dir, "../../node_modules/.bin/biome"),
-      ["format", "--stdin-file-path", archivo],
+      ["format", "--stdin-file-path", "reproduccion.json"],
       { input },
     );
-    await Bun.write(temporal, json);
-    await rename(temporal, archivo);
+    await escribirEnStaging("reproduccion.json", json);
+    await publicarDesdeStaging();
     console.log("Espacio de reproducción", workspaceId);
     console.log(JSON.stringify(resumen.totales, null, 2));
   } finally {

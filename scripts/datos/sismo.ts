@@ -1,6 +1,9 @@
-import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
 import { DIVIPOLA } from "@control-vivo/ontology";
+import {
+  escribirEnStaging,
+  guardarIdentidadesAnonimizadas,
+  publicarDesdeStaging,
+} from "./publicar";
 import {
   consultarConteo,
   consultarPaginado,
@@ -10,7 +13,7 @@ import {
 import {
   type ContratoCrudo,
   canonicalizarNitJuridico,
-  construirInstantanea,
+  construirInstantaneaConIdentidades,
   FILTRO_CORE,
   type FuenteMeta,
   type ProveedorSecopCrudo,
@@ -20,15 +23,6 @@ import {
   serializarDeterminista,
   variantesNitParaConsulta,
 } from "./transformar";
-
-const SALIDA_DIR = join(
-  process.cwd(),
-  "apps",
-  "web",
-  "public",
-  "datos",
-  "sismo",
-);
 
 // Selección explícita de columnas: nunca se consultan cuentas bancarias,
 // representantes legales, ordenadores, supervisores, teléfonos, correos ni direcciones.
@@ -68,6 +62,8 @@ const COLUMNAS_SECOP_PROVEEDORES = [
   "codigo_categoria_principal",
   "descripcion_categoria_principal",
   "esta_activa",
+  "es_entidad",
+  "tipo_empresa",
 ] as const;
 
 const COLUMNAS_RUES = [
@@ -77,10 +73,12 @@ const COLUMNAS_RUES = [
   "nit",
   "digito_verificacion",
   "fecha_matricula",
+  "fecha_actualizacion",
   "cod_ciiu_act_econ_pri",
   "estado_matricula",
   "ultimo_ano_renovado",
   "organizacion_juridica",
+  "categoria_matricula",
 ] as const;
 
 const COLUMNAS_RUBROS = [
@@ -101,6 +99,7 @@ const COLUMNAS_SANCIONES = [
   "numero_de_resolucion",
   "valor_sancion",
   "fecha_de_firmeza",
+  "fecha_de_cargue",
 ] as const;
 
 async function main() {
@@ -326,58 +325,57 @@ async function main() {
   ];
 
   const advertenciasExtra: string[] = [
-    "UNGRD Emergencias V2 (2343-nuqp) solo contiene eventos de 2025; el sismo del 10 de agosto de 2026 no figura allí y el conjunto no se mezcla en esta instantánea.",
+    "El conjunto abierto de Emergencias de la UNGRD solo contiene eventos de 2025; el sismo del 10 de agosto de 2026 no figura allí y no se mezcla en esta instantánea.",
   ];
   if (rubros.length === 0) {
     advertenciasExtra.push(
-      "SECOP II Rubros Presupuestales (cwhv-7fnp) no arrojó cruces para los contratos 2026 del conjunto (su histórico abierto cubre hasta 2022).",
+      "La tabla abierta de rubros presupuestales de SECOP II no arrojó cruces para los contratos de 2026 del conjunto porque su histórico abierto cubre hasta 2022.",
     );
   }
   if (adiciones.length > 0) {
     advertenciasExtra.push(
-      `Se observaron ${adiciones.length} registros de adiciones/modificaciones en cb9c-h8sn para los contratos del conjunto.`,
+      `Se observaron ${adiciones.length} registros de adiciones o modificaciones en SECOP II para los contratos del conjunto.`,
     );
   }
 
-  // Toda transformación y verificación termina en memoria antes de escribir un solo archivo.
-  const instantanea = construirInstantanea({
-    extraidoEn,
-    corteDatos,
-    fuentes,
-    contratosCrudos,
-    proveedoresSecop: [...secopUnicos.values()],
-    registrosRues,
-    sanciones,
-    advertenciasExtra,
-  });
+  // Toda transformación y verificación termina en memoria antes de escribir en staging.
+  const { instantanea, identidadesAnonimizadas } =
+    construirInstantaneaConIdentidades({
+      extraidoEn,
+      corteDatos,
+      fuentes,
+      contratosCrudos,
+      proveedoresSecop: [...secopUnicos.values()],
+      registrosRues,
+      sanciones,
+      advertenciasExtra,
+    });
 
-  await mkdir(SALIDA_DIR, { recursive: true });
+  const contratosJson = serializarDeterminista(instantanea.contratos);
   await Promise.all([
-    Bun.write(
-      join(SALIDA_DIR, "meta.json"),
-      serializarDeterminista(instantanea.meta),
-    ),
-    Bun.write(
-      join(SALIDA_DIR, "contratos.json"),
-      serializarDeterminista(instantanea.contratos),
-    ),
-    Bun.write(
-      join(SALIDA_DIR, "proveedores.json"),
+    escribirEnStaging("meta.json", serializarDeterminista(instantanea.meta)),
+    escribirEnStaging("contratos.json", contratosJson),
+    escribirEnStaging(
+      "proveedores.json",
       serializarDeterminista(instantanea.proveedores),
     ),
-    Bun.write(
-      join(SALIDA_DIR, "territorio.json"),
+    escribirEnStaging(
+      "territorio.json",
       serializarDeterminista(instantanea.territorio),
     ),
-    Bun.write(
-      join(SALIDA_DIR, "flujo.json"),
-      serializarDeterminista(instantanea.flujo),
-    ),
-    Bun.write(
-      join(SALIDA_DIR, "semanas.json"),
+    escribirEnStaging("flujo.json", serializarDeterminista(instantanea.flujo)),
+    escribirEnStaging(
+      "semanas.json",
       serializarDeterminista(instantanea.semanas),
     ),
+    guardarIdentidadesAnonimizadas(
+      identidadesAnonimizadas,
+      contratosJson,
+      corteDatos,
+    ),
   ]);
+
+  await publicarDesdeStaging();
 
   const conteoSenales = new Map<string, number>();
   for (const p of instantanea.proveedores) {
@@ -386,7 +384,7 @@ async function main() {
     }
   }
 
-  console.log("\nInstantánea escrita en apps/web/public/datos/sismo/:");
+  console.log("\nInstantánea publicada vía compuerta de privacidad:");
   console.log("Totales:", instantanea.meta.totales);
   console.log(
     "Señales de proveedores jurídicos:",
