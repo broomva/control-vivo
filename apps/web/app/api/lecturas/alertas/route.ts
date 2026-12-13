@@ -1,5 +1,6 @@
 import { conLectura } from "@control-vivo/kernel";
 import type { NivelAlerta } from "@control-vivo/ontology";
+import { leerNotasAgenteEn } from "@/lib/lecturas";
 import {
   exigirSesionLectura,
   fechaIso,
@@ -124,37 +125,7 @@ export async function GET(solicitud: Request) {
       parametros,
     );
 
-    const notaFila = await tx.query<{
-      id: string;
-      payload: Record<string, unknown>;
-      creado_en: Date | string;
-    }>(
-      `select id, payload, creado_en
-         from spine_events
-        where workspace_id = $1
-          and action_id = 'agente.nota'
-          and decision <> 'bloqueado'
-        order by seq desc
-        limit 1`,
-      [workspaceId],
-    );
-
-    const ultima = notaFila.rows[0];
-    const ultimaNota = ultima
-      ? {
-          eventoId: ultima.id,
-          resumen:
-            typeof ultima.payload?.resumen === "string"
-              ? ultima.payload.resumen
-              : "",
-          referencias: Array.isArray(ultima.payload?.referencias)
-            ? ultima.payload.referencias.filter(
-                (item): item is string => typeof item === "string",
-              )
-            : [],
-          creadoEn: fechaIso(ultima.creado_en),
-        }
-      : null;
+    const [ultimaNota] = await leerNotasAgenteEn(tx, workspaceId, 1);
 
     return {
       alertas: filas.rows.map((fila) => ({
@@ -170,7 +141,7 @@ export async function GET(solicitud: Request) {
         estado: fila.estado,
         creadoEn: fechaIso(fila.creado_en),
       })),
-      ultimaNotaAgente: ultimaNota,
+      ultimaNotaAgente: ultimaNota ?? null,
     };
   });
 

@@ -166,7 +166,10 @@ describe("notas del agente en la Mesa", () => {
     for (let n = 1; n <= 7; n++) {
       const r = await nota(propio, n, {
         resumen: `Ronda ${n}`,
-        referencias: n === 7 ? ["alerta:X1", "rubro:AGU-01"] : [],
+        referencias: [
+          "origen:schedule:ronda-control",
+          ...(n === 7 ? ["alerta:X1", "rubro:AGU-01"] : []),
+        ],
       });
       expect(r.ok).toBe(true);
     }
@@ -181,7 +184,11 @@ describe("notas del agente en la Mesa", () => {
       "Ronda 4",
       "Ronda 3",
     ]);
-    expect(ultimas[0].referencias).toEqual(["alerta:X1", "rubro:AGU-01"]);
+    expect(ultimas[0].referencias).toEqual([
+      "origen:schedule:ronda-control",
+      "alerta:X1",
+      "rubro:AGU-01",
+    ]);
     expect(new Date(ultimas[0].creadoEn).toISOString()).toBe(
       ultimas[0].creadoEn,
     );
