@@ -33,9 +33,19 @@ import {
   responderAgente,
   TIPOS_ENLACE_AGENTE,
 } from ".";
+import { type PlanValido, validarPlan } from "./catalogo";
 import { LITERALES } from "./plantillas";
-import { lineasEnviadas, renderizar, renderizarSegmento } from "./render";
-import { type ContextoAgente, componerRespuesta } from "./responder";
+import {
+  lineasEnviadas,
+  renderizar,
+  renderizarHecho,
+  renderizarSegmento,
+} from "./render";
+import {
+  type ContextoAgente,
+  componerRespuesta,
+  componerSinCatalogo,
+} from "./responder";
 
 const RAIZ = join(import.meta.dir, "../../../..");
 const URL_BASE = "https://control-vivo.example";
@@ -628,4 +638,84 @@ describe("agente: lado del servidor", () => {
       expect([plan, r.intencionEfectiva]).toEqual([plan, "ayuda"]);
     }
   }, 120_000);
+  test("6b. segunda guarda: un plan oficial sin pasar por el catálogo no se compone para el público", async () => {
+    const catalogo = await catalogoAgente(ctx, {
+      workspaceId: WORKSPACE_DEMO,
+      rol: "aprobador",
+    });
+    const rubro = catalogo.intenciones
+      .flatMap((i) => i.parametros)
+      .flatMap((p) =>
+        p.tipo === "clave" && p.nombre === "rubro" ? p.valores : [],
+      )[0].clave;
+    const oficiales: PlanValido[] = [
+      { intencion: "mis_pendientes" },
+      { intencion: "alertas" },
+      { intencion: "rubro_estado", rubro },
+    ];
+    for (const plan of oficiales) {
+      const publico = await componerSinCatalogo(ctx, {
+        workspaceId: WORKSPACE_DEMO,
+        rol: "publico",
+        plan,
+      });
+      expect([plan.intencion, publico]).toEqual([plan.intencion, null]);
+      const oficial = await componerSinCatalogo(ctx, {
+        workspaceId: WORKSPACE_DEMO,
+        rol: "aprobador",
+        plan,
+      });
+      expect(oficial).not.toBeNull();
+    }
+  });
+
+  test("validarPlan: una clave fuera del catálogo, parámetros de más o una consulta fuera de largo son null", async () => {
+    for (const rol of ROLES_AGENTE) {
+      const catalogo = await catalogoAgente(ctx, {
+        workspaceId: WORKSPACE_DEMO,
+        rol,
+      });
+      for (const plan of [
+        { intencion: "rubro", parametros: { rubro: CODIGO_HOSTIL } },
+        { intencion: "rubro", parametros: { rubro: "alimentacion" } },
+        { intencion: "municipio", parametros: { municipio: "99999" } },
+        { intencion: "municipio", parametros: { municipio: HOSTIL } },
+        { intencion: "proveedor", parametros: { consulta: "ab" } },
+        { intencion: "proveedor", parametros: { consulta: "x".repeat(61) } },
+        { intencion: "resumen", parametros: { extra: "1" } },
+        { intencion: "rubro", parametros: {} },
+      ]) {
+        expect([rol, plan, validarPlan(plan, catalogo)]).toEqual([
+          rol,
+          plan,
+          null,
+        ]);
+      }
+      const valido = catalogo.intenciones.find((i) => i.id === "rubro");
+      const clave = valido?.parametros[0];
+      if (clave?.tipo === "clave") {
+        expect(
+          validarPlan(
+            {
+              intencion: "rubro",
+              parametros: { rubro: clave.valores[0].clave },
+            },
+            catalogo,
+          ),
+        ).toEqual({ intencion: "rubro", rubro: clave.valores[0].clave });
+      }
+    }
+  });
+
+  test("un dato o un nombre largo se recorta a una línea de pantalla", () => {
+    const largo = `${"Rubro de nombre larguísimo ".repeat(20)}`;
+    for (const h of [
+      { tipo: "dato" as const, origen: "rubro" as const, texto: largo },
+      { tipo: "parte" as const, nombre: largo },
+    ]) {
+      const texto = renderizarHecho(h, URL_BASE);
+      expect(texto.length).toBeLessThanOrEqual(60);
+      expect(texto.endsWith("…")).toBe(true);
+    }
+  });
 });

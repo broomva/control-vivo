@@ -614,7 +614,25 @@ async function misPendientes(
   };
 }
 
-async function componerValido(
+/** Las intenciones de un rol oficial. El público nunca llega aquí. */
+async function componerOficial(
+  l: Lecturas,
+  rol: Exclude<RolWa, "publico">,
+  plan: PlanValido,
+): Promise<Composicion | null> {
+  switch (plan.intencion) {
+    case "rubro_estado":
+      return rubroEstado(l, plan.rubro);
+    case "alertas":
+      return alertas(l);
+    case "mis_pendientes":
+      return misPendientes(l, rol);
+    default:
+      return null;
+  }
+}
+
+async function componerPublico(
   l: Lecturas,
   rol: RolWa,
   plan: PlanValido,
@@ -628,8 +646,6 @@ async function componerValido(
       return resumen(l);
     case "rubro":
       return rubroPublico(l, plan.rubro);
-    case "rubro_estado":
-      return rubroEstado(l, plan.rubro);
     case "contratos_sismo":
       return contratosSismo(l);
     case "municipio":
@@ -638,11 +654,42 @@ async function componerValido(
       return proveedor(l, plan.consulta);
     case "metrica":
       return metrica(l);
-    case "alertas":
-      return rol === "publico" ? null : alertas(l);
-    case "mis_pendientes":
-      return rol === "publico" ? null : misPendientes(l, rol);
+    default:
+      return null;
   }
+}
+
+/**
+ * Segunda guarda de rol, detrás del catálogo: una intención marcada como
+ * oficial nunca se compone para el público, aunque un plan llegue sin pasar
+ * por el catálogo de su rol.
+ */
+async function componerValido(
+  l: Lecturas,
+  rol: RolWa,
+  plan: PlanValido,
+): Promise<Composicion | null> {
+  const definicion = DEFINICIONES.find((d) => d.id === plan.intencion);
+  if (!definicion) return null;
+  if (definicion.oficial) {
+    return rol === "publico" ? null : componerOficial(l, rol, plan);
+  }
+  return componerPublico(l, rol, plan);
+}
+
+/**
+ * Compone un plan ya validado sin pasar por el catálogo. Solo para probar la
+ * segunda guarda de rol; las rutas y el agente usan `responderAgente`.
+ */
+export function componerSinCatalogo(
+  ctx: ContextoAgente,
+  entrada: { workspaceId: string; rol: RolWa; plan: PlanValido },
+): Promise<Composicion | null> {
+  return componerValido(
+    new Lecturas(ctx, entrada.workspaceId),
+    entrada.rol,
+    entrada.plan,
+  );
 }
 
 /**
