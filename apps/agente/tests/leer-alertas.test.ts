@@ -781,4 +781,30 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
       expect(resMixta.datos.notaConteo.toLowerCase()).toContain("no confiable");
     }
   });
+
+  test("una página llena sin total ni truncado se marca truncada y no confiable; con una fila menos sigue exacta", () => {
+    const llenaSinMetadatos = limpiarAlertasParaConversacion({
+      alertas: generarAlertasOperativas(200),
+      limite: 200,
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    });
+    expect(llenaSinMetadatos.devueltas).toBe(200);
+    expect(llenaSinMetadatos.totalAlertasOperativas).toBeNull();
+    expect(llenaSinMetadatos.totalConfiable).toBe(false);
+    expect(llenaSinMetadatos.truncado).toBe(true);
+    expect(llenaSinMetadatos.resumenPorReglaParcial).toBe(true);
+
+    const incompletaSinMetadatos = limpiarAlertasParaConversacion({
+      alertas: generarAlertasOperativas(199),
+      limite: 200,
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    });
+    expect(incompletaSinMetadatos.devueltas).toBe(199);
+    expect(incompletaSinMetadatos.totalAlertasOperativas).toBe(199);
+    expect(incompletaSinMetadatos.totalConfiable).toBe(true);
+    expect(incompletaSinMetadatos.truncado).toBe(false);
+    expect(incompletaSinMetadatos.resumenPorReglaParcial).toBe(false);
+  });
 });

@@ -227,9 +227,20 @@ export function limpiarAlertasParaConversacion(
     snapshot.total >= 0
       ? Math.trunc(snapshot.total)
       : null;
+  const limiteEfectivo =
+    typeof snapshot.limite === "number" &&
+    Number.isFinite(snapshot.limite) &&
+    snapshot.limite > 0
+      ? Math.trunc(snapshot.limite)
+      : LIMITE_LECTURA_ALERTAS;
+  const paginaLlenaSinConfirmacion =
+    filasCrudas.length >= limiteEfectivo &&
+    totalServidor === null &&
+    snapshot.truncado !== false;
   const servidorTruncado =
     Boolean(snapshot.truncado) ||
-    (totalServidor !== null && totalServidor > filasCrudas.length);
+    (totalServidor !== null && totalServidor > filasCrudas.length) ||
+    paginaLlenaSinConfirmacion;
   const servidorExcluyoTrazas = exclusionAplicadaEnServidor(
     snapshot.excluirCodigo,
   );
