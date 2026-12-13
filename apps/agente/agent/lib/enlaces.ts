@@ -1,42 +1,73 @@
+import { createHash } from "node:crypto";
 import { urlBaseControlVivo } from "./cliente";
 
 /**
- * Constructor único de enlaces públicos y autenticados para el agente.
+ * Constructor único de enlaces públicos y autenticados (Class A + Class B).
  *
- * Regla de salida (Class A): ningún URL generado por el modelo llega al
- * usuario tal cual. `formatearRespuestaWhatsApp` elimina toda URL presente en
- * el texto del modelo y adjunta únicamente enlaces construidos por esta misma
- * función a partir de una lista blanca de rutas del mismo origen y parámetros
- * públicos conocidos.
+ * Reglas innegociables:
+ * 1. Ningún texto generado por el modelo se copia jamás a una URL ni a la traza
+ *    de auditoría. Todo enlace es un par cerrado `(kind, key)` donde `key` debe
+ *    ser miembro exacto del conjunto que el código construyó en este turno a
+ *    partir de las lecturas reales del servidor (sin expresiones regulares de
+ *    forma: la membresía en el conjunto es la única prueba).
+ * 2. Toda URL, dominio desnudo, prefijo `www.` o enlace Markdown que aparezca
+ *    en la prosa del modelo se neutraliza antes de enviar el mensaje (filtro
+ *    de mejor esfuerzo sobre la prosa; los enlaces construidos al pie son la
+ *    parte garantizada).
  */
 
-export type VistaPublica =
-  | "inicio"
-  | "constancia"
-  | "seguimiento"
-  | "atlas"
-  | "atlas_flujo"
-  | "atlas_territorio"
-  | "atlas_proveedores";
+export const TIPOS_ENLACE_PUBLICO = [
+  "inicio",
+  "inicio_rubro",
+  "inicio_aportante",
+  "inicio_estado",
+  "constancia",
+  "seguimiento",
+  "atlas",
+  "atlas_flujo",
+  "atlas_territorio",
+  "atlas_proveedores",
+] as const;
 
-export interface ParametrosEnlacePublico {
-  /** Identificador del aportante para constancia, seguimiento o filtro en `/`. */
-  actorId?: string;
-  /**
-   * Slug del nombre público del rubro para `?rubro=<clave>` en `/` (ej.
-   * `agua-y-saneamiento`, `alimentacion`, `salud`, `alojamiento-temporal`,
-   * `ayuda-humanitaria-no-alimentaria`, `remocion-de-escombros-y-demoliciones`,
-   * `servicios-publicos-y-energia`, `vias-y-transporte`, `educacion`,
-   * `logistica-y-operacion`, `reserva`). Nunca se emite un código de rubro.
-   */
-  rubro?: string;
-  /** Estado del dinero o ejecución para filtro contextual en `/`. */
-  estado?: string;
+export const TIPOS_ENLACE_MESA = [
+  "mesa",
+  "mesa_alertas",
+  "mesa_acciones",
+  "mesa_espina",
+  "mesa_atlas",
+] as const;
+
+export type TipoEnlacePublico = (typeof TIPOS_ENLACE_PUBLICO)[number];
+export type TipoEnlaceMesa = (typeof TIPOS_ENLACE_MESA)[number];
+export type TipoEnlaceConstruido = TipoEnlacePublico | TipoEnlaceMesa;
+
+export interface ParEnlace {
+  kind: TipoEnlaceConstruido;
+  /** Miembro exacto del conjunto devuelto por el servidor en este turno, o null para vistas sin parámetro. */
+  key: string | null;
 }
+
+export interface ConjuntoClavesServidor {
+  /** Claves exactas `opciones.rubros[].clave` / `porRubro[].clave` / `compras[].rubroClave` del servidor. */
+  rubros: ReadonlySet<string>;
+  /** Identificadores exactos de aportantes devueltos por el servidor. */
+  aportantes: ReadonlySet<string>;
+  /** Estados exactos devueltos por el servidor. */
+  estados: ReadonlySet<string>;
+  /** Pares `(kind, key)` ofrecidos por código a partir de las lecturas ejecutadas en este turno. */
+  vistasSugeridas: readonly ParEnlace[];
+}
+
+export const CONJUNTO_CLAVES_VACIO: ConjuntoClavesServidor = {
+  rubros: new Set<string>(),
+  aportantes: new Set<string>(),
+  estados: new Set<string>(),
+  vistasSugeridas: [],
+};
 
 /**
  * Mapa único de nombres de parámetros de consulta en `/` (vista ciudadana y de
- * donantes). Ajustar aquí cuando el carril de `/` fije sus nombres finales.
+ * donantes). Ajustar aquí si la vista de `/` cambia algún nombre de parámetro.
  */
 export const PARAMETROS_VISTA_INICIO = {
   actorId: "aportante",
@@ -44,73 +75,194 @@ export const PARAMETROS_VISTA_INICIO = {
   estado: "estado",
 } as const;
 
-const SEGMENTO_SEGURO = /^[a-zA-Z0-9._-]{1,120}$/;
-const SLUG_RUBRO_PUBLICO = /^[a-z]+(?:-[a-z]+)*$/;
+export type AlcanceEnlaces = "publico" | "funcionario";
 
-function limpiarParametroPublico(
-  valor: string | null | undefined,
-): string | undefined {
-  const limpio = valor?.trim();
-  if (!limpio || limpio.length > 120) {
-    return undefined;
-  }
-  return SEGMENTO_SEGURO.test(limpio) ? limpio : undefined;
+const SET_TIPOS_MESA = new Set<string>(TIPOS_ENLACE_MESA);
+
+function esRegistro(valor: unknown): valor is Record<string, unknown> {
+  return valor !== null && typeof valor === "object" && !Array.isArray(valor);
 }
 
 /**
- * Solo acepta slugs del nombre público del rubro en minúsculas con guiones;
- * rechaza códigos internos de rubro (como `AGU-01` o cualquier cadena con
- * dígitos o mayúsculas) para no emitirlos nunca en enlaces públicos.
+ * Extrae el conjunto cerrado de claves válidas (`rubros`, `aportantes`, `estados`)
+ * exclusivamente desde la respuesta JSON de una lectura real del servidor.
+ * Nunca analiza texto del modelo ni argumentos de herramientas.
  */
-function limpiarClaveRubro(
-  valor: string | null | undefined,
-): string | undefined {
-  const limpio = valor?.trim();
-  if (!limpio || limpio.length > 120) {
-    return undefined;
+export function extraerClavesDeLecturaPublica(datos: unknown): {
+  rubros: Set<string>;
+  aportantes: Set<string>;
+  estados: Set<string>;
+} {
+  const rubros = new Set<string>();
+  const aportantes = new Set<string>();
+  const estados = new Set<string>();
+
+  if (!esRegistro(datos)) {
+    return { rubros, aportantes, estados };
   }
-  return SLUG_RUBRO_PUBLICO.test(limpio) ? limpio : undefined;
+
+  const opciones = esRegistro(datos.opciones) ? datos.opciones : null;
+  if (opciones && Array.isArray(opciones.rubros)) {
+    for (const item of opciones.rubros) {
+      if (esRegistro(item) && typeof item.clave === "string" && item.clave) {
+        rubros.add(item.clave);
+      }
+    }
+  }
+  if (opciones && Array.isArray(opciones.aportantes)) {
+    for (const item of opciones.aportantes) {
+      if (typeof item === "string" && item) {
+        aportantes.add(item);
+      } else if (esRegistro(item) && typeof item.id === "string" && item.id) {
+        aportantes.add(item.id);
+      }
+    }
+  }
+  if (opciones && Array.isArray(opciones.estados)) {
+    for (const item of opciones.estados) {
+      if (typeof item === "string" && item) {
+        estados.add(item);
+      } else if (
+        esRegistro(item) &&
+        typeof item.clave === "string" &&
+        item.clave
+      ) {
+        estados.add(item.clave);
+      }
+    }
+  }
+
+  if (Array.isArray(datos.porRubro)) {
+    for (const item of datos.porRubro) {
+      if (esRegistro(item) && typeof item.clave === "string" && item.clave) {
+        rubros.add(item.clave);
+      }
+    }
+  }
+
+  if (Array.isArray(datos.compras)) {
+    for (const item of datos.compras) {
+      if (
+        esRegistro(item) &&
+        typeof item.rubroClave === "string" &&
+        item.rubroClave
+      ) {
+        rubros.add(item.rubroClave);
+      }
+    }
+  }
+
+  if (Array.isArray(datos.actores)) {
+    for (const item of datos.actores) {
+      if (esRegistro(item) && typeof item.id === "string" && item.id) {
+        aportantes.add(item.id);
+      }
+    }
+  }
+
+  return { rubros, aportantes, estados };
 }
 
-export function enlacePublico(
-  vista: VistaPublica,
-  params: ParametrosEnlacePublico = {},
+/**
+ * Construye una URL del mismo origen exclusivamente desde un par `(kind, key)`
+ * validado por membresía en `conjunto` y permitido para `alcance`.
+ * Si el rol no permite el `kind` o la `key` no pertenece al conjunto devuelto
+ * por el servidor en este turno, devuelve `null` (descartado).
+ */
+export function construirEnlaceDesdePar(
+  par: ParEnlace,
+  conjunto: ConjuntoClavesServidor,
+  alcance: AlcanceEnlaces,
   env: Record<string, string | undefined> = process.env,
-): string {
+): { url: string; par: ParEnlace } | null {
+  if (alcance === "publico" && SET_TIPOS_MESA.has(par.kind)) {
+    return null;
+  }
+
   const base = urlBaseControlVivo(env);
 
-  switch (vista) {
-    case "inicio": {
-      const consulta = new URLSearchParams();
-      const actorId = limpiarParametroPublico(params.actorId);
-      const rubro = limpiarClaveRubro(params.rubro);
-      const estado = limpiarParametroPublico(params.estado);
-      if (actorId) consulta.set(PARAMETROS_VISTA_INICIO.actorId, actorId);
-      if (rubro) consulta.set(PARAMETROS_VISTA_INICIO.rubro, rubro);
-      if (estado) consulta.set(PARAMETROS_VISTA_INICIO.estado, estado);
-      const qs = consulta.toString();
-      return qs ? `${base}/?${qs}` : `${base}/`;
-    }
-    case "constancia": {
-      const actorId = limpiarParametroPublico(params.actorId);
-      return actorId
-        ? `${base}/constancia/${encodeURIComponent(actorId)}`
-        : `${base}/`;
-    }
-    case "seguimiento": {
-      const actorId = limpiarParametroPublico(params.actorId);
-      return actorId
-        ? `${base}/constancia/${encodeURIComponent(actorId)}/seguimiento`
-        : `${base}/`;
-    }
+  switch (par.kind) {
+    case "inicio":
+      return { url: `${base}/`, par: { kind: "inicio", key: null } };
+    case "inicio_rubro":
+      if (par.key === null || !conjunto.rubros.has(par.key)) {
+        return null;
+      }
+      return {
+        url: `${base}/?${PARAMETROS_VISTA_INICIO.rubro}=${encodeURIComponent(par.key)}`,
+        par: { kind: "inicio_rubro", key: par.key },
+      };
+    case "inicio_aportante":
+      if (par.key === null || !conjunto.aportantes.has(par.key)) {
+        return null;
+      }
+      return {
+        url: `${base}/?${PARAMETROS_VISTA_INICIO.actorId}=${encodeURIComponent(par.key)}`,
+        par: { kind: "inicio_aportante", key: par.key },
+      };
+    case "inicio_estado":
+      if (par.key === null || !conjunto.estados.has(par.key)) {
+        return null;
+      }
+      return {
+        url: `${base}/?${PARAMETROS_VISTA_INICIO.estado}=${encodeURIComponent(par.key)}`,
+        par: { kind: "inicio_estado", key: par.key },
+      };
+    case "constancia":
+      if (par.key === null || !conjunto.aportantes.has(par.key)) {
+        return null;
+      }
+      return {
+        url: `${base}/constancia/${encodeURIComponent(par.key)}`,
+        par: { kind: "constancia", key: par.key },
+      };
+    case "seguimiento":
+      if (par.key === null || !conjunto.aportantes.has(par.key)) {
+        return null;
+      }
+      return {
+        url: `${base}/constancia/${encodeURIComponent(par.key)}/seguimiento`,
+        par: { kind: "seguimiento", key: par.key },
+      };
     case "atlas":
-      return `${base}/atlas`;
+      return { url: `${base}/atlas`, par: { kind: "atlas", key: null } };
     case "atlas_flujo":
-      return `${base}/atlas?vista=flujo`;
+      return {
+        url: `${base}/atlas?vista=flujo`,
+        par: { kind: "atlas_flujo", key: null },
+      };
     case "atlas_territorio":
-      return `${base}/atlas?vista=territorio`;
+      return {
+        url: `${base}/atlas?vista=territorio`,
+        par: { kind: "atlas_territorio", key: null },
+      };
     case "atlas_proveedores":
-      return `${base}/atlas?vista=proveedores`;
+      return {
+        url: `${base}/atlas?vista=proveedores`,
+        par: { kind: "atlas_proveedores", key: null },
+      };
+    case "mesa":
+      return { url: `${base}/mesa`, par: { kind: "mesa", key: null } };
+    case "mesa_alertas":
+      return {
+        url: `${base}/mesa/alertas`,
+        par: { kind: "mesa_alertas", key: null },
+      };
+    case "mesa_acciones":
+      return {
+        url: `${base}/mesa/acciones`,
+        par: { kind: "mesa_acciones", key: null },
+      };
+    case "mesa_espina":
+      return {
+        url: `${base}/mesa/espina`,
+        par: { kind: "mesa_espina", key: null },
+      };
+    case "mesa_atlas":
+      return {
+        url: `${base}/mesa/atlas`,
+        par: { kind: "mesa_atlas", key: null },
+      };
   }
 }
 
@@ -120,194 +272,187 @@ export function enlaceMesa(
   vista: VistaMesa,
   env: Record<string, string | undefined> = process.env,
 ): string {
-  const base = urlBaseControlVivo(env);
-  switch (vista) {
-    case "inicio":
-      return `${base}/mesa`;
-    case "alertas":
-      return `${base}/mesa/alertas`;
-    case "acciones":
-      return `${base}/mesa/acciones`;
-    case "espina":
-      return `${base}/mesa/espina`;
-    case "atlas":
-      return `${base}/mesa/atlas`;
-  }
+  const mapa: Record<VistaMesa, TipoEnlaceMesa> = {
+    inicio: "mesa",
+    alertas: "mesa_alertas",
+    acciones: "mesa_acciones",
+    espina: "mesa_espina",
+    atlas: "mesa_atlas",
+  };
+  const construido = construirEnlaceDesdePar(
+    { kind: mapa[vista], key: null },
+    CONJUNTO_CLAVES_VACIO,
+    "funcionario",
+    env,
+  );
+  return construido
+    ? construido.url
+    : `${urlBaseControlVivo(env)}/mesa/alertas`;
 }
 
-export type AlcanceEnlaces = "publico" | "funcionario";
+export function enlacePublicoEstatico(
+  kind:
+    | "inicio"
+    | "atlas"
+    | "atlas_flujo"
+    | "atlas_territorio"
+    | "atlas_proveedores",
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const construido = construirEnlaceDesdePar(
+    { kind, key: null },
+    CONJUNTO_CLAVES_VACIO,
+    "publico",
+    env,
+  );
+  return construido ? construido.url : `${urlBaseControlVivo(env)}/atlas`;
+}
 
-const PATRON_MARKDOWN_URL =
-  /\[([^\]]*)\]\(\s*(?:https?:\/\/|www\.|\/)[^)\s]+\s*\)/giu;
-const PATRON_URL_EXPLICITA = /<?(?:https?:\/\/[^\s<>()]+|www\.[^\s<>()]+)>?/giu;
-const PATRON_DOMINIO_CON_RUTA =
-  /(?<![a-zA-Z0-9@._/-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>()]*|\?[^\s<>()]+)/giu;
+// --- Class B: neutralización de mejor esfuerzo de tokens enlazables en prosa ---
+
+const PATRON_MARKDOWN_ENLACE = /!?\[([^\]]*)\]\([^)]*\)/giu;
+const PATRON_ESQUEMA_URL =
+  /<?(?:[a-z][a-z0-9+.-]{1,15}:\/\/[^\s<>()]+|(?:mailto|tel|sms|javascript|data):[^\s<>()]+)>?/giu;
+const PATRON_WWW = /<?\bwww\.[^\s<>()]+>?/giu;
+const PATRON_DOMINIO_DESNUDO =
+  /(?:^|(?<=[\s([{"'«¡¿<]))(?:[^\s@<>()]+@)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?::\d{1,5})?(?:[/?#][^\s<>()\]"']*)?[.,;:!?)'"»>]*/giu;
 const PATRON_RUTA_INTERNA_SUELTA =
-  /(?<![a-zA-Z0-9._-])\/(?:mesa(?:\/[a-z0-9/_-]*)?|atlas|constancia(?:\/[a-z0-9._-]+){1,2})(?:\?[^\s<>()]+)?/giu;
-
-function construirDesdeCandidata(
-  cruda: string,
-  alcance: AlcanceEnlaces,
-  origenPermitido: string,
-  env: Record<string, string | undefined>,
-): string | null {
-  const limpia = cruda.replace(/^[<([]+/u, "").replace(/[.,;:!?)\]>"']+$/u, "");
-  if (!limpia) {
-    return null;
-  }
-
-  let parsed: URL;
-  try {
-    if (limpia.startsWith("/")) {
-      parsed = new URL(limpia, origenPermitido);
-    } else if (/^https?:\/\//iu.test(limpia)) {
-      parsed = new URL(limpia);
-    } else {
-      return null;
-    }
-  } catch {
-    return null;
-  }
-
-  // Solo el mismo origen de Control Vivo; cualquier origen externo se descarta.
-  if (parsed.origin !== origenPermitido) {
-    return null;
-  }
-
-  const ruta = parsed.pathname.replace(/\/+$/u, "") || "/";
-
-  // Rutas oficiales: únicamente para alcance funcionario y sin parámetros de consulta.
-  if (ruta === "/mesa" || ruta.startsWith("/mesa/")) {
-    if (alcance !== "funcionario") {
-      return null;
-    }
-    if (ruta === "/mesa") return enlaceMesa("inicio", env);
-    if (ruta === "/mesa/alertas") return enlaceMesa("alertas", env);
-    if (ruta === "/mesa/acciones") return enlaceMesa("acciones", env);
-    if (ruta === "/mesa/espina") return enlaceMesa("espina", env);
-    if (ruta === "/mesa/atlas") return enlaceMesa("atlas", env);
-    return null;
-  }
-
-  // Vista ciudadana / donantes en `/`: solo conserva los parámetros públicos conocidos.
-  if (ruta === "/") {
-    const actorId = parsed.searchParams.get(PARAMETROS_VISTA_INICIO.actorId);
-    const rubro = parsed.searchParams.get(PARAMETROS_VISTA_INICIO.rubro);
-    const estado = parsed.searchParams.get(PARAMETROS_VISTA_INICIO.estado);
-    return enlacePublico(
-      "inicio",
-      {
-        actorId: actorId ?? undefined,
-        rubro: rubro ?? undefined,
-        estado: estado ?? undefined,
-      },
-      env,
-    );
-  }
-
-  // Vistas del Atlas público: solo `vista` en la lista blanca cerrada.
-  if (ruta === "/atlas") {
-    const vista = parsed.searchParams.get("vista")?.trim();
-    if (vista === "flujo") return enlacePublico("atlas_flujo", {}, env);
-    if (vista === "territorio")
-      return enlacePublico("atlas_territorio", {}, env);
-    if (vista === "proveedores") {
-      return enlacePublico("atlas_proveedores", {}, env);
-    }
-    return enlacePublico("atlas", {}, env);
-  }
-
-  // Constancia y seguimiento del aportante: sin query string, segmento validado.
-  const matchSeguimiento = /^\/constancia\/([^/]+)\/seguimiento$/u.exec(ruta);
-  if (matchSeguimiento) {
-    const id = limpiarParametroPublico(decodeURIComponent(matchSeguimiento[1]));
-    return id ? enlacePublico("seguimiento", { actorId: id }, env) : null;
-  }
-  const matchConstancia = /^\/constancia\/([^/]+)$/u.exec(ruta);
-  if (matchConstancia) {
-    const id = limpiarParametroPublico(decodeURIComponent(matchConstancia[1]));
-    return id ? enlacePublico("constancia", { actorId: id }, env) : null;
-  }
-
-  return null;
-}
+  /(?:^|(?<=[\s([{"'«¡¿]))\/(?:mesa(?:\/[^\s<>()]*)?|atlas(?:[^\s<>()]*)?|constancia(?:\/[^\s<>()]*)?)/giu;
 
 /**
- * Elimina TODA URL o ruta embebida en el texto generado por el modelo y
- * adjunta únicamente enlaces reconstruidos desde la lista blanca del rol
- * (mismo origen, rutas permitidas y únicamente parámetros públicos conocidos).
+ * Neutraliza en la prosa del modelo cualquier token que un cliente de chat
+ * convertiría en enlace clickable: esquemas (`https://`, `mailto:`, etc.,
+ * incluso con credenciales o mayúsculas), `www.`, dominios desnudos
+ * (`label.tld`), sintaxis Markdown `[etiqueta](destino)` y rutas internas
+ * sueltas. Filtro de mejor esfuerzo sobre la prosa; los enlaces construidos
+ * al pie desde `(kind, key)` son la parte garantizada.
  */
-export function formatearRespuestaWhatsApp(
-  textoModelo: string,
-  alcance: AlcanceEnlaces,
-  env: Record<string, string | undefined> = process.env,
-): { texto: string; enlaces: string[] } {
-  const base = urlBaseControlVivo(env);
-  const origenPermitido = new URL(base).origin;
+export function neutralizarEnlacesEnProsa(texto: string): string {
+  const sinMarkdown = texto.replace(PATRON_MARKDOWN_ENLACE, " $1 ");
+  const sinTokens = sinMarkdown
+    .replace(PATRON_ESQUEMA_URL, " ")
+    .replace(PATRON_WWW, " ")
+    .replace(PATRON_DOMINIO_DESNUDO, " ")
+    .replace(PATRON_RUTA_INTERNA_SUELTA, " ");
 
-  const candidatas: string[] = [];
-  for (const m of textoModelo.matchAll(PATRON_URL_EXPLICITA)) {
-    candidatas.push(m[0]);
-  }
-  for (const m of textoModelo.matchAll(PATRON_RUTA_INTERNA_SUELTA)) {
-    candidatas.push(m[0]);
-  }
-
-  const enlacesConstruidos: string[] = [];
-  for (const candidata of candidatas) {
-    const construida = construirDesdeCandidata(
-      candidata,
-      alcance,
-      origenPermitido,
-      env,
-    );
-    if (construida && !enlacesConstruidos.includes(construida)) {
-      enlacesConstruidos.push(construida);
-    }
-    if (enlacesConstruidos.length >= 4) {
-      break;
-    }
-  }
-
-  // Garantiza siempre el enlace por defecto del rol.
-  if (alcance === "publico") {
-    if (enlacesConstruidos.length === 0) {
-      enlacesConstruidos.push(enlacePublico("atlas", {}, env));
-    }
-  } else {
-    const tieneMesa = enlacesConstruidos.some((e) =>
-      new URL(e).pathname.startsWith("/mesa"),
-    );
-    if (!tieneMesa) {
-      enlacesConstruidos.unshift(enlaceMesa("alertas", env));
-    }
-  }
-
-  // Elimina toda URL del cuerpo del texto del modelo: nunca pasa una URL cruda.
-  const sinUrls = textoModelo
-    .replace(PATRON_MARKDOWN_URL, "$1")
-    .replace(PATRON_URL_EXPLICITA, "")
-    .replace(PATRON_DOMINIO_CON_RUTA, "")
-    .replace(PATRON_RUTA_INTERNA_SUELTA, "");
-  const cuerpoLimpio = sinUrls
+  return sinTokens
     .split(/\r?\n/u)
     .map((linea) => linea.replace(/\s+/gu, " ").trim())
     .filter((linea) => linea.length > 0)
     .join("\n")
     .replace(/[:\s]+$/u, "")
     .trim();
+}
 
+export interface RespuestaFormateadaWhatsApp {
+  texto: string;
+  enlaces: string[];
+  paresAuditables: ParEnlace[];
+  hashRespuesta: string;
+  longitudTexto: number;
+}
+
+/**
+ * Formatea una respuesta saliente de WhatsApp:
+ * 1. Neutraliza toda posible URL / dominio / Markdown de la prosa del modelo
+ *    (ninguna URL escrita por el modelo sobrevive ni se inspecciona).
+ * 2. Construye los enlaces exclusivamente desde pares `(kind, key)` validados
+ *    por membresía en el conjunto de claves devuelto por el servidor en este
+ *    turno (opcionalmente filtrados por índices enteros sobre los pares
+ *    ofrecidos).
+ * 3. Devuelve los pares `(kind, key)`, la longitud y el SHA-256 para auditoría.
+ */
+export function formatearRespuestaWhatsApp(
+  textoModelo: string,
+  alcance: AlcanceEnlaces,
+  opciones: {
+    conjunto?: ConjuntoClavesServidor;
+    pares?: readonly ParEnlace[];
+    indicesElegidos?: readonly number[];
+    env?: Record<string, string | undefined>;
+  } = {},
+): RespuestaFormateadaWhatsApp {
+  const env = opciones.env ?? process.env;
+  const conjunto = opciones.conjunto ?? CONJUNTO_CLAVES_VACIO;
+  const ofrecidos = opciones.pares ?? conjunto.vistasSugeridas;
+
+  const seleccionados: ParEnlace[] =
+    opciones.indicesElegidos !== undefined
+      ? opciones.indicesElegidos
+          .filter((i) => Number.isInteger(i) && i >= 0 && i < ofrecidos.length)
+          .map((i) => ofrecidos[i])
+      : [...ofrecidos];
+
+  const urlsConstruidas: string[] = [];
+  const paresAuditables: ParEnlace[] = [];
+  const claveUnica = new Set<string>();
+
+  for (const candidato of seleccionados) {
+    const res = construirEnlaceDesdePar(candidato, conjunto, alcance, env);
+    if (!res) {
+      continue;
+    }
+    const id = `${res.par.kind}:${res.par.key ?? ""}`;
+    if (claveUnica.has(id)) {
+      continue;
+    }
+    claveUnica.add(id);
+    urlsConstruidas.push(res.url);
+    paresAuditables.push(res.par);
+    if (paresAuditables.length >= 4) {
+      break;
+    }
+  }
+
+  // Garantiza siempre el enlace por defecto del rol construido por código.
+  if (alcance === "publico") {
+    if (paresAuditables.length === 0) {
+      const defecto = construirEnlaceDesdePar(
+        { kind: "atlas", key: null },
+        conjunto,
+        alcance,
+        env,
+      );
+      if (defecto) {
+        urlsConstruidas.push(defecto.url);
+        paresAuditables.push(defecto.par);
+      }
+    }
+  } else {
+    const tieneMesa = paresAuditables.some((p) => SET_TIPOS_MESA.has(p.kind));
+    if (!tieneMesa) {
+      const defecto = construirEnlaceDesdePar(
+        { kind: "mesa_alertas", key: null },
+        conjunto,
+        alcance,
+        env,
+      );
+      if (defecto) {
+        urlsConstruidas.unshift(defecto.url);
+        paresAuditables.unshift(defecto.par);
+      }
+    }
+  }
+
+  const cuerpoLimpio = neutralizarEnlacesEnProsa(textoModelo);
   const etiqueta =
     alcance === "funcionario"
       ? "Mesa de Control (requiere inicio de sesión)"
       : "Consulta pública";
-  const lineaEnlaces = `${etiqueta}: ${enlacesConstruidos.join(" · ")}`;
+  const lineaEnlaces = `${etiqueta}: ${urlsConstruidas.join(" · ")}`;
   const textoFinal = cuerpoLimpio
     ? `${cuerpoLimpio}\n${lineaEnlaces}`
     : lineaEnlaces;
 
+  const hashRespuesta = createHash("sha256")
+    .update(textoFinal, "utf8")
+    .digest("hex");
+
   return {
     texto: textoFinal,
-    enlaces: enlacesConstruidos,
+    enlaces: urlsConstruidas,
+    paresAuditables,
+    hashRespuesta,
+    longitudTexto: textoFinal.length,
   };
 }

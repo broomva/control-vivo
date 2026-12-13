@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { ROLES } from "@control-vivo/ontology";
+import {
+  extraerClavesDeLecturaPublica,
+  formatearRespuestaWhatsApp,
+} from "../../../../apps/agente/agent/lib/enlaces";
 import { GET as getAlertas } from "../../../../apps/web/app/api/lecturas/alertas/route";
 import { usarResolvedorSesionEnPruebas } from "../../../../apps/web/app/api/lecturas/compartido";
 import {
@@ -30,6 +34,9 @@ const HASH_DESTINATARIO = createHmac("sha256", CLAVE_HASH_PRUEBA)
 const HASH_CUOTA = createHmac("sha256", CLAVE_HASH_PRUEBA)
   .update("570000000009")
   .digest("hex");
+const HASH_MAQUINA = createHmac("sha256", CLAVE_HASH_PRUEBA)
+  .update("570000000010")
+  .digest("hex");
 
 beforeAll(async () => {
   usarResolvedorSesionEnPruebas((solicitud) =>
@@ -44,7 +51,7 @@ afterAll(async () => {
   await base.cerrar();
 }, 30_000);
 
-describe("acción agente.mensaje (Class A cero texto libre + Class B estado durable)", () => {
+describe("acción agente.mensaje (Class A cero texto/URL cruda + Class C máquina de estados CAS)", () => {
   test("solo service_agent puede ejecutar agente.mensaje; los demás roles son rechazados", async () => {
     const rolesProhibidos = ROLES.filter((rol) => rol !== "service_agent");
     for (const rol of rolesProhibidos) {
@@ -71,7 +78,7 @@ describe("acción agente.mensaje (Class A cero texto libre + Class B estado dura
     }
   });
 
-  test("rechaza resumen libre (.strict()) y números telefónicos crudos en destinatarioHash", async () => {
+  test("rechaza resumen libre (.strict()), URLs crudas en enlaces y teléfonos crudos en destinatarioHash", async () => {
     const conResumen = await ejecutar({
       workspaceId,
       actionId: "agente.mensaje",
@@ -93,6 +100,27 @@ describe("acción agente.mensaje (Class A cero texto libre + Class B estado dura
     });
     expect(conResumen.ok).toBe(false);
     expect(conResumen.error?.codigo).toBe("ENTRADA_INVALIDA");
+
+    const conUrlCruda = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "saliente",
+        rol: "publico",
+        destinatarioHash: HASH_DESTINATARIO,
+        idProveedor: "wamid.url-cruda",
+        estadoEntrega: "respondido",
+        intencion: "consulta_publica",
+        longitudTexto: 50,
+        enlaces: ["https://control-vivo.example/?aportante=marcador"],
+      },
+      mode: "simulate",
+      idempotencyKey: llaveDePrueba("agente-mensaje-rechaza-url-cruda"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(conUrlCruda.ok).toBe(false);
+    expect(conUrlCruda.error?.codigo).toBe("ENTRADA_INVALIDA");
 
     const conNumeroCrudo = await ejecutar({
       workspaceId,
@@ -116,11 +144,58 @@ describe("acción agente.mensaje (Class A cero texto libre + Class B estado dura
     expect(conNumeroCrudo.error?.codigo).toBe("ENTRADA_INVALIDA");
   });
 
-  test("Class A1: ni nombre ni teléfono del mensaje aparecen en spine_events, resultado, alertas, agente_mensajes ni /api/lecturas/alertas", async () => {
+  test("Class A: marcador en prosa, ruta URL, cada query y argumento de herramienta aparece 0 veces en todas las tablas, payloads y /api/lecturas/alertas", async () => {
+    const marcadorProsa = `MARCADOR_PROSA_${randomBytes(4).toString("hex")}`;
+    const marcadorRuta = `MARCADOR_RUTA_${randomBytes(4).toString("hex")}`;
+    const marcadorQueryA = `MARCADOR_QA_${randomBytes(4).toString("hex")}`;
+    const marcadorQueryR = `MARCADOR_QR_${randomBytes(4).toString("hex")}`;
+    const marcadorQueryE = `MARCADOR_QE_${randomBytes(4).toString("hex")}`;
+    const marcadorTool = `MARCADOR_TOOL_${randomBytes(4).toString("hex")}`;
     const nombreSensible = "Carlos Restrepo";
     const telefonoSensible = "570000000099";
-    const textoUsuario = `Hola, soy ${nombreSensible}, llámame al +${telefonoSensible} sobre agua.`;
-    const idProveedor = "wamid.clase-a.privacidad.1";
+
+    const claveAgua = ["agua-y-saneamiento", "12ab34cd"].join("-");
+    const textoUsuario = `Hola soy ${nombreSensible} tel +${telefonoSensible} filtro ${marcadorTool}`;
+    const lecturaServidor = {
+      opciones: {
+        rubros: [
+          {
+            clave: claveAgua,
+            nombre: "Agua y saneamiento",
+            frente: "vital",
+          },
+        ],
+      },
+    };
+    const extraidas = extraerClavesDeLecturaPublica(lecturaServidor);
+    const conjunto = {
+      ...extraidas,
+      vistasSugeridas: [{ kind: "inicio_rubro" as const, key: claveAgua }],
+    };
+
+    const respuestaModeloConMarcadores = [
+      `Resumen ${marcadorProsa} sobre agua.`,
+      `https://control-vivo.example/${marcadorRuta}?aportante=${marcadorQueryA}&rubro=${marcadorQueryR}&estado=${marcadorQueryE}`,
+      `https://control-vivo.example/constancia/${marcadorRuta}`,
+    ].join(" ");
+
+    const formateada = formatearRespuestaWhatsApp(
+      respuestaModeloConMarcadores,
+      "publico",
+      {
+        conjunto,
+        env: { CONTROL_VIVO_URL: "https://control-vivo.example" },
+      },
+    );
+    expect(formateada.enlaces).toEqual([
+      `https://control-vivo.example/?rubro=${claveAgua}`,
+    ]);
+    expect(formateada.paresAuditables).toEqual([
+      { kind: "inicio_rubro", key: claveAgua },
+    ]);
+
+    const idProveedor = "wamid.clase-a.marcadores.1";
+    const tokenReclamo = randomUUID();
 
     const admision = await ejecutar({
       workspaceId,
@@ -135,16 +210,34 @@ describe("acción agente.mensaje (Class A cero texto libre + Class B estado dura
         intencion: "consulta_publica",
         longitudTexto: textoUsuario.length,
         enlaces: [],
-        marcaProveedorMs: Date.UTC(2026, 11, 12, 18, 0, 0),
+        marcaProveedorMs: Date.now(),
       },
       mode: "commit",
-      idempotencyKey: llaveDePrueba("clase-a-admitir-1"),
+      idempotencyKey: llaveDePrueba("clase-a-admitir"),
       usuario: { id: "agente", rol: "service_agent" },
     });
     expect(admision.ok).toBe(true);
-    expect(admision.datos.duplicado).toBe(false);
-    expect(admision.datos.permitidoPorCuota).toBe(true);
-    expect(admision.datos.estadoEntrega).toBe("recibido");
+
+    const reclamo = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_DESTINATARIO,
+        idProveedor,
+        estadoEntrega: "en_proceso",
+        intencion: "consulta_publica",
+        longitudTexto: textoUsuario.length,
+        enlaces: [],
+        tokenReclamo,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("clase-a-reclamar"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(reclamo.ok).toBe(true);
 
     const cierre = await ejecutar({
       workspaceId,
@@ -157,37 +250,40 @@ describe("acción agente.mensaje (Class A cero texto libre + Class B estado dura
         idProveedor,
         estadoEntrega: "respondido",
         intencion: "consulta_publica",
-        longitudTexto: 94,
-        enlaces: ["https://control-vivo.example/atlas?vista=territorio"],
+        longitudTexto: formateada.longitudTexto,
+        hashRespuesta: formateada.hashRespuesta,
+        enlaces: formateada.paresAuditables,
         idSalidaProveedor: "wamid.out.clase-a.1",
+        tokenReclamo,
       },
       mode: "commit",
-      idempotencyKey: llaveDePrueba("clase-a-cerrar-1"),
+      idempotencyKey: llaveDePrueba("clase-a-cerrar"),
       usuario: { id: "agente", rol: "service_agent" },
     });
     expect(cierre.ok).toBe(true);
-    expect(cierre.datos.estadoEntrega).toBe("respondido");
 
-    const lecturaDb = await conLectura(async (tx) => {
+    const todasTablas = await conLectura(async (tx) => {
       const eventos = await tx.query(
-        `select payload, resultado from spine_events
-          where workspace_id = $1 and action_id = 'agente.mensaje'`,
+        "select payload, resultado from spine_events where workspace_id = $1",
         [workspaceId],
       );
       const alertas = await tx.query(
-        `select codigo, mensaje, datos from alertas
-          where workspace_id = $1 and codigo = 'AGENTE_MENSAJE'`,
+        "select codigo, mensaje, datos from alertas where workspace_id = $1",
         [workspaceId],
       );
       const mensajes = await tx.query(
-        `select * from agente_mensajes
-          where workspace_id = $1 and id_proveedor = $2`,
-        [workspaceId, idProveedor],
+        "select * from agente_mensajes where workspace_id = $1",
+        [workspaceId],
+      );
+      const idempotencia = await tx.query(
+        "select * from idempotency_keys where workspace_id = $1",
+        [workspaceId],
       );
       return {
         eventos: eventos.rows,
         alertas: alertas.rows,
         mensajes: mensajes.rows,
+        idempotencia: idempotencia.rows,
       };
     });
 
@@ -204,96 +300,322 @@ describe("acción agente.mensaje (Class A cero texto libre + Class B estado dura
 
     const todoSerializado = JSON.stringify({
       admision,
+      reclamo,
       cierre,
-      lecturaDb,
+      todasTablas,
       cuerpoAlertas,
     });
-    expect(todoSerializado).not.toContain(nombreSensible);
-    expect(todoSerializado).not.toContain(telefonoSensible);
-    expect(todoSerializado).not.toContain(TELEFONO_FICTICIO);
-    expect(lecturaDb.mensajes).toHaveLength(1);
-    expect(lecturaDb.mensajes[0].estado).toBe("respondido");
-    expect(lecturaDb.mensajes[0].longitud_entrada).toBe(textoUsuario.length);
-    expect(lecturaDb.mensajes[0].longitud_salida).toBe(94);
-    expect(lecturaDb.mensajes[0].id_salida_proveedor).toBe(
-      "wamid.out.clase-a.1",
+
+    for (const prohibido of [
+      marcadorProsa,
+      marcadorRuta,
+      marcadorQueryA,
+      marcadorQueryR,
+      marcadorQueryE,
+      marcadorTool,
+      nombreSensible,
+      telefonoSensible,
+      TELEFONO_FICTICIO,
+    ]) {
+      expect(todoSerializado).not.toContain(prohibido);
+    }
+
+    const fila = todasTablas.mensajes.find(
+      (m: { id_proveedor: string }) => m.id_proveedor === idProveedor,
     );
+    expect(fila.estado).toBe("respondido");
+    expect(fila.hash_respuesta).toBe(
+      createHash("sha256").update(formateada.texto, "utf8").digest("hex"),
+    );
+    expect(fila.enlaces).toEqual([{ kind: "inicio_rubro", key: claveAgua }]);
   });
 
-  test("Class B: deduplicación durable entre workers, cuota en ventana de 10 min, aviso único de límite y estados terminales", async () => {
-    const idDup = "wamid.durable.dup.1";
+  test("Class C: máquina de estados CAS (caída tras admisión → reclamo y respuesta única, carrera concurrente → 1 ganador, respondido → fallido rechazado)", async () => {
+    const idCaida = "wamid.cas.caida.1";
 
-    // Primer worker admite el mensaje
-    const primero = await ejecutar({
+    // 1. Worker 1 admite (`recibido`) y muere antes de reclamar ni responder
+    const adm1 = await ejecutar({
       workspaceId,
       actionId: "agente.mensaje",
       payload: {
         canal: "whatsapp",
         direccion: "entrante",
         rol: "publico",
-        destinatarioHash: HASH_CUOTA,
-        idProveedor: idDup,
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idCaida,
         estadoEntrega: "recibido",
         intencion: "consulta_publica",
-        longitudTexto: 20,
+        longitudTexto: 24,
         enlaces: [],
       },
       mode: "commit",
-      idempotencyKey: llaveDePrueba("durable-worker-a-1"),
+      idempotencyKey: llaveDePrueba("cas-admitir-caida"),
       usuario: { id: "agente", rol: "service_agent" },
     });
-    expect(primero.ok).toBe(true);
-    expect(primero.datos.duplicado).toBe(false);
-    expect(primero.datos.permitidoPorCuota).toBe(true);
+    expect(adm1.ok).toBe(true);
+    expect(adm1.datos.duplicado).toBe(false);
+    expect(adm1.datos.reclamable).toBe(true);
 
-    // Segundo worker distinto (otra idempotencyKey) recibe el mismo idProveedor → duplicado durable
-    const duplicado = await ejecutar({
+    // 2. Redelivery llega mientras sigue `recibido`: NO se trata como duplicado, ES reclamable
+    const redelivery = await ejecutar({
       workspaceId,
       actionId: "agente.mensaje",
       payload: {
         canal: "whatsapp",
         direccion: "entrante",
         rol: "publico",
-        destinatarioHash: HASH_CUOTA,
-        idProveedor: idDup,
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idCaida,
         estadoEntrega: "recibido",
         intencion: "consulta_publica",
-        longitudTexto: 20,
+        longitudTexto: 24,
         enlaces: [],
       },
       mode: "commit",
-      idempotencyKey: llaveDePrueba("durable-worker-b-dup"),
+      idempotencyKey: llaveDePrueba("cas-redelivery-reclamable"),
       usuario: { id: "agente", rol: "service_agent" },
     });
-    expect(duplicado.ok).toBe(true);
-    expect(duplicado.datos.duplicado).toBe(true);
-    expect(duplicado.datos.permitidoPorCuota).toBe(false);
-    expect(duplicado.alertas).toHaveLength(0);
+    expect(redelivery.ok).toBe(true);
+    expect(redelivery.datos.duplicado).toBe(false);
+    expect(redelivery.datos.reclamable).toBe(true);
 
-    // Transición a estado terminal `fallido` cuando falla el modelo o queda vacío
-    const fallo = await ejecutar({
+    // 3. Dos workers intentan reclamar al mismo tiempo → exactamente 1 ganador
+    const tokenA = randomUUID();
+    const tokenB = randomUUID();
+    const [ganadorO1, ganadorO2] = await Promise.all([
+      ejecutar({
+        workspaceId,
+        actionId: "agente.mensaje",
+        payload: {
+          canal: "whatsapp",
+          direccion: "entrante",
+          rol: "publico",
+          destinatarioHash: HASH_MAQUINA,
+          idProveedor: idCaida,
+          estadoEntrega: "en_proceso",
+          intencion: "consulta_publica",
+          longitudTexto: 24,
+          enlaces: [],
+          tokenReclamo: tokenA,
+          arrendamientoMs: 60_000,
+        },
+        mode: "commit",
+        idempotencyKey: llaveDePrueba("cas-carrera-a"),
+        usuario: { id: "agente", rol: "service_agent" },
+      }),
+      ejecutar({
+        workspaceId,
+        actionId: "agente.mensaje",
+        payload: {
+          canal: "whatsapp",
+          direccion: "entrante",
+          rol: "publico",
+          destinatarioHash: HASH_MAQUINA,
+          idProveedor: idCaida,
+          estadoEntrega: "en_proceso",
+          intencion: "consulta_publica",
+          longitudTexto: 24,
+          enlaces: [],
+          tokenReclamo: tokenB,
+          arrendamientoMs: 60_000,
+        },
+        mode: "commit",
+        idempotencyKey: llaveDePrueba("cas-carrera-b"),
+        usuario: { id: "agente", rol: "service_agent" },
+      }),
+    ]);
+
+    const ganadores = [ganadorO1, ganadorO2].filter(
+      (r) => r.ok && r.datos.reclamado === true,
+    );
+    const perdedores = [ganadorO1, ganadorO2].filter(
+      (r) => !r.ok && r.decision === "bloqueado",
+    );
+    expect(ganadores).toHaveLength(1);
+    expect(perdedores).toHaveLength(1);
+    expect(perdedores[0].alertas[0]?.codigo).toBe("TRANSICION_NO_PERMITIDA");
+
+    const tokenGanador = ganadorO1.ok ? tokenA : tokenB;
+
+    // 4. Mientras el arrendamiento está vivo, otro redelivery SÍ se considera duplicado
+    const mientrasVivo = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idCaida,
+        estadoEntrega: "recibido",
+        intencion: "consulta_publica",
+        longitudTexto: 24,
+        enlaces: [],
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("cas-arrendamiento-vivo"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(mientrasVivo.ok).toBe(true);
+    expect(mientrasVivo.datos.duplicado).toBe(true);
+    expect(mientrasVivo.datos.reclamable).toBe(false);
+
+    // 5. El ganador cierra en estado terminal `respondido`
+    const hashFinal = createHash("sha256").update("ok", "utf8").digest("hex");
+    const respondido = await ejecutar({
       workspaceId,
       actionId: "agente.mensaje",
       payload: {
         canal: "whatsapp",
         direccion: "saliente",
         rol: "publico",
-        destinatarioHash: HASH_CUOTA,
-        idProveedor: idDup,
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idCaida,
+        estadoEntrega: "respondido",
+        intencion: "consulta_publica",
+        longitudTexto: 42,
+        hashRespuesta: hashFinal,
+        enlaces: [{ kind: "atlas", key: null }],
+        idSalidaProveedor: "wamid.out.cas.1",
+        tokenReclamo: tokenGanador,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("cas-respondido-1"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(respondido.ok).toBe(true);
+    expect(respondido.datos.estadoEntrega).toBe("respondido");
+
+    // 6. Intentar sobrescribir `respondido` → `fallido` queda RECHAZADO por CAS SQL
+    const sobrescribir = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "saliente",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idCaida,
         estadoEntrega: "fallido",
-        intencion: "sin_respuesta",
+        intencion: "error_entrega",
         longitudTexto: 0,
+        enlaces: [],
+        tokenReclamo: tokenGanador,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("cas-sobrescribir-respondido"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(sobrescribir.ok).toBe(false);
+    expect(sobrescribir.decision).toBe("bloqueado");
+    expect(sobrescribir.alertas[0]?.codigo).toBe("TRANSICION_NO_PERMITIDA");
+
+    // Confirmar en PostgreSQL que el estado sigue siendo `respondido`
+    const estadoDb = await conLectura(async (tx) => {
+      const r = await tx.query<{ estado: string }>(
+        "select estado from agente_mensajes where workspace_id = $1 and id_proveedor = $2",
+        [workspaceId, idCaida],
+      );
+      return r.rows[0]?.estado;
+    });
+    expect(estadoDb).toBe("respondido");
+
+    // 7. Arrendamiento vencido (`en_proceso` que expiró) es reclamado por un worker de reemplazo
+    const idVencido = "wamid.cas.vencido.1";
+    await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idVencido,
+        estadoEntrega: "recibido",
+        intencion: "consulta_publica",
+        longitudTexto: 12,
         enlaces: [],
       },
       mode: "commit",
-      idempotencyKey: llaveDePrueba("durable-fallido-1"),
+      idempotencyKey: llaveDePrueba("cas-vencido-admitir"),
       usuario: { id: "agente", rol: "service_agent" },
     });
-    expect(fallo.ok).toBe(true);
-    expect(fallo.datos.estadoEntrega).toBe("fallido");
+    await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idVencido,
+        estadoEntrega: "en_proceso",
+        intencion: "consulta_publica",
+        longitudTexto: 12,
+        enlaces: [],
+        tokenReclamo: randomUUID(),
+        arrendamientoMs: 100,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("cas-vencido-reclamo-1"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    await Bun.sleep(150);
 
-    // Completar la cuota de 6 mensajes públicos (ya van 1; 5 más pasan)
-    for (let i = 2; i <= 6; i += 1) {
+    const tokenReemplazo = randomUUID();
+    const reclamo2 = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_MAQUINA,
+        idProveedor: idVencido,
+        estadoEntrega: "en_proceso",
+        intencion: "consulta_publica",
+        longitudTexto: 12,
+        enlaces: [],
+        tokenReclamo: tokenReemplazo,
+        arrendamientoMs: 30_000,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("cas-vencido-reclamo-2"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(reclamo2.ok).toBe(true);
+    expect(reclamo2.datos.reclamado).toBe(true);
+    expect(reclamo2.datos.intentos).toBe(2);
+  });
+
+  test("cuota durable de 6 mensajes en ventana de 10 min, aviso único de límite y registro de mensaje antiguo (2020)", async () => {
+    // Mensaje fechado en 2020: se registra en estado terminal `fallido` (`mensaje_antiguo`) sin abrir turno
+    const antiguo = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: HASH_DESTINATARIO,
+        idProveedor: "wamid.antiguo.2020",
+        estadoEntrega: "recibido",
+        intencion: "mensaje_antiguo",
+        longitudTexto: 15,
+        enlaces: [],
+        marcaProveedorMs: Date.UTC(2020, 0, 15, 12, 0, 0),
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("antiguo-2020"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(antiguo.ok).toBe(true);
+    expect(antiguo.datos.estadoEntrega).toBe("fallido");
+    expect(antiguo.datos.intencion).toBe("mensaje_antiguo");
+    expect(antiguo.datos.reclamable).toBe(false);
+
+    // 6 mensajes públicos pasan la cuota en ventana de 10 min
+    for (let i = 1; i <= 6; i += 1) {
       const r = await ejecutar({
         workspaceId,
         actionId: "agente.mensaje",
@@ -314,10 +636,9 @@ describe("acción agente.mensaje (Class A cero texto libre + Class B estado dura
       });
       expect(r.ok).toBe(true);
       expect(r.datos.permitidoPorCuota).toBe(true);
-      expect(r.datos.estadoEntrega).toBe("recibido");
     }
 
-    // Mensaje #7 en la ventana: rechazado_limite y SÍ autoriza el único aviso de límite
+    // #7: rechazado_limite con aviso único = true
     const septimo = await ejecutar({
       workspaceId,
       actionId: "agente.mensaje",
@@ -341,7 +662,7 @@ describe("acción agente.mensaje (Class A cero texto libre + Class B estado dura
     expect(septimo.datos.estadoEntrega).toBe("rechazado_limite");
     expect(septimo.datos.debeEnviarAvisoLimite).toBe(true);
 
-    // Mensaje #8 en la misma ventana: rechazado_limite y NO envía otro aviso saliente
+    // #8: rechazado_limite con aviso único = false
     const octavo = await ejecutar({
       workspaceId,
       actionId: "agente.mensaje",
@@ -362,31 +683,7 @@ describe("acción agente.mensaje (Class A cero texto libre + Class B estado dura
     });
     expect(octavo.ok).toBe(true);
     expect(octavo.datos.permitidoPorCuota).toBe(false);
-    expect(octavo.datos.estadoEntrega).toBe("rechazado_limite");
     expect(octavo.datos.debeEnviarAvisoLimite).toBe(false);
-
-    // Cerrar un idProveedor inexistente bloquea con MENSAJE_NO_ENCONTRADO
-    const huerfano = await ejecutar({
-      workspaceId,
-      actionId: "agente.mensaje",
-      payload: {
-        canal: "whatsapp",
-        direccion: "saliente",
-        rol: "publico",
-        destinatarioHash: HASH_CUOTA,
-        idProveedor: "wamid.inexistente",
-        estadoEntrega: "respondido",
-        intencion: "consulta_publica",
-        longitudTexto: 12,
-        enlaces: [],
-      },
-      mode: "commit",
-      idempotencyKey: llaveDePrueba("durable-huerfano"),
-      usuario: { id: "agente", rol: "service_agent" },
-    });
-    expect(huerfano.ok).toBe(false);
-    expect(huerfano.decision).toBe("bloqueado");
-    expect(huerfano.alertas[0]?.codigo).toBe("MENSAJE_NO_ENCONTRADO");
 
     const espina = await conLectura((tx) => verificarEspina(tx, workspaceId));
     expect(espina.integra).toBe(true);

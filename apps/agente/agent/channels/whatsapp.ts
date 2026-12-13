@@ -1,13 +1,20 @@
+import { randomUUID } from "node:crypto";
 import { defineChannel, POST } from "eve/channels";
 import { formatearRespuestaWhatsApp } from "../lib/enlaces";
 import { construirAuthWhatsApp } from "../lib/permisos-sesion";
 import {
+  consumirClavesTurno,
+  reiniciarClavesTurno,
+} from "../lib/registro-enlaces-turno";
+import {
   admitirMensajeWhatsApp,
   cerrarMensajeWhatsApp,
   enviarTextoKapso,
+  esMensajeAntiguo,
   extraerMensajesEntrantesKapso,
   hashDestinatario,
   mensajeRechazoLimiteTasa,
+  reclamarMensajeWhatsApp,
   resolverRolWhatsApp,
   verificarFirmaKapso,
 } from "../lib/whatsapp";
@@ -20,13 +27,15 @@ import {
  *   (`request.arrayBuffer()`, HMAC-SHA256 hex en tiempo constante) antes de
  *   decodificar UTF-8. Sin firma válida responde 401.
  * - Ignora todo lo que no sea un mensaje entrante de texto.
- * - Admite cada `idProveedor` de forma durable a través del kernel
- *   (`agente.mensaje` → tabla `agente_mensajes`): deduplicación, cuota por
- *   ventana deslizante de 10 minutos, aviso único de límite por ventana y
- *   estado terminal (`respondido` / `rechazado_limite` / `fallido`) sobreviven
- *   reinicios y múltiples workers sin estado en memoria.
- * - Nunca guarda texto del usuario ni del modelo en la traza ni números
- *   telefónicos crudos fuera de esta clausura efímera.
+ * - Mensajes con marca de tiempo más antigua que 24 h se registran en estado
+ *   terminal `fallido` (`mensaje_antiguo`) y no se responden.
+ * - Máquina de estados durable en PostgreSQL (`agente_mensajes` vía kernel):
+ *   `recibido` → `en_proceso` (con arrendamiento que expira) → `respondido` /
+ *   `fallido` / `rechazado_limite` (terminales inmutables por compare-and-set).
+ *   Un redelivery tras caída de worker reclama y responde exactamente una vez.
+ * - Ningún texto del usuario ni del modelo entra a URLs ni a la auditoría:
+ *   solo pares `(kind, key)` validados por membresía en las lecturas del turno,
+ *   longitud y SHA-256 de la respuesta.
  */
 export default defineChannel({
   routes: [
@@ -57,9 +66,11 @@ export default defineChannel({
       }
 
       const eventoCabecera = request.headers.get("x-webhook-event");
+      const ahoraMs = Date.now();
       const entrantes = extraerMensajesEntrantesKapso(
         cuerpoJson,
         eventoCabecera,
+        ahoraMs,
       );
 
       if (entrantes.length === 0) {
@@ -77,6 +88,7 @@ export default defineChannel({
       let aceptados = 0;
       let duplicados = 0;
       let limitados = 0;
+      let antiguos = 0;
       let erroresAdmision = 0;
 
       for (const msg of entrantes) {
@@ -95,8 +107,30 @@ export default defineChannel({
         const intencionConsulta =
           alcance === "publico" ? "consulta_publica" : "consulta_mesa";
 
-        // 1. Admisión durable en PostgreSQL vía kernel ANTES de admitir en eve.
-        //    Un fallo de escritura se propaga como 503 para que Kapso reintente.
+        // 0. Mensajes entrantes más antiguos que la ventana de 24 horas: se
+        //    registran de forma auditable en estado terminal y no se responden.
+        if (esMensajeAntiguo(msg.marcaProveedorMs, ahoraMs)) {
+          const regAntiguo = await admitirMensajeWhatsApp({
+            rol,
+            destinatarioHash,
+            idProveedor: msg.idProveedor,
+            intencion: "mensaje_antiguo",
+            longitudTexto: msg.texto.length,
+            marcaProveedorMs: msg.marcaProveedorMs,
+          });
+          if (!regAntiguo.ok) {
+            erroresAdmision += 1;
+            continue;
+          }
+          if (regAntiguo.duplicado) {
+            duplicados += 1;
+          } else {
+            antiguos += 1;
+          }
+          continue;
+        }
+
+        // 1. Admisión durable en `agente_mensajes` vía kernel antes de admitir en eve.
         const admision = await admitirMensajeWhatsApp({
           rol,
           destinatarioHash,
@@ -124,34 +158,44 @@ export default defineChannel({
         if (!admision.permitidoPorCuota) {
           limitados += 1;
           if (admision.debeEnviarAvisoLimite) {
-            const { texto: textoRechazo, enlaces: enlacesRechazo } =
-              mensajeRechazoLimiteTasa(alcance, process.env);
+            const rechazo = mensajeRechazoLimiteTasa(alcance, process.env);
             waitUntil(
               (async () => {
                 const envio = await enviarTextoKapso({
                   destinoCrudo: destinoCrudoLocal,
-                  texto: textoRechazo,
+                  texto: rechazo.texto,
                   phoneNumberId: phoneNumberIdLocal,
                 });
-                const cierre = await cerrarMensajeWhatsApp({
-                  rol,
-                  destinatarioHash,
-                  idProveedor: msg.idProveedor,
-                  estadoEntrega: envio.ok ? "rechazado_limite" : "fallido",
-                  intencion: envio.ok ? "limite_tasa" : "error_entrega",
-                  longitudTexto: textoRechazo.length,
-                  enlaces: enlacesRechazo,
-                  idSalidaProveedor: envio.idProveedor ?? undefined,
-                });
-                if (!cierre.ok) {
-                  console.error("agente.whatsapp.cierre_limite_fallido", {
+                if (!envio.ok) {
+                  console.error("agente.whatsapp.aviso_limite_fallido", {
                     idProveedor: msg.idProveedor,
-                    status: cierre.status,
+                    status: envio.status,
                   });
                 }
               })(),
             );
           }
+          continue;
+        }
+
+        // 2. Reclamo con arrendamiento `en_proceso` (CAS en SQL). Si otro worker
+        //    ganó el reclamo concurrente, se trata como duplicado sin duplicar envío.
+        const tokenReclamo = randomUUID();
+        const reclamo = await reclamarMensajeWhatsApp({
+          rol,
+          destinatarioHash,
+          idProveedor: msg.idProveedor,
+          intencion: intencionConsulta,
+          longitudTexto: msg.texto.length,
+          tokenReclamo,
+        });
+
+        if (!reclamo.ok) {
+          erroresAdmision += 1;
+          continue;
+        }
+        if (!reclamo.reclamado) {
+          duplicados += 1;
           continue;
         }
 
@@ -161,13 +205,16 @@ export default defineChannel({
           rol,
         });
 
+        reiniciarClavesTurno(destinatarioHash);
+
         let delivery: Awaited<ReturnType<ReturnType<typeof from>["send"]>>;
         try {
           delivery = await from(destinatarioHash).send(msg.texto, {
             auth,
-            idempotencyKey: `wa:in:${msg.idProveedor}`,
+            idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}`,
           });
         } catch {
+          consumirClavesTurno(destinatarioHash);
           erroresAdmision += 1;
           await cerrarMensajeWhatsApp({
             rol,
@@ -177,6 +224,7 @@ export default defineChannel({
             intencion: "error_entrega",
             longitudTexto: 0,
             enlaces: [],
+            tokenReclamo,
           });
           continue;
         }
@@ -187,6 +235,7 @@ export default defineChannel({
           (async () => {
             try {
               const resultado = await delivery.result();
+              const conjuntoTurno = consumirClavesTurno(destinatarioHash);
               const respuestaBruta = resultado.reply?.trim();
               if (!respuestaBruta) {
                 const cierreVacio = await cerrarMensajeWhatsApp({
@@ -197,6 +246,7 @@ export default defineChannel({
                   intencion: "sin_respuesta",
                   longitudTexto: 0,
                   enlaces: [],
+                  tokenReclamo,
                 });
                 if (!cierreVacio.ok) {
                   console.error("agente.whatsapp.cierre_vacio_fallido", {
@@ -207,15 +257,14 @@ export default defineChannel({
                 return;
               }
 
-              const { texto: respuestaTexto, enlaces } =
-                formatearRespuestaWhatsApp(
-                  respuestaBruta,
-                  alcance,
-                  process.env,
-                );
+              const formateada = formatearRespuestaWhatsApp(
+                respuestaBruta,
+                alcance,
+                { conjunto: conjuntoTurno, env: process.env },
+              );
               const envio = await enviarTextoKapso({
                 destinoCrudo: destinoCrudoLocal,
-                texto: respuestaTexto,
+                texto: formateada.texto,
                 phoneNumberId: phoneNumberIdLocal,
               });
 
@@ -225,9 +274,11 @@ export default defineChannel({
                 idProveedor: msg.idProveedor,
                 estadoEntrega: envio.ok ? "respondido" : "fallido",
                 intencion: envio.ok ? intencionConsulta : "error_entrega",
-                longitudTexto: respuestaTexto.length,
-                enlaces: envio.ok ? enlaces : [],
+                longitudTexto: formateada.longitudTexto,
+                hashRespuesta: formateada.hashRespuesta,
+                enlaces: envio.ok ? formateada.paresAuditables : [],
                 idSalidaProveedor: envio.idProveedor ?? undefined,
+                tokenReclamo,
               });
               if (!cierre.ok) {
                 console.error("agente.whatsapp.cierre_fallido", {
@@ -236,6 +287,7 @@ export default defineChannel({
                 });
               }
             } catch {
+              consumirClavesTurno(destinatarioHash);
               const cierreError = await cerrarMensajeWhatsApp({
                 rol,
                 destinatarioHash,
@@ -244,6 +296,7 @@ export default defineChannel({
                 intencion: "error_entrega",
                 longitudTexto: 0,
                 enlaces: [],
+                tokenReclamo,
               });
               if (!cierreError.ok) {
                 console.error("agente.whatsapp.cierre_error_fallido", {
@@ -264,6 +317,7 @@ export default defineChannel({
             aceptados,
             duplicados,
             limitados,
+            antiguos,
             erroresAdmision,
           },
           { status: 503 },
@@ -271,7 +325,7 @@ export default defineChannel({
       }
 
       return Response.json(
-        { ok: true, aceptados, duplicados, limitados },
+        { ok: true, aceptados, duplicados, limitados, antiguos },
         { status: aceptados > 0 ? 202 : 200 },
       );
     }),

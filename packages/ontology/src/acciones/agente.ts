@@ -10,6 +10,7 @@ export const CODIGO_ALERTA_MENSAJE_AGENTE = "AGENTE_MENSAJE";
 /** Estados del ciclo de vida durable de un mensaje de canal externo. */
 export const ESTADOS_MENSAJE_AGENTE = [
   "recibido",
+  "en_proceso",
   "respondido",
   "rechazado_limite",
   "fallido",
@@ -22,12 +23,34 @@ export const INTENCIONES_MENSAJE_AGENTE = [
   "consulta_publica",
   "consulta_mesa",
   "limite_tasa",
+  "mensaje_antiguo",
   "sin_respuesta",
   "error_entrega",
 ] as const;
 
 export type IntencionMensajeAgente =
   (typeof INTENCIONES_MENSAJE_AGENTE)[number];
+
+/** Lista blanca cerrada de clases de enlace construidas por código. */
+export const TIPOS_ENLACE_AGENTE = [
+  "inicio",
+  "inicio_rubro",
+  "inicio_aportante",
+  "inicio_estado",
+  "constancia",
+  "seguimiento",
+  "atlas",
+  "atlas_flujo",
+  "atlas_territorio",
+  "atlas_proveedores",
+  "mesa",
+  "mesa_alertas",
+  "mesa_acciones",
+  "mesa_espina",
+  "mesa_atlas",
+] as const;
+
+export type TipoEnlaceAgente = (typeof TIPOS_ENLACE_AGENTE)[number];
 
 /**
  * Nota de control del agente siempre activo. Solo `service_agent` puede
@@ -54,17 +77,25 @@ export const agenteNota = definirAccion({
 
 const HASH_SHA256_HEX = /^[0-9a-f]{64}$/i;
 
+const parEnlaceSchema = z
+  .object({
+    kind: z.enum(TIPOS_ENLACE_AGENTE),
+    key: z.string().trim().min(1).max(120).nullable(),
+  })
+  .strict();
+
 /**
- * Registro auditable y estado durable de cada mensaje en canales externos
- * (WhatsApp). Prohibido incluir texto escrito por personas o generado por el
- * modelo: únicamente metadatos estructurados, longitud, intención cerrada,
- * hash HMAC-SHA256 del destinatario y enlaces construidos por lista blanca.
+ * Registro auditable y máquina de estados durable de cada mensaje en canales
+ * externos (WhatsApp). Prohibido incluir texto escrito por personas, texto
+ * generado por el modelo o URLs crudas: únicamente metadatos cerrados,
+ * longitud, SHA-256 de la respuesta y pares `(kind, key)` construidos por
+ * código a partir de lecturas reales del servidor.
  */
 export const agenteMensaje = definirAccion({
   id: "agente.mensaje",
   titulo: "Registrar mensaje del agente",
   descripcion:
-    "Admite o cierra en la espina un mensaje de canal externo con metadatos estructurados, destinatario anonimizado por hash y enlaces emitidos (sin texto libre).",
+    "Admite, reclama con arrendamiento o cierra en estado terminal un mensaje de canal externo con metadatos cerrados, hash de destinatario, SHA-256 de respuesta y pares (kind, key).",
   pieza: 6,
   roles: ["service_agent"],
   entrada: z
@@ -90,9 +121,12 @@ export const agenteMensaje = definirAccion({
       estadoEntrega: z.enum(ESTADOS_MENSAJE_AGENTE),
       intencion: z.enum(INTENCIONES_MENSAJE_AGENTE),
       longitudTexto: z.number().int().min(0).max(100_000),
-      enlaces: z.array(z.string().trim().min(1).max(300)).max(10).default([]),
+      hashRespuesta: z.string().trim().regex(HASH_SHA256_HEX).optional(),
+      enlaces: z.array(parEnlaceSchema).max(10).default([]),
       marcaProveedorMs: z.number().int().min(0).optional(),
       idSalidaProveedor: z.string().trim().min(1).max(160).optional(),
+      tokenReclamo: z.string().trim().min(8).max(120).optional(),
+      arrendamientoMs: z.number().int().min(100).max(600_000).optional(),
     })
     .strict(),
 });

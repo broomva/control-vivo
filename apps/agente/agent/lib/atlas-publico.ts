@@ -1,7 +1,8 @@
 import { urlBaseControlVivo } from "./cliente";
-import { enlacePublico } from "./enlaces";
+import { enlacePublicoEstatico, type ParEnlace } from "./enlaces";
 
 const TIMEOUT_PUBLICO_MS = 15_000;
+const ETIQUETA_PERSONAS_NATURALES = "Personas naturales";
 
 export const SECCIONES_ATLAS_PUBLICO = [
   "meta",
@@ -20,23 +21,31 @@ export interface ConsultaAtlasPublico {
   limite?: number;
 }
 
+export function vistaAtlasParaSeccion(seccion: SeccionAtlasPublico): ParEnlace {
+  if (seccion === "territorio" || seccion === "necesidad") {
+    return { kind: "atlas_territorio", key: null };
+  }
+  if (seccion === "proveedores") {
+    return { kind: "atlas_proveedores", key: null };
+  }
+  return { kind: "atlas_flujo", key: null };
+}
+
 function enlacesPublicos(
   seccion: SeccionAtlasPublico,
   env: Record<string, string | undefined>,
 ): Record<string, string> {
-  const vistaRecomendada =
-    seccion === "territorio" || seccion === "necesidad"
-      ? enlacePublico("atlas_territorio", {}, env)
-      : seccion === "proveedores"
-        ? enlacePublico("atlas_proveedores", {}, env)
-        : enlacePublico("atlas_flujo", {}, env);
+  const vista = vistaAtlasParaSeccion(seccion).kind as
+    | "atlas_flujo"
+    | "atlas_territorio"
+    | "atlas_proveedores";
   return {
-    inicio: enlacePublico("inicio", {}, env),
-    atlas: enlacePublico("atlas", {}, env),
-    flujo: enlacePublico("atlas_flujo", {}, env),
-    territorio: enlacePublico("atlas_territorio", {}, env),
-    proveedores: enlacePublico("atlas_proveedores", {}, env),
-    recomendado: vistaRecomendada,
+    inicio: enlacePublicoEstatico("inicio", env),
+    atlas: enlacePublicoEstatico("atlas", env),
+    flujo: enlacePublicoEstatico("atlas_flujo", env),
+    territorio: enlacePublicoEstatico("atlas_territorio", env),
+    proveedores: enlacePublicoEstatico("atlas_proveedores", env),
+    recomendado: enlacePublicoEstatico(vista, env),
   };
 }
 
@@ -45,16 +54,22 @@ function esRegistro(valor: unknown): valor is Record<string, unknown> {
 }
 
 /**
- * Regla de privacidad (Ley 1581 de 2012): nunca devolver nombres ni documentos
- * de personas naturales; solo mostrar el nombre de un proveedor cuando la
- * lectura lo marca explícitamente como persona jurídica.
+ * Regla de privacidad (Class D / Ley 1581 de 2012): falla cerrada.
+ * Solo expone el nombre del proveedor cuando existe una declaración explícita
+ * `tipo === "juridica"` (o `esPersonaJuridica === true` emitido por el servidor
+ * vía `partePublica`). Nunca devuelve números de documento (`nit`, cédula) ni
+ * nombres cuando falta el marcador explícito de persona jurídica.
  */
+function esPersonaJuridicaExplicita(item: Record<string, unknown>): boolean {
+  return item.tipo === "juridica" || item.esPersonaJuridica === true;
+}
+
 function sanearContratoPublico(item: unknown): Record<string, unknown> | null {
   if (!esRegistro(item)) {
     return null;
   }
   const prov = esRegistro(item.proveedor) ? item.proveedor : null;
-  const esJuridica = prov?.tipo === "juridica";
+  const esJuridica = prov !== null && esPersonaJuridicaExplicita(prov);
   const entidad = esRegistro(item.entidad) ? item.entidad : null;
   return {
     id: item.id ?? null,
@@ -74,13 +89,11 @@ function sanearContratoPublico(item: unknown): Record<string, unknown> | null {
     proveedor: esJuridica
       ? {
           tipo: "juridica",
-          nit: prov?.id ?? null,
-          nombre: prov?.nombre ?? null,
+          nombre: typeof prov.nombre === "string" ? prov.nombre : null,
         }
       : {
           tipo: "natural",
-          nit: null,
-          nombre: null,
+          nombre: ETIQUETA_PERSONAS_NATURALES,
         },
   };
 }
@@ -89,16 +102,13 @@ function sanearProveedorPublico(item: unknown): Record<string, unknown> | null {
   if (!esRegistro(item)) {
     return null;
   }
-  // En /datos/sismo/proveedores.json solo entran personas jurídicas con NIT.
-  const nit = typeof item.nit === "string" ? item.nit.trim() : "";
-  const nombre = typeof item.nombre === "string" ? item.nombre.trim() : "";
-  if (!nit || !nombre) {
-    return null;
-  }
+  // Falla cerrada: si falta la marca explícita de persona jurídica, anonimiza
+  // y jamás expone el nombre ni ningún número de documento (NIT/cédula).
+  const esJuridica = esPersonaJuridicaExplicita(item);
+  const nombreRaw = typeof item.nombre === "string" ? item.nombre.trim() : "";
   return {
-    tipo: "juridica",
-    nit,
-    nombre,
+    tipo: esJuridica ? "juridica" : "natural",
+    nombre: esJuridica && nombreRaw ? nombreRaw : ETIQUETA_PERSONAS_NATURALES,
     ciiu: item.ciiu ?? null,
     estadoMatricula: item.estadoMatricula ?? null,
     contratos: item.contratos ?? 0,

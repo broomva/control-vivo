@@ -1,6 +1,11 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomUUID,
+  timingSafeEqual,
+} from "node:crypto";
 import { invocarAccion, type OpcionesHttp } from "./cliente";
-import { enlaceMesa, enlacePublico } from "./enlaces";
+import { enlaceMesa, enlacePublicoEstatico, type ParEnlace } from "./enlaces";
 
 export const ROLES_FUNCIONARIO_WA = [
   "coordinador",
@@ -16,6 +21,7 @@ export type AlcanceWhatsApp = "publico" | "funcionario";
 
 export type EstadoMensajeWhatsApp =
   | "recibido"
+  | "en_proceso"
   | "respondido"
   | "rechazado_limite"
   | "fallido";
@@ -24,12 +30,19 @@ export type IntencionMensajeWhatsApp =
   | "consulta_publica"
   | "consulta_mesa"
   | "limite_tasa"
+  | "mensaje_antiguo"
   | "sin_respuesta"
   | "error_entrega";
 
 /** Límites por conversación en ventana deslizante de 10 minutos (espejo del kernel). */
 export const LIMITE_WA_PUBLICO_POR_VENTANA = 6;
 export const LIMITE_WA_FUNCIONARIO_POR_VENTANA = 20;
+
+/** Ventana máxima de antigüedad de un mensaje entrante (24 horas); más antiguo se registra pero no se responde. */
+export const VENTANA_ANTIGUEDAD_MENSAJE_MS = 24 * 60 * 60 * 1000;
+
+/** Duración por defecto del arrendamiento `en_proceso` de un worker (90 s). */
+export const ARRENDAMIENTO_WORKER_MS = 90_000;
 
 const KAPSO_API_BASE_POR_DEFECTO = "https://api.kapso.ai";
 const VERSION_GRAPH_KAPSO = "v24.0";
@@ -56,9 +69,17 @@ export interface ResultadoAdmisionWhatsApp {
   ok: boolean;
   status: number;
   duplicado: boolean;
+  reclamable: boolean;
   permitidoPorCuota: boolean;
   debeEnviarAvisoLimite: boolean;
   estadoEntrega?: EstadoMensajeWhatsApp;
+  error?: string;
+}
+
+export interface ResultadoReclamoWhatsApp {
+  ok: boolean;
+  reclamado: boolean;
+  status: number;
   error?: string;
 }
 
@@ -117,6 +138,14 @@ export function verificarFirmaKapso(
     return false;
   }
   return timingSafeEqual(esperada, recibida);
+}
+
+/** Indica si la marca de tiempo del mensaje supera la ventana máxima de antigüedad (24 h). */
+export function esMensajeAntiguo(
+  marcaProveedorMs: number,
+  ahoraMs: number = Date.now(),
+): boolean {
+  return ahoraMs - marcaProveedorMs > VENTANA_ANTIGUEDAD_MENSAJE_MS;
 }
 
 function esRegistro(valor: unknown): valor is Record<string, unknown> {
@@ -304,18 +333,29 @@ export function resolverRolWhatsApp(
 export function mensajeRechazoLimiteTasa(
   alcance: AlcanceWhatsApp,
   env: Record<string, string | undefined> = process.env,
-): { texto: string; enlaces: string[] } {
+): {
+  texto: string;
+  enlaces: string[];
+  paresAuditables: ParEnlace[];
+  hashRespuesta: string;
+} {
   if (alcance === "funcionario") {
     const enlace = enlaceMesa("alertas", env);
+    const texto = `Se alcanzó el límite de ${LIMITE_WA_FUNCIONARIO_POR_VENTANA} mensajes cada 10 minutos en WhatsApp para esta conversación. Puedes continuar la revisión directamente en la Mesa de Control (requiere inicio de sesión): ${enlace}`;
     return {
-      texto: `Se alcanzó el límite de ${LIMITE_WA_FUNCIONARIO_POR_VENTANA} mensajes cada 10 minutos en WhatsApp para esta conversación. Puedes continuar la revisión directamente en la Mesa de Control (requiere inicio de sesión): ${enlace}`,
+      texto,
       enlaces: [enlace],
+      paresAuditables: [{ kind: "mesa_alertas", key: null }],
+      hashRespuesta: createHash("sha256").update(texto, "utf8").digest("hex"),
     };
   }
-  const enlace = enlacePublico("inicio", {}, env);
+  const enlace = enlacePublicoEstatico("inicio", env);
+  const texto = `Se alcanzó el límite de ${LIMITE_WA_PUBLICO_POR_VENTANA} consultas cada 10 minutos por WhatsApp. Puedes consultar el seguimiento público en tiempo real aquí: ${enlace}`;
   return {
-    texto: `Se alcanzó el límite de ${LIMITE_WA_PUBLICO_POR_VENTANA} consultas cada 10 minutos por WhatsApp. Puedes consultar el seguimiento público en tiempo real aquí: ${enlace}`,
+    texto,
     enlaces: [enlace],
+    paresAuditables: [{ kind: "inicio", key: null }],
+    hashRespuesta: createHash("sha256").update(texto, "utf8").digest("hex"),
   };
 }
 
@@ -429,10 +469,10 @@ export async function enviarTextoKapso(params: {
 }
 
 /**
- * Admite un mensaje entrante de WhatsApp de forma durable a través del kernel
- * (`POST /api/actions/agente.mensaje` con `estadoEntrega: "recibido"`).
- * Nunca envía texto del usuario ni números telefónicos; solo metadatos
- * estructurados y longitud.
+ * Admite un mensaje entrante de WhatsApp o verifica si un redelivery es
+ * reclamable en `agente_mensajes` a través del kernel. Usa una llave de intento
+ * nueva para que la máquina de estados durable (y no un caché viejo de
+ * `idempotency_keys`) decida entre duplicado y reclamo tras caída de worker.
  */
 export async function admitirMensajeWhatsApp(params: {
   rol: RolWhatsApp;
@@ -447,7 +487,7 @@ export async function admitirMensajeWhatsApp(params: {
     {
       actionId: "agente.mensaje",
       mode: "commit",
-      idempotencyKey: `wa:admitir:${params.idProveedor}`,
+      idempotencyKey: `wa:admitir:${params.idProveedor}:${randomUUID()}`,
       payload: {
         canal: "whatsapp",
         direccion: "entrante",
@@ -469,6 +509,7 @@ export async function admitirMensajeWhatsApp(params: {
       ok: false,
       status: respuesta.status,
       duplicado: false,
+      reclamable: false,
       permitidoPorCuota: false,
       debeEnviarAvisoLimite: false,
       error:
@@ -483,6 +524,7 @@ export async function admitirMensajeWhatsApp(params: {
       ok: false,
       status: respuesta.status,
       duplicado: false,
+      reclamable: false,
       permitidoPorCuota: false,
       debeEnviarAvisoLimite: false,
       error: "El kernel rechazó la admisión del mensaje.",
@@ -490,12 +532,13 @@ export async function admitirMensajeWhatsApp(params: {
   }
 
   const datos = esRegistro(cuerpo.datos) ? cuerpo.datos : {};
-  const duplicado = cuerpo.repetido === true || datos.duplicado === true;
+  const duplicado = datos.duplicado === true;
   if (duplicado) {
     return {
       ok: true,
       status: respuesta.status,
       duplicado: true,
+      reclamable: false,
       permitidoPorCuota: false,
       debeEnviarAvisoLimite: false,
       estadoEntrega:
@@ -509,6 +552,7 @@ export async function admitirMensajeWhatsApp(params: {
     ok: true,
     status: respuesta.status,
     duplicado: false,
+    reclamable: datos.reclamable === true,
     permitidoPorCuota: datos.permitidoPorCuota === true,
     debeEnviarAvisoLimite: datos.debeEnviarAvisoLimite === true,
     estadoEntrega:
@@ -519,20 +563,81 @@ export async function admitirMensajeWhatsApp(params: {
 }
 
 /**
- * Transiciona un mensaje admitido en `agente_mensajes` a su estado terminal
- * (`respondido`, `fallido` o `rechazado_limite`) a través del kernel.
- * Nunca envía texto del modelo ni de usuarios; solo longitud, intención cerrada
- * y enlaces construidos por lista blanca.
+ * Reclama el arrendamiento `en_proceso` de un mensaje admitido o vencido por
+ * compare-and-set en SQL. Si otro worker ganó la carrera, devuelve
+ * `{ ok: true, reclamado: false }`.
+ */
+export async function reclamarMensajeWhatsApp(params: {
+  rol: RolWhatsApp;
+  destinatarioHash: string;
+  idProveedor: string;
+  intencion: IntencionMensajeWhatsApp;
+  longitudTexto: number;
+  tokenReclamo: string;
+  arrendamientoMs?: number;
+  http?: OpcionesHttp;
+}): Promise<ResultadoReclamoWhatsApp> {
+  const respuesta = await invocarAccion(
+    {
+      actionId: "agente.mensaje",
+      mode: "commit",
+      idempotencyKey: `wa:reclamar:${params.idProveedor}:${params.tokenReclamo}`,
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: params.rol,
+        destinatarioHash: params.destinatarioHash,
+        idProveedor: params.idProveedor,
+        estadoEntrega: "en_proceso",
+        intencion: params.intencion,
+        longitudTexto: params.longitudTexto,
+        enlaces: [],
+        tokenReclamo: params.tokenReclamo,
+        arrendamientoMs: params.arrendamientoMs ?? ARRENDAMIENTO_WORKER_MS,
+      },
+    },
+    params.http,
+  );
+
+  // `bloqueado` con TRANSICION_NO_PERMITIDA viene como HTTP 422 / ok: false con decision: "bloqueado"
+  const cuerpo = (respuesta.datos ?? null) as Record<string, unknown> | null;
+  if (cuerpo && cuerpo.decision === "bloqueado") {
+    return { ok: true, reclamado: false, status: respuesta.status };
+  }
+
+  if (!respuesta.ok || !cuerpo || cuerpo.ok !== true) {
+    return {
+      ok: false,
+      reclamado: false,
+      status: respuesta.status,
+      error: respuesta.error?.mensaje ?? "Error reclamando arrendamiento.",
+    };
+  }
+
+  const datos = esRegistro(cuerpo.datos) ? cuerpo.datos : {};
+  return {
+    ok: true,
+    reclamado: datos.reclamado === true,
+    status: respuesta.status,
+  };
+}
+
+/**
+ * Transiciona un mensaje a estado terminal (`respondido`, `fallido` o
+ * `rechazado_limite`) por compare-and-set en el kernel. Solo envía pares
+ * `(kind, key)`, longitud y SHA-256 de la respuesta (cero texto libre).
  */
 export async function cerrarMensajeWhatsApp(params: {
   rol: RolWhatsApp;
   destinatarioHash: string;
   idProveedor: string;
-  estadoEntrega: Exclude<EstadoMensajeWhatsApp, "recibido">;
+  estadoEntrega: "respondido" | "fallido" | "rechazado_limite";
   intencion: IntencionMensajeWhatsApp;
   longitudTexto: number;
-  enlaces: string[];
+  enlaces: ParEnlace[];
+  hashRespuesta?: string;
   idSalidaProveedor?: string;
+  tokenReclamo?: string;
   http?: OpcionesHttp;
 }): Promise<ResultadoCierreWhatsApp> {
   const payload: Record<string, unknown> = {
@@ -546,15 +651,21 @@ export async function cerrarMensajeWhatsApp(params: {
     longitudTexto: params.longitudTexto,
     enlaces: params.enlaces.slice(0, 10),
   };
+  if (params.hashRespuesta) {
+    payload.hashRespuesta = params.hashRespuesta;
+  }
   if (params.idSalidaProveedor) {
     payload.idSalidaProveedor = params.idSalidaProveedor;
+  }
+  if (params.tokenReclamo) {
+    payload.tokenReclamo = params.tokenReclamo;
   }
 
   const respuesta = await invocarAccion(
     {
       actionId: "agente.mensaje",
       mode: "commit",
-      idempotencyKey: `wa:cerrar:${params.estadoEntrega}:${params.idProveedor}`,
+      idempotencyKey: `wa:cerrar:${params.estadoEntrega}:${params.idProveedor}:${params.tokenReclamo ?? randomUUID()}`,
       payload,
     },
     params.http,

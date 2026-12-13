@@ -5,12 +5,49 @@ import {
   CODIGO_ALERTA_NOTA_AGENTE,
   type EstadoMensajeAgente,
   type IntencionMensajeAgente,
+  type TipoEnlaceAgente,
 } from "@control-vivo/ontology";
+import type { Tx } from "../db";
 import { registrarHandler } from "../ejecutor";
 
 /** Límites durables por remitente en ventana deslizante de 10 minutos. */
 const LIMITE_VENTANA_PUBLICO = 6;
 const LIMITE_VENTANA_FUNCIONARIO = 20;
+const ARRENDAMIENTO_POR_DEFECTO_MS = 90_000;
+
+const ESTADOS_TERMINALES = new Set<EstadoMensajeAgente>([
+  "respondido",
+  "rechazado_limite",
+  "fallido",
+]);
+
+/**
+ * Matriz única de transiciones permitidas para la máquina de estados durable
+ * de `agente_mensajes`. Los estados terminales (`respondido`, `fallido`,
+ * `rechazado_limite`) nunca aparecen como origen permitido de otra transición.
+ */
+const TRANSICIONES_DESDE: Record<
+  Exclude<EstadoMensajeAgente, "recibido">,
+  readonly EstadoMensajeAgente[]
+> = {
+  en_proceso: ["recibido", "en_proceso"],
+  respondido: ["en_proceso"],
+  fallido: ["recibido", "en_proceso"],
+  rechazado_limite: ["recibido", "en_proceso"],
+};
+
+interface ParEnlaceAudit {
+  kind: TipoEnlaceAgente;
+  key: string | null;
+}
+
+interface FilaTransicion {
+  id: string;
+  estado: EstadoMensajeAgente;
+  reclamado_por: string | null;
+  arrendamiento_hasta: Date | string | null;
+  intentos: number;
+}
 
 function limiteCuotaParaRol(rol: string): number {
   return rol === "publico"
@@ -31,6 +68,88 @@ function mensajeConstruidoAlerta(params: {
     return `${base} · ${params.enlaces} enlace(s).`;
   }
   return `${base}.`;
+}
+
+/**
+ * Única función de transición de estado de `agente_mensajes`. Ejecuta
+ * compare-and-set directamente en SQL (`where id = $1 and estado = any($allowed_from)`).
+ * Si el UPDATE devuelve 0 filas, la transición queda rechazada.
+ */
+async function transicionarEstadoMensaje(
+  tx: Tx,
+  params: {
+    mensajeId: string;
+    workspaceId: string;
+    destino: Exclude<EstadoMensajeAgente, "recibido">;
+    intencion: IntencionMensajeAgente;
+    longitudSalida?: number;
+    hashRespuesta?: string | null;
+    enlaces?: ParEnlaceAudit[];
+    idSalidaProveedor?: string | null;
+    tokenReclamo?: string | null;
+    arrendamientoMs?: number;
+  },
+): Promise<FilaTransicion | null> {
+  const origenesPermitidos = TRANSICIONES_DESDE[params.destino];
+
+  if (params.destino === "en_proceso") {
+    const ttlMs = params.arrendamientoMs ?? ARRENDAMIENTO_POR_DEFECTO_MS;
+    const res = await tx.query<FilaTransicion>(
+      `update agente_mensajes
+          set estado = 'en_proceso',
+              reclamado_por = $3,
+              arrendamiento_hasta = now() + ($4::bigint * interval '1 millisecond'),
+              intentos = intentos + 1,
+              actualizado_en = now()
+        where id = $1
+          and workspace_id = $2
+          and estado = any($5::text[])
+          and (
+            estado = 'recibido'
+            or arrendamiento_hasta is null
+            or arrendamiento_hasta <= now()
+          )
+        returning id, estado, reclamado_por, arrendamiento_hasta, intentos`,
+      [
+        params.mensajeId,
+        params.workspaceId,
+        params.tokenReclamo ?? null,
+        String(ttlMs),
+        [...origenesPermitidos],
+      ],
+    );
+    return res.rows[0] ?? null;
+  }
+
+  const res = await tx.query<FilaTransicion>(
+    `update agente_mensajes
+        set estado = $3,
+            intencion = $4,
+            longitud_salida = $5,
+            hash_respuesta = coalesce($6, hash_respuesta),
+            enlaces = $7::jsonb,
+            id_salida_proveedor = coalesce($8, id_salida_proveedor),
+            arrendamiento_hasta = null,
+            actualizado_en = now()
+      where id = $1
+        and workspace_id = $2
+        and estado = any($9::text[])
+        and ($10::text is null or reclamado_por is null or reclamado_por = $10)
+      returning id, estado, reclamado_por, arrendamiento_hasta, intentos`,
+    [
+      params.mensajeId,
+      params.workspaceId,
+      params.destino,
+      params.intencion,
+      params.longitudSalida ?? 0,
+      params.hashRespuesta ?? null,
+      JSON.stringify(params.enlaces ?? []),
+      params.idSalidaProveedor ?? null,
+      [...origenesPermitidos],
+      params.tokenReclamo ?? null,
+    ],
+  );
+  return res.rows[0] ?? null;
 }
 
 registrarHandler(agenteNota, async (contexto, entrada) => ({
@@ -55,18 +174,20 @@ registrarHandler(agenteNota, async (contexto, entrada) => ({
 
 registrarHandler(agenteMensaje, async (contexto, entrada) => {
   const destinatarioHash = entrada.destinatarioHash.toLowerCase();
+  const hashRespuesta = entrada.hashRespuesta?.toLowerCase() ?? null;
 
-  // 1. Admisión inicial de un mensaje entrante (`estadoEntrega: "recibido"`).
-  //    La tabla `agente_mensajes` (única por workspace_id + canal + id_proveedor)
-  //    resuelve deduplicación, cuota por ventana deslizante y aviso único de
-  //    límite dentro del bloqueo FOR UPDATE del workspace.
+  // 1. Admisión inicial o verificación de redelivery (`estadoEntrega: "recibido"`).
   if (entrada.estadoEntrega === "recibido") {
     const existente = await contexto.tx.query<{
       id: string;
       estado: EstadoMensajeAgente;
       intencion: IntencionMensajeAgente;
+      arrendamiento_vivo: boolean;
     }>(
-      `select id, estado, intencion
+      `select id,
+              estado,
+              intencion,
+              (estado = 'en_proceso' and arrendamiento_hasta is not null and arrendamiento_hasta > now()) as arrendamiento_vivo
          from agente_mensajes
         where workspace_id = $1
           and canal = $2
@@ -77,12 +198,39 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
 
     if (existente.rows.length > 0) {
       const fila = existente.rows[0];
+      const esTerminal = ESTADOS_TERMINALES.has(fila.estado);
+      // Solo es duplicado si el registro ya es terminal o tiene un arrendamiento activo.
+      if (esTerminal || fila.arrendamiento_vivo) {
+        return {
+          decision: "permitido",
+          alertas: [],
+          datos: {
+            duplicado: true,
+            reclamable: false,
+            permitidoPorCuota: false,
+            debeEnviarAvisoLimite: false,
+            mensajeId: fila.id,
+            canal: entrada.canal,
+            direccion: entrada.direccion,
+            rol: entrada.rol,
+            destinatarioHash,
+            idProveedor: entrada.idProveedor,
+            estadoEntrega: fila.estado,
+            intencion: fila.intencion,
+            longitudTexto: entrada.longitudTexto,
+            enlaces: [],
+          },
+        };
+      }
+
+      // Fila en `recibido` o con arrendamiento vencido: reclamable por el worker de reemplazo.
       return {
         decision: "permitido",
         alertas: [],
         datos: {
-          duplicado: true,
-          permitidoPorCuota: false,
+          duplicado: false,
+          reclamable: true,
+          permitidoPorCuota: true,
           debeEnviarAvisoLimite: false,
           mensajeId: fila.id,
           canal: entrada.canal,
@@ -92,6 +240,81 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
           idProveedor: entrada.idProveedor,
           estadoEntrega: fila.estado,
           intencion: fila.intencion,
+          longitudTexto: entrada.longitudTexto,
+          enlaces: [],
+        },
+      };
+    }
+
+    const marcaProveedor =
+      entrada.marcaProveedorMs !== undefined && entrada.marcaProveedorMs > 0
+        ? new Date(entrada.marcaProveedorMs)
+        : new Date();
+
+    // Mensaje antiguo (ej. fechado en 2020): se registra en estado terminal `fallido` y nunca se responde.
+    if (entrada.intencion === "mensaje_antiguo") {
+      const insertadoAntiguo = await contexto.tx.query<{ id: string }>(
+        `insert into agente_mensajes (
+           workspace_id, canal, id_proveedor, destinatario_hash, rol,
+           estado, intencion, longitud_entrada, enlaces,
+           aviso_limite_enviado, marca_proveedor_en
+         )
+         values ($1, $2, $3, $4, $5, 'fallido', 'mensaje_antiguo', $6, '[]'::jsonb, false, $7)
+         returning id`,
+        [
+          contexto.workspace.id,
+          entrada.canal,
+          entrada.idProveedor,
+          destinatarioHash,
+          entrada.rol,
+          entrada.longitudTexto,
+          marcaProveedor,
+        ],
+      );
+
+      const mensajeAlerta = mensajeConstruidoAlerta({
+        canal: entrada.canal,
+        estadoEntrega: "fallido",
+        rol: entrada.rol,
+        intencion: "mensaje_antiguo",
+        longitudTexto: entrada.longitudTexto,
+        enlaces: 0,
+      });
+
+      return {
+        decision: "permitido",
+        alertas: [
+          {
+            nivel: "aviso",
+            codigo: CODIGO_ALERTA_MENSAJE_AGENTE,
+            mensaje: mensajeAlerta,
+            datos: {
+              tipo: "mensaje",
+              canal: entrada.canal,
+              direccion: entrada.direccion,
+              rol: entrada.rol,
+              destinatarioHash,
+              idProveedor: entrada.idProveedor,
+              estadoEntrega: "fallido",
+              intencion: "mensaje_antiguo",
+              longitudTexto: entrada.longitudTexto,
+              enlaces: [],
+            },
+          },
+        ],
+        datos: {
+          duplicado: false,
+          reclamable: false,
+          permitidoPorCuota: false,
+          debeEnviarAvisoLimite: false,
+          mensajeId: insertadoAntiguo.rows[0].id,
+          canal: entrada.canal,
+          direccion: entrada.direccion,
+          rol: entrada.rol,
+          destinatarioHash,
+          idProveedor: entrada.idProveedor,
+          estadoEntrega: "fallido",
+          intencion: "mensaje_antiguo",
           longitudTexto: entrada.longitudTexto,
           enlaces: [],
         },
@@ -123,10 +346,6 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
       ? entrada.intencion
       : "limite_tasa";
     const debeEnviarAvisoLimite = !permitidoPorCuota && !yaAvisoLimite;
-    const marcaProveedor =
-      entrada.marcaProveedorMs !== undefined && entrada.marcaProveedorMs > 0
-        ? new Date(entrada.marcaProveedorMs)
-        : new Date();
 
     const insertado = await contexto.tx.query<{ id: string }>(
       `insert into agente_mensajes (
@@ -182,6 +401,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
       ],
       datos: {
         duplicado: false,
+        reclamable: permitidoPorCuota,
         permitidoPorCuota,
         debeEnviarAvisoLimite,
         usadosEnVentana: usados + 1,
@@ -200,13 +420,12 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
     };
   }
 
-  // 2. Transición a estado terminal (`respondido`, `fallido`, `rechazado_limite`).
+  // 2. Transición controlada por compare-and-set (`en_proceso`, `respondido`, `fallido`, `rechazado_limite`).
   const previo = await contexto.tx.query<{
     id: string;
     estado: EstadoMensajeAgente;
-    id_salida_proveedor: string | null;
   }>(
-    `select id, estado, id_salida_proveedor
+    `select id, estado
        from agente_mensajes
       where workspace_id = $1
         and canal = $2
@@ -238,93 +457,96 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
   }
 
   const filaPrevia = previo.rows[0];
-  const yaEnMismoEstadoFinal =
-    (filaPrevia.estado === "respondido" || filaPrevia.estado === "fallido") &&
-    filaPrevia.estado === entrada.estadoEntrega;
+  const actualizado = await transicionarEstadoMensaje(contexto.tx, {
+    mensajeId: filaPrevia.id,
+    workspaceId: contexto.workspace.id,
+    destino: entrada.estadoEntrega,
+    intencion: entrada.intencion,
+    longitudSalida: entrada.longitudTexto,
+    hashRespuesta,
+    enlaces: entrada.enlaces,
+    idSalidaProveedor: entrada.idSalidaProveedor ?? null,
+    tokenReclamo: entrada.tokenReclamo ?? null,
+    arrendamientoMs: entrada.arrendamientoMs,
+  });
 
-  if (yaEnMismoEstadoFinal) {
+  if (!actualizado) {
     return {
-      decision: "permitido",
-      alertas: [],
+      decision: "bloqueado",
+      alertas: [
+        {
+          nivel: "bloqueo",
+          codigo: "TRANSICION_NO_PERMITIDA",
+          mensaje: `Transición rechazada para ${entrada.idProveedor}: de ${filaPrevia.estado} a ${entrada.estadoEntrega}.`,
+          datos: {
+            canal: entrada.canal,
+            idProveedor: entrada.idProveedor,
+            estadoActual: filaPrevia.estado,
+            estadoSolicitado: entrada.estadoEntrega,
+          },
+        },
+      ],
       datos: {
-        duplicado: true,
-        mensajeId: filaPrevia.id,
+        reclamado: false,
         canal: entrada.canal,
-        direccion: entrada.direccion,
-        rol: entrada.rol,
-        destinatarioHash,
         idProveedor: entrada.idProveedor,
-        idSalidaProveedor: filaPrevia.id_salida_proveedor,
-        estadoEntrega: filaPrevia.estado,
-        intencion: entrada.intencion,
-        longitudTexto: entrada.longitudTexto,
-        enlaces: entrada.enlaces,
+        estadoActual: filaPrevia.estado,
+        estadoEntrega: entrada.estadoEntrega,
       },
     };
   }
 
-  await contexto.tx.query(
-    `update agente_mensajes
-        set estado = $1,
-            intencion = $2,
-            longitud_salida = $3,
-            enlaces = $4::jsonb,
-            id_salida_proveedor = coalesce($5, id_salida_proveedor),
-            actualizado_en = now()
-      where id = $6`,
-    [
-      entrada.estadoEntrega,
-      entrada.intencion,
-      entrada.longitudTexto,
-      JSON.stringify(entrada.enlaces),
-      entrada.idSalidaProveedor ?? null,
-      filaPrevia.id,
-    ],
-  );
-
-  const mensajeAlerta = mensajeConstruidoAlerta({
-    canal: entrada.canal,
-    estadoEntrega: entrada.estadoEntrega,
-    rol: entrada.rol,
-    intencion: entrada.intencion,
-    longitudTexto: entrada.longitudTexto,
-    enlaces: entrada.enlaces.length,
-  });
+  // El paso a `en_proceso` es una transición interna de arrendamiento: no genera alerta ruidosa.
+  const alertas =
+    entrada.estadoEntrega === "en_proceso"
+      ? []
+      : [
+          {
+            nivel: "aviso" as const,
+            codigo: CODIGO_ALERTA_MENSAJE_AGENTE,
+            mensaje: mensajeConstruidoAlerta({
+              canal: entrada.canal,
+              estadoEntrega: actualizado.estado,
+              rol: entrada.rol,
+              intencion: entrada.intencion,
+              longitudTexto: entrada.longitudTexto,
+              enlaces: entrada.enlaces.length,
+            }),
+            datos: {
+              tipo: "mensaje",
+              canal: entrada.canal,
+              direccion: entrada.direccion,
+              rol: entrada.rol,
+              destinatarioHash,
+              idProveedor: entrada.idProveedor,
+              idSalidaProveedor: entrada.idSalidaProveedor ?? null,
+              estadoEntrega: actualizado.estado,
+              intencion: entrada.intencion,
+              longitudTexto: entrada.longitudTexto,
+              hashRespuesta,
+              enlaces: entrada.enlaces,
+            },
+          },
+        ];
 
   return {
     decision: "permitido",
-    alertas: [
-      {
-        nivel: "aviso",
-        codigo: CODIGO_ALERTA_MENSAJE_AGENTE,
-        mensaje: mensajeAlerta,
-        datos: {
-          tipo: "mensaje",
-          canal: entrada.canal,
-          direccion: entrada.direccion,
-          rol: entrada.rol,
-          destinatarioHash,
-          idProveedor: entrada.idProveedor,
-          idSalidaProveedor: entrada.idSalidaProveedor ?? null,
-          estadoEntrega: entrada.estadoEntrega,
-          intencion: entrada.intencion,
-          longitudTexto: entrada.longitudTexto,
-          enlaces: entrada.enlaces,
-        },
-      },
-    ],
+    alertas,
     datos: {
+      reclamado: entrada.estadoEntrega === "en_proceso",
       duplicado: false,
-      mensajeId: filaPrevia.id,
+      mensajeId: actualizado.id,
+      intentos: actualizado.intentos,
       canal: entrada.canal,
       direccion: entrada.direccion,
       rol: entrada.rol,
       destinatarioHash,
       idProveedor: entrada.idProveedor,
       idSalidaProveedor: entrada.idSalidaProveedor ?? null,
-      estadoEntrega: entrada.estadoEntrega,
+      estadoEntrega: actualizado.estado,
       intencion: entrada.intencion,
       longitudTexto: entrada.longitudTexto,
+      hashRespuesta,
       enlaces: entrada.enlaces,
     },
   };
