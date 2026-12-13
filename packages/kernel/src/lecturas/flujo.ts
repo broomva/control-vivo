@@ -71,7 +71,7 @@ export const ETAPAS_FLUJO = [
   ["en-revision", "En revisión"],
   ["bloqueado", "Bloqueado"],
 ] as const;
-type Etapa = (typeof ETAPAS_FLUJO)[number][0];
+export type Etapa = (typeof ETAPAS_FLUJO)[number][0];
 
 const PERSONAS_NATURALES = "personas-naturales";
 const DISPONIBLE = "disponible";
@@ -167,6 +167,10 @@ function registro(fila: {
 interface FilaAsignacion {
   id: string;
   rubro_id: string;
+  actor_id: string;
+  /** Texto escrito en la acción: quien publique lo pasa por un vocabulario fijo. */
+  municipio: string;
+  creado_en: Date;
   estado: "apartada" | "contratada" | "pagada";
   monto_cop: string;
   pagado_cop: string;
@@ -232,6 +236,70 @@ export function etapasDeAsignacion(a: {
   return etapas;
 }
 
+/** Una asignación viva con el reparto de su monto entre etapas. */
+export type AsignacionConEtapas = FilaAsignacion & {
+  etapas: Map<Etapa, bigint>;
+};
+
+/**
+ * Las asignaciones vivas del espacio, en orden de creación, cada una con sus
+ * etapas (`etapasDeAsignacion`). Facturado y en revisión usan los predicados
+ * compartidos con el tablero. La comparten el flujo y la Vista Ciudadana.
+ */
+export async function asignacionesConEtapas(
+  tx: Tx,
+  workspaceId: string,
+): Promise<AsignacionConEtapas[]> {
+  const { rows } = await tx.query<FilaAsignacion>(
+    `select a.id, a.rubro_id, a.actor_id, a.municipio, a.creado_en, a.estado, a.monto_cop::text, a.pagado_cop::text,
+            p.id as proveedor_id, p.razon_social, p.verificacion,
+            p.estado as estado_proveedor, p.en_lista_restrictiva,
+            rec.esperada, rec.recibida,
+            coalesce(fac.facturado, 0)::text as facturado_cop,
+            coalesce(fac.en_revision, 0)::text as factura_en_revision_cop,
+            exists (
+              select 1 from alertas al
+               where al.workspace_id = a.workspace_id and al.nivel = 'revision'
+                 and al.estado = 'abierta' and al.datos->>'asignacionId' = a.id::text
+            ) as alerta_revision
+       from asignaciones a
+       join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
+       left join lateral (
+         select (max(r.cantidad_esperada) * 1000)::bigint::text as esperada,
+                (sum(r.cantidad_recibida) * 1000)::bigint::text as recibida
+           from recibidos r
+          where r.workspace_id = a.workspace_id and r.asignacion_id = a.id
+       ) rec on true
+       left join lateral (
+         select sum(f.monto_cop) filter (where ${facturaCuentaComoFacturada()}) as facturado,
+                sum(f.monto_cop) filter (where ${facturaEnRevision()}) as en_revision
+           from facturas f
+          where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
+       ) fac on true
+      where a.workspace_id = $1 and a.estado <> 'anulada'
+      order by a.creado_en, a.id`,
+    [workspaceId],
+  );
+  return rows.map((fila) => ({
+    ...fila,
+    etapas: etapasDeAsignacion({
+      montoCop: BigInt(fila.monto_cop),
+      pagadoCop: BigInt(fila.pagado_cop),
+      esperada: fila.esperada === null ? null : BigInt(fila.esperada),
+      recibida: fila.recibida === null ? null : BigInt(fila.recibida),
+      facturadoCop: BigInt(fila.facturado_cop),
+      facturaEnRevisionCop: BigInt(fila.factura_en_revision_cop),
+      apartadaEnRevision: fila.estado === "apartada" && fila.alerta_revision,
+      proveedorBloqueado:
+        bloqueoPorEstadoProveedor(
+          fila.estado_proveedor,
+          fila.en_lista_restrictiva,
+          "habilitado",
+        ) !== null,
+    }),
+  }));
+}
+
 async function leerFlujo(
   tx: Tx,
   workspaceId: string,
@@ -284,36 +352,7 @@ async function leerFlujo(
     "select id, codigo, nombre from rubros where workspace_id = $1 order by codigo",
     [workspaceId],
   );
-  const asignaciones = await tx.query<FilaAsignacion>(
-    `select a.id, a.rubro_id, a.estado, a.monto_cop::text, a.pagado_cop::text,
-            p.id as proveedor_id, p.razon_social, p.verificacion,
-            p.estado as estado_proveedor, p.en_lista_restrictiva,
-            rec.esperada, rec.recibida,
-            coalesce(fac.facturado, 0)::text as facturado_cop,
-            coalesce(fac.en_revision, 0)::text as factura_en_revision_cop,
-            exists (
-              select 1 from alertas al
-               where al.workspace_id = a.workspace_id and al.nivel = 'revision'
-                 and al.estado = 'abierta' and al.datos->>'asignacionId' = a.id::text
-            ) as alerta_revision
-       from asignaciones a
-       join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
-       left join lateral (
-         select (max(r.cantidad_esperada) * 1000)::bigint::text as esperada,
-                (sum(r.cantidad_recibida) * 1000)::bigint::text as recibida
-           from recibidos r
-          where r.workspace_id = a.workspace_id and r.asignacion_id = a.id
-       ) rec on true
-       left join lateral (
-         select sum(f.monto_cop) filter (where ${facturaCuentaComoFacturada()}) as facturado,
-                sum(f.monto_cop) filter (where ${facturaEnRevision()}) as en_revision
-           from facturas f
-          where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
-       ) fac on true
-      where a.workspace_id = $1 and a.estado <> 'anulada'
-      order by a.creado_en, a.id`,
-    [workspaceId],
-  );
+  const asignaciones = { rows: await asignacionesConEtapas(tx, workspaceId) };
   const {
     rows: [ultimo],
   } = await tx.query<{ ultimo_seq: string; creado_en: Date }>(
@@ -412,21 +451,7 @@ async function leerFlujo(
     const idProveedor = nodo("proveedor", slug, etiqueta);
     enlazar(fondo, idRubro, monto);
     enlazar(idRubro, idProveedor, monto);
-    const etapas = etapasDeAsignacion({
-      montoCop: monto,
-      pagadoCop: BigInt(fila.pagado_cop),
-      esperada: fila.esperada === null ? null : BigInt(fila.esperada),
-      recibida: fila.recibida === null ? null : BigInt(fila.recibida),
-      facturadoCop: BigInt(fila.facturado_cop),
-      facturaEnRevisionCop: BigInt(fila.factura_en_revision_cop),
-      apartadaEnRevision: fila.estado === "apartada" && fila.alerta_revision,
-      proveedorBloqueado:
-        bloqueoPorEstadoProveedor(
-          fila.estado_proveedor,
-          fila.en_lista_restrictiva,
-          "habilitado",
-        ) !== null,
-    });
+    const { etapas } = fila;
     for (const [etapa, etiquetaEtapa] of ETAPAS_FLUJO) {
       const valor = etapas.get(etapa) ?? 0n;
       if (valor > 0n) {
