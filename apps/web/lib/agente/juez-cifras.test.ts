@@ -301,6 +301,12 @@ describe("piezas de la compuerta", () => {
         "Hola.\n1. Van 979 contratos.\n2. Por $ 3.046.774.881 COP.",
       ).map((c) => c.cifra),
     ).toEqual(["979", "3.046.774.881"]);
+    // Dígitos de ancho completo e invisibles se leen como los lee la guarda.
+    expect(
+      cifrasConContexto(
+        "Se firmaron 979 contratos con ９９ proveedores y 4\u200B2 entidades.",
+      ).map((c) => c.cifra),
+    ).toEqual(["979", "99", "42"]);
   });
 
   test("decidir exige todas `respalda` sobre el umbral y al menos una respuesta", () => {
@@ -339,13 +345,22 @@ describe("piezas de la compuerta", () => {
       resultadosHerramientas: [
         {
           filtro: "Contratos del proveedor con NIT 900.123.456-7",
-          advertencias: ["Contacto +57 300 123 45 67", "contraseña: girasol"],
+          advertencias: [
+            "Contacto +57 300 123 45 67",
+            "contraseña: girasol",
+            3001234567,
+          ],
           totalContratos: 979,
         },
       ],
     });
     const enviado = JSON.stringify(api.enviados[0]?.state);
-    for (const privado of ["900.123.456", "300 123 45 67", "girasol"]) {
+    for (const privado of [
+      "900.123.456",
+      "300 123 45 67",
+      "girasol",
+      "3001234567",
+    ]) {
       expect(enviado).not.toContain(privado);
     }
     expect(enviado).toContain("[reservado]");

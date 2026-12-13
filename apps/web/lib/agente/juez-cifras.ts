@@ -27,7 +27,7 @@
  */
 import { z } from "zod";
 import { campoExcluido, textoSinIndicesDeLista } from "./evidencia-numerica";
-import { redactarDatoPrivado } from "./guarda-salida";
+import { normalizarTextoGuarda, redactarDatoPrivado } from "./guarda-salida";
 
 /** Confianza mínima de cada `respalda` (punto de partida del recetario de TypeSafe). */
 export const UMBRAL_CONFIANZA = 0.8;
@@ -41,6 +41,7 @@ const MODELO_POR_DEFECTO = "jev-latest";
 const URL_SYSTEM_ONE = "https://api.typesafe.ai/v1/systemone";
 const TIEMPO_MAXIMO_MS = 8_000;
 const PATRON_CIFRA = /\d+(?:[.,]\d+)*/g;
+const REEMPLAZO_RESERVADO = "[reservado]";
 
 export const CRITERIOS_RELACION = {
   respalda:
@@ -111,6 +112,13 @@ export interface CifraEnContexto {
  */
 export function evidenciaParaJuez(valor: unknown): unknown {
   if (typeof valor === "string") return redactarDatoPrivado(valor);
+  // Un número con forma de teléfono o documento también se reserva. Un monto
+  // crudo con esa forma (3046774881) queda reservado y su cifra sale `no_dice`:
+  // falla cerrado, como sin la compuerta.
+  if (typeof valor === "number" || typeof valor === "bigint") {
+    const texto = String(valor);
+    return redactarDatoPrivado(texto) === texto ? valor : REEMPLAZO_RESERVADO;
+  }
   if (Array.isArray(valor)) return valor.map(evidenciaParaJuez);
   if (valor && typeof valor === "object") {
     return Object.fromEntries(
@@ -124,11 +132,13 @@ export function evidenciaParaJuez(valor: unknown): unknown {
 
 /**
  * Cada cifra del borrador (sin la numeración de lista) con un fragmento fijo de
- * `CONTEXTO_CIFRA` caracteres a cada lado. No corta frases: el fragmento basta
- * para leer qué magnitud afirma la cifra.
+ * `CONTEXTO_CIFRA` caracteres a cada lado, sobre el texto normalizado como lo
+ * lee la guarda. No corta frases: el fragmento basta para leer qué magnitud
+ * afirma la cifra.
  */
 export function cifrasConContexto(texto: string): CifraEnContexto[] {
-  const limpio = textoSinIndicesDeLista(texto);
+  // Misma normalización que la guarda: dígitos Unicode a ASCII, sin invisibles.
+  const limpio = textoSinIndicesDeLista(normalizarTextoGuarda(texto));
   return Array.from(limpio.matchAll(PATRON_CIFRA), (m) => {
     const inicio = m.index ?? 0;
     const fin = inicio + m[0].length;
@@ -163,7 +173,7 @@ export function construirEstado(
 ): { borrador: string; resultados: unknown } | null {
   const limpios = evidenciaParaJuez(resultados);
   if (JSON.stringify(limpios).length > LIMITE_EVIDENCIA_JUEZ) return null;
-  return { borrador: texto, resultados: limpios };
+  return { borrador: normalizarTextoGuarda(texto), resultados: limpios };
 }
 
 /** Política: todas `respalda` y cada una con confianza ≥ umbral. */

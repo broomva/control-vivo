@@ -474,6 +474,13 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
         1,
       ],
       ["Ese contratista es corrupto y firmó 979 contratos.", true, 422, 0],
+      // Una compuerta que lanza no aprueba: el borrador sigue detenido.
+      [
+        "Desde el sismo del 10 de agosto se firmaron 979 contratos.",
+        null,
+        422,
+        1,
+      ],
     ] as const) {
       const ws = await base.crearWorkspace();
       const idProveedor = randomUUID(),
@@ -485,6 +492,7 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
           leerClavesRubro: async () => new Set(),
           juzgarCifras: async () => {
             llamadas++;
+            if (veredicto === null) throw new Error("compuerta caída");
             return {
               respaldado: veredicto,
               cifrasRevisadas: 1,

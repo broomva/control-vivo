@@ -28,7 +28,11 @@ import {
 import { soloSecop } from "@/lib/agente-publico";
 import { formatearCop } from "@/lib/formato";
 import { describirResultados } from "./agente/diagnostico-guarda";
-import { type JuzgarCifras, juezCifrasDelEntorno } from "./agente/juez-cifras";
+import {
+  type JuzgarCifras,
+  juezCifrasDelEntorno,
+  type VeredictoJuezCifras,
+} from "./agente/juez-cifras";
 import { LITERALES } from "./agente/plantillas";
 
 const ROLES_CONOCIDOS = new Set<RolMensajeAgente>([
@@ -527,14 +531,23 @@ export async function prepararEnvioConversacionalAgente(
   let guarda = evaluarGuardaSalida(entradaGuarda);
 
   // La regla de cifras es literal y detiene paráfrasis válidas. Si es la única
-  // regla que falló, la compuerta Jev revisa cada frase con cifras contra la
-  // evidencia. Falla cerrado: sin veredicto afirmativo, el borrador sigue detenido.
+  // regla que falló, la compuerta Jev revisa cada cifra contra la evidencia.
+  // Falla cerrado: sin veredicto afirmativo, o si la compuerta lanza, el
+  // borrador sigue detenido.
   if (
     !guarda.ok &&
+    guarda.violaciones.length > 0 &&
     guarda.violaciones.every((v) => v.codigo === "NUMERO_NO_RESPALDADO")
   ) {
     const juzgar = deps.juzgarCifras ?? juezCifrasDelEntorno();
-    const veredicto = await juzgar({ texto, resultadosHerramientas });
+    const veredicto = await juzgar({ texto, resultadosHerramientas }).catch(
+      (): VeredictoJuezCifras => ({
+        respaldado: false,
+        cifrasRevisadas: 0,
+        cifrasSinRespaldo: 0,
+        motivo: "error",
+      }),
+    );
     console.warn(
       JSON.stringify({
         codigo: "JUEZ_CIFRAS",
