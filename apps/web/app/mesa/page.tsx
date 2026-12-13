@@ -23,6 +23,10 @@ import { leerDetalle } from "@/lib/atlas/datos";
 import { cobertura, fondos, pagosInformados } from "@/lib/atlas/fondos";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { enlacePublico, type Sismo } from "@/lib/atlas/sismo";
+import {
+  formatearFrescuraSecop,
+  leerUltimaSincronizacionPublica,
+} from "@/lib/corte";
 import { formatearFecha } from "@/lib/formato";
 import { leerNotasAgente, leerResumenPublico } from "@/lib/lecturas";
 import { sesionMesa } from "@/lib/mesa";
@@ -85,22 +89,33 @@ export default async function TableroMesa({
 }: PageProps<"/mesa">) {
   const { workspaceId: id, usuario } = await sesionMesa();
   const { detalle: ampliar, municipio } = await searchParams;
-  const [pagina, corte, detalle, pagos, recibidos, notasAgente] =
-    await Promise.all([
-      leerPaginaPublica(id),
-      instantanea(),
-      leerDetalle(id),
-      listarPagos(id),
-      listarRecibidos(id),
-      leerNotasAgente(id),
-    ]);
+  const [
+    pagina,
+    corte,
+    detalle,
+    pagos,
+    recibidos,
+    notasAgente,
+    sincronizacion,
+  ] = await Promise.all([
+    leerPaginaPublica(id),
+    instantanea(),
+    leerDetalle(id),
+    listarPagos(id),
+    listarRecibidos(id),
+    leerNotasAgente(id),
+    leerUltimaSincronizacionPublica(id),
+  ]);
   if (!pagina)
     return <main>El espacio de trabajo de tu usuario no existe.</main>;
   const datos = corte && nombresPublicos(corte);
   const { tablero } = pagina;
   const estado = operacion(pagina);
   const { activa } = estado;
-  const fuente = datos ? `SECOP II · Corte ${datos.meta.corteDatos}` : "";
+  const frescura = formatearFrescuraSecop(sincronizacion?.terminadoEn);
+  const fuente = datos
+    ? (frescura ?? `SECOP II · Corte ${datos.meta.corteDatos}`)
+    : "";
   const interno = `Mesa · PostgreSQL · ${formatearFecha(tablero.actualizadoEn)}`;
   const resumen =
     tablero.totalComprometidoCop !== "0" ? await leerResumenPublico(id) : null;
@@ -123,7 +138,7 @@ export default async function TableroMesa({
         <div className="mv-lecturas">
           {datos && (
             <details>
-              <summary>Fuentes · {datos.meta.corteDatos}</summary>
+              <summary>Fuentes · {frescura ?? datos.meta.corteDatos}</summary>
               <ul>
                 {datos.meta.fuentes.map((f) => {
                   const url = enlacePublico(f.url);

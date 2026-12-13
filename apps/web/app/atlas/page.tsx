@@ -5,9 +5,11 @@ import { Fondos } from "@/components/atlas/fondos";
 import { SinMedidaDelReto } from "@/components/atlas/meta-del-reto";
 import { Territorio } from "@/components/atlas/territorio";
 import { internas, Vistas } from "@/components/atlas/vistas";
+import { FrescuraCorte } from "@/components/frescura-corte";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { leerCoberturaDeLaMeta } from "@/lib/atlas/meta-del-reto";
 import { enlacePublico } from "@/lib/atlas/sismo";
+import { leerUltimaSincronizacionPublica } from "@/lib/corte";
 
 export const metadata: Metadata = {
   title: "Atlas de la emergencia · Control Vivo",
@@ -24,9 +26,10 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
       : clave === "territorio" || municipio !== undefined
         ? "territorio"
         : "flujo";
-  const [datos, cobertura] = await Promise.all([
+  const [datos, cobertura, sincronizacion] = await Promise.all([
     instantanea(),
     leerCoberturaDeLaMeta(),
+    leerUltimaSincronizacionPublica(),
   ]);
   const fuente =
     datos?.meta.fuentes.find((f) => f.id === "jbjy-vk9h") ??
@@ -71,7 +74,10 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
                     </span>
                   );
                 })}
-                Corte {datos.meta.corteDatos.slice(0, 10)}
+                <FrescuraCorte
+                  sincronizadoEn={sincronizacion?.terminadoEn}
+                  respaldo={`Corte ${datos.meta.corteDatos.slice(0, 10)}`}
+                />
               </p>
               {cobertura ? <SinMedidaDelReto cobertura={cobertura} /> : null}
             </>

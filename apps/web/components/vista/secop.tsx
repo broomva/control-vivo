@@ -1,5 +1,7 @@
 import { Ciudadana } from "@/components/atlas/ciudadana";
+import { FrescuraCorte } from "@/components/frescura-corte";
 import { instantanea } from "@/lib/atlas/instantanea";
+import { leerUltimaSincronizacionPublica } from "@/lib/corte";
 import { formatearCop } from "@/lib/formato";
 import facturas from "@/public/datos/sismo/facturas.json";
 import { Contratos } from "./contratos";
@@ -12,7 +14,10 @@ export async function VistaSecop({
 } = {}) {
   const q = (await searchParams)?.q;
   const consulta = (Array.isArray(q) ? q[0] : q) ?? "";
-  const datos = await instantanea();
+  const [datos, sincronizacion] = await Promise.all([
+    instantanea(),
+    leerUltimaSincronizacionPublica(),
+  ]);
   if (!datos)
     return <Ciudadana>El corte de SECOP aún no está disponible.</Ciudadana>;
   const { meta, contratos } = datos;
@@ -27,7 +32,10 @@ export async function VistaSecop({
       <section id="vista" className="flex flex-col gap-5">
         <div>
           <p className="text-sm text-tinta-suave">
-            SECOP II · Corte del {meta.corteDatos}
+            <FrescuraCorte
+              sincronizadoEn={sincronizacion?.terminadoEn}
+              respaldo={`SECOP II · Corte del ${meta.corteDatos}`}
+            />
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
             Contratos publicados en SECOP
