@@ -34,6 +34,12 @@ export default async function Entrar({
           necesitas un rol asignado. Los contratos publicados en SECOP se
           consultan sin iniciar sesión.
         </p>
+        <Link
+          href="/vista"
+          className="font-semibold underline underline-offset-4"
+        >
+          Consultar contratos sin iniciar sesión
+        </Link>
       </div>
       {sesion && (
         <section className="flex flex-col gap-3 rounded-hoja border border-linea p-5">

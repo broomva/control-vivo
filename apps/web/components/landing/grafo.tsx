@@ -205,7 +205,7 @@ export function Grafo({
           nombre: "Proveedor",
           origen: registro ? (
             <a href={registro.fuente} target="_blank" rel="noopener noreferrer">
-              RUES ↗
+              RUES · corte del {registro.corte} ↗
             </a>
           ) : (
             secop
