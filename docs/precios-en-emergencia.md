@@ -2,7 +2,7 @@
 
 ## Fuentes y fecha de cada cifra
 
-Las tablas A, B y C muestran los agregados de la ejecución documentada del [script de precios](../scripts/qa/precios_emergencia.py). El filtro comienza el 2023-01-01 y no fija fecha final. Los pesos son corrientes. Para repetir la consulta se necesita internet: `python3 scripts/qa/precios_emergencia.py salida.md`. Las fuentes se actualizan y una nueva ejecución puede dar otros resultados. [Registro público de la corrida y de la revisión](https://github.com/broomva/control-vivo/pull/51#issuecomment-7664471910).
+Las tablas A, B y C muestran los agregados de la ejecución del 13 de diciembre de 2026 del [script de precios](../scripts/qa/precios_emergencia.py). El filtro comienza el 2023-01-01 y no fija fecha final. Los pesos son corrientes. Para repetir la consulta se necesita internet: `python3 scripts/qa/precios_emergencia.py salida.md`. Las fuentes se actualizan y una nueva ejecución puede dar otros resultados. [Registro público de la corrida y de la revisión](https://github.com/broomva/control-vivo/pull/51#issuecomment-7664471910).
 
 - [TVEC - Compras por item](https://www.datos.gov.co/d/3hdv-smhz): precio por ítem.
 - [Tienda Virtual del Estado Colombiano - Consolidado](https://www.datos.gov.co/d/rgxm-mmea): instrumento y entidad de cada orden, cuando hay cruce.
@@ -74,8 +74,8 @@ Son **señales para revisar**, no irregularidades probadas.
 | Personas naturales (con cédula) en contratos de suministro, compraventa u obra | 455 personas · 640 contratos · $261.834.058.388 | 630 personas · 906 contratos · $290.644.441.317 |
 | Proveedores con contratos de emergencia en 3 departamentos o más | 19 | 100 |
 | Proveedores con 10 contratos de emergencia o más | 137 | 229 |
-| Parte del valor en el 1 % de proveedores más grandes | 60.7 % (169 proveedores) | 61.6 % (225 proveedores) |
-| Parte del valor en los 10 proveedores más grandes | 22.9 % | 20.4 % |
+| Parte del valor en el 1 % de proveedores más grandes | 60,7 % (169 proveedores) | 61,6 % (225 proveedores) |
+| Parte del valor en los 10 proveedores más grandes | 22,9 % | 20,4 % |
 
 Límites: la fecha de registro solo existe para quien está en el conjunto de proveedores registrados. Un mismo proveedor puede aparecer con documentos escritos de forma distinta. No se cruzaron sanciones: el conjunto abierto de multas que se encontró es de SECOP I.
 
@@ -83,4 +83,4 @@ Límites: la fecha de registro solo existe para quien está en el conjunto de pr
 
 La tabla A compara líneas de compra por unidad y familia. La tabla B compara contratos completos. Ninguna permite concluir por sí sola que una compra tuvo sobrecosto. Para revisar una asignación, Control Vivo exige una descripción comparable a la del artículo de referencia. Las bandas y la regla aplicada se explican en [Precios de referencia](precios-de-referencia.md).
 
-En el corte revisado, las 345 líneas de kits de aseo clasificadas como compras de emergencia correspondían a 19 órdenes. Al aplicar la regla de descripción exacta, quedaron 343 líneas comparables: 43 superaron el umbral de revisión y ninguna superó el de bloqueo. Este cruce se hizo por separado y describe solo esas órdenes. [Cálculo publicado por la revisión independiente](https://github.com/broomva/control-vivo/pull/51#issuecomment-7664213788).
+En el corte revisado, las 345 líneas de kits de aseo clasificadas como compras de emergencia correspondían a 19 órdenes. Al aplicar la regla de descripción exacta, quedaron 343 líneas comparables: 43 superaron el umbral de revisión y ninguna superó el de bloqueo. La revisión independiente hizo este cruce en el commit `3d366bd`, antes del cambio posterior en el filtro de contratos de emergencia. El resultado describe solo esas órdenes. [Cálculo publicado por la revisión independiente](https://github.com/broomva/control-vivo/pull/51#issuecomment-7664213788).

@@ -1,6 +1,6 @@
 # Control Vivo frente a los indicadores de riesgo de OCP y el estándar OCDS
 
-Aporte del carril de QA (Jc), 13 dic 2026. Muestra qué señales de riesgo de la guía internacional de OCP tienen una regla parecida en Control Vivo, y dónde Control Vivo va más allá: actúa **antes** del pago.
+Esta guía muestra qué señales de riesgo de la guía internacional de OCP tienen una regla parecida en Control Vivo, y dónde Control Vivo va más allá: actúa **antes** del pago.
 
 ## Fuente
 
@@ -27,7 +27,7 @@ Sin equivalente en OCP, aportes propios de Control Vivo: `CUPO_EXCEDIDO` (el cup
 
 ## 2. Los mismos indicadores sobre los contratos reales del sismo
 
-Calculado por QA sobre la foto de SECOP II del Atlas (`apps/web/public/datos/sismo/`, corte del 12 dic 2026, `main` `5c25cb6`). Son 979 contratos encontrados por palabras clave («sismo» o «terremoto», firmados desde el 10 ago 2026), así que es una aproximación.
+Cálculos sobre el corte de SECOP II del Atlas (`apps/web/public/datos/sismo/`, corte del 12 dic 2026, `main` `5c25cb6`). Son 979 contratos encontrados por palabras clave («sismo» o «terremoto», firmados desde el 10 ago 2026), así que es una aproximación.
 
 | Código OCP | Qué mide | Valor en el corte |
 |---|---|---|
@@ -37,7 +37,7 @@ Calculado por QA sobre la foto de SECOP II del Atlas (`apps/web/public/datos/sis
 | R069 | Adiciones en valor | 9 contratos con eventos de cambio de valor: 10 eventos, de los que 4 están publicados, 1 cancelado y 5 sin versión. La fuente no trae el monto adicionado |
 | R068 | Pagado mayor que lo contratado | 0 contratos. Al corte se ha pagado el 8,5 % y facturado el 11,5 % del valor contratado |
 
-Además, 769 de los 979 contratos están clasificados como de personas naturales en el Atlas (incluye 4 contratos con otro tipo de documento, que se enmascaran en esa categoría). Se muestran solo agregados, sin nombre ni documento.
+El Atlas clasifica los contratos según el tipo de proveedor que figura en cada registro. De los 979 contratos, 761 corresponden a personas naturales, 171 a personas jurídicas y 47 a la categoría «otro». [Contratos del corte](../../apps/web/public/datos/sismo/contratos.json).
 
 Ninguna señal prueba una irregularidad: son alertas para revisar.
 
@@ -63,4 +63,4 @@ Ninguna señal prueba una irregularidad: son alertas para revisar.
   | contracts | Aprobación por otra persona |
   | implementation | Pagos (`transactions`), recibidos (`milestones`) y facturas (`documents`) |
 
-- **Control Vivo ya exporta en OCDS 1.1** (PR #50, en `main` desde `6ef089a`): las compras de la Vista Ciudadana se descargan en `/api/publico/ocds`, con nombres solo de personas jurídicas declaradas y sin documentos. Frase para el pitch: «La publicación de Colombia en OCDS que registra OCP llega hasta 2022; Control Vivo exporta la emergencia en ese estándar desde el día uno».
+La [descarga pública en OCDS 1.1](https://control-vivo.vercel.app/api/publico/ocds) incluye los nombres de proveedores tal como los publica SECOP II, cuando están disponibles. No incluye documentos de identidad. [Código de la exportación](../../apps/web/app/api/publico/ocds/route.ts).

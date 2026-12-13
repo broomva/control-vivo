@@ -2,7 +2,7 @@
 
 Solo datos abiertos de datos.gov.co. Los crudos se guardan en una carpeta
 temporal que se borra al final; al archivo de salida solo llegan agregados, sin
-nombres ni documentos. Aporte del carril de QA (Jc) para el GovTech Hackathon 2026.
+nombres ni documentos.
 
 Uso:  python -I scripts/qa/precios_emergencia.py salida.md   (entre 15 y 21 minutos)
 """
@@ -154,6 +154,10 @@ def resumen(valores):
     p50 = statistics.median(v)
     p90 = statistics.quantiles(v, n=10, method="inclusive")[-1] if len(v) >= 2 else v[0]
     return {"n": len(v), "min": v[0], "p50": p50, "p90": p90, "max": v[-1]}
+
+
+def porcentaje(fraccion):
+    return f"{fraccion * 100:.1f}".replace(".", ",") + " %"
 
 
 def cop(x):
@@ -359,14 +363,14 @@ def main(salida):
     for fam in FAMILIAS:
         filas_fam = [(u, n) for (fa, u), n in unidades.most_common() if fa == fam and n >= 5]
         if not filas_fam:
-            L.append(f"| {fam} | — | — | 0 | — | — | — | — |")
+            L.append(f"| {fam} | s/d | s/d | 0 | s/d | s/d | s/d | s/d |")
         for u, _ in filas_fam:
             for grupo in ("emergencia", "normal"):
                 r = resumen(g.get((fam, u, grupo), []))
                 if r:
                     L.append(f"| {fam} | {u.lower()} | {grupo} | {r['n']} | {cop(r['min'])} | {cop(r['p50'])} | {cop(r['p90'])} | {cop(r['max'])} |")
                 else:
-                    L.append(f"| {fam} | {u.lower()} | {grupo} | 0 | — | — | — | — |")
+                    L.append(f"| {fam} | {u.lower()} | {grupo} | 0 | s/d | s/d | s/d | s/d |")
     L.append("\nOjo: cada familia mezcla presentaciones (tamaños de carpa, colchonetas de distinta medida, agua en bolsa, botella o garrafón, mercados de distinto contenido). La mediana sirve como orden de magnitud, no como banda para bloquear. La banda que usa el repo (`docs/precios-de-referencia.md`) es más estricta: acepta solo descripciones exactas.\n")
 
     L.append("## B. Valor total de los contratos en SECOP II\n")
@@ -379,7 +383,7 @@ def main(salida):
             if r:
                 L.append(f"| {fam} | {grupo} | {r['n']} | {cop(r['min'])} | {cop(r['p50'])} | {cop(r['p90'])} | {cop(r['max'])} |")
             else:
-                L.append(f"| {fam} | {grupo} | 0 | — | — | — | — |")
+                L.append(f"| {fam} | {grupo} | 0 | s/d | s/d | s/d | s/d |")
 
     L.append("\n## C. Proveedores atípicos en contratos de emergencia (SECOP II, todo el país)\n")
     L.append("Dos niveles. **Estricto:** contratos justificados por urgencia manifiesta (es la justificación de la modalidad, no una declaratoria de desastre) o cuyo objeto o descripción mencionan una calamidad (calamidad, desastre, damnificados, ayuda humanitaria, ola invernal, fenómeno de La Niña o de El Niño, inundación, sismo, avalancha, deslizamiento, incendio forestal o vendaval). **Amplio:** lo anterior más cualquier mención de «emergencia» o de COVID-19 (puede meter gasto rutinario de bomberos o de salud). Las consultas no tienen fecha final ni insumo congelado: otra corrida puede dar otras cifras.\n")
@@ -397,8 +401,8 @@ def main(salida):
     L.append(f"| Personas naturales (con cédula) en contratos de suministro, compraventa u obra | {e['pn_bienes_proveedores']} personas · {e['pn_bienes_contratos']} contratos · ${cop(e['pn_bienes_valor'])} | {a['pn_bienes_proveedores']} personas · {a['pn_bienes_contratos']} contratos · ${cop(a['pn_bienes_valor'])} |")
     L.append(f"| Proveedores con contratos de emergencia en 3 departamentos o más | {e['multi_depto_3']} | {a['multi_depto_3']} |")
     L.append(f"| Proveedores con 10 contratos de emergencia o más | {e['con_10_o_mas']} | {a['con_10_o_mas']} |")
-    L.append(f"| Parte del valor en el 1 % de proveedores más grandes | {e['top1pct_share']*100:.1f} % ({e['top1pct_n']} proveedores) | {a['top1pct_share']*100:.1f} % ({a['top1pct_n']} proveedores) |")
-    L.append(f"| Parte del valor en los 10 proveedores más grandes | {e['top10_share']*100:.1f} % | {a['top10_share']*100:.1f} % |")
+    L.append(f"| Parte del valor en el 1 % de proveedores más grandes | {porcentaje(e['top1pct_share'])} ({e['top1pct_n']} proveedores) | {porcentaje(a['top1pct_share'])} ({a['top1pct_n']} proveedores) |")
+    L.append(f"| Parte del valor en los 10 proveedores más grandes | {porcentaje(e['top10_share'])} | {porcentaje(a['top10_share'])} |")
     L.append("\nLímites: la fecha de registro solo existe para quien está en el conjunto de proveedores registrados. Un mismo proveedor puede aparecer con documentos escritos de forma distinta. No se cruzaron sanciones: el conjunto abierto de multas que se encontró es de SECOP I.\n")
     L.append(f"_Generado por `scripts/qa/precios_emergencia.py` en {round(time.time()-t0)} s._\n")
     with open(salida, "w", encoding="utf-8") as fh:

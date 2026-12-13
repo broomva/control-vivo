@@ -1,7 +1,5 @@
 # Quién decide en una emergencia real y cómo encaja en Control Vivo
 
-Aporte del carril de QA (Jc), 13 dic 2026. Responde la pregunta que hará el jurado: «¿quién usaría esto en la vida real?». Solo incluye lo verificado contra el texto de la ley y contra el código de `main`.
-
 ## 1. Lo que dice la Ley 1523 de 2012
 
 Texto verificado el 13 dic 2026 en Función Pública: https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=47141
@@ -40,11 +38,11 @@ Roles verificados en `packages/ontology/src/acciones/` (`main`, `5c25cb6`).
 
 El agente (`service_agent`) puede inscribir proveedores y registrar facturas, pero no crea rubros, no mueve topes, no compromete presupuesto, no firma recibidos y no gira pagos.
 
-## 3. Para el pitch
+## 3. Del plan de acción a los topes
 
 > «La ley no fija los rubros: las prioridades las fijan el plan de acción y la junta del Fondo. Control Vivo convierte esas prioridades en topes y hace que todos gasten contra ellos: el Estado, los cooperantes y los privados.»
 
-- En la demo, las urgencias de los rubros semilla son **un plan de ejemplo**, no una norma.
+- En los datos de ejemplo, las urgencias de los rubros semilla son **un plan de ejemplo**, no una norma.
 - **Ideas para más adelante:**
   - que el motivo de `topes.definir` cite el plan de acción o la declaratoria;
   - varios territorios en una misma emergencia (el reto habla de 16 departamentos).
