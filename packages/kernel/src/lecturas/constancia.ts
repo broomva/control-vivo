@@ -9,8 +9,8 @@
  * Una asignación queda a nombre de un actor, pero el modelo no dice qué
  * compromiso (ni qué peso) la financió.
  *
- * Solo cuenta lo validado: "facturado" son las facturas `registrada` o
- * `pagada` de asignaciones vivas (no `anulada`); las `en_revision` van aparte.
+ * Solo cuenta lo validado: "facturado" y "en revisión" usan los predicados
+ * compartidos de `./facturado` (los mismos del tablero y del flujo).
  * Las asignaciones `anulada` no se leen.
  *
  * Identidad: toda comparación de ids es `uuid = uuid`.
@@ -20,6 +20,7 @@
  */
 import type { TipoActor } from "@control-vivo/ontology";
 import { conLectura } from "../db";
+import { facturaCuentaComoFacturada, facturaEnRevision } from "./facturado";
 
 export interface ConstanciaCompromiso {
   compromisoId: string;
@@ -131,10 +132,10 @@ export function leerConstancia(
               a.estado, a.monto_cop::text, a.pagado_cop::text,
               (select coalesce(sum(f.monto_cop), 0)::text from facturas f
                 where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
-                  and f.estado in ('registrada', 'pagada')) as facturado_cop,
+                  and ${facturaCuentaComoFacturada("f", "a")}) as facturado_cop,
               (select coalesce(sum(f.monto_cop), 0)::text from facturas f
                 where f.workspace_id = a.workspace_id and f.asignacion_id = a.id
-                  and f.estado = 'en_revision') as en_revision_cop,
+                  and ${facturaEnRevision("f", "a")}) as en_revision_cop,
               (select (sum(c.cantidad_recibida) * 1000)::bigint::text from recibidos c
                 where c.workspace_id = a.workspace_id and c.asignacion_id = a.id) as recibida_mil,
               (select (max(c.cantidad_esperada) * 1000)::bigint::text from recibidos c
