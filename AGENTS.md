@@ -124,9 +124,9 @@ read.
 
 The git hooks are an opt-in local aid, off on a fresh clone; nothing runs them on
 install. `bun run hooks:instalar` points this checkout at `.githooks/` and
-`bun run hooks:quitar` removes that setting. In a linked worktree the setting is shared by
-the primary checkout and every worktree of the repository, and the command says so before
-it writes. The pre-commit hook does not run on a merge commit that `git merge` creates on
+`bun run hooks:quitar` removes that setting. All worktrees of a repository share that
+setting; when there is more than one, either command says so before it writes, from the
+primary checkout or from any worktree. The pre-commit hook does not run on a merge commit that `git merge` creates on
 its own; CI scans those.
 
 The Claude Code hook is opt-in and not wired by default. To use it in your own session,

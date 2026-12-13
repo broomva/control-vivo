@@ -7,9 +7,9 @@
  *
  * It acts only when this package is the top of its own git checkout: outside
  * a checkout, or in a copy inside some other repository, it changes nothing.
- * Linked worktrees share one configuration file, so in a worktree the setting
- * reaches the primary checkout and every sibling; the command says so before
- * it writes. An existing hooks path, or executable hooks in the default hooks
+ * All worktrees of a repository share one configuration file, so when there
+ * is more than one the setting reaches the primary checkout and every linked
+ * worktree; the command says so before it writes, from any of them. An existing hooks path, or executable hooks in the default hooks
  * folder, are left alone and the reason is printed.
  */
 import { spawnSync } from "node:child_process";
@@ -65,16 +65,20 @@ function fueraDeSuCheckout(): string | null {
   return null;
 }
 
-/** The warning for a linked worktree, whose configuration is shared. */
+/**
+ * The warning for a repository with more than one worktree: they all share
+ * one configuration file, whichever of them runs the command.
+ */
 function avisoDeWorktree(): string | null {
+  const lista = git(["worktree", "list", "--porcelain"]);
   const comun = git(["rev-parse", "--git-common-dir"]);
-  const propia = git(["rev-parse", "--git-dir"]);
-  if (!comun.ok || !propia.ok) return null;
+  if (!lista.ok || !comun.ok) return null;
+  const cuantos = lista.salida
+    .split("\n")
+    .filter((linea) => linea.startsWith("worktree ")).length;
+  if (cuantos < 2) return null;
   const compartida = real(resolve(RAIZ_DEL_PAQUETE, comun.salida));
-  if (compartida === real(resolve(RAIZ_DEL_PAQUETE, propia.salida))) {
-    return null;
-  }
-  return `this is a linked worktree: the setting lives in ${join(compartida, "config")}, shared by the primary checkout and every worktree of this repository.`;
+  return `this repository has ${cuantos} worktrees: the setting lives in ${join(compartida, "config")}, shared by the primary checkout and every worktree.`;
 }
 
 function instalar(decir: (linea: string) => void): number {

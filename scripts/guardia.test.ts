@@ -712,27 +712,45 @@ describe("instalador de hooks", () => {
     expect(hooksPath(primario)).toBeNull();
   });
 
-  test("hooks:instalar en un worktree avisa que la configuración es compartida y la escribe; hooks:quitar la quita", () => {
+  test("hooks:instalar y hooks:quitar avisan que la configuración es compartida, desde el worktree y desde el primario", () => {
     const { primario, worktree } = conWorktree();
-    const instalador = join(worktree, "scripts", "instalar-hooks.ts");
-    const puesto = correr([BUN, instalador], { cwd: worktree });
-    expect(puesto.codigo).toBe(0);
-    expect(puesto.salida).toContain("linked worktree");
-    expect(puesto.salida).toContain("shared by the primary checkout");
-    expect(puesto.salida.indexOf("linked worktree")).toBeLessThan(
-      puesto.salida.indexOf("git hooks active"),
-    );
-    expect(hooksPath(primario)).toBe(".githooks");
-    expect(hooksPath(worktree)).toBe(".githooks");
+    const AVISO = "shared by the primary checkout and every worktree";
+    for (const [desde, otro] of [
+      [worktree, primario],
+      [primario, worktree],
+    ] as const) {
+      const instalador = join(desde, "scripts", "instalar-hooks.ts");
+      const puesto = correr([BUN, instalador], { cwd: desde });
+      expect(puesto.codigo).toBe(0);
+      expect(puesto.salida).toContain("this repository has 2 worktrees");
+      expect(puesto.salida).toContain(AVISO);
+      expect(puesto.salida.indexOf(AVISO)).toBeLessThan(
+        puesto.salida.indexOf("git hooks active"),
+      );
+      expect(hooksPath(desde)).toBe(".githooks");
+      expect(hooksPath(otro)).toBe(".githooks");
 
-    const quitado = correr([BUN, instalador, "quitar"], { cwd: worktree });
-    expect(quitado.codigo).toBe(0);
-    expect(quitado.salida).toContain("linked worktree");
-    expect(quitado.salida).toContain("turned off");
-    expect(hooksPath(primario)).toBeNull();
+      const quitado = correr([BUN, instalador, "quitar"], { cwd: desde });
+      expect(quitado.codigo).toBe(0);
+      expect(quitado.salida).toContain(AVISO);
+      expect(quitado.salida).toContain("turned off");
+      expect(hooksPath(desde)).toBeNull();
+      expect(hooksPath(otro)).toBeNull();
 
-    const otraVez = correr([BUN, instalador, "quitar"], { cwd: worktree });
-    expect(otraVez.salida).toContain("nothing to remove");
+      const otraVez = correr([BUN, instalador, "quitar"], { cwd: desde });
+      expect(otraVez.salida).toContain("nothing to remove");
+    }
+  });
+
+  test("con un solo worktree no hay aviso de configuración compartida", () => {
+    const real = copiaDelPaquete(carpeta("solo"));
+    expect(correr([GIT, "init", "-q", real]).codigo).toBe(0);
+    const r = correr([BUN, join(real, "scripts", "instalar-hooks.ts")], {
+      cwd: real,
+    });
+    expect(r.codigo).toBe(0);
+    expect(r.salida).not.toContain("worktrees");
+    expect(r.salida).toContain("git hooks active");
   });
 
   test("hooks:quitar no toca una ruta de hooks que no puso hooks:instalar", () => {
@@ -794,7 +812,37 @@ describe("pre-commit con cambios grandes", () => {
     });
     expect(r.codigo).toBe(2);
     expect(r.error).toContain("sin-commitear-secretos");
-    expect(r.error).toContain("clave de Anthropic (datos.json)");
+    expect(r.error).toContain("clave de Anthropic");
+  });
+
+  test("un rechazo no imprime nada del contenido preparado, ni líneas con forma de cabecera de diff", () => {
+    const canario = ["CANARIO", "cabecera", String(Date.now())].join("-");
+    const clave = ["sk", "ant", `api03-${"Q1w2E3r4T5y6U7i8O9p0A1s2"}`].join(
+      "-",
+    );
+    // In the -U0 diff an added line gains a leading "+": "++ b/x" becomes "+++ b/x".
+    const lineas = [
+      "set -x",
+      `++ b/${canario}-uno`,
+      `+++ b/${canario}-dos`,
+      `+ echo ${canario}-tres`,
+      `texto-de-cuerpo-${canario}`,
+      `clave = "${clave}"`,
+      `++ b/${canario}-cuatro`,
+    ];
+    const ruta = repositorio("canario");
+    writeFileSync(join(ruta, "traza.txt"), `${lineas.join("\n")}\n`);
+    expect(correr([GIT, "add", "traza.txt"], { cwd: ruta }).codigo).toBe(0);
+    const r = correr([BUN, GUARDIA, "pre-commit"], {
+      cwd: ruta,
+      entorno: entornoAislado(pathCon()),
+    });
+    expect(r.codigo).toBe(2);
+    expect(r.error).toContain("clave de Anthropic");
+    const salida = `${r.salida}\n${r.error}`;
+    expect(salida).not.toContain(canario);
+    expect(salida).not.toContain("Q1w2E3r4");
+    expect(salida).not.toContain("set -x");
   });
 
   const gitleaks = Bun.which("gitleaks");

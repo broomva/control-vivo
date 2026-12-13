@@ -509,21 +509,14 @@ async function principal(
         `Unstage ${secretos.join(", ")}: env files never enter the repository.`,
       );
     }
-    // The built-in patterns run on each added line of each staged path.
-    const hallados = new Map<string, Set<string>>();
-    let ruta = "";
+    // The built-in patterns run on each line of the staged diff. A refusal
+    // names only the rules that matched: nothing taken from the diff body,
+    // not even a path, reaches the output.
+    const hallados = new Set<string>();
     const leidos = await lineasDeGit(
       ["diff", "--cached", "-U0", "--no-color", "--no-ext-diff"],
       (linea) => {
-        if (linea.startsWith("+++ ")) {
-          ruta = linea.replace(/^\+\+\+ (?:b\/)?/, "");
-          return;
-        }
-        for (const nombre of reglas.secretos(linea)) {
-          const rutas = hallados.get(nombre) ?? new Set<string>();
-          rutas.add(ruta);
-          hallados.set(nombre, rutas);
-        }
+        for (const nombre of reglas.secretos(linea)) hallados.add(nombre);
       },
     );
     if (!leidos) {
@@ -532,11 +525,8 @@ async function principal(
       );
     }
     if (hallados.size > 0) {
-      const detalle = [...hallados]
-        .map(([nombre, rutas]) => `${nombre} (${[...rutas].join(", ")})`)
-        .join("; ");
       rechazarCommit(
-        `The staged changes look like they contain: ${detalle}. Remove the value and read it from process.env.`,
+        `The staged changes look like they contain: ${[...hallados].join(", ")}. Find the value in the staged changes, remove it and read it from process.env.`,
       );
     }
     // Finding the program and running it are two questions: once it is found,
