@@ -17,6 +17,53 @@ Antes de enviar por WhatsApp, el servidor revisa el borrador, incluidas las cifr
 
 La [guía del jurado](docs/entrega/criterios.md) enlaza cada criterio del reto con una pantalla y una prueba.
 
+## Arquitectura
+
+```mermaid
+flowchart LR
+  SECOP["SECOP II y RUES<br/>datos.gov.co (Socrata)"]
+  TVEC["Compras TVEC por ítem<br/>datos.gov.co (3hdv-smhz, rgxm-mmea)"]
+  EXT["RUES, Procuraduría y DIAN<br/>Croma o verificador simulado"]
+
+  ING["scripts/datos/<br/>extracción y saneamiento"]
+  CORTE["apps/web/public/datos/sismo/<br/>corte JSON sin documentos personales"]
+  CH["ClickHouse Cloud<br/>control_vivo.compras_items y bandas_precio"]
+
+  PG["PostgreSQL + packages/kernel<br/>precios_referencia, cupos, controles,<br/>alertas, Mesa y spine_events"]
+  ONT["packages/ontology<br/>reglas puras sin I/O"]
+
+  WEB["Web en Vercel (apps/web)<br/>/, /atlas, /vista, /mesa,<br/>/entrega, /api/publico/ocds"]
+  AG["Agente eve (apps/agente)<br/>consulta, simula y pasa por guarda"]
+  WA["WhatsApp vía Kapso"]
+
+  SECOP --> ING --> CORTE --> WEB
+  TVEC -->|"bun run db:precios"| CH -->|"copia de bandas"| PG
+  EXT -->|"puerto.ts"| PG
+  ONT --> PG
+  ONT --> WEB
+  ONT --> AG
+  PG <-->|"POST /api/actions/[actionId]<br/>y /api/lecturas/*"| WEB
+  AG <-->|"lecturas, simulate y<br/>guarda de salida"| WEB
+  AG <-->|"webhook y envío"| WA
+```
+
+1. **Fuentes e ingestión abierta.** Los scripts en `scripts/datos/` descargan contratos, facturas, pagos y registros del RUES desde SECOP II en datos.gov.co, omiten documentos de identificación de personas y publican el corte en `apps/web/public/datos/sismo/` para la consulta abierta y la descarga OCDS.
+2. **Por qué ClickHouse calcula las bandas de precio.** ClickHouse Cloud procesa el histórico de compras por ítem de la Tienda Virtual del Estado Colombiano (`3hdv-smhz` y `rgxm-mmea`) en `packages/kernel/scripts/precios/cargar.ts` y calcula percentiles por artículo y unidad (`p25`, mediana y `p75`) sin recargar la base transaccional.
+3. **Por qué PostgreSQL decide cada control.** Todo movimiento de dinero entra por una sola ruta (`apps/web/app/api/actions/[actionId]/route.ts`) al ejecutor de `packages/kernel/src/ejecutor.ts`, que usa las reglas puras de `packages/ontology` dentro de una transacción con bloqueo `SELECT ... FOR UPDATE` en PostgreSQL: así se recalculan cupos en pesos enteros, se aplican controles de sobrecosto, factura y recibido, y se encadena cada decisión en `spine_events` sin carreras entre solicitudes concurrentes.
+4. **Qué pasa si ClickHouse no responde.** El control de sobrecosto en `packages/kernel/src/handlers/presupuesto/asignaciones.ts` nunca llama a ClickHouse ni a datos.gov.co durante una compra: solo lee la tabla `precios_referencia` en PostgreSQL (`packages/kernel/src/precios/lecturas.ts`), por lo que si ClickHouse cae las últimas bandas copiadas siguen vigentes y, si un artículo del catálogo no tiene banda suficiente en esa tabla, la asignación abre una alerta `PRECIO_SIN_COMPARAR` de revisión en lugar de detener el sistema.
+5. **Verificaciones externas y web en Vercel.** Las consultas de RUES, Procuraduría y DIAN pasan por `packages/kernel/src/verificaciones/puerto.ts` (vía Croma si existe `CROMA_API_KEY` o con el adaptador simulado explícito), mientras `apps/web` sirve en Vercel las rutas públicas (`/`, `/atlas`, `/vista`, `/entrega`, `/api/publico/ocds`) y la Mesa autenticada (`/mesa`) con Better Auth.
+6. **Agente de WhatsApp sobre la misma API.** El agente en `apps/agente` recibe mensajes de WhatsApp por Kapso, nunca se conecta a PostgreSQL, consulta `/api/lecturas/*` y `/api/agente/datos`, solo puede simular acciones en chat (la confirmación ocurre en `/mesa/acciones`) y pasa cada respuesta por la guarda de salida del servidor (`apps/web/lib/agente/guarda-salida.ts`) antes de enviarla.
+
+**Stack técnico**
+
+- **Monorepo y herramientas:** Bun (`bunfig.toml`, workspaces y pruebas), Turborepo (`turbo.json`), TypeScript y Biome (`biome.json`).
+- **Web y autenticación:** Next.js 16 (`apps/web`), React 19, Tailwind CSS 4, D3 (`d3-force`), Zod 4 y Better Auth (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`) en Vercel.
+- **Base transaccional y analítica:** PostgreSQL con el driver `pg` (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `CONTROL_VIVO_SCHEMA`) en `packages/kernel` y ClickHouse Cloud por HTTPS (`CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`) en `packages/kernel/src/precios/clickhouse.ts`.
+- **Agente y canal WhatsApp:** `eve` (`apps/agente`, Node 24) con Vercel AI SDK (`ai`), integración de WhatsApp por Kapso (`KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WEBHOOK_SECRET`, `CONTROL_VIVO_WA_HASH_KEY`) y token de servicio hacia la web (`CONTROL_VIVO_AGENTE_TOKEN`, `CONTROL_VIVO_AGENTE_WORKSPACE`, `CONTROL_VIVO_URL`).
+- **Verificaciones externas:** adaptador unificado en `packages/kernel/src/verificaciones/puerto.ts` (Croma con `CROMA_API_KEY` o modo simulado controlado por `CONTROL_VIVO_VERIFICADOR`).
+
+Para revisar invariantes, puntos de entrada y cobertura de pruebas sin puntos ciegos, consulte el [índice para revisores y agentes](docs/INDICE-AGENTES.md) (`docs/INDICE-AGENTES.md`).
+
 ## Qué pasa con una compra
 
 1. **Entra o sale presupuesto.** Cada aporte vigente de un actor cuenta para el total. El tope en pesos de cada rubro es su porcentaje de ese total, redondeado hacia abajo al peso. Lo usado es la suma de lo apartado, contratado y pagado. [Aportes y retiros](packages/kernel/src/handlers/presupuesto/compromisos.ts) · [Cálculo del cupo](packages/ontology/src/cupo.ts).
@@ -49,11 +96,7 @@ bun run dev
 
 El [escenario de pruebas](scripts/demo/escenario.ts) usa datos ficticios y queda fuera de las rutas públicas. La Vista ciudadana y el Atlas leen el corte publicado sin necesidad de sembrar la base.
 
-Abre la dirección local que indica el servidor. Para verificar la instalación, ejecuta `bun run check`, `bun test` y `bun run build`. Las pruebas del motor crean esquemas temporales en PostgreSQL. [Comandos del proyecto](package.json) · [Verificación en CI](.github/workflows/ci.yml).
-
-## Arquitectura
-
-Next.js sirve las pantallas y Better Auth resuelve la sesión. Las acciones de gasto pasan por una sola ruta. La ontología define roles, entradas y reglas de cupo. El motor bloquea la fila de la emergencia en PostgreSQL mientras decide, para que dos solicitudes concurrentes no consuman el mismo saldo. Los importes se manejan en pesos enteros. [Ruta de escritura](apps/web/app/api/actions/%5BactionId%5D/route.ts) · [Ontología](packages/ontology/src/acciones/contrato.ts) · [Motor](packages/kernel/src/ejecutor.ts).
+Abre la dirección local que indica el servidor. Para verificar la instalación, ejecuta `bun run check`, `bun test` y `bun run build`. Las pruebas del motor crean esquemas temporales en PostgreSQL. [Comandos del proyecto](package.json) · [Verificación en CI](.github/workflows/ci.yml) · [Índice para agentes](docs/INDICE-AGENTES.md).
 
 ## Equipo J&C
 

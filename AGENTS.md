@@ -36,6 +36,19 @@ invoices. Forms matter least.
 | `apps/web/app/api/actions/[actionId]/route.ts` | The only write endpoint. Calls the kernel. |
 | `apps/web/lib/` | Auth, database pool, analytics and advisor clients. |
 
+## Cómo indexar este repositorio
+
+Antes de abrir archivos al azar o emitir hallazgos, sigue este orden:
+
+1. Empieza por `docs/INDICE-AGENTES.md`: revisa el mapa de áreas y la lista de invariantes, y luego busca con `rg` por la palabra clave de la invariante para ubicar su implementación y sus pruebas.
+2. Revisa `packages/ontology` antes que `apps/` para cualquier regla compartida de dinero, cupo dinámico, privacidad, precios de referencia, roles o acciones.
+3. Lee `packages/kernel/migrations/` en orden numérico (`001` a `062`) para entender el modelo de datos y las restricciones aplicadas en PostgreSQL.
+4. Ejecuta `bun test` y `bun run check` antes de afirmar resultados o cerrar una revisión.
+5. Nunca abras ni leas `.env.local`.
+6. Trata `apps/web/public/datos/` como datos publicados: haz solo chequeos agregados o de esquema y no vuelques archivos completos al contexto.
+
+**Reglas de revisión:** todo hallazgo debe citar ruta y número de línea (`ruta:linea`) y acompañarse de un comando exacto que lo reproduzca.
+
 ## Stack
 
 Bun (package manager, scripts, tests), TypeScript strict, Next.js 16, Tailwind v4, Biome,
