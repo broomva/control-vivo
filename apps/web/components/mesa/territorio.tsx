@@ -85,8 +85,10 @@ export function Geografia({
           vista={publico ? null : "cobertura"}
         >
           <div className="mv-linea">
-            <strong>{puntos.length} cruces</strong>
-            <span>Valor por hogar ↑</span>
+            <strong>
+              {lugar.porHogar !== null ? cop(lugar.porHogar) : "Sin dato"}
+            </strong>
+            <span>por hogar · {lugar.municipio}</span>
           </div>
           <svg
             className="mv-dispersion"
@@ -153,10 +155,9 @@ export function Geografia({
             })}
           </svg>
           <p>
-            El valor se atribuye al municipio de la entidad contratante. La
-            entrega puede ocurrir en otro lugar. El IPM describe las condiciones
-            previas al sismo. El valor por hogar no mide transferencias a las
-            familias.
+            Cada punto compara el valor contratado por hogar con el índice de
+            pobreza multidimensional (IPM) previo al sismo. El valor por hogar
+            no mide transferencias a las familias.
           </p>
           <Tabla
             titulo="Ver municipios"

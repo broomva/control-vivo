@@ -1,0 +1,81 @@
+"use client";
+
+import { topeCop } from "@control-vivo/ontology";
+import { useState } from "react";
+import {
+  formatearCop,
+  formatearPorcentaje,
+  proporcionBps,
+} from "@/lib/formato";
+
+export function CupoSimulado({
+  bases,
+  rubros,
+}: {
+  bases: { semana: string; valor: string }[];
+  rubros: { nombre: string; bps: number }[];
+}) {
+  const [indice, cambiar] = useState(bases.length - 1);
+  const [rubro, elegir] = useState(0);
+  const { bps } = rubros[rubro];
+  const serie = bases.map(({ valor, semana }) => ({
+    semana,
+    valor,
+    tope: String(topeCop(BigInt(valor), bps)),
+  }));
+  const actual = serie[indice];
+  const final = serie[serie.length - 1];
+  return (
+    <div className="mv-simulador">
+      <div>
+        <div className="mv-linea">
+          <select
+            aria-label="Rubro de la simulación"
+            value={rubro}
+            onChange={(e) => elegir(Number(e.target.value))}
+          >
+            {rubros.map(({ nombre, bps }, i) => (
+              <option key={nombre} value={i}>
+                {nombre} · {formatearPorcentaje(bps)}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Acumular contratos hasta la semana"
+            value={indice}
+            onChange={(e) => cambiar(Number(e.target.value))}
+          >
+            {bases.map(({ semana }, i) => (
+              <option key={semana} value={i}>
+                Hasta {semana}
+              </option>
+            ))}
+          </select>
+        </div>
+        <output className="mv-grande">
+          {formatearCop(actual.tope)}
+          <span>
+            Tope simulado · {formatearPorcentaje(bps)} de{" "}
+            {formatearCop(actual.valor)} firmados
+          </span>
+        </output>
+      </div>
+      <div>
+        <div className="mv-histograma" aria-hidden="true">
+          {serie.map(({ semana, tope }, i) => (
+            <i
+              key={semana}
+              title={`${semana} · ${formatearCop(tope)}`}
+              data-elegida={i === indice}
+              style={{ height: `${proporcionBps(tope, final.tope) / 100}%` }}
+            />
+          ))}
+        </div>
+        <div className="mv-eje">
+          <span>{serie[0].semana}</span>Tope acumulado
+          <span>{final.semana}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

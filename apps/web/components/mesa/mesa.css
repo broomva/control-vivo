@@ -760,7 +760,7 @@
 }
 
 .mv {
-  --neutro: light-dark(#a3adb9, #788393);
+  --neutro: light-dark(#788393, #8995a4);
 }
 .mv-panel h3 {
   font-size: 19px;
@@ -1140,5 +1140,47 @@
   }
   .mv-principal {
     gap: 12px;
+  }
+}
+.mv-simulador {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.mv-simulador .mv-linea {
+  justify-content: start;
+}
+.mv-simulador select:last-child {
+  width: auto;
+}
+.mv-simulador output {
+  display: block;
+  margin-top: 20px;
+}
+.mv-simulador output span {
+  display: block;
+  font: 14px / 1.5 var(--font-geist-sans);
+  letter-spacing: 0;
+  color: var(--tinta-suave);
+  margin-top: 8px;
+}
+.mv-simulador .mv-histograma {
+  height: 110px;
+  margin: 0 0 6px;
+  gap: 6px;
+}
+.mv-simulador i {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: var(--tinta-suave);
+}
+.mv-simulador i[data-elegida="true"] {
+  background: var(--contrato);
+  outline: 2px solid var(--contrato);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .mv-simulador {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

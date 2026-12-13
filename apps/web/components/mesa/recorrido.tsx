@@ -23,6 +23,7 @@ export async function recorrido({
   mesa?: {
     fuente: string;
     decisiones: ReactNode;
+    conFondo: boolean;
     ampliado: boolean;
     municipio?: string;
   };
@@ -88,7 +89,14 @@ export async function recorrido({
         {grafo}
       </Panel>
       <Participantes datos={datos} fuente={fuente} publico={publico} />
-      {await Control({ datos, fuente, decisiones: mesa?.decisiones })}
+      {
+        await Control({
+          datos,
+          fuente,
+          decisiones: mesa?.decisiones,
+          conFondo: mesa?.conFondo,
+        })
+      }
     </>
   );
 }

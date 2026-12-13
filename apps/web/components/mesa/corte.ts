@@ -71,3 +71,14 @@ export function senalesProveedores({ proveedores }: Sismo) {
   }
   return { cantidad: conSenal.length, grupos };
 }
+
+export function basesSemanales({ semanas, meta }: Sismo) {
+  let total = 0n;
+  const bases = semanas
+    .toSorted((a, b) => a.semana.localeCompare(b.semana))
+    .map(({ semana, valorCop }) => {
+      total += BigInt(valorCop);
+      return { semana, valor: String(total) };
+    });
+  return String(total) === meta.totales.valorCop ? bases : [];
+}

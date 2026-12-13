@@ -9,6 +9,7 @@ import proveedores from "@/public/datos/sismo/proveedores.json";
 import informe from "@/public/datos/sismo/reproduccion.json";
 import { Control } from "./control";
 import {
+  basesSemanales,
   fuenteCorte,
   nombresPublicos,
   sedes,
@@ -99,6 +100,12 @@ test("el recorrido conserva las sedes, los importes y las señales únicas por p
     ),
   );
   if (!datos) throw new Error("Falta el corte público");
+  const bases = basesSemanales(datos);
+  expect(bases.at(-1)?.valor).toBe(datos.meta.totales.valorCop);
+  expect(bases[0].valor).toBe(datos.semanas[0].valorCop);
+  expect(basesSemanales({ ...datos, semanas: datos.semanas.slice(1) })).toEqual(
+    [],
+  );
   const limpio = nombresPublicos(datos);
   const lugares = sedes(limpio);
   expect(lugares.length).toBe(datos.meta.totales.municipios);

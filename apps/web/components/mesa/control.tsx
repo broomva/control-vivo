@@ -7,7 +7,9 @@ import {
 import type { Sismo } from "@/lib/atlas/sismo";
 import { formatearPorcentaje, proporcionBps } from "@/lib/formato";
 import informe from "@/public/datos/sismo/reproduccion.json";
-import { senalesProveedores } from "./corte";
+import { PERFIL } from "../../../../scripts/datos/rubros";
+import { basesSemanales, senalesProveedores } from "./corte";
+import { CupoSimulado } from "./cupo-simulado";
 import { Monto, Panel, Tabla } from "./panel";
 
 const motivos = {
@@ -146,6 +148,7 @@ function Reglas({ reglas, fuente }: { reglas: Resultado[]; fuente: string }) {
 
 function Semanas({ fuente }: { fuente: string }) {
   const filas = informe.porSemana;
+  const { bloqueados, revision } = informe.totales;
   const totales = filas.map((s) => estados.reduce((n, [k]) => n + s[k], 0));
   const maximo = Math.max(...totales, 1);
   return (
@@ -156,6 +159,11 @@ function Semanas({ fuente }: { fuente: string }) {
       fuente={fuente}
       vista={null}
     >
+      <div className="mv-grande">{bloqueados.n} bloqueos simulados</div>
+      <p>
+        El motor habría bloqueado <Monto valor={bloqueados.valorCop} /> y
+        enviado otros {revision.n} contratos a revisión.
+      </p>
       <div className="mv-claves">
         {estados.map(([k, label, color]) => (
           <span key={k}>
@@ -200,12 +208,15 @@ export async function Control({
   datos,
   fuente,
   decisiones,
+  conFondo,
 }: {
+  conFondo?: boolean;
   decisiones?: ReactNode;
   datos: Sismo;
   fuente: string;
 }) {
   const reglas = await leerReglas(datos);
+  const bases = conFondo ? [] : basesSemanales(datos);
   const { cantidad, grupos } = senalesProveedores(datos);
   const simulacion =
     datos.reproduccion?.corteDatos === informe.corteDatos &&
@@ -224,6 +235,24 @@ export async function Control({
         )}
       </header>
       {decisiones}
+      {simulacion && bases.length > 0 && (
+        <Panel
+          id="cupo-simulado"
+          titulo="¿Cómo cambia el cupo?"
+          fuente={`Perfil de simulación de Control Vivo · ${fuente}`}
+          vista={null}
+        >
+          <p>
+            Elige un rubro y una semana. El cálculo aplica el porcentaje de la
+            simulación al valor firmado hasta esa semana. No representa un
+            presupuesto aprobado.
+          </p>
+          <CupoSimulado
+            bases={bases}
+            rubros={PERFIL.map(([, nombre, , , , bps]) => ({ nombre, bps }))}
+          />
+        </Panel>
+      )}
       <Panel
         id="senales"
         clase={reglas.length ? "mv-cinco" : ""}

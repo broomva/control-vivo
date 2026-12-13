@@ -41,6 +41,12 @@ export default async function TableroMesa({
   const interno = `Mesa · PostgreSQL · ${formatearFecha(tablero.actualizadoEn)}`;
   const resumen =
     tablero.totalComprometidoCop !== "0" ? await leerResumenPublico(id) : null;
+  const grafo = (
+    <GrafoActores
+      workspaceId={id}
+      lecturas={{ tablero, detalle, pagos, recibidos }}
+    />
+  );
   const decisiones = (
     <Decisiones
       pagina={pagina}
@@ -88,14 +94,10 @@ export default async function TableroMesa({
       {datos ? (
         await recorrido({
           datos,
-          grafo: (
-            <GrafoActores
-              workspaceId={id}
-              lecturas={{ tablero, detalle, pagos, recibidos }}
-            />
-          ),
+          grafo,
           mesa: {
             decisiones,
+            conFondo: estado.conFondo,
             fuente: interno,
             ampliado: ampliar === "territorio",
             municipio: typeof municipio === "string" ? municipio : undefined,
@@ -111,10 +113,7 @@ export default async function TableroMesa({
             fuente={interno}
             vista="ontologia"
           >
-            <GrafoActores
-              workspaceId={id}
-              lecturas={{ tablero, detalle, pagos, recibidos }}
-            />
+            {grafo}
           </Panel>
         </>
       )}

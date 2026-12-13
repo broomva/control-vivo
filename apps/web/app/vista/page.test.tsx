@@ -60,6 +60,8 @@ test("el tablero ciudadano ordena las preguntas sin enlazar a operaciones privad
   }
   expect(html).toContain("Seguir el dinero");
   expect(html).toContain("Sin evaluar");
+  expect(html).toContain("Tope simulado");
+  expect(html).not.toContain("AYUDA_NO_ALIMENTARIA");
   expect(html).not.toContain('href="/mesa');
   expect(html).not.toContain("SIN_MAPEO");
   expect(html).not.toContain("Ver mi fondo");
