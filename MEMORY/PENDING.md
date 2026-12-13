@@ -42,8 +42,7 @@ Son `lane/mesa` (PR #2), `lane/precios`, `lane/agente`, `docs/pizarra`, `chore/a
 
 - **Por qué falta:** parece detenido desde las 15:10 (E-03).
 - **Dependencias:** que Carlos Parra lo haga en su equipo.
-- **Estado:** abierto.
-- **Próximo paso:** ejecutar `reiniciar-agente.ps1` y revisar `sync-agent.log`.
+- **Estado:** hecho (2026-12-12 19:44). El agente v2 corre y sube la rama `docs/memoria` (ver E-03).
 
 ### P-06 · Fusionar el PR `docs/memoria` y decidir si `AGENTS.md` apunta a `MEMORY/`
 

@@ -26,7 +26,9 @@ Los errores resueltos no se borran. Antes de repetir una estrategia, revisa aqu�
 - **Causa:** desconocida. Puede que la tarea "ControlVivoSync" no se haya reiniciado tras actualizar a la v2, o que el equipo se suspendiera.
 - **Solución propuesta:** ejecutar `control-vivo-sync\reiniciar-agente.ps1` y comprobar que el log diga "(v2)".
 - **Evitar:** dar por hecho que el agente está corriendo. Antes de afirmarlo, mira la última línea del log.
-- **Estado:** abierto.
+- **Resolución (2026-12-12 19:44):** se ejecutó `reiniciar-agente.ps1` y el log dice "Agente iniciado (v2)". La causa del bloqueo fue que el primer push del agente, que corre oculto, quedó esperando el inicio de sesión de GitHub, y la cuenta `carlosfelipeparrarojas-dev` aún no era colaboradora (error 403). Se hizo un `git push` manual, se aceptó la invitación al repositorio y se reinició el agente. También se corrigió la codificación UTF-8 de `actualizaciones.md`.
+- **Lección:** el primer push de una cuenta nueva hay que hacerlo a mano en una terminal visible.
+- **Estado:** resuelto.
 
 ## E-04 · El agente v1 llegó a subir a `main`
 
