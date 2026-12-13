@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { ROLES } from "@control-vivo/ontology";
 import { conLectura } from "../db";
 import { ejecutar } from "../ejecutor";
@@ -14,8 +14,9 @@ import {
 let base: BaseDePrueba;
 let workspaceId: string;
 
-const HASH_DESTINATARIO = createHmac("sha256", "clave-prueba-hash")
-  .update("573001112233")
+const TELEFONO_FICTICIO = "570000000001";
+const HASH_DESTINATARIO = createHmac("sha256", randomBytes(16).toString("hex"))
+  .update(TELEFONO_FICTICIO)
   .digest("hex");
 
 beforeAll(async () => {
@@ -60,7 +61,7 @@ describe("acción agente.mensaje (trazabilidad WhatsApp)", () => {
         canal: "whatsapp",
         direccion: "entrante",
         rol: "publico",
-        destinatarioHash: "+573001112233",
+        destinatarioHash: `+${TELEFONO_FICTICIO}`,
         resumen: "Consulta ciudadana",
         enlaces: [],
         idProveedor: "wamid.numero-crudo",

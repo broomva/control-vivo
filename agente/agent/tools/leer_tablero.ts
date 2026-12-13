@@ -1,6 +1,7 @@
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
-import { leerLectura, urlBaseControlVivo } from "../lib/cliente";
+import { leerLectura } from "../lib/cliente";
+import { enlaceMesa } from "../lib/enlaces";
 import { estadoAgente } from "../lib/estado";
 import {
   herramientaPermitidaParaAlcance,
@@ -25,7 +26,7 @@ const herramienta = defineTool({
     }
     return {
       ...respuesta,
-      enlaceMesa: `${urlBaseControlVivo()}/mesa`,
+      enlaceMesa: enlaceMesa("inicio"),
     };
   },
 });

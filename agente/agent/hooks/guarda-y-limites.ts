@@ -44,7 +44,7 @@ export default defineHook({
           await entregarAlertaProactivaARonda({
             claveOcurrencia: nota.claveOcurrencia,
             resumenCambio: nota.resumen,
-            rutaMesa: "/mesa/alertas",
+            vistaMesa: "alertas",
           });
         }
         ctx.end("Ronda programada completada.");

@@ -4,6 +4,7 @@ import {
   type OpcionesHttp,
   urlBaseControlVivo,
 } from "./cliente";
+import { enlaceMesa, enlacePublico, type VistaMesa } from "./enlaces";
 
 export const ROLES_FUNCIONARIO_WA = [
   "coordinador",
@@ -332,11 +333,10 @@ export function mensajeRechazoLimiteTasa(
   alcance: AlcanceWhatsApp,
   env: Record<string, string | undefined> = process.env,
 ): string {
-  const base = urlBaseControlVivo(env);
   if (alcance === "funcionario") {
-    return `Se alcanzó el límite de ${LIMITE_WA_FUNCIONARIO_POR_VENTANA} mensajes cada 10 minutos en WhatsApp para esta conversación. Puedes continuar la revisión directamente en la Mesa de Control: ${base}/mesa/alertas`;
+    return `Se alcanzó el límite de ${LIMITE_WA_FUNCIONARIO_POR_VENTANA} mensajes cada 10 minutos en WhatsApp para esta conversación. Puedes continuar la revisión directamente en la Mesa de Control: ${enlaceMesa("alertas", env)}`;
   }
-  return `Se alcanzó el límite de ${LIMITE_WA_PUBLICO_POR_VENTANA} consultas cada 10 minutos por WhatsApp. Puedes consultar el seguimiento público en tiempo real aquí: ${base}/atlas`;
+  return `Se alcanzó el límite de ${LIMITE_WA_PUBLICO_POR_VENTANA} consultas cada 10 minutos por WhatsApp. Puedes consultar el seguimiento público en tiempo real aquí: ${enlacePublico("inicio", {}, env)}`;
 }
 
 /**
@@ -542,17 +542,23 @@ export function garantizarEnlaceEnRespuesta(
 ): { texto: string; enlaces: string[] } {
   const base = urlBaseControlVivo(env);
   const actuales = extraerEnlacesDeTexto(texto);
-  const cumplePublico = actuales.some((e) => /\/(?:atlas|constancia)/u.test(e));
+  const cumplePublico = actuales.some(
+    (e) =>
+      /\/(?:atlas|constancia)/u.test(e) ||
+      e === base ||
+      e === `${base}/` ||
+      e.startsWith(`${base}/?`),
+  );
   const cumpleFuncionario = actuales.some((e) => /\/mesa/u.test(e));
 
   if (alcance === "publico" && !cumplePublico) {
-    const enlace = `${base}/atlas`;
+    const enlace = enlacePublico("atlas", {}, env);
     const ajustado = `${texto.trim()}\nConsulta pública: ${enlace}`;
     return { texto: ajustado, enlaces: extraerEnlacesDeTexto(ajustado) };
   }
 
   if (alcance === "funcionario" && !cumpleFuncionario) {
-    const enlace = `${base}/mesa/alertas`;
+    const enlace = enlaceMesa("alertas", env);
     const ajustado = `${texto.trim()}\nMesa de Control (requiere inicio de sesión): ${enlace}`;
     return { texto: ajustado, enlaces: extraerEnlacesDeTexto(ajustado) };
   }
@@ -639,7 +645,7 @@ export interface ResultadoEntregaProactiva {
 export async function entregarAlertaProactivaARonda(params: {
   claveOcurrencia: string;
   resumenCambio: string;
-  rutaMesa?: string;
+  vistaMesa?: VistaMesa;
   ventana?: RegistroVentana24h;
   ahoraMs?: number;
   env?: Record<string, string | undefined>;
@@ -649,8 +655,7 @@ export async function entregarAlertaProactivaARonda(params: {
   const ahoraMs = params.ahoraMs ?? Date.now();
   const ventana = params.ventana ?? ventana24hWa;
   const funcionarios = parsearFuncionarios(env.CONTROL_VIVO_WA_FUNCIONARIOS);
-  const baseUrl = urlBaseControlVivo(env);
-  const enlaceMesa = `${baseUrl}${params.rutaMesa ?? "/mesa/alertas"}`;
+  const enlace = enlaceMesa(params.vistaMesa ?? "alertas", env);
   const resultados: ResultadoEntregaProactiva[] = [];
 
   for (const [destinatarioHash, rol] of funcionarios.entries()) {
@@ -676,7 +681,7 @@ export async function entregarAlertaProactivaARonda(params: {
         rol,
         destinatarioHash,
         resumen: `No se pudo entregar alerta proactiva fuera de la ventana de 24h de WhatsApp: ${resumirAcotado(params.resumenCambio, 400)}`,
-        enlaces: [enlaceMesa],
+        enlaces: [enlace],
         idProveedor: idLocal,
         estadoEntrega: "fuera_de_ventana_24h",
         http: { env, fetchImpl: params.fetchImpl },
@@ -692,7 +697,7 @@ export async function entregarAlertaProactivaARonda(params: {
 
     const mensajeTexto = [
       resumirAcotado(params.resumenCambio, 380),
-      `Revisa y gestiona en la Mesa de Control (requiere inicio de sesión): ${enlaceMesa}`,
+      `Revisa y gestiona en la Mesa de Control (requiere inicio de sesión): ${enlace}`,
     ].join("\n");
     const envio = await enviarTextoKapso({
       destinoCrudo: enVentana.destinoCrudo,
@@ -715,7 +720,7 @@ export async function entregarAlertaProactivaARonda(params: {
       resumen: envio.ok
         ? mensajeTexto
         : `Fallo al entregar alerta proactiva (${estadoEntrega}): ${resumirAcotado(params.resumenCambio, 380)}`,
-      enlaces: [enlaceMesa],
+      enlaces: [enlace],
       idProveedor,
       estadoEntrega,
       http: { env, fetchImpl: params.fetchImpl },

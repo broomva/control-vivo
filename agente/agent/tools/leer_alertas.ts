@@ -1,6 +1,7 @@
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
-import { leerLectura, urlBaseControlVivo } from "../lib/cliente";
+import { leerLectura } from "../lib/cliente";
+import { enlaceMesa } from "../lib/enlaces";
 import { estadoAgente } from "../lib/estado";
 import {
   herramientaPermitidaParaAlcance,
@@ -53,7 +54,7 @@ const herramienta = defineTool({
       },
     );
 
-    const enlaceMesa = `${urlBaseControlVivo()}/mesa/alertas`;
+    const enlace = enlaceMesa("alertas");
     if (respuesta.ok && respuesta.datos) {
       const snapshot = respuesta.datos;
       estadoAgente.update((actual) => ({
@@ -64,7 +65,7 @@ const herramienta = defineTool({
       if (tablero) {
         return {
           ...respuesta,
-          enlaceMesa,
+          enlaceMesa: enlace,
           evaluacionRonda: evaluarCambioRonda(tablero, snapshot),
         };
       }
@@ -72,7 +73,7 @@ const herramienta = defineTool({
 
     return {
       ...respuesta,
-      enlaceMesa,
+      enlaceMesa: enlace,
     };
   },
 });

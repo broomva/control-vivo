@@ -1,4 +1,5 @@
 import { urlBaseControlVivo } from "./cliente";
+import { enlacePublico } from "./enlaces";
 
 const TIMEOUT_PUBLICO_MS = 15_000;
 
@@ -23,19 +24,19 @@ function enlacesPublicos(
   seccion: SeccionAtlasPublico,
   env: Record<string, string | undefined>,
 ): Record<string, string> {
-  const base = urlBaseControlVivo(env);
-  const vista =
+  const vistaRecomendada =
     seccion === "territorio" || seccion === "necesidad"
-      ? `${base}/atlas?vista=territorio`
+      ? enlacePublico("atlas_territorio", {}, env)
       : seccion === "proveedores"
-        ? `${base}/atlas?vista=proveedores`
-        : `${base}/atlas`;
+        ? enlacePublico("atlas_proveedores", {}, env)
+        : enlacePublico("atlas_flujo", {}, env);
   return {
-    atlas: `${base}/atlas`,
-    flujo: `${base}/atlas?vista=flujo`,
-    territorio: `${base}/atlas?vista=territorio`,
-    proveedores: `${base}/atlas?vista=proveedores`,
-    recomendado: vista,
+    inicio: enlacePublico("inicio", {}, env),
+    atlas: enlacePublico("atlas", {}, env),
+    flujo: enlacePublico("atlas_flujo", {}, env),
+    territorio: enlacePublico("atlas_territorio", {}, env),
+    proveedores: enlacePublico("atlas_proveedores", {}, env),
+    recomendado: vistaRecomendada,
   };
 }
 

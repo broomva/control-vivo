@@ -1,8 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { leerAtlasPublico } from "../agent/lib/atlas-publico";
+import {
+  enlaceMesa,
+  enlacePublico,
+  PARAMETROS_VISTA_INICIO,
+} from "../agent/lib/enlaces";
 import {
   evaluarLimitePasos,
   MAX_PASOS_TURNO_INTERACTIVO,
@@ -34,19 +39,16 @@ import {
   verificarFirmaKapso,
 } from "../agent/lib/whatsapp";
 
-const SECRETO_DEMO = "secreto-kapso-prueba-32-caracteres-ok";
-const CLAVE_HASH_DEMO = "clave-hmac-destinatario-prueba-32chars";
-const TOKEN_AGENTE_DEMO = [
-  "token",
-  "agente",
-  "whatsapp",
-  "pruebas",
-  "32chars",
-].join("-");
-const TELEFONO_CIUDADANO = "573001112233";
-const TELEFONO_FUNCIONARIO = "573009998877";
+const SECRETO_PRUEBA = randomBytes(24).toString("hex");
+const CLAVE_HASH_PRUEBA = randomBytes(24).toString("hex");
+const TOKEN_AGENTE_PRUEBA = randomBytes(24).toString("hex");
+const KAPSO_KEY_PRUEBA = randomBytes(24).toString("hex");
+const PHONE_NUMBER_ID_FICTICIO = "000000000000001";
+const TELEFONO_CIUDADANO = "570000000001";
+const TELEFONO_FUNCIONARIO = "570000000002";
+const TELEFONO_FUNCIONARIO_SIN_VENTANA = "570000000003";
 
-function hashObligatorio(numero: string, clave = CLAVE_HASH_DEMO): string {
+function hashObligatorio(numero: string, clave = CLAVE_HASH_PRUEBA): string {
   const valor = hashDestinatario(numero, clave);
   if (!valor) {
     throw new Error("hashDestinatario devolvió null inesperadamente");
@@ -65,7 +67,7 @@ function resolverDinamico(modulo: unknown, ctx: unknown): unknown {
   return obj[sym](ctx);
 }
 
-function firmar(cuerpoCrudo: string, secreto = SECRETO_DEMO): string {
+function firmar(cuerpoCrudo: string, secreto = SECRETO_PRUEBA): string {
   return createHmac("sha256", secreto).update(cuerpoCrudo).digest("hex");
 }
 
@@ -77,7 +79,7 @@ function sobreKapsoTexto(params: {
   type?: string;
 }) {
   return {
-    phone_number_id: "123456789012345",
+    phone_number_id: PHONE_NUMBER_ID_FICTICIO,
     message: {
       id: params.id,
       timestamp: "1730092800",
@@ -90,9 +92,9 @@ function sobreKapsoTexto(params: {
       },
     },
     conversation: {
-      id: "conv_demo_1",
+      id: "conv_ficticia_1",
       phone_number: params.from,
-      phone_number_id: "123456789012345",
+      phone_number_id: PHONE_NUMBER_ID_FICTICIO,
     },
   };
 }
@@ -107,14 +109,14 @@ describe("Parte 1: firma Kapso, sobre v2, deduplicación y hash sin número crud
       }),
     );
     const firmaValida = firmar(crudo);
-    expect(verificarFirmaKapso(crudo, firmaValida, SECRETO_DEMO)).toBe(true);
+    expect(verificarFirmaKapso(crudo, firmaValida, SECRETO_PRUEBA)).toBe(true);
 
     // Un solo espacio adicional en el cuerpo crudo invalida la firma
-    expect(verificarFirmaKapso(`${crudo} `, firmaValida, SECRETO_DEMO)).toBe(
+    expect(verificarFirmaKapso(`${crudo} `, firmaValida, SECRETO_PRUEBA)).toBe(
       false,
     );
-    expect(verificarFirmaKapso(crudo, null, SECRETO_DEMO)).toBe(false);
-    expect(verificarFirmaKapso(crudo, "no-es-hex", SECRETO_DEMO)).toBe(false);
+    expect(verificarFirmaKapso(crudo, null, SECRETO_PRUEBA)).toBe(false);
+    expect(verificarFirmaKapso(crudo, "no-es-hex", SECRETO_PRUEBA)).toBe(false);
     expect(verificarFirmaKapso(crudo, firmaValida, "otro-secreto")).toBe(false);
   });
 
@@ -141,7 +143,7 @@ describe("Parte 1: firma Kapso, sobre v2, deduplicación y hash sin número crud
     const lote = {
       type: "whatsapp.message.received",
       batch: true,
-      phone_number_id: "123456789012345",
+      phone_number_id: PHONE_NUMBER_ID_FICTICIO,
       data: [
         sobreKapsoTexto({
           id: "wamid.img",
@@ -177,11 +179,11 @@ describe("Parte 1: firma Kapso, sobre v2, deduplicación y hash sin número crud
   });
 
   test("direcciona conversaciones por hash HMAC con clave y nunca incluye el número crudo en auth", () => {
-    const hash1 = hashObligatorio("+57 300-111-2233", CLAVE_HASH_DEMO);
-    const hash2 = hashObligatorio("573001112233", CLAVE_HASH_DEMO);
+    const hash1 = hashObligatorio("+57 000-000-0001", CLAVE_HASH_PRUEBA);
+    const hash2 = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_PRUEBA);
     expect(hash1).toMatch(/^[0-9a-f]{64}$/);
     expect(hash1).toBe(hash2);
-    expect(hash1).not.toContain("3001112233");
+    expect(hash1).not.toContain("0000000001");
 
     const auth = construirAuthWhatsApp({
       destinatarioHash: hash1,
@@ -189,8 +191,8 @@ describe("Parte 1: firma Kapso, sobre v2, deduplicación y hash sin número crud
       rol: "publico",
     });
     const serializado = JSON.stringify(auth);
-    expect(serializado).not.toContain("573001112233");
-    expect(serializado).not.toContain("3001112233");
+    expect(serializado).not.toContain(TELEFONO_CIUDADANO);
+    expect(serializado).not.toContain("0000000001");
     expect(auth.principalId).toBe(hash1);
   });
 });
@@ -208,10 +210,13 @@ describe("Parte 2: control de acceso por rol en código, Atlas público y person
   ];
 
   test("público solo dispone de leer_atlas_publico; funcionario tiene lecturas pero nunca confirmar_accion", () => {
-    const hashOficial = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_DEMO);
-    const hashPublico = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_DEMO);
+    const hashOficial = hashObligatorio(
+      TELEFONO_FUNCIONARIO,
+      CLAVE_HASH_PRUEBA,
+    );
+    const hashPublico = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_PRUEBA);
     const env = {
-      CONTROL_VIVO_WA_FUNCIONARIOS: `${hashOficial}:coordinador,573001112233:coordinador,${hashPublico}:service_agent`,
+      CONTROL_VIVO_WA_FUNCIONARIOS: `${hashOficial}:coordinador,${TELEFONO_CIUDADANO}:coordinador,${hashPublico}:service_agent`,
     };
 
     // Números sin hash y el rol service_agent son rechazados por el parser
@@ -323,6 +328,47 @@ describe("Parte 2: control de acceso por rol en código, Atlas público y person
     });
   });
 
+  test("enlacePublico y enlaceMesa centralizan todas las rutas públicas (/, constancia, seguimiento, atlas) y autenticadas (/mesa)", () => {
+    const env = { CONTROL_VIVO_URL: "https://control-vivo.example" };
+    expect(enlacePublico("inicio", {}, env)).toBe(
+      "https://control-vivo.example/",
+    );
+    expect(
+      enlacePublico(
+        "inicio",
+        { actorId: "act-1", rubro: "AGU-01", estado: "pagada" },
+        env,
+      ),
+    ).toBe(
+      `https://control-vivo.example/?${PARAMETROS_VISTA_INICIO.actorId}=act-1&${PARAMETROS_VISTA_INICIO.rubro}=AGU-01&${PARAMETROS_VISTA_INICIO.estado}=pagada`,
+    );
+    expect(enlacePublico("constancia", { actorId: "act-1" }, env)).toBe(
+      "https://control-vivo.example/constancia/act-1",
+    );
+    expect(enlacePublico("seguimiento", { actorId: "act-1" }, env)).toBe(
+      "https://control-vivo.example/constancia/act-1/seguimiento",
+    );
+    expect(enlacePublico("atlas", {}, env)).toBe(
+      "https://control-vivo.example/atlas",
+    );
+    expect(enlacePublico("atlas_flujo", {}, env)).toBe(
+      "https://control-vivo.example/atlas?vista=flujo",
+    );
+    expect(enlacePublico("atlas_territorio", {}, env)).toBe(
+      "https://control-vivo.example/atlas?vista=territorio",
+    );
+    expect(enlacePublico("atlas_proveedores", {}, env)).toBe(
+      "https://control-vivo.example/atlas?vista=proveedores",
+    );
+    expect(enlaceMesa("inicio", env)).toBe("https://control-vivo.example/mesa");
+    expect(enlaceMesa("alertas", env)).toBe(
+      "https://control-vivo.example/mesa/alertas",
+    );
+    expect(enlaceMesa("acciones", env)).toBe(
+      "https://control-vivo.example/mesa/acciones",
+    );
+  });
+
   test("garantizarEnlaceEnRespuesta asegura enlace público para ciudadano y /mesa para funcionario", () => {
     const env = { CONTROL_VIVO_URL: "https://control-vivo.example" };
     const pub = garantizarEnlaceEnRespuesta(
@@ -332,6 +378,17 @@ describe("Parte 2: control de acceso por rol en código, Atlas público y person
     );
     expect(pub.texto).toContain("https://control-vivo.example/atlas");
     expect(pub.enlaces).toContain("https://control-vivo.example/atlas");
+
+    // También acepta la vista ciudadana/donante en `/` con parámetros
+    const pubInicio = garantizarEnlaceEnRespuesta(
+      "Consulta el aporte en https://control-vivo.example/?aportante=act-1",
+      "publico",
+      env,
+    );
+    expect(pubInicio.texto).not.toContain("/atlas");
+    expect(pubInicio.enlaces).toContain(
+      "https://control-vivo.example/?aportante=act-1",
+    );
 
     const fun = garantizarEnlaceEnRespuesta(
       "Hay 2 alertas abiertas en AGU-01.",
@@ -347,9 +404,12 @@ describe("Parte 3: entrega proactiva dentro de ventana 24h, tope 1 por funcionar
   test("envía 1 mensaje dentro de 24h, omite y registra fuera de 24h, y nunca duplica en la misma ronda", async () => {
     const hashEnVentana = hashObligatorio(
       TELEFONO_FUNCIONARIO,
-      CLAVE_HASH_DEMO,
+      CLAVE_HASH_PRUEBA,
     );
-    const hashFueraVentana = hashObligatorio("573005554433", CLAVE_HASH_DEMO);
+    const hashFueraVentana = hashObligatorio(
+      TELEFONO_FUNCIONARIO_SIN_VENTANA,
+      CLAVE_HASH_PRUEBA,
+    );
     const ahoraMs = Date.UTC(2026, 11, 12, 18, 0, 0);
 
     const ventana = new RegistroVentana24h();
@@ -361,7 +421,7 @@ describe("Parte 3: entrega proactiva dentro de ventana 24h, tope 1 por funcionar
     );
     ventana.registrarEntranteFuncionario(
       hashFueraVentana,
-      "573005554433",
+      TELEFONO_FUNCIONARIO_SIN_VENTANA,
       "aprobador",
       ahoraMs - VENTANA_SERVICIO_WA_MS - 60_000, // > 24h -> fuera de ventana
     );
@@ -405,10 +465,10 @@ describe("Parte 3: entrega proactiva dentro de ventana 24h, tope 1 por funcionar
 
     const env = {
       CONTROL_VIVO_URL: "https://control-vivo.example",
-      CONTROL_VIVO_AGENTE_TOKEN: TOKEN_AGENTE_DEMO,
-      KAPSO_API_KEY: "kapso-key-demo",
+      CONTROL_VIVO_AGENTE_TOKEN: TOKEN_AGENTE_PRUEBA,
+      KAPSO_API_KEY: KAPSO_KEY_PRUEBA,
       KAPSO_API_BASE_URL: "https://kapso.example",
-      KAPSO_PHONE_NUMBER_ID: "99887766",
+      KAPSO_PHONE_NUMBER_ID: PHONE_NUMBER_ID_FICTICIO,
       CONTROL_VIVO_WA_FUNCIONARIOS: `${hashEnVentana}:coordinador,${hashFueraVentana}:aprobador`,
     };
 
@@ -425,9 +485,9 @@ describe("Parte 3: entrega proactiva dentro de ventana 24h, tope 1 por funcionar
     // Solo el funcionario en ventana recibe WhatsApp
     expect(enviosKapso).toHaveLength(1);
     expect(enviosKapso[0].url).toBe(
-      "https://kapso.example/meta/whatsapp/v24.0/99887766/messages",
+      `https://kapso.example/meta/whatsapp/v24.0/${PHONE_NUMBER_ID_FICTICIO}/messages`,
     );
-    expect(enviosKapso[0].apiKey).toBe("kapso-key-demo");
+    expect(enviosKapso[0].apiKey).toBe(KAPSO_KEY_PRUEBA);
     expect(res1.map((r) => r.estado)).toEqual([
       "enviado",
       "fuera_de_ventana_24h",
@@ -436,7 +496,9 @@ describe("Parte 3: entrega proactiva dentro de ventana 24h, tope 1 por funcionar
     // Ambos dejan constancia en agente.mensaje sin número crudo
     expect(registrosEspina).toHaveLength(2);
     expect(JSON.stringify(registrosEspina)).not.toContain(TELEFONO_FUNCIONARIO);
-    expect(JSON.stringify(registrosEspina)).not.toContain("573005554433");
+    expect(JSON.stringify(registrosEspina)).not.toContain(
+      TELEFONO_FUNCIONARIO_SIN_VENTANA,
+    );
     const payloads = registrosEspina.map(
       (r) => r.payload as Record<string, unknown>,
     );
@@ -506,14 +568,14 @@ describe("Parte 3: entrega proactiva dentro de ventana 24h, tope 1 por funcionar
       destinoCrudo: TELEFONO_FUNCIONARIO,
       texto: "Hola",
       env: {
-        KAPSO_API_KEY: "super-secreto-kapso",
-        KAPSO_PHONE_NUMBER_ID: "99887766",
+        KAPSO_API_KEY: KAPSO_KEY_PRUEBA,
+        KAPSO_PHONE_NUMBER_ID: PHONE_NUMBER_ID_FICTICIO,
       },
       fetchImpl: fetchFalso,
     });
     expect(res.ok).toBe(false);
     expect(res.fueraDeVentana24h).toBe(true);
-    expect(JSON.stringify(res)).not.toContain("super-secreto-kapso");
+    expect(JSON.stringify(res)).not.toContain(KAPSO_KEY_PRUEBA);
     expect(JSON.stringify(res)).not.toContain(TELEFONO_FUNCIONARIO);
   });
 });
@@ -522,8 +584,8 @@ describe("Parte 5: límites de tasa por conversación y pasos por turno según r
   test("aplica tope de tasa por conversación y devuelve mensaje de rechazo acorde al rol", () => {
     const limitador = new LimitadorConversacionWa();
     const ahora = 1_700_000_000_000;
-    const hashPub = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_DEMO);
-    const hashFun = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_DEMO);
+    const hashPub = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_PRUEBA);
+    const hashFun = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_PRUEBA);
 
     for (let i = 0; i < LIMITE_WA_PUBLICO_POR_VENTANA; i += 1) {
       expect(
@@ -541,7 +603,7 @@ describe("Parte 5: límites de tasa por conversación y pasos por turno según r
       mensajeRechazoLimiteTasa("publico", {
         CONTROL_VIVO_URL: "https://control-vivo.example",
       }),
-    ).toContain("https://control-vivo.example/atlas");
+    ).toContain("https://control-vivo.example/");
 
     for (let i = 0; i < LIMITE_WA_FUNCIONARIO_POR_VENTANA; i += 1) {
       expect(
@@ -606,8 +668,8 @@ describe.if(TIENE_EVE_INSTALADO)(
       const confirmarDyn = (await import("../agent/tools/confirmar_accion"))
         .default;
 
-      const hashPub = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_DEMO);
-      const hashFun = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_DEMO);
+      const hashPub = hashObligatorio(TELEFONO_CIUDADANO, CLAVE_HASH_PRUEBA);
+      const hashFun = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_PRUEBA);
 
       const ctxPublico = {
         session: {
@@ -673,8 +735,8 @@ describe.if(TIENE_EVE_INSTALADO)(
       const prevSecret = process.env.KAPSO_WEBHOOK_SECRET;
       const prevHashKey = process.env.CONTROL_VIVO_WA_HASH_KEY;
       const prevFunc = process.env.CONTROL_VIVO_WA_FUNCIONARIOS;
-      process.env.KAPSO_WEBHOOK_SECRET = SECRETO_DEMO;
-      process.env.CONTROL_VIVO_WA_HASH_KEY = CLAVE_HASH_DEMO;
+      process.env.KAPSO_WEBHOOK_SECRET = SECRETO_PRUEBA;
+      process.env.CONTROL_VIVO_WA_HASH_KEY = CLAVE_HASH_PRUEBA;
       process.env.CONTROL_VIVO_WA_FUNCIONARIOS = "";
 
       const envios: Array<{
@@ -759,7 +821,7 @@ describe.if(TIENE_EVE_INSTALADO)(
         expect(respValida.status).toBe(202);
         expect(envios).toHaveLength(1);
         expect(envios[0].address).toBe(
-          hashDestinatario(TELEFONO_CIUDADANO, CLAVE_HASH_DEMO),
+          hashDestinatario(TELEFONO_CIUDADANO, CLAVE_HASH_PRUEBA),
         );
         expect(JSON.stringify(envios[0])).not.toContain(TELEFONO_CIUDADANO);
 
