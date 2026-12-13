@@ -1,0 +1,174 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Pool } from "pg";
+import { aprovisionarCuentas } from "../../../packages/kernel/scripts/cuentas";
+import { prepararBaseDePrueba } from "../../../packages/kernel/src/pruebas";
+import { crearAuth } from "./auth";
+import { sesionDesdeCabeceras } from "./sesion";
+
+const ORIGEN = "http://localhost:3000";
+let base: Awaited<ReturnType<typeof prepararBaseDePrueba>>;
+let pool: Pool;
+let auth: ReturnType<typeof crearAuth>;
+let workspaceId: string;
+let claves: Map<string, string>;
+
+beforeAll(async () => {
+  process.env.BETTER_AUTH_SECRET = randomBytes(32).toString("hex");
+  process.env.BETTER_AUTH_URL = ORIGEN;
+  base = await prepararBaseDePrueba();
+  pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 2,
+    options: `-c search_path=${base.esquema},public`,
+  });
+  auth = crearAuth({ pool, limitarIntentos: false });
+  const archivo = join(mkdtempSync(join(tmpdir(), "acceso-")), "claves.txt");
+  const resultado = await aprovisionarCuentas({
+    correos: {
+      coordinador: "coordinacion@acceso.prueba.invalid",
+      evaluador: "evaluacion@acceso.prueba.invalid",
+    },
+    archivoClaves: archivo,
+  });
+  workspaceId = resultado.workspaceId;
+  claves = new Map(
+    readFileSync(archivo, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => l.split("\t") as [string, string, string])
+      .map(([, correo, clave]) => [correo, clave]),
+  );
+});
+
+afterAll(async () => {
+  await pool.end();
+  await base.cerrar();
+});
+
+function ingresar(correo: string, clave: string, extra: object = {}) {
+  return auth.handler(
+    new Request(`${ORIGEN}/api/auth/sign-in/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: ORIGEN },
+      body: JSON.stringify({ email: correo, password: clave, ...extra }),
+    }),
+  );
+}
+
+function cookieDe(respuesta: Response): string {
+  return respuesta.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+}
+
+const leer = (cabeceras: Headers) =>
+  auth.api.getSession({ headers: cabeceras });
+
+describe("ingreso con correo y contraseña", () => {
+  const correo = "coordinacion@acceso.prueba.invalid";
+
+  test("una contraseña equivocada falla y no abre sesión", async () => {
+    const respuesta = await ingresar(correo, "no-es-la-clave-de-nadie");
+    expect(respuesta.status).toBe(401);
+    expect(respuesta.headers.getSetCookie()).toHaveLength(0);
+  });
+
+  test("una cuenta que no existe falla igual", async () => {
+    const respuesta = await ingresar("nadie@acceso.prueba.invalid", "x-y-z-1");
+    expect(respuesta.status).toBe(401);
+  });
+
+  test("la contraseña correcta abre una sesión con el rol y el espacio de la base", async () => {
+    const clave = claves.get(correo) as string;
+    const respuesta = await ingresar(correo, clave);
+    expect(respuesta.status).toBe(200);
+    const cabeceras = new Headers({ cookie: cookieDe(respuesta) });
+    const sesion = await sesionDesdeCabeceras(cabeceras, leer, {});
+    expect(sesion?.usuario.rol).toBe("coordinador");
+    expect(sesion?.workspaceId).toBe(workspaceId);
+    expect(sesion?.procedencia).toBe("navegador");
+  });
+
+  test("el rol y el espacio no se leen de la petición", async () => {
+    const correoEvaluador = "evaluacion@acceso.prueba.invalid";
+    const clave = claves.get(correoEvaluador) as string;
+    const respuesta = await ingresar(correoEvaluador, clave, {
+      rol: "coordinador",
+      workspaceId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(respuesta.status).toBe(200);
+    const cabeceras = new Headers({
+      cookie: cookieDe(respuesta),
+      "x-demo-rol": "coordinador",
+      "x-workspace-id": "11111111-1111-4111-8111-111111111111",
+    });
+    const sesion = await sesionDesdeCabeceras(cabeceras, leer, {});
+    // El evaluador es de solo lectura: rol auditor de la ontología.
+    expect(sesion?.usuario.rol).toBe("auditor");
+    expect(sesion?.workspaceId).toBe(workspaceId);
+  });
+
+  test("el rol sale de la fila: si cambia en la base, cambia la sesión", async () => {
+    const clave = claves.get(correo) as string;
+    const respuesta = await ingresar(correo, clave);
+    const cabeceras = new Headers({ cookie: cookieDe(respuesta) });
+    await pool.query("update auth_user set rol = 'receptor' where email = $1", [
+      correo,
+    ]);
+    const sesion = await sesionDesdeCabeceras(cabeceras, leer, {});
+    expect(sesion?.usuario.rol).toBe("receptor");
+    await pool.query(
+      "update auth_user set rol = 'coordinador' where email = $1",
+      [correo],
+    );
+  });
+
+  test("el registro público está cerrado", async () => {
+    const respuesta = await auth.handler(
+      new Request(`${ORIGEN}/api/auth/sign-up/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGEN },
+        body: JSON.stringify({
+          email: "nueva@acceso.prueba.invalid",
+          password: "una-clave-larga-123",
+          name: "Cuenta nueva",
+        }),
+      }),
+    );
+    expect(respuesta.status).toBeGreaterThanOrEqual(400);
+    const filas = await pool.query(
+      "select 1 from auth_user where email = 'nueva@acceso.prueba.invalid'",
+    );
+    expect(filas.rowCount).toBe(0);
+  });
+});
+
+describe("límite de intentos", () => {
+  test("tras varios fallos seguidos desde la misma IP, el ingreso pide esperar", async () => {
+    const limitada = crearAuth({ pool, limitarIntentos: true });
+    const intentar = () =>
+      limitada.handler(
+        new Request(`${ORIGEN}/api/auth/sign-in/email`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: ORIGEN,
+            "x-forwarded-for": "203.0.113.9",
+          },
+          body: JSON.stringify({
+            email: "coordinacion@acceso.prueba.invalid",
+            password: "no-es-la-clave-de-nadie",
+          }),
+        }),
+      );
+    const estados: number[] = [];
+    for (let i = 0; i < 7; i++) estados.push((await intentar()).status);
+    expect(estados.slice(0, 5).every((s) => s === 401)).toBe(true);
+    expect(estados.at(-1)).toBe(429);
+  });
+});

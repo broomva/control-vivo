@@ -16,6 +16,8 @@
     "hooks:quitar": "bun scripts/instalar-hooks.ts quitar",
     "db:migrate": "bun packages/kernel/scripts/migrate.ts",
     "db:seed": "bun packages/kernel/scripts/seed.ts",
+    "db:cuentas": "bun packages/kernel/scripts/cuentas.ts",
+    "db:reproducir": "bun packages/kernel/scripts/reproducir.ts",
     "db:precios": "bun packages/kernel/scripts/precios/cargar.ts",
     "db:precios:migrar": "bun packages/kernel/scripts/precios/migrar.ts",
     "datos:reproducir": "bun scripts/datos/reproducir.ts",
