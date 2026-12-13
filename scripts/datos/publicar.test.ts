@@ -331,7 +331,7 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
     }
   });
 
-  test("propiedad ante interrupción (SIGKILL dentro del bucle de borrado y dentro del bucle de copia): cada archivo en disco coincide byte a byte con el corte anterior o con el nuevo, y el libro mayor falla", async () => {
+  test("en los puntos de pausa tras un borrado y tras una copia completada, cada archivo en disco coincide con uno de los dos cortes y el libro mayor falla", async () => {
     const sha = (buf: Buffer | string) =>
       createHash("sha256").update(buf).digest("hex");
     const fases = ["durante_borrado", "tras_primera_copia"] as const;
@@ -394,7 +394,7 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
           hijo.once("exit", () => resolveExit());
         });
 
-        // Cada archivo restante en el directorio público tiene el hash del corte anterior o del nuevo (nunca un tercer contenido)
+        // En estos puntos de pausa, cada archivo restante en el directorio público coincide con el corte anterior o con el nuevo
         for (const f of readdirSync(env.publicDir)) {
           if (f === ARCHIVO_LIBRO_MAYOR) continue;
           const actual = sha(readFileSync(join(env.publicDir, f)));

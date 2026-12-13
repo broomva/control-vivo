@@ -356,13 +356,13 @@ async function esperarEnFaseSiPrueba(faseActual: string): Promise<void> {
  *  (ii)  copia cada archivo verificado del candidato al directorio público;
  *  (iii) escribe `publicacion.json` (libro mayor SHA-256) al final.
  *
- * Garantía ante interrupción: como `publicacion.json` se elimina antes de
- * modificar cualquier archivo de datos, toda corrida interrumpida falla
- * `verificarLibroMayorPublicacion` y no puede pasar CI; además, en cualquier
- * punto de interrupción cada archivo presente en el directorio público es
- * idéntico byte a byte al corte anterior ya comprometido o al corte nuevo
- * verificado (nunca un tercer contenido). Mientras la corrida no se repita
- * pueden quedar en disco archivos del corte anterior.
+ * Garantía ante interrupción: después de eliminar el libro mayor anterior y
+ * antes de escribir correctamente el nuevo libro mayor, una publicación
+ * interrumpida falla la verificación del libro mayor
+ * (`verificarLibroMayorPublicacion`). Un archivo en proceso de copia puede
+ * quedar incompleto. Pueden permanecer archivos del corte anterior hasta que
+ * se repita la ejecución. Una vez escrito el nuevo libro mayor, una
+ * interrupción durante la limpieza deja un corte válido.
  */
 export async function publicarDesdeStaging(
   opciones?: OpcionesPublicacion,
