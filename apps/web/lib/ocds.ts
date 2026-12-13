@@ -174,12 +174,21 @@ function esProveedorJuridicoVerificado(
 ): boolean {
   const nit = normalizarNitPublico(proveedor.id);
   const enRegistroVerificado = nit !== null && nitsVerificados.has(nit);
+  if (proveedor.verificacion != null) {
+    if (
+      typeof proveedor.verificacion !== "object" ||
+      Array.isArray(proveedor.verificacion)
+    ) {
+      return false;
+    }
+    const proto = Object.getPrototypeOf(proveedor.verificacion);
+    if (proto !== Object.prototype && proto !== null) {
+      return false;
+    }
+  }
   const extra =
-    typeof proveedor.verificacion === "object" &&
-    proveedor.verificacion !== null &&
-    !Array.isArray(proveedor.verificacion)
-      ? (proveedor.verificacion as Record<string, unknown>)
-      : {};
+    (proveedor.verificacion as Record<string, unknown> | null | undefined) ??
+    {};
   const tipoDocumento = elegirMarcador(
     [
       proveedor.tipoDocumento,

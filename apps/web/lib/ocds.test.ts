@@ -502,3 +502,60 @@ test("filtra nombres con forma de identificador o documento y conserva nombres p
   expect(real.awards[0].suppliers[0].name).toBe("PAOLA ANDREA GOMEZ");
   expect(real.parties[1].name).toBe("PAOLA ANDREA GOMEZ");
 });
+
+test("falla cerrado cuando proveedor.verificacion no es nulo ni un objeto plano", () => {
+  const malformados: unknown[] = [
+    "juridica",
+    true,
+    false,
+    123,
+    [],
+    ["juridica"],
+    new Date("2026-01-01"),
+  ];
+  for (const [i, verificacion] of malformados.entries()) {
+    // Con NIT presente en RUES -> nunca publica CO-NIT, falla cerrado y rechaza exportación
+    expect(() =>
+      construirPaqueteOcdsSecop(
+        datosPrueba(
+          [
+            contratoBase({
+              id: `CO1.PCCNTR.MAL${i}`,
+              proveedor: {
+                id: "900123456",
+                nombre: "EMPRESA VERIFICACION MALFORMADA",
+                tipo: "juridica",
+                verificacion,
+              },
+            }),
+          ],
+          ["900123456"],
+        ),
+        "https://control-vivo.example/api/publico/ocds",
+      ),
+    ).toThrow(/Exportación OCDS rechazada/);
+
+    // Con ID opaco -> emite CO-PARTE-<contrato>, nunca CO-NIT ni identifier
+    const salida = construirPaqueteOcdsSecop(
+      datosPrueba(
+        [
+          contratoBase({
+            id: `CO1.PCCNTR.MALOP${i}`,
+            proveedor: {
+              id: `persona-${i + 1}`,
+              nombre: "EMPRESA VERIFICACION MALFORMADA",
+              tipo: "juridica",
+              verificacion,
+            },
+          }),
+        ],
+        ["900123456"],
+      ),
+      "https://control-vivo.example/api/publico/ocds",
+    );
+    expect(salida.releases[0].awards[0].suppliers[0].id).toBe(
+      `${PREFIJO_PARTE_CONTRATO}-CO1.PCCNTR.MALOP${i}`,
+    );
+    expect(salida.releases[0].parties[1].identifier).toBeUndefined();
+  }
+});
