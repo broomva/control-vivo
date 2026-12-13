@@ -7,3 +7,7 @@ Se seleccionaron las unidades con nombre de Colombia (adm0_a3 COL), se simplific
 ## Cabeceras municipales
 
 El archivo municipios.json se deriva de [DIVIPOLA, códigos municipios](https://www.datos.gov.co/d/gdxc-w37w) del Departamento Administrativo Nacional de Estadística (DANE). Conserva solo el código y las coordenadas de longitud y latitud, con coma decimal convertida a punto. Esta adaptación de las coordenadas se distribuye bajo la misma [licencia CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Globo
+
+`tierra.bin` conserva la silueta de tierra firme de Natural Earth usada en el video de Control Vivo. Es una máscara de 30 000 muestras de la esfera de Fibonacci, sin datos de contratos. Para cada índice `i` desde cero se marca el bit `i % 8` del byte `floor(i / 8)` si algún polígono terrestre de la escena contiene el punto de longitud `(i × 137.507764) % 360 − 180` grados y latitud `asin(2 × (i + 0.5) / 30000 − 1)` radianes. El navegador reconstruye solo los puntos marcados. Los límites departamentales y las cabeceras se proyectan sobre la misma esfera.
