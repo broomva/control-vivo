@@ -2,13 +2,16 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expedientesDeAlertas } from "@/lib/alertas-mesa";
 import type { ContratoSecop } from "@/lib/atlas/sismo";
+import { formatearCop } from "@/lib/formato";
 import { leerAlertas } from "@/lib/lecturas";
+import { redactarSolicitud } from "@/lib/rutas-control";
 import {
   leerEntrada,
   reproducirEnEspacio,
 } from "../../../../packages/kernel/scripts/reproducir";
 import { prepararBaseDePrueba } from "../../../../packages/kernel/src/pruebas";
-import { AlertasPorOrigen } from "./alertas";
+import { alertaCapacidadFinanciera } from "../../../../packages/kernel/src/verificaciones/capacidad";
+import { AlertasPorOrigen, solicitudDeMesa } from "./alertas";
 
 test("cada alerta del corte se enlaza al intento o al primer contrato de la inscripción, incluso si se bloqueó", async () => {
   const base = await prepararBaseDePrueba();
@@ -51,6 +54,7 @@ test("cada alerta del corte se enlaza al intento o al primer contrato de la insc
         contratos={contratos}
       />,
     );
+    expect(html.match(/Qué se puede hacer/g)?.length).toBe(filas.length);
     expect(html).toContain("Motor de reglas");
     expect(html).toContain("Registro del proveedor");
     expect(
@@ -67,3 +71,154 @@ test("cada alerta del corte se enlaza al intento o al primer contrato de la insc
     await base.cerrar();
   }
 }, 60000);
+
+test("el borrador de cada alerta conserva su propio mensaje y sus importes", () => {
+  const contrato = {
+    id: "EXP-42",
+    entidad: { nombre: "Entidad de prueba" },
+    valorCop: "12000000",
+    url: "https://www.contratos.gov.co/consulta/EXP-42",
+  } as ContratoSecop;
+  for (const [valor, otro] of [
+    ["1500000", "1700000"],
+    ["1700000", "1500000"],
+  ]) {
+    const mensaje = `La factura registra ${valor} pesos por encima de lo asignado.`;
+    const alerta = {
+      codigo: "FACTURADO_SUPERA_ASIGNADO",
+      mensaje,
+      datos: { diferenciaCop: valor, nitEmisor: "9988776655" },
+    };
+    const props = solicitudDeMesa(alerta, contrato, false);
+    const texto = redactarSolicitud(props, props.contrato);
+    expect(texto).toContain(mensaje);
+    expect(texto).not.toContain(otro);
+    expect(texto).toContain(`Diferencia: ${formatearCop(valor)}`);
+    expect(texto).toContain(
+      "Contrato EXP-42. Valor del contrato: $ 12.000.000",
+    );
+    expect(texto).toContain(
+      "el total facturado superaba el monto de la compra",
+    );
+    expect(texto).not.toContain("9988776655");
+  }
+});
+
+test("la solicitud conserva la frase factual y excluye señalamientos y documentos del mensaje", () => {
+  const mensaje =
+    "La factura registra $ 1.200. Posible fraude. Cédula 12.345.678.";
+  const props = solicitudDeMesa(
+    { codigo: "AGENTE_NOTA", mensaje, datos: {} },
+    undefined,
+    false,
+  );
+  const texto = redactarSolicitud(props, props.contrato);
+  expect(texto).toContain("La factura registra $ 1.200.");
+  expect(texto).not.toMatch(
+    /12\.345\.678|irregular|sospechoso|fraude|corrupción|delito/i,
+  );
+});
+
+test("la solicitud conserva las fechas y oculta solo el número de documento", () => {
+  const mensaje =
+    "La factura llegó el 2026-09-22. Se recibió el 22/09/2026 con la cédula 12.345.678 en el expediente.";
+  const props = solicitudDeMesa(
+    { codigo: "AGENTE_NOTA", mensaje, datos: {} },
+    undefined,
+    false,
+  );
+  const texto = redactarSolicitud(props, props.contrato);
+  expect(texto).toContain("La factura llegó el 2026-09-22.");
+  expect(texto).toContain(
+    "Se recibió el 22/09/2026 con la cédula [número omitido] en el expediente.",
+  );
+  expect(texto).not.toContain("12.345.678");
+});
+
+test("sin contrato enlazado la Mesa conserva el expediente público y oculta el documento en pantalla y en la solicitud", () => {
+  const mensaje =
+    "La factura del expediente CO1.PCCNTR.1234567 está pendiente. C.C. 12.345.678.";
+  const alerta = {
+    id: "fila",
+    codigo: "AGENTE_NOTA",
+    mensaje,
+    datos: {},
+    creadoEn: "2026-12-13",
+    actionId: "agente.nota",
+    nivel: "aviso",
+    estado: "abierta",
+  } as const;
+  const html = renderToStaticMarkup(
+    <AlertasPorOrigen
+      alertas={[alerta]}
+      expedientes={new Map()}
+      contratos={[]}
+    />,
+  );
+  const props = solicitudDeMesa(alerta, undefined, false);
+  for (const salida of [html, redactarSolicitud(props)]) {
+    expect(salida).toContain(
+      "La factura del expediente CO1.PCCNTR.1234567 está pendiente.",
+    );
+    expect(salida).toContain("C.C. [número omitido]");
+    expect(salida).not.toContain("12.345.678");
+  }
+});
+
+test.each([
+  ["Se solicitó el informe de supervisión a la oficina anticorrupción.", true],
+  [
+    "La Secretaría de Transparencia remitió una copia de la Ley anticorrupción.",
+    true,
+  ],
+  ["Se escribió a la Comisión de Lucha contra la Corrupción de Bogotá.", true],
+  ["El proveedor es corrupto", false],
+  ["Se denunció corrupción del contratista", false],
+  ["Hay corrupción en la empresa.", false],
+  ["Se atribuyen actos de corrupción al proveedor.", false],
+] as const)("nota para la solicitud: %s", (mensaje, conservar) => {
+  const props = solicitudDeMesa(
+    { codigo: "AGENTE_NOTA", mensaje, datos: {} },
+    undefined,
+    false,
+  );
+  const texto = redactarSolicitud(props);
+  if (conservar) expect(texto).toContain(mensaje);
+  else expect(texto).not.toContain(mensaje);
+});
+
+test("la solicitud conserva la gestión documentada en una nota mixta", () => {
+  const mensaje = "Se recibió el informe, pero el proveedor es corrupto.";
+  const props = solicitudDeMesa(
+    { codigo: "AGENTE_NOTA", mensaje, datos: {} },
+    undefined,
+    false,
+  );
+  const texto = redactarSolicitud(props);
+  expect(texto).toContain("Se recibió el informe.");
+  expect(texto).not.toContain("corrupto");
+});
+
+test("la comparación real de capacidad financiera sobrevive en Mesa y en el borrador", () => {
+  const resultado = alertaCapacidadFinanciera(50000000n, "20000000", null);
+  if (!resultado) throw new Error("Se esperaba la alerta de capacidad");
+  const alerta = {
+    ...resultado,
+    datos: resultado.datos ?? {},
+    id: "fila",
+    creadoEn: "2026-09-22T10:00:00Z",
+    actionId: "asignacion.crear",
+    estado: "abierta" as const,
+  };
+  expect(alerta.mensaje).toContain("50000000/20000000 COP");
+  const html = renderToStaticMarkup(
+    <AlertasPorOrigen
+      alertas={[alerta]}
+      expedientes={new Map()}
+      contratos={[]}
+    />,
+  );
+  const props = solicitudDeMesa(alerta, undefined, false);
+  expect(html).toContain(alerta.mensaje);
+  expect(redactarSolicitud(props)).toContain(alerta.mensaje);
+});

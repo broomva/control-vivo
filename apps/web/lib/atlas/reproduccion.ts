@@ -168,17 +168,18 @@ export function explicaciones(e: Evaluacion, r: Reproduccion) {
     return [
       motivos.get(e.motivo) ?? "El corte no permite evaluar este contrato.",
     ];
-  return e.alertas.map((codigo) => {
-    const origen = r.porAlerta.find((a) => a.codigo === codigo)?.origen;
-    const texto =
-      reglas.get(codigo) ??
-      "La simulación requiere una comprobación adicional.";
-    return origen === "dato_no_publico" ||
-      codigo === "PROVEEDOR_EN_REVISION" ||
-      codigo === "PRECIO_SIN_COMPARAR"
-      ? `sin dato público · ${texto}`
-      : texto;
-  });
+  return e.alertas.map((codigo) => explicacionDeAlerta(codigo, r));
+}
+
+export function explicacionDeAlerta(codigo: string, r: Reproduccion) {
+  const origen = r.porAlerta.find((a) => a.codigo === codigo)?.origen;
+  const texto =
+    reglas.get(codigo) ?? "La simulación requiere una comprobación adicional.";
+  return origen === "dato_no_publico" ||
+    codigo === "PROVEEDOR_EN_REVISION" ||
+    codigo === "PRECIO_SIN_COMPARAR"
+    ? `sin dato público · ${texto}`
+    : texto;
 }
 
 // Las referencias técnicas quedan en el enlace a la fuente, fuera de la

@@ -24,6 +24,7 @@ import {
   type ReactNode,
 } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { RutasControl } from "@/components/rutas-control";
 import {
   Alertas,
   Compras,
@@ -88,7 +89,7 @@ function html(datos: VistaCiudadana) {
 /**
  * Lo que viaja en la carga de React Server Components: cada elemento con su
  * llave y sus props (sin hijos), con los componentes del servidor resueltos.
- * `Link` es un componente de cliente: sus props viajan tal cual.
+ * Las props de Link y RutasControl cruzan el límite de cliente tal cual.
  */
 function cargaRsc(nodo: ReactNode): string[] {
   const salida: string[] = [];
@@ -100,7 +101,11 @@ function cargaRsc(nodo: ReactNode): string[] {
     }
     const el = n as ReactElement<Record<string, unknown>>;
     const { children, ...props } = el.props;
-    if (typeof el.type === "function" && el.type !== Link) {
+    if (
+      typeof el.type === "function" &&
+      el.type !== Link &&
+      el.type !== RutasControl
+    ) {
       salida.push(JSON.stringify({ llave: el.key }));
       return visitar((el.type as (p: unknown) => ReactNode)(el.props));
     }
