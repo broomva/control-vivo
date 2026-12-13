@@ -133,3 +133,30 @@ test("cada JSDoc de privacidad describe la función que documenta", async () => 
     /^\/\*\* [^\n]+ \*\/$/,
   );
 });
+
+test.each([
+  "https://www.dane.gov.co/index.php/estadisticas-por-tema/precios-y-costos",
+  "https://www.homecenter.com.co/homecenter-co/product/12345/cemento-gris-50kg",
+  "https://www.eltiempo.com/economia/sectores/precio-del-cemento-en-colombia",
+  "https://www.mercadolibre.com.co/cemento-gris-argos-50-kg/p/MCO123456",
+])("la autorización de %s solo cubre la URL exacta", (fuente) => {
+  const evaluar = (texto: string, autorizada: boolean) =>
+    evaluarGuardaSalida({
+      texto,
+      urlBase: "https://control.example",
+      resultadosHerramientas: autorizada
+        ? [
+            {
+              herramienta: "buscar_en_la_web",
+              salida: { resultados: [{ titulo: "Fuente", url: fuente }] },
+            },
+          ]
+        : [],
+    }).violaciones.map((v) => v.codigo);
+  expect(evaluar(fuente, false)).toContain("ENLACE_NO_AUTORIZADO");
+  expect(evaluar(fuente, true)).toEqual([]);
+  expect(evaluar(`AGU-01\n${fuente}`, true)).toContain("CODIGO_RUBRO_INTERNO");
+  expect(evaluar(`Bearer ${crypto.randomUUID()}\n${fuente}`, true)).toContain(
+    "SECRETO_O_CREDENCIAL",
+  );
+});

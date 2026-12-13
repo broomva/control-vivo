@@ -418,11 +418,11 @@ export function evaluarGuardaSalida(params: {
   // 2. Secretos, tokens y asignaciones de credenciales
   for (const patron of PATRONES_SECRETO) {
     patron.lastIndex = 0;
-    const m = patron.exec(textoSensible);
+    const m = patron.exec(textoSinIdsNiEnlaces);
     if (m) {
       violaciones.push({
         codigo: "SECRETO_O_CREDENCIAL",
-        diagnostico: describirCita(textoSensible, m.index, m[0]),
+        diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, m[0]),
         detalle: "Posible credencial o cadena tipo token detectada.",
       });
       break;
@@ -433,11 +433,11 @@ export function evaluarGuardaSalida(params: {
   if (!esFuncionario) {
     for (const patron of PATRONES_CODIGO_RUBRO) {
       patron.lastIndex = 0;
-      const m = patron.exec(textoSensible);
+      const m = patron.exec(textoSinIdsNiEnlaces);
       if (m) {
         violaciones.push({
           codigo: "CODIGO_RUBRO_INTERNO",
-          diagnostico: describirCita(textoSensible, m.index, m[0]),
+          diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, m[0]),
           detalle: "Código interno de rubro no permitido en alcance público.",
         });
         break;
