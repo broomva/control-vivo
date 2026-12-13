@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import {
   copATexto,
   copDesdeTexto,
+  esPersonaJuridica,
   partePublica,
   type RegistroParte,
 } from "@control-vivo/ontology";
@@ -27,6 +29,20 @@ interface Movimiento {
   clase: "factura" | "recibido" | "pago";
 }
 
+const ESPACIO_HASH_PARTE = "control-vivo:ocds:parte:v1";
+
+function idParteMesa(
+  rol: "buyer" | "supplier",
+  workspaceId: string,
+  parteId: string,
+): string {
+  const resumen = createHash("sha256")
+    .update(`${ESPACIO_HASH_PARTE}|${rol}|mesa|${workspaceId}|${parteId}`)
+    .digest("hex")
+    .slice(0, 16);
+  return `CO-HASH-${resumen}`;
+}
+
 // OCDS exige números JSON. Bun y Node 24 permiten escribir los dígitos
 // directamente, incluso por encima del máximo entero seguro de Number.
 function valor(monto: string) {
@@ -37,8 +53,7 @@ function valor(monto: string) {
   };
 }
 
-/** La clave identifica al registro, incluso si comparte documento con otra parte. */
-export async function leerPartes(tx: Tx, workspaceId: string) {
+async function cargarPartes(tx: Tx, workspaceId: string) {
   const { rows } = await tx.query<RegistroParte>(
     `select 'aportante' as clase, id, nombre, tipo, null::jsonb as verificacion
        from actores where workspace_id = $1
@@ -47,12 +62,37 @@ export async function leerPartes(tx: Tx, workspaceId: string) {
        from proveedores where workspace_id = $1`,
     [workspaceId],
   );
-  const partes = new Map(
-    rows.map((r) => [`${r.clase}:${r.id}`, partePublica(r)]),
+  return new Map(
+    rows.map((r) => [
+      `${r.clase}:${r.id}`,
+      { ...partePublica(r), juridica: esPersonaJuridica(r) },
+    ]),
   );
+}
+
+/** La clave identifica al registro, incluso si comparte documento con otra parte.
+ * Devuelve `{}` cuando el nombre no es publicable (por ejemplo un documento). */
+export async function leerPartes(tx: Tx, workspaceId: string) {
+  const partes = await cargarPartes(tx, workspaceId);
   return (clase: RegistroParte["clase"], id: string) => {
     const parte = partes.get(`${clase}:${id}`);
     return parte?.publica ? { name: parte.nombre } : {};
+  };
+}
+
+/** Solo para exportación OCDS: sustituye nombres rechazados por una etiqueta neutra. */
+async function leerPartesOcds(tx: Tx, workspaceId: string) {
+  const partes = await cargarPartes(tx, workspaceId);
+  return (clase: RegistroParte["clase"], id: string) => {
+    const parte = partes.get(`${clase}:${id}`);
+    if (!parte) return {};
+    if (parte.publica) return { name: parte.nombre };
+    return {
+      name:
+        clase === "proveedor" && !parte.juridica
+          ? "Persona natural"
+          : "Nombre reservado",
+    };
   };
 }
 
@@ -99,7 +139,7 @@ export function leerPaqueteOcds(workspaceId: string, uri: string) {
       [workspaceId],
     );
     if (!compras.length) return undefined;
-    const nombre = await leerPartes(tx, workspaceId);
+    const nombre = await leerPartesOcds(tx, workspaceId);
     // Una fila por hecho, sin multiplicar los pagos por el número de recibidos.
     const { rows } = await tx.query<Movimiento>(
       `select 'factura' as clase, f.asignacion_id, f.id, f.creado_en, null::bigint as monto_cop
@@ -131,9 +171,11 @@ export function leerPaqueteOcds(workspaceId: string, uri: string) {
     ).creado_en.toISOString();
     const releases = compras.map((a) => {
       const ocid = `ocds-provisional-${a.id}`;
-      // Referencias locales a la compra, independientes de la identidad.
-      const buyer = { id: `comprador-${a.id}` };
-      const supplier = { id: `proveedor-${a.id}` };
+      // Identificadores estables por parte con hash determinista, sin exponer documentos ni UUID.
+      const buyer = { id: idParteMesa("buyer", workspaceId, a.actor_id) };
+      const supplier = {
+        id: idParteMesa("supplier", workspaceId, a.proveedor_id),
+      };
       const clave = normalizarItem(a.concepto);
       const item = ITEMS_REFERENCIA.find((i) => i.clave === clave);
       const items = item

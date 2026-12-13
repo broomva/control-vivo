@@ -107,7 +107,7 @@ function Fuente({
       tabIndex={principal ? undefined : -1}
       href={corte.fuente}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
     >
       Datos reales · SECOP II <span>· Corte {corte.corte} ↗</span>
     </a>
@@ -292,7 +292,7 @@ export function Relato({
             cubrir ese gasto.
           </p>
         </div>
-        <Plan albergue={albergue} />
+        <Plan albergue={albergue} corte={corte?.corte} />
       </Escena>
       <Escena
         id="cupo"
@@ -318,7 +318,7 @@ export function Relato({
         pie="Comparo los datos del proveedor con los registros públicos de SECOP y RUES."
       >
         <h2>¿Quién se comprometió a entregar el albergue?</h2>
-        <Grafo albergue={albergue} />
+        <Grafo albergue={albergue} corte={corte?.corte} />
       </Escena>
       <Escena
         id="controles"
@@ -377,11 +377,12 @@ export function Relato({
         <Trazabilidad albergue={albergue} />
         <div className="cv-origen">
           {albergue && (
-            <a href={albergue.enlace} target="_blank" rel="noreferrer">
+            <a href={albergue.enlace} target="_blank" rel="noopener noreferrer">
               Albergue temporal · Ver contrato en SECOP II ↗
             </a>
           )}
           <span>
+            {corte ? `Fuente: SECOP II, corte ${corte.corte}. ` : ""}
             Estos datos no confirman quién autorizó el gasto ni quién recibió la
             entrega.
           </span>
@@ -401,12 +402,17 @@ export function Relato({
             {albergue ? (
               <>
                 El{" "}
-                <a href={albergue.enlace} target="_blank" rel="noreferrer">
+                <a
+                  href={albergue.enlace}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   contrato del albergue ↗
                 </a>{" "}
                 se firmó el{" "}
-                <time dateTime={albergue.fecha}>{albergue.fecha}</time>. La
-                firma no confirma la fecha de entrega a cada familia.
+                <time dateTime={albergue.fecha}>{albergue.fecha}</time>
+                {corte ? ` (SECOP II, corte ${corte.corte})` : ""}. La firma no
+                confirma la fecha de entrega a cada familia.
               </>
             ) : (
               "La fecha del contrato no confirma la entrega a cada familia."
@@ -429,11 +435,28 @@ export function Relato({
       </Escena>
       <aside className="cv-creditos">
         Cartografía de{" "}
-        <a href="https://www.naturalearthdata.com/">Natural Earth</a> (dominio
-        público) y{" "}
-        <a href="https://www.datos.gov.co/d/gdxc-w37w">DANE DIVIPOLA</a>{" "}
-        (cabeceras adaptadas bajo{" "}
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+        <a
+          href="https://www.naturalearthdata.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Natural Earth
+        </a>{" "}
+        (dominio público) y{" "}
+        <a
+          href="https://www.datos.gov.co/d/gdxc-w37w"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          DANE DIVIPOLA
+        </a>{" "}
+        ({corte ? `datos.gov.co, corte ${corte.corte}; ` : ""}cabeceras
+        adaptadas bajo{" "}
+        <a
+          href="https://creativecommons.org/licenses/by-sa/4.0/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           CC BY-SA 4.0
         </a>
         ).

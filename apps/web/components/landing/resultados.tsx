@@ -77,12 +77,21 @@ export function Resultados({
                 <p>{e.hechoCorto ?? e.hecho}</p>
                 <small>
                   Firma {e.fecha} · Contrato por{" "}
-                  <span className="cv-pesos">{formatearCop(e.valor)}</span>
+                  <span className="cv-pesos">{formatearCop(e.valor)}</span> ·
+                  SECOP II, corte {corte}
                 </small>
-                <a href={e.fuente_url} target="_blank" rel="noreferrer">
+                <a
+                  href={e.fuente_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   {e.contrato} ↗
                 </a>
-                <a href={e.fuente.url} target="_blank" rel="noreferrer">
+                <a
+                  href={e.fuente.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   Fuente de la señal ↗
                 </a>
               </div>

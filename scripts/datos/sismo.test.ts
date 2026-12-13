@@ -93,7 +93,7 @@ describe("instantánea real del sismo · privacidad (Ley 1581 de 2012)", () => {
       if (c.proveedor.nombre !== null)
         expect(Boolean(c.proveedor.nombre.trim())).toBe(true);
       if (c.proveedor.tipo !== "juridica")
-        expect(c.proveedor.id).toMatch(/^secop-/);
+        expect(c.proveedor.id).toMatch(/^persona-[1-9]\d*$/);
       if (c.objeto) expect(c.objeto.length).toBeLessThanOrEqual(280);
     }
   });
@@ -326,6 +326,25 @@ describe("instantánea real del sismo · clasificación de señales y texto al v
       expect(readFileSync(join(DIR_SISMO, archivo), "utf8")).not.toMatch(
         /\bpn-\d{4}\b|anonimiz|\bdemo(?:stración)?\b/i,
       );
+    }
+  });
+
+  test("ningún archivo bajo apps/web/public/datos contiene secop-<dígitos> para proveedores no verificados", () => {
+    const dirDatos = join(process.cwd(), "apps", "web", "public", "datos");
+    const recorrer = (dir: string): string[] => {
+      const salida: string[] = [];
+      for (const entrada of readdirSync(dir, { withFileTypes: true })) {
+        const ruta = join(dir, entrada.name);
+        if (entrada.isDirectory()) salida.push(...recorrer(ruta));
+        else salida.push(ruta);
+      }
+      return salida;
+    };
+    const archivos = recorrer(dirDatos);
+    expect(archivos.length).toBeGreaterThan(0);
+    for (const archivo of archivos) {
+      const contenido = readFileSync(archivo, "utf8");
+      expect(contenido).not.toMatch(/\bsecop-\d+\b/i);
     }
   });
 });

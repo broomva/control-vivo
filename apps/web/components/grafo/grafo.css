@@ -384,6 +384,12 @@
 .ga-enlaces {
   margin: 22px 0;
 }
+.ga-fuente {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ga-suave);
+}
 .ga-panel a {
   color: #273ba5;
   min-height: 44px;
