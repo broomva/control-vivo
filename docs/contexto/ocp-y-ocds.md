@@ -61,7 +61,7 @@ Ninguna señal prueba una irregularidad: son alertas para revisar.
   | contracts | Aprobación por otra persona |
   | implementation | Pagos (`transactions`), recibidos (`milestones`) y facturas (`documents`) |
 
-- El PR #50 (en revisión) propone descargar las compras de la Vista Ciudadana en OCDS 1.1. Mientras no esté en `main`, en el pitch se dice «**podría** exportar»; cuando se una, «exporta».
+- **Control Vivo ya exporta en OCDS 1.1** (PR #50, en `main` desde `6ef089a`): las compras de la Vista Ciudadana se descargan en `/api/publico/ocds`, con nombres solo de personas jurídicas declaradas y sin documentos. Frase para el pitch: «Colombia publicó en OCDS hasta 2022; Control Vivo exporta la emergencia en ese estándar desde el día uno».
 
 ## 5. Cita verificada para el pitch
 
