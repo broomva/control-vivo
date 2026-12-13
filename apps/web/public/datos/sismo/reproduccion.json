@@ -1165,12 +1165,10 @@
     "pagosPendientesRegistro": 51,
     "pagosRechazados": 11,
     "contratosConPago": 354,
-    "alertas": 9,
+    "alertas": 6,
     "porAlerta": [
       { "codigo": "DIFERENCIA_ENTRE_FUENTES", "nivel": "revision", "n": 1 },
       { "codigo": "FACTURA_FUERA_DE_VIGENCIA", "nivel": "revision", "n": 4 },
-      { "codigo": "FACTURA_PARECIDA", "nivel": "revision", "n": 2 },
-      { "codigo": "PAGADO_SUPERA_FACTURADO", "nivel": "revision", "n": 1 },
       { "codigo": "PAGO_SIN_FACTURA", "nivel": "revision", "n": 1 }
     ]
   },
