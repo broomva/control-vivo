@@ -1,59 +1,234 @@
-import { leerTablero } from "@control-vivo/kernel";
+import {
+  leerPaginaPublica,
+  listarPagos,
+  listarRecibidos,
+} from "@control-vivo/kernel";
+import Link from "next/link";
+import { Flujo } from "@/components/atlas/flujo";
+import { Fondo } from "@/components/atlas/fondo";
+import { Territorio } from "@/components/atlas/territorio";
+import { GrafoActores } from "@/components/grafo";
+import { Control } from "@/components/mesa/control";
+import { Ejecucion } from "@/components/mesa/ejecucion";
+import { Estado } from "@/components/mesa/estado";
+import { nombreVisible, operacion } from "@/components/mesa/indicadores";
+import { Agente, Decisiones } from "@/components/mesa/operacion";
+import { Monto, Panel } from "@/components/mesa/panel";
+import { Participantes } from "@/components/mesa/participantes";
+import { Ruta } from "@/components/mesa/ruta";
+import { Geografia } from "@/components/mesa/territorio";
 import { Refrescar } from "@/components/refrescar";
-import { CabeceraTotal, ListaRubros } from "@/components/tablero";
+import { leerDetalle } from "@/lib/atlas/datos";
+import { cobertura, fondos, pagosInformados } from "@/lib/atlas/fondos";
+import { instantanea } from "@/lib/atlas/instantanea";
+import { enlacePublico, type Sismo } from "@/lib/atlas/sismo";
+import { formatearFecha } from "@/lib/formato";
+import { leerResumenPublico } from "@/lib/lecturas";
 import { sesionMesa } from "@/lib/mesa";
+import "@/app/atlas/atlas.css";
 
-export default async function TableroMesa() {
-  const sesion = await sesionMesa();
-  const tablero = await leerTablero(sesion.workspaceId);
-  if (!tablero) {
-    return (
-      <p className="text-tinta-suave">
-        El espacio de trabajo de tu usuario no existe.
-      </p>
-    );
-  }
-  return (
-    <main className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-semibold tracking-tight">
-            Cuadre por rubro
-          </h1>
-          <span className="text-[14px] text-tinta-suave">{tablero.nombre}</span>
-        </div>
-        <Refrescar leidoEn={tablero.actualizadoEn} />
-      </div>
-      <CabeceraTotal tablero={tablero} />
-      <Leyenda />
-      <ListaRubros tablero={tablero} />
-    </main>
-  );
+function nombresPublicos(datos: Sismo): Sismo {
+  return {
+    ...datos,
+    proveedores: datos.proveedores.map((p) => ({
+      ...p,
+      nombre: nombreVisible(p.nombre),
+    })),
+    contratos: datos.contratos.map((c) => ({
+      ...c,
+      entidad: { ...c.entidad, nombre: nombreVisible(c.entidad.nombre) },
+      proveedor: {
+        ...c.proveedor,
+        nombre: c.proveedor.nombre ? nombreVisible(c.proveedor.nombre) : null,
+      },
+    })),
+    flujo: {
+      ...datos.flujo,
+      nodos: datos.flujo.nodos.map((n) =>
+        n.capa === "entidad" || n.capa === "proveedor"
+          ? { ...n, etiqueta: nombreVisible(n.etiqueta) }
+          : n,
+      ),
+    },
+  };
 }
 
-function Leyenda() {
-  const items = [
-    ["bg-pagada", "Pagada"],
-    ["bg-contratada", "Contratada"],
-    ["rayado-apartada", "Apartada"],
-    ["bg-libre border border-linea", "Disponible hasta el tope"],
-    ["rayado-bloqueo", "Sin respaldo (sobre el tope)"],
-  ];
+function sedes({ contratos, territorio, necesidad }: Sismo) {
+  const grupos = Map.groupBy(contratos, (c) => c.entidad.divipola);
+  const censo = new Map(necesidad?.municipios.map((m) => [m.codigo, m]));
+  return territorio
+    .map((t) => {
+      const grupo = grupos.get(t.divipola) ?? [];
+      const m = censo.get(t.divipola);
+      return {
+        ...t,
+        pagos: pagosInformados(grupo),
+        alcance: cobertura(grupo, t),
+        ipm: m?.ipm ?? null,
+        porHogar: m?.hogares
+          ? String(BigInt(t.valorCop) / BigInt(m.hogares))
+          : null,
+      };
+    })
+    .sort((a, b) =>
+      BigInt(a.valorCop) > BigInt(b.valorCop)
+        ? -1
+        : BigInt(a.valorCop) < BigInt(b.valorCop)
+          ? 1
+          : 0,
+    );
+}
+
+export default async function TableroMesa({
+  searchParams,
+}: PageProps<"/mesa">) {
+  const { workspaceId: id, usuario } = await sesionMesa();
+  const { detalle: ampliar, municipio } = await searchParams;
+  const [pagina, corte, detalle, pagos, recibidos] = await Promise.all([
+    leerPaginaPublica(id),
+    instantanea(),
+    leerDetalle(id),
+    listarPagos(id),
+    listarRecibidos(id),
+  ]);
+  if (!pagina)
+    return <main>El espacio de trabajo de tu usuario no existe.</main>;
+  const datos = corte && nombresPublicos(corte);
+  const { tablero } = pagina;
+  const estado = operacion(pagina);
+  const { activa } = estado;
+  const fuente = datos ? `SECOP II · Corte ${datos.meta.corteDatos}` : "";
+  const interno = `Mesa · PostgreSQL · ${formatearFecha(tablero.actualizadoEn)}`;
+  const decisiones = (
+    <Decisiones
+      pagina={pagina}
+      estado={estado}
+      rol={usuario.rol}
+      fuente={interno}
+    />
+  );
+  const resumen =
+    tablero.totalComprometidoCop !== "0" ? await leerResumenPublico(id) : null;
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-tinta-suave">
-      {items.map(([clase, texto]) => (
-        <li key={texto} className="flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className={`inline-block h-3 w-5 rounded-[3px] ${clase}`}
+    <main className="mv">
+      <header className="mv-cabecera">
+        <div>
+          <p>{nombreVisible(tablero.nombre)}</p>
+          <h1>Mesa de Control</h1>
+        </div>
+        <div className="mv-lecturas">
+          {datos && (
+            <details>
+              <summary>Fuentes · {datos.meta.corteDatos}</summary>
+              <ul>
+                {datos.meta.fuentes.map((f) => {
+                  const url = enlacePublico(f.url);
+                  return (
+                    <li key={f.id}>
+                      {url ? (
+                        <a target="_blank" rel="noreferrer" href={url}>
+                          {f.nombre} ↗
+                        </a>
+                      ) : (
+                        f.nombre
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          )}
+          <div className="mv-reloj">
+            <span>Mesa</span>
+            <Refrescar leidoEn={tablero.actualizadoEn} />
+          </div>
+        </div>
+      </header>
+      {datos ? (
+        <Estado datos={datos} fuente={fuente} />
+      ) : (
+        <p className="mv-vacio">No está disponible el corte de SECOP II.</p>
+      )}
+      {activa && decisiones}
+      {resumen && (
+        <Panel id="fondo" titulo="Flujo del fondo de la Mesa" fuente={interno}>
+          <div className="atlas">
+            <Fondo />
+            <details className="mv-tabla">
+              <summary>Explorar cupos y bloqueos</summary>
+              <Flujo tablero={tablero} detalle={detalle} resumen={resumen} />
+            </details>
+          </div>
+        </Panel>
+      )}
+      {datos && (
+        <>
+          <Panel
+            id="ruta"
+            clase="mv-ruta"
+            titulo="Ruta del dinero"
+            fuente={fuente}
+          >
+            <div className="mv-linea">
+              <strong>
+                <Monto valor={datos.meta.totales.valorCop} />
+              </strong>
+              <Link href="/atlas" prefetch={false}>
+                Abrir Atlas público ↗
+              </Link>
+            </div>
+            <Ruta
+              red={fondos(datos.flujo, datos.contratos, true)}
+              capas={datos.flujo.capas}
+              total={datos.meta.totales.valorCop}
+            />
+          </Panel>
+          <Geografia
+            sedes={sedes(datos)}
+            fuente={fuente}
+            censo={datos.necesidad?.fuente.nombre}
+            ampliado={ampliar === "territorio"}
           />
-          {texto}
-        </li>
-      ))}
-      <li className="flex items-center gap-1.5">
-        <span aria-hidden className="inline-block h-3.5 w-[3px] bg-tinta" />
-        Tope, cuando un rubro lo excede
-      </li>
-    </ul>
+          {ampliar === "territorio" && (
+            <Panel
+              id="municipios"
+              titulo="Contratos por municipio"
+              fuente={fuente}
+              vista="cobertura"
+            >
+              <div className="atlas">
+                <Territorio
+                  datos={datos}
+                  senales={false}
+                  municipio={
+                    typeof municipio === "string" ? municipio : undefined
+                  }
+                />
+              </div>
+            </Panel>
+          )}
+        </>
+      )}
+      <Panel
+        id="actores"
+        titulo="Actores y recorrido del dinero"
+        fuente={fuente ? `${fuente} · ${interno}` : interno}
+        vista="ontologia"
+      >
+        <GrafoActores
+          workspaceId={id}
+          lecturas={{ tablero, detalle, pagos, recibidos }}
+        />
+      </Panel>
+      {!activa && decisiones}
+      {datos && (
+        <>
+          <Participantes datos={datos} fuente={fuente} />
+          <Control datos={datos} fuente={fuente} />
+          <Ejecucion datos={datos} fuente={fuente} />
+        </>
+      )}
+      <Agente pagina={pagina} fuente={interno} />
+    </main>
   );
 }
