@@ -50,17 +50,24 @@ const montos = {
   usadoCop: "Monto utilizado",
 };
 
+const senalamiento =
+  /(?<!\p{L})(?:corrupt[oa]s?|(?:hay|hubo|actos? de|denunci[óo])\s+corrupción|corrupción\s+(?:de(?:l| la| los| las)?\s+)(?:proveedor\p{L}*|contratistas?|empresas?|funcionari[oa]s?|servidor\p{L}*)|irregular\p{L}*|sospechos\p{L}*|fraud\p{L}*|delit\p{L}*|delincuen\p{L}*|rob[oó]|malvers\p{L}*|soborn\p{L}*)(?!\p{L})/iu;
+
 function mensajeParaSolicitud(mensaje: string) {
-  // Las notas admiten texto libre. Conservamos las frases utilizables, sin
-  // copiar señalamientos ni confundir identificadores personales con montos.
   return mensaje
     .split(/(?<=[.!?])\s+|[;\n]+/u)
-    .filter(
-      (frase) =>
-        !/irregular|sospechos|fraud|corrup|delit|delincuen|\brob[oó]\b|malvers|soborn/i.test(
-          frase,
-        ),
-    )
+    .flatMap((frase) => {
+      if (!senalamiento.test(frase)) return [frase];
+      // Solo se separan cláusulas cuando hay un señalamiento. Así una nota
+      // neutral conserva también su puntuación y sus conectores.
+      return frase
+        .split(/,?\s+(?:pero|sin embargo|aunque)\b\s*,?\s*|,\s+(?:y\s+)?/iu)
+        .map((clausula) => clausula.trim())
+        .filter((clausula) => clausula && !senalamiento.test(clausula))
+        .map((clausula) =>
+          /[.!?]$/u.test(clausula) ? clausula : `${clausula}.`,
+        );
+    })
     .join(" ")
     .trim();
 }

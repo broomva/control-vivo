@@ -163,3 +163,37 @@ test("sin contrato enlazado la Mesa conserva el expediente público y oculta el 
     expect(salida).not.toContain("12.345.678");
   }
 });
+
+test.each([
+  ["Se solicitó el informe de supervisión a la oficina anticorrupción.", true],
+  [
+    "La Secretaría de Transparencia remitió una copia de la Ley anticorrupción.",
+    true,
+  ],
+  ["Se escribió a la Comisión de Lucha contra la Corrupción de Bogotá.", true],
+  ["El proveedor es corrupto", false],
+  ["Se denunció corrupción del contratista", false],
+  ["Hay corrupción en la empresa.", false],
+  ["Se atribuyen actos de corrupción al proveedor.", false],
+] as const)("nota para la solicitud: %s", (mensaje, conservar) => {
+  const props = solicitudDeMesa(
+    { codigo: "AGENTE_NOTA", mensaje, datos: {} },
+    undefined,
+    false,
+  );
+  const texto = redactarSolicitud(props);
+  if (conservar) expect(texto).toContain(mensaje);
+  else expect(texto).not.toContain(mensaje);
+});
+
+test("la solicitud conserva la gestión documentada en una nota mixta", () => {
+  const mensaje = "Se recibió el informe, pero el proveedor es corrupto.";
+  const props = solicitudDeMesa(
+    { codigo: "AGENTE_NOTA", mensaje, datos: {} },
+    undefined,
+    false,
+  );
+  const texto = redactarSolicitud(props);
+  expect(texto).toContain("Se recibió el informe.");
+  expect(texto).not.toContain("corrupto");
+});
