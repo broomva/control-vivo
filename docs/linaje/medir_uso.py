@@ -147,7 +147,7 @@ def gemini(dirs, t0, t1, incluir):
     for f in archivos(dirs, "tmp/*/chats/*.json*", recursivo=False):
         if os.path.getmtime(f) < t0:
             continue
-        incluida = any(x in f for x in incluir)
+        incluida = "control-vivo" in f or any(x in f for x in incluir)
         usuarios, vistos, candidatos = 0, set(), []
         for linea in open(f, errors="replace"):
             try:

@@ -168,6 +168,9 @@
     arco: !!arco,
     i,
   }));
+  // El camino verde es el del agente proactivo: los PR del área agente y los
+  // de los carriles marcados como parte de ese arco (por ejemplo, #91).
+  const EN_ARCO = new Set(lanes.filter((l) => l.arco).flatMap((l) => l.prs));
   const porHost = {};
   for (const l of lanes) {
     if (!porHost[l.host]) porHost[l.host] = [];
@@ -417,15 +420,16 @@
       const edad = clamp((ahora - p.h) / 0.6);
       const r = 5 + Math.min(p.r, 6) * 1.6;
       const y = fila[p.a] + (((p.n * 37) % 9) - 4) * 6;
+      const verde = p.a === "agente" || EN_ARCO.has(p.n);
       x.save();
       x.globalAlpha *= sal;
       x.beginPath();
       x.arc(hx(p.h), y, r * (0.4 + 0.6 * ease(edad)), 0, Math.PI * 2);
-      x.fillStyle = p.a === "agente" ? C.ok : C.tinta;
-      x.globalAlpha *= p.a === "agente" ? 0.95 : 0.55;
+      x.fillStyle = verde ? C.ok : C.tinta;
+      x.globalAlpha *= verde ? 0.95 : 0.55;
       x.fill();
       x.restore();
-      if (p.a === "agente") {
+      if (verde) {
         if (previo)
           linea(previo[0], previo[1], hx(p.h), y, 1, {
             color: C.ok,
