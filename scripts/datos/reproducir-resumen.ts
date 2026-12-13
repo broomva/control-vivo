@@ -75,6 +75,8 @@ export interface ResumenFacturacionSecop {
   pagadoCop: string;
   pagosPlaneados: number;
   planeadoCop: string;
+  pagosPendientesRegistro: number;
+  pagosRechazados: number;
   contratosConPago: number;
   alertas: number;
   porAlerta: { codigo: string; nivel: NivelAlerta; n: number }[];
@@ -218,7 +220,7 @@ export function resumir(
       `El motor evaluó ${totales.contratos - totales.noEvaluados.n} de ${totales.contratos} contratos y dejó ${totales.noEvaluados.n} sin evaluar (${porMotivo.PERSONA_NATURAL.n} por tratarse de personas naturales, ${porMotivo.SIN_MAPEO.n} por falta de un rubro compatible, ${porMotivo.REGISTRO_INCOMPLETO.n} por datos de registro incompletos y ${porMotivo.MONTO_CERO.n} por valor cero).`,
       ...(facturacionSecop
         ? [
-            `Las ${facturacionSecop.facturas} facturas (${facturacionSecop.contratosConFactura} contratos) y ${facturacionSecop.pagos} filas de pagos (${facturacionSecop.pagosPagados} pagadas con fecha real y ${facturacionSecop.pagosPlaneados} planeadas, en ${facturacionSecop.contratosConPago} contratos) de SECOP II pasaron por el ejecutor con clave determinística marcada como sin_cufe (sin inventar CUFE). El corte no publica fecha de fin del contrato y omite alertas por fila donde fecha y monto no tienen asociación única.`,
+            `Las ${facturacionSecop.facturas} facturas (${facturacionSecop.contratosConFactura} contratos) y ${facturacionSecop.pagos} filas de pagos (${facturacionSecop.pagosPagados} pagadas con fecha real, ${facturacionSecop.pagosPlaneados} planeadas, ${facturacionSecop.pagosPendientesRegistro} pendientes de registro y ${facturacionSecop.pagosRechazados} rechazadas, en ${facturacionSecop.contratosConPago} contratos) de SECOP II pasaron por el ejecutor con clave determinística marcada como sin_cufe (sin inventar CUFE). El corte no publica fecha de fin del contrato y omite alertas por fila cuando el contrato tiene filas sin fecha, en cero o sin asociación única fecha-monto.`,
           ]
         : []),
     ],

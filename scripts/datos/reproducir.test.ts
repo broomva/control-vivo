@@ -575,8 +575,10 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
     pagadoCop: "20177191226",
     pagosPlaneados: 342,
     planeadoCop: "11021313867",
+    pagosPendientesRegistro: 51,
+    pagosRechazados: 11,
     contratosConPago: 354,
-    alertas: 10,
+    alertas: 9,
   });
   expect(
     resumir(
@@ -661,4 +663,222 @@ test("reproducir procesa facturas sin CUFE y pagos en modo reanudable sin duplic
     reanudable: { prefijo: "fix:v1:" },
   });
   expect(r2.facturacionSecop).toEqual(r1.facturacionSecop);
+});
+
+test("R87b: fila en cero fechada + fila positiva sin fecha dejan fechaFactura y claseNumero en null sin emitir alerta", async () => {
+  const { prepararFacturasYPagosSecop, reproducir } = await import(
+    "./reproducir"
+  );
+  const c1 = contratoEjemplo({
+    id: "CO1.PCCNTR.ZERO.UNDATED",
+    firmadoEn: "2026-08-25",
+    valorCop: "4132000",
+    proveedor: {
+      id: "900646125",
+      nombre: "PROVEEDOR PRUEBA S.A.S.",
+      tipo: "juridica",
+    },
+  });
+  const prep = prepararFacturasYPagosSecop(
+    [
+      {
+        id: c1.id,
+        estado: "En Gestión",
+        valorTotalCop: "4132000",
+        pagoConfirmado: false,
+      },
+      {
+        id: c1.id,
+        estado: "Registro",
+        valorTotalCop: "0",
+        pagoConfirmado: false,
+      },
+    ],
+    [],
+    [
+      [c1.id, null, null],
+      [c1.id, 4, "2026-08-11 09:00:00"],
+    ],
+  );
+  expect(prep.facturas).toHaveLength(2);
+  expect(prep.facturas.every((f) => f.fechaFactura === null)).toBe(true);
+  expect(prep.facturas.every((f) => f.claseNumero === null)).toBe(true);
+
+  const c2 = contratoEjemplo({
+    id: "CO1.PCCNTR.AMBIG.CLASES",
+    firmadoEn: "2026-09-03",
+    valorCop: "200000000",
+    proveedor: {
+      id: "900646125",
+      nombre: "PROVEEDOR PRUEBA S.A.S.",
+      tipo: "juridica",
+    },
+  });
+  const prep2 = prepararFacturasYPagosSecop(
+    [
+      {
+        id: c2.id,
+        estado: "En Gestión",
+        valorTotalCop: "181165347",
+        pagoConfirmado: false,
+      },
+      {
+        id: c2.id,
+        estado: "En Gestión",
+        valorTotalCop: "45299561",
+        pagoConfirmado: false,
+      },
+    ],
+    [],
+    [
+      [c2.id, 97, "2026-09-14 21:20:00"],
+      [c2.id, 149, "2026-11-27 21:03:00"],
+    ],
+  );
+  // Clases distintas + montos distintos: no se persiste claseNumero por posición, pero sí suma por clases distintas
+  expect(prep2.facturas.every((f) => f.claseNumero === null)).toBe(true);
+  expect(prep2.facturas.every((f) => f.fechaFactura === null)).toBe(true);
+
+  const { facturas, pagos } = prepararFacturasYPagosSecop(
+    [
+      {
+        id: c1.id,
+        estado: "En Gestión",
+        valorTotalCop: "4132000",
+        pagoConfirmado: false,
+      },
+      {
+        id: c1.id,
+        estado: "Registro",
+        valorTotalCop: "0",
+        pagoConfirmado: false,
+      },
+      {
+        id: c2.id,
+        estado: "En Gestión",
+        valorTotalCop: "181165347",
+        pagoConfirmado: false,
+      },
+      {
+        id: c2.id,
+        estado: "En Gestión",
+        valorTotalCop: "45299561",
+        pagoConfirmado: false,
+      },
+    ],
+    [],
+    [
+      [c1.id, null, null],
+      [c1.id, 4, "2026-08-11 09:00:00"],
+      [c2.id, 97, "2026-09-14 21:20:00"],
+      [c2.id, 149, "2026-11-27 21:03:00"],
+    ],
+  );
+  const res = await reproducir(
+    {
+      contratos: [c1, c2],
+      proveedores: [
+        {
+          id: "900646125",
+          tipo: "juridica",
+          nombre: "PROVEEDOR PRUEBA S.A.S.",
+          ciiu: "4711",
+          constituidaEn: "2020-01-01",
+          enListaRestrictiva: false,
+          enBoletinResponsables: false,
+          sanciones: [],
+        },
+      ],
+      facturas,
+      pagos,
+    },
+    {
+      corteDatos: "2026-12-12",
+      motorCommit: "0000000000000000000000000000000000000000",
+      ejecutar: async (actionId, _payload) => {
+        if (actionId === "actor.registrar")
+          return {
+            ok: true,
+            actionId,
+            decision: "permitido",
+            alertas: [],
+            datos: { actorId: "a" },
+          };
+        if (actionId === "rubro.crear")
+          return {
+            ok: true,
+            actionId,
+            decision: "permitido",
+            alertas: [],
+            datos: { rubroId: "r" },
+          };
+        if (actionId === "proveedor.inscribir")
+          return {
+            ok: true,
+            actionId,
+            decision: "permitido",
+            alertas: [],
+            datos: { proveedorId: "p" },
+          };
+        if (actionId === "asignacion.crear")
+          return {
+            ok: true,
+            actionId,
+            decision: "permitido",
+            alertas: [],
+            datos: { asignacionId: "asig" },
+          };
+        if (actionId === "factura.secop") {
+          const { evaluarFacturaSecop } = await import(
+            "@control-vivo/ontology"
+          );
+          const p = _payload as {
+            claveSecop: string;
+            contratoId: string;
+            montoCop: string;
+            valorContratoCop: string;
+            claseNumero: number | null;
+            facturadoClasesDistintasContratoCop: string | null;
+            fechaFactura: string | null;
+            fechaInicioContrato: string;
+            fechaFinContrato: string | null;
+          };
+          const alertas = evaluarFacturaSecop({
+            claveSecop: p.claveSecop,
+            contratoId: p.contratoId,
+            montoCop: BigInt(p.montoCop),
+            facturadoClasesPrevioCop: 0n,
+            valorContratoCop: BigInt(p.valorContratoCop),
+            claseNumero: p.claseNumero,
+            facturadoClasesDistintasContratoCop:
+              p.facturadoClasesDistintasContratoCop !== null
+                ? BigInt(p.facturadoClasesDistintasContratoCop)
+                : null,
+            fechaFactura: p.fechaFactura,
+            fechaInicioContrato: p.fechaInicioContrato,
+            fechaFinContrato: p.fechaFinContrato,
+            duplicadoMismaFechaMonto: false,
+          });
+          return {
+            ok: true,
+            actionId,
+            decision: alertas.length ? "revision" : "permitido",
+            alertas,
+            datos: { secopFacturaId: "f" },
+          };
+        }
+        return {
+          ok: true,
+          actionId,
+          decision: "permitido",
+          alertas: [],
+          datos: {},
+        };
+      },
+    },
+  );
+  // c1 emite 0 alertas (no presta la fecha del registro en cero); c2 emite solo DIFERENCIA_ENTRE_FUENTES
+  expect(res.facturacionSecop?.porAlerta).toEqual([
+    { codigo: "DIFERENCIA_ENTRE_FUENTES", nivel: "revision", n: 1 },
+  ]);
 });

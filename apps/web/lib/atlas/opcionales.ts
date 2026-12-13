@@ -99,6 +99,8 @@ export const esquemaReproduccion = z.object({
       pagadoCop: pesos,
       pagosPlaneados: z.int().nonnegative(),
       planeadoCop: pesos,
+      pagosPendientesRegistro: z.int().nonnegative(),
+      pagosRechazados: z.int().nonnegative(),
       contratosConPago: z.int().nonnegative(),
       alertas: z.int().nonnegative(),
       porAlerta: z.array(

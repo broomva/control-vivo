@@ -25,6 +25,7 @@ registrarHandler(
       fechaInicioContrato,
       fechaFinContrato = null,
       claseNumero = null,
+      facturadoClasesDistintasContratoCop = null,
       secuencia,
     },
   ) => {
@@ -106,6 +107,10 @@ registrarHandler(
       valorContratoCop: valorContrato,
       claseNumero,
       claseYaRegistrada: previa.clase_ya_registrada,
+      facturadoClasesDistintasContratoCop:
+        facturadoClasesDistintasContratoCop !== null
+          ? copDesdeTexto(facturadoClasesDistintasContratoCop)
+          : null,
       fechaFactura,
       fechaInicioContrato,
       fechaFinContrato,

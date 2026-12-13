@@ -301,6 +301,7 @@ export interface EvaluacionFacturaSecop {
   valorContratoCop: bigint;
   claseNumero?: number | null;
   claseYaRegistrada?: boolean;
+  facturadoClasesDistintasContratoCop?: bigint | null;
   fechaFactura: string | null;
   fechaInicioContrato: string;
   fechaFinContrato?: string | null;
@@ -327,6 +328,7 @@ export function evaluarFacturaSecop(entrada: EvaluacionFacturaSecop): Alerta[] {
     valorContratoCop,
     claseNumero = null,
     claseYaRegistrada = false,
+    facturadoClasesDistintasContratoCop = null,
     fechaFactura,
     fechaInicioContrato,
     fechaFinContrato = null,
@@ -344,23 +346,26 @@ export function evaluarFacturaSecop(entrada: EvaluacionFacturaSecop): Alerta[] {
     montoCop: montoCop.toString(),
   };
 
-  if (montoCop > 0n && claseNumero !== null && !claseYaRegistrada) {
-    const acumulado = facturadoClasesPrevioCop + montoCop;
-    if (acumulado > valorContratoCop) {
-      const diferencia = acumulado - valorContratoCop;
-      alertas.push({
-        nivel: "revision",
-        codigo: "DIFERENCIA_ENTRE_FUENTES",
-        mensaje: `Diferencia entre fuentes en SECOP II sin CUFE (${claveSecop})${fechaTexto}: facturas de clases distintas suman ${formatearCop(acumulado)} y superan el valor del contrato (${formatearCop(valorContratoCop)}) en ${formatearCop(diferencia)}; requiere revisión.`,
-        datos: {
-          ...baseDatos,
-          claseNumero,
-          facturadoCop: acumulado.toString(),
-          valorContratoCop: valorContratoCop.toString(),
-          diferenciaCop: diferencia.toString(),
-        },
-      });
-    }
+  const acumuladoClases =
+    facturadoClasesDistintasContratoCop !== null
+      ? facturadoClasesDistintasContratoCop
+      : montoCop > 0n && claseNumero !== null && !claseYaRegistrada
+        ? facturadoClasesPrevioCop + montoCop
+        : null;
+  if (acumuladoClases !== null && acumuladoClases > valorContratoCop) {
+    const diferencia = acumuladoClases - valorContratoCop;
+    alertas.push({
+      nivel: "revision",
+      codigo: "DIFERENCIA_ENTRE_FUENTES",
+      mensaje: `Diferencia entre fuentes en SECOP II sin CUFE (${claveSecop})${fechaTexto}: facturas de clases distintas suman ${formatearCop(acumuladoClases)} y superan el valor del contrato (${formatearCop(valorContratoCop)}) en ${formatearCop(diferencia)}; requiere revisión.`,
+      datos: {
+        ...baseDatos,
+        ...(claseNumero !== null ? { claseNumero } : {}),
+        facturadoCop: acumuladoClases.toString(),
+        valorContratoCop: valorContratoCop.toString(),
+        diferenciaCop: diferencia.toString(),
+      },
+    });
   }
 
   if (fechaFactura !== null) {

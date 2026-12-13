@@ -139,6 +139,31 @@ describe("factura.secop y pago.secop en el ejecutor del kernel", () => {
     });
     expect(dup.decision).toBe("bloqueado");
     expect(dup.alertas[0].codigo).toBe("FACTURA_DUPLICADA");
+
+    // Contrato ambiguo persiste claseNumero null y evalúa DIFERENCIA_ENTRE_FUENTES a nivel contrato
+    const amb = await ejecutarSecop(ws, "factura.secop", {
+      contratoId: "CO1.PCCNTR.AMB.1",
+      claveSecop: claveFacturaSinCufe({
+        contratoId: "CO1.PCCNTR.AMB.1",
+        fecha: null,
+        montoCop: "45299561",
+        secuencia: 1,
+      }),
+      sinCufe: true,
+      estadoSecop: "En Gestión",
+      pagoConfirmado: false,
+      montoCop: "45299561",
+      valorContratoCop: "226464908",
+      fechaFactura: null,
+      fechaInicioContrato: "2026-09-03",
+      claseNumero: null,
+      facturadoClasesDistintasContratoCop: "407630255",
+      secuencia: 1,
+    });
+    expect(amb.decision).toBe("revision");
+    expect(amb.alertas).toMatchObject([
+      { nivel: "revision", codigo: "DIFERENCIA_ENTRE_FUENTES" },
+    ]);
   });
 
   test("alerta factura fechada antes de la firma o después del fin del contrato", async () => {

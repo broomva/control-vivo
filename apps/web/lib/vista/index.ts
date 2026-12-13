@@ -136,7 +136,7 @@ export const CONDICIONES: Readonly<Record<string, string>> = {
   FACTURA_NO_ENCONTRADA_DIAN:
     "el CUFE de la factura no figuraba en la consulta a la DIAN",
   FACTURA_PARECIDA:
-    "había otra factura en el mismo contrato por igual valor y fecha cercana",
+    "había otra factura por el mismo valor en fechas cercanas; conviene revisar si es la misma",
   DIFERENCIA_ENTRE_FUENTES:
     "las facturas de clases distintas reportadas en SECOP II superaban el valor del contrato",
   FACTURA_NO_EN_REVISION: "la factura no estaba pendiente de revisión",
@@ -148,7 +148,7 @@ export const CONDICIONES: Readonly<Record<string, string>> = {
   PAGADO_SUPERA_FACTURADO:
     "lo pagado acumulado superaba lo facturado registrado en el contrato",
   PAGO_SIN_FACTURA:
-    "había un pago registrado sin una factura positiva del mismo contrato",
+    "había un pago registrado sin una factura positiva fechada en o antes de la fecha del pago en el mismo contrato",
   PAGO_DUPLICADO: "ya existía un pago registrado con esa misma clave",
   SIN_RECIBIDO: "faltaba el registro de la entrega",
   SIN_SALDO_PAGABLE: "no había saldo por pagar con las entregas registradas",

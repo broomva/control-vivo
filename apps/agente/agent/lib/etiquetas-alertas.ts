@@ -56,7 +56,7 @@ const ETIQUETAS_REGLA: Readonly<Record<string, string>> = {
     "Emisor o monto de la factura no coincide con la consulta simulada DIAN",
   FACTURA_NO_ENCONTRADA_DIAN: "CUFE no encontrado en la consulta simulada DIAN",
   FACTURA_PARECIDA:
-    "Factura similar del mismo emisor por igual valor en menos de siete días",
+    "Otra factura por el mismo valor en fechas cercanas; conviene revisar si es la misma",
   FACTURA_NO_EN_REVISION: "Factura no pendiente de revisión",
   // Entregas y pagos
   FACTURA_NO_LIBERADA: "Factura aún en revisión o no habilitada para pago",
