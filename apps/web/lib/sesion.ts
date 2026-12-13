@@ -25,7 +25,8 @@ import { ROLES, type Rol } from "@control-vivo/ontology";
 import { headers } from "next/headers";
 import { auth } from "./auth";
 
-export const WORKSPACE_DEMO = "11111111-1111-4111-8111-111111111111";
+import { WORKSPACE_DEMO } from "./workspace";
+export { WORKSPACE_DEMO };
 
 /** Largo mínimo del token del agente. Uno más corto apaga ese camino. */
 export const LARGO_MINIMO_TOKEN = 32;
