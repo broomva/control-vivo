@@ -798,3 +798,66 @@ test("el funcionario puede citar las sanciones de SECOP verificadas o en caché"
     );
   }
 });
+
+test("la guarda de salida respalda las cifras de priorizar_alertas y rechaza números inventados", () => {
+  const salidaHerramienta = {
+    ok: true,
+    status: 200,
+    datos: {
+      total: 4,
+      devueltas: 2,
+      truncado: true,
+      totalDesenlaces: 9,
+      consultadoEn: "2026-12-13T12:00:00.000Z",
+      alertas: [
+        {
+          id: randomUUID(),
+          nivel: "revision",
+          regla:
+            "Otra factura por el mismo valor en fechas cercanas; conviene revisar si es la misma",
+          mensaje: "Hay otra factura por el mismo valor en 7 días.",
+          proveedorNombre: "Suministros del Cauca SAS",
+          montoCop: "15000000",
+          puntaje: 103.5,
+          severidadBase: 60,
+          pesoAprendido: 1.4545,
+          factorMonto: 1.186,
+          porRegla: {
+            confirmadas: 7,
+            descartadas: 2,
+            resueltas: 9,
+            precisionSuavizada: 0.7273,
+            precisionPorcentaje: 72.7,
+            peso: 1.4545,
+          },
+          porProveedor: null,
+          explicacion:
+            "Este tipo de alerta se confirmó 7 de 9 veces en esta Mesa.",
+          creadoEn: "2026-12-13T10:01:00.000Z",
+        },
+      ],
+    },
+    enlaceMesa: `${URL_BASE}/mesa/alertas`,
+  };
+
+  const valido = evaluarGuardaSalida({
+    rol: "auditor",
+    urlBase: URL_BASE,
+    texto: `Conviene revisar primero la alerta de Suministros del Cauca SAS (puntaje 103,5, severidad base 60, monto $15.000.000 COP). Este tipo de alerta se confirmó 7 de 9 veces en esta Mesa (precisión suavizada de 72,7 %). Ver en ${URL_BASE}/mesa/alertas`,
+    resultadosHerramientas: [salidaHerramienta],
+  });
+  expect(valido.violaciones).toEqual([]);
+  expect(valido.ok).toBe(true);
+
+  const inventado = evaluarGuardaSalida({
+    rol: "auditor",
+    urlBase: URL_BASE,
+    texto:
+      "Conviene revisar primero la alerta con puntaje 145,2 confirmada 8 de 10 veces en esta Mesa.",
+    resultadosHerramientas: [salidaHerramienta],
+  });
+  expect(inventado.ok).toBe(false);
+  expect(inventado.violaciones.map((v) => v.codigo)).toContain(
+    "NUMERO_NO_RESPALDADO",
+  );
+});

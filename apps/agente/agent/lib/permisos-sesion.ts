@@ -33,6 +33,7 @@ export const HERRAMIENTAS_PUBLICAS = [
 export const HERRAMIENTAS_FUNCIONARIO = [
   "leer_tablero",
   "leer_alertas",
+  "priorizar_alertas",
   "leer_pendientes",
   "leer_proveedores",
   "leer_verificaciones",
