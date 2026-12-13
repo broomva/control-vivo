@@ -17,8 +17,8 @@
  * cifras, con demasiadas cifras, con evidencia demasiado extensa (nunca se
  * recorta, porque un recorte puede cambiar un valor), con error o tiempo
  * agotado, el borrador sigue detenido como antes. Antes de salir, la evidencia
- * pierde los campos excluidos, toda clave o valor con un documento, teléfono
- * o secreto se reserva completo, y si el cuerpo aún contiene uno,
+ * pierde los campos excluidos, todo valor con un documento, teléfono o
+ * secreto se reserva completo, y si el cuerpo aún contiene uno,
  * teléfono o secreto, la compuerta falla cerrado (`dato_privado`).
  * Privacidad, secretos, enlaces y lenguaje acusatorio del borrador siguen
  * deterministas y nunca pasan por aquí.
@@ -110,33 +110,27 @@ export interface CifraEnContexto {
   fragmento: string;
 }
 
-/** Un valor con documento, teléfono o secreto se reserva completo; el resto sale intacto. */
-function reservar<T>(valor: T): T | typeof REEMPLAZO_RESERVADO {
-  return contieneDocumentoOSecreto(String(valor)) ? REEMPLAZO_RESERVADO : valor;
-}
-
 /**
  * Evidencia que puede salir hacia Jev: sin los campos que la regla de cifras
  * nunca acepta (NIT, documentos, teléfonos, tokens, códigos; ver
- * `campoExcluido`). Cada clave, texto o número que contenga un documento,
- * teléfono o secreto se reemplaza completo por `[reservado]`; nada más se
- * reescribe, así los valores públicos llegan tal como vinieron. Un monto crudo
- * con forma de teléfono (3046774881) queda reservado y su cifra sale
- * `no_dice`: falla cerrado, como sin la compuerta.
+ * `campoExcluido`). Cada texto o número que contenga un documento, teléfono o
+ * secreto se reemplaza completo por `[reservado]`; nada más se reescribe, así
+ * los valores públicos llegan tal como vinieron. Un monto crudo con forma de
+ * teléfono (3046774881) queda reservado y su cifra sale `no_dice`: falla
+ * cerrado. Las claves no se reescriben: una clave privada hace fallar el
+ * invariante de salida (`dato_privado`).
  */
 export function evidenciaParaJuez(valor: unknown): unknown {
-  if (
-    typeof valor === "string" ||
-    typeof valor === "number" ||
-    typeof valor === "bigint"
-  )
-    return reservar(valor);
+  if (typeof valor === "string" || typeof valor === "number")
+    return contieneDocumentoOSecreto(String(valor))
+      ? REEMPLAZO_RESERVADO
+      : valor;
   if (Array.isArray(valor)) return valor.map(evidenciaParaJuez);
   if (valor && typeof valor === "object") {
     return Object.fromEntries(
       Object.entries(valor)
         .filter(([clave]) => !campoExcluido.test(clave))
-        .map(([clave, v]) => [reservar(clave), evidenciaParaJuez(v)]),
+        .map(([clave, v]) => [clave, evidenciaParaJuez(v)]),
     );
   }
   return valor;
@@ -230,17 +224,18 @@ export function crearJuezCifras(opciones: {
     if (!claveApi) return cerrado("sin_clave");
     if (cifras.length === 0) return cerrado("sin_cifras");
     if (cifras.length > MAX_CIFRAS) return cerrado("demasiadas_cifras");
-    const estado = construirEstado(texto, resultadosHerramientas);
-    if (!estado) return cerrado("evidencia_extensa");
-    const cuerpo = JSON.stringify({
-      model: modelo,
-      state: estado,
-      questions: construirPreguntas(cifras),
-    });
-    // Invariante de salida: por cualquier camino (claves, valores, borrador,
-    // fragmentos), nada con forma de documento, teléfono o secreto sale.
-    if (contieneDocumentoOSecreto(cuerpo)) return cerrado("dato_privado");
     try {
+      // Dentro del try: un valor que JSON no serializa (BigInt) falla cerrado.
+      const estado = construirEstado(texto, resultadosHerramientas);
+      if (!estado) return cerrado("evidencia_extensa");
+      const cuerpo = JSON.stringify({
+        model: modelo,
+        state: estado,
+        questions: construirPreguntas(cifras),
+      });
+      // Invariante de salida: por cualquier camino (claves, valores, borrador,
+      // fragmentos), nada con forma de documento, teléfono o secreto sale.
+      if (contieneDocumentoOSecreto(cuerpo)) return cerrado("dato_privado");
       const respuesta = await hacerFetch(URL_SYSTEM_ONE, {
         method: "POST",
         headers: {

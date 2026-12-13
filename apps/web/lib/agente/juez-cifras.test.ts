@@ -367,18 +367,24 @@ describe("piezas de la compuerta", () => {
     expect(enviado).toContain('"totalContratos":979');
   });
 
-  test("las claves de la evidencia también se reservan", async () => {
+  test("una clave privada o un valor que JSON no serializa fallan cerrado sin enviar", async () => {
     const api = apiFalsa(todas("respalda", 0.99));
     const juez = crearJuezCifras({ claveApi: "k", fetch: api.fetch });
-    await juez({
-      texto: "Se firmaron 979 contratos.",
-      resultadosHerramientas: [
-        { "+57 300 123 45 67": { totalContratos: 979 } },
-      ],
-    });
-    const enviado = JSON.stringify(api.enviados[0]?.state);
-    expect(enviado).not.toContain("300 123 45 67");
-    expect(enviado).toContain('"totalContratos":979');
+    expect(
+      await juez({
+        texto: "Se firmaron 979 contratos.",
+        resultadosHerramientas: [
+          { "+57 300 123 45 67": { totalContratos: 979 } },
+        ],
+      }),
+    ).toMatchObject({ respaldado: false, motivo: "dato_privado" });
+    expect(
+      await juez({
+        texto: "Se firmaron 979 contratos.",
+        resultadosHerramientas: [{ totalContratos: 979n }],
+      }),
+    ).toMatchObject({ respaldado: false, motivo: "error" });
+    expect(api.enviados).toHaveLength(0);
   });
 
   test("si el cuerpo aún lleva un documento o teléfono, falla cerrado sin enviar", async () => {
