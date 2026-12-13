@@ -123,6 +123,11 @@ test("/entrega renderiza cifras del meta.json comprometido, enlaces en vivo y re
   expect(WHATSAPP).not.toBeNull();
   expect(html).toContain(`href="${WHATSAPP}"`);
 
+  expect(html).toContain("levanta la alerta");
+  expect(html).toContain("entidad competente");
+  expect(html).not.toContain("bloqueos de facturación");
+  expect(html).not.toContain("Sin recibido el pago se bloquea");
+
   // Sin guiones largos ni semilargos (em/en dashes).
   expect(html).not.toMatch(/[\u2013\u2014]/);
 });

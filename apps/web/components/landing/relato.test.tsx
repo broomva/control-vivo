@@ -235,7 +235,7 @@ test("sin corte se mantienen la explicación y los controles, sin atribuir cifra
     "Límite después del retiro",
     "registros públicos de SECOP y RUES",
     "Factura duplicada",
-    "quien aprueba",
+    "levanta la alerta",
     "Consulta el contrato, las facturas publicadas y el total pagado.",
     "Control Vivo. Control previo, a tiempo y para la gente.",
     "Cuándo entregan",
@@ -406,4 +406,16 @@ test("la ilustración permite cambiar el retiro sin desplazar la página", () =>
   expect(seccion).not.toContain("El límite alcanza para cubrir lo contratado.");
   expect(seccion).toContain("Valor de los contratos firmados");
   expect(seccion).not.toContain("data-accion");
+});
+
+test("los controles explican que se levanta la alerta para la entidad competente y el compromiso de privados", () => {
+  const marcado = renderToStaticMarkup(<Relato corte={null} />);
+  expect(marcado).toContain("Levanta la alerta si se repite");
+  expect(marcado).not.toMatch(/\bBloquear? si se repite\b/);
+  expect(marcado).toContain(
+    "levanta la alerta para que la entidad competente actúe (Contraloría, Procuraduría, acción popular o medida cautelar, según el caso)",
+  );
+  expect(marcado).toContain(
+    "Las organizaciones privadas que se adhieren se comprometen a no pagar con una alerta abierta y a pagar solo lo recibido.",
+  );
 });

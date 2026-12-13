@@ -189,7 +189,7 @@ const PASOS: readonly PasoRecorrido[] = [
     lectura:
       "Solo lectura (cuenta de evaluación): en /mesa consulte Actores y recorrido del dinero para ver las entregas registradas por compra (cantidad recibida de cantidad esperada unidades) y sus pagos, y en Cupo por rubro el total Pagado por la Mesa. En /mesa/espina revise las filas recibido.registrar y pago.girar (acción, autor, rol, decisión, hora, secuencia y hash; esa tabla no enlaza eventos por compra).",
     escritura:
-      "Escritura (cuentas receptor y aprobador bajo solicitud): en /mesa/acciones ejecute Registrar recibido (recibido.registrar) con entrega parcial y luego Girar pago (pago.girar). Sin recibido el pago se bloquea. Ningún tablero muestra el saldo retenido: el monto retenido aparece directamente en el resultado de la acción Girar pago en el campo retenidoCop.",
+      "Escritura (cuentas receptor y aprobador bajo solicitud): en /mesa/acciones ejecute Registrar recibido (recibido.registrar) con entrega parcial y luego Girar pago (pago.girar). Sin recibido se levanta la alerta para que la entidad competente actúe (Contraloría, Procuraduría, acción popular o medida cautelar, según el caso). Ningún tablero muestra el saldo retenido: el monto retenido aparece directamente en el resultado de la acción Girar pago en el campo retenidoCop.",
     pantallas: [
       { etiqueta: "/mesa", href: "/mesa" },
       { etiqueta: "/mesa/espina", href: "/mesa/espina" },
@@ -299,10 +299,11 @@ export default function Entrega() {
           <h1 id="titulo-entrega">Comprar hoy. Revisar antes de pagar.</h1>
           <p className="ev-hero-texto">
             Control Vivo comprueba el <strong>cupo dinámico por rubro</strong>{" "}
-            antes de apartar recursos y dispara{" "}
-            <strong>alertas y bloqueos de facturación</strong> antes de girar un
-            pago. Aquí están todos los enlaces en vivo, seis pasos del recorrido
-            (5 min sugeridos) y el estado honesto de lo que sigue en curso.
+            antes de apartar recursos y <strong>levanta la alerta</strong> antes
+            de girar un pago para que la entidad competente actúe (Contraloría,
+            Procuraduría, acción popular o medida cautelar, según el caso). Aquí
+            están todos los enlaces en vivo, seis pasos del recorrido (5 min
+            sugeridos) y el estado honesto de lo que sigue en curso.
           </p>
           <ul
             className="ev-criterios"
@@ -496,7 +497,7 @@ export default function Entrega() {
                         aria-hidden="true"
                         className="ev-punto ev-punto-alerta"
                       />
-                      Bloqueo y alerta
+                      Alerta abierta
                     </span>
                   ) : null}
                 </div>
