@@ -161,6 +161,7 @@ Mapa técnico de Control Vivo para orientar revisiones de código, seguridad y r
 - **Propósito:** especificaciones de fuentes públicas, política de precios de referencia, arquitectura del agente, exportación OCDS, casos esperados, investigación sobre el corte y guía del jurado.
 - **Puntos de entrada:**
   - `docs/INDICE-AGENTES.md` (este índice)
+  - [Atlas de arquitectura](arquitectura/atlas.html) (`docs/arquitectura/atlas.html`), documento técnico de la implementación.
   - `docs/precios-de-referencia.md` y `docs/precios-en-emergencia.md`
   - `docs/fuentes-de-datos.md` y `docs/datos-abiertos-ocds.md`
   - `docs/agente.md` y `docs/diseno/tablero-vivo.md`
