@@ -1,7 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash, randomUUID } from "node:crypto";
-import { conTransaccion, ejecutar, leerConstancia } from "@control-vivo/kernel";
-import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
+import {
+  conTransaccion,
+  ejecutar,
+  flujoDelFondo,
+  leerConstancia,
+  totalesFacturados,
+} from "@control-vivo/kernel";
+import {
+  digitoVerificacionNit,
+  nombrePublicable,
+  type Rol,
+} from "@control-vivo/ontology";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -16,7 +26,6 @@ import {
 import {
   agrupar,
   type ConstanciaPublica,
-  esAportanteNombrable,
   estadoDe,
   leerAportantes,
   leerPaginaDelAporte,
@@ -99,19 +108,13 @@ async function seguimiento(ws: string, actorId: string) {
   return s;
 }
 
-/** Facturado según la regla compartida: registrada o pagada, asignación viva. */
-async function facturadoPorRegla(ws: string, actorId: string) {
-  return conTransaccion(async (tx) => {
-    const { rows } = await tx.query<{ facturado: string; revision: string }>(
-      `select coalesce(sum(f.monto_cop) filter (where f.estado in ('registrada', 'pagada')), 0)::text as facturado,
-              coalesce(sum(f.monto_cop) filter (where f.estado = 'en_revision'), 0)::text as revision
-         from facturas f
-         join asignaciones a on a.id = f.asignacion_id and a.workspace_id = f.workspace_id
-        where f.workspace_id = $1 and a.actor_id = $2 and a.estado <> 'anulada'`,
-      [ws, actorId],
-    );
-    return { confirmar: false, valor: rows[0] };
-  });
+/** Lo que el tablero cuenta como facturado y en revisión en el espacio. */
+async function totalesDelTablero(ws: string) {
+  const t = await conTransaccion(async (tx) => ({
+    confirmar: false,
+    valor: await totalesFacturados(tx, ws),
+  }));
+  return [String(t.facturadoCop), String(t.enRevisionCop)];
 }
 
 describe("constancia y seguimiento del aporte", () => {
@@ -512,6 +515,8 @@ describe("constancia y seguimiento del aporte", () => {
       motivo: S("motivo-resolver"),
     });
     await facturar(ws4, r, "901999108", S("factura-3"));
+    // Otra parecida que nadie resuelve: queda retenida.
+    await facturar(ws4, m, "901999107", S("factura-4"));
     await recibir(ws4, q1, "10", S("receptor"), S("evidencia"));
   });
 
@@ -569,12 +574,7 @@ describe("constancia y seguimiento del aporte", () => {
     }
   });
 
-  test("por defecto no se nombra: solo publico, ong y cooperante; si no, 404", async () => {
-    expect(
-      ["publico", "ong", "cooperante", "privado", "persona", ""].map(
-        esAportanteNombrable,
-      ),
-    ).toEqual([true, true, true, false, false, false]);
+  test("por defecto no se nombra: si el tipo no lo permite, 404", async () => {
     for (const actorId of [persona, privadoConNit]) {
       expect(await leerPaginaDelAporte(ws, actorId)).toBeNull();
       expect(await leerSeguimientoPublico(ws, actorId)).toBeNull();
@@ -627,22 +627,126 @@ describe("constancia y seguimiento del aporte", () => {
     ).toBe("pagado");
   });
 
-  test("facturado sigue la regla compartida: registrada o pagada, asignación viva", async () => {
+  test("quién se nombra lo decide la ontología: constancia, Vista Ciudadana y flujo coinciden", async () => {
+    // Ocho tipos, declarados y malformados. La base no admite los
+    // malformados, así que en este esquema de prueba se quita el check.
+    const NOMBRE = "Entidad de Prueba de Tipos";
+    const espacio = await base.crearWorkspace("Emergencia de prueba de tipos");
+    const { actorId } = await accion(
+      espacio,
+      "actor.registrar",
+      "coordinador",
+      {
+        nombre: NOMBRE,
+        tipo: "ong",
+        nit: nit("901999055"),
+      },
+    );
+    await accion(espacio, "presupuesto.comprometer", "coordinador", {
+      actorId,
+      montoCop: "5000000",
+      soporte: "Soporte de prueba de tipos",
+    });
+    const check = await conTransaccion(async (tx) => {
+      const { rows } = await tx.query<{ nombre: string; definicion: string }>(
+        `select c.conname as nombre, pg_get_constraintdef(c.oid) as definicion
+           from pg_constraint c
+           join pg_class t on t.oid = c.conrelid
+           join pg_namespace n on n.oid = t.relnamespace
+          where n.nspname = current_schema() and t.relname = 'actores'
+            and c.contype = 'c' and pg_get_constraintdef(c.oid) like '%tipo%'`,
+      );
+      return { confirmar: false, valor: rows };
+    });
+    expect(check).toHaveLength(1);
+    const [{ nombre: restriccion, definicion }] = check;
+    const tipos = [
+      "publico",
+      "ong",
+      "cooperante",
+      "privado",
+      "",
+      "PUBLICO",
+      " ong",
+      "persona_juridica",
+    ];
+    const decisiones: boolean[] = [];
+    await sql(`alter table actores drop constraint ${restriccion}`, []);
+    try {
+      for (const tipo of tipos) {
+        await sql("update actores set tipo = $2 where id = $1", [
+          actorId,
+          tipo,
+        ]);
+        const ontologia = nombrePublicable({
+          clase: "aportante",
+          id: actorId,
+          nombre: NOMBRE,
+          tipo,
+        });
+        decisiones.push(ontologia);
+        const flujo = await flujoDelFondo(espacio);
+        expect({
+          tipo,
+          pagina: (await leerPaginaDelAporte(espacio, actorId, AHORA)) !== null,
+          seguimiento:
+            (await leerSeguimientoPublico(espacio, actorId, AHORA)) !== null,
+          verificar:
+            (await verificarConstancia(espacio, actorId, "x")) !== null,
+          vistaCiudadana: (await leerAportantes(espacio)).some(
+            (a) => a.actorId === actorId,
+          ),
+          flujo:
+            flujo?.nodos.some(
+              (n) => n.capa === "aportante" && n.etiqueta === NOMBRE,
+            ) ?? false,
+        }).toEqual({
+          tipo,
+          pagina: ontologia,
+          seguimiento: ontologia,
+          verificar: ontologia,
+          vistaCiudadana: ontologia,
+          flujo: ontologia,
+        });
+      }
+    } finally {
+      await sql("update actores set tipo = 'ong' where id = $1", [actorId]);
+      await sql(
+        `alter table actores add constraint ${restriccion} ${definicion}`,
+        [],
+      );
+    }
+    // Por defecto no se nombra: solo los tres tipos de persona jurídica.
+    expect(decisiones).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  test("facturado y en revisión son los del tablero (regla compartida)", async () => {
+    // Cada espacio tiene un solo aportante con asignaciones: sus totales son
+    // los del espacio. ws4 tiene una factura retenida, así que en revisión
+    // no es cero.
     for (const [espacio, actorId] of [
       [ws, empresa],
       [ws2, aportante],
       [ws4, libre],
     ]) {
       const s = await seguimiento(espacio, actorId);
-      const regla = await facturadoPorRegla(espacio, actorId);
-      expect([s.totales.facturadoCop, s.totales.enRevisionCop]).toEqual([
-        regla.facturado,
-        regla.revision,
-      ]);
+      expect([s.totales.facturadoCop, s.totales.enRevisionCop]).toEqual(
+        await totalesDelTablero(espacio),
+      );
     }
-    expect((await seguimiento(ws4, libre)).totales.facturadoCop).toBe(
-      "30000000",
-    );
+    expect((await seguimiento(ws4, libre)).totales).toMatchObject({
+      facturadoCop: "30000000",
+      enRevisionCop: "10000000",
+    });
   });
 
   test("caso 1 del revisor: sin compromiso vigente no hay constancia en ninguna parte", async () => {

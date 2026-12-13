@@ -14,10 +14,9 @@
  *    pagado. No es una constancia y no lleva código.
  *
  * Reglas comunes:
- *   - Por defecto no se nombra a nadie: solo aportantes cuyo `tipo`
- *     registrado solo puede ser una persona jurídica (`publico`, `ong`,
- *     `cooperante`). `privado` y cualquier otro tipo: 404. Nada se infiere
- *     de la forma del documento. Sin NIT, usuarios ni receptores.
+ *   - Por defecto no se nombra a nadie: lo decide `nombrePublicable` de la
+ *     ontología con el `tipo` guardado; si no lo permite, 404. Nada se
+ *     infiere de la forma del documento. Sin NIT, usuarios ni receptores.
  *   - Ningún texto libre escrito en una acción llega a la página. El único
  *     texto libre publicado es el nombre de la persona jurídica de la que
  *     trata. Rubro, municipio, proveedor y soporte salen de un vocabulario
@@ -34,25 +33,28 @@ import {
   listarAsignaciones,
   listarCompromisos,
 } from "@control-vivo/kernel";
-import { DIVIPOLA, type TipoActor } from "@control-vivo/ontology";
+import {
+  DIVIPOLA,
+  nombrePublicable,
+  type TipoActor,
+} from "@control-vivo/ontology";
 import { RUBROS } from "../../packages/kernel/scripts/seed";
 
 export const TITULO_CONSTANCIA = "Constancia de aporte";
 export const TITULO_SEGUIMIENTO = "Seguimiento del aporte";
 
-const TIPOS_NOMBRABLES: ReadonlySet<string> = new Set<TipoActor>([
-  "publico",
-  "ong",
-  "cooperante",
-]);
-
 /**
- * Si un aportante puede nombrarse en una página pública: solo si su `tipo`
- * registrado solo puede ser una persona jurídica. `privado` puede ser una
- * persona natural, y lo desconocido tampoco se nombra.
+ * Quién se nombra lo decide una sola función, la de la ontología
+ * (`nombrePublicable`), con el `tipo` tal como está guardado: la misma que
+ * usan el flujo de los fondos y el Atlas.
  */
-export function esAportanteNombrable(tipo: string): boolean {
-  return TIPOS_NOMBRABLES.has(tipo);
+function nombrable(actor: { actorId: string; nombre: string; tipo: unknown }) {
+  return nombrePublicable({
+    clase: "aportante",
+    id: actor.actorId,
+    nombre: actor.nombre,
+    tipo: actor.tipo,
+  });
 }
 
 // --- Vocabularios fijos ----------------------------------------------------
@@ -425,7 +427,7 @@ async function leerPublicable(
   });
   if (
     !lectura ||
-    !esAportanteNombrable(lectura.actor.tipo) ||
+    !nombrable(lectura.actor) ||
     (lectura.compromisos.length === 0 && lectura.asignacionesVivas === 0)
   ) {
     return undefined;
@@ -533,7 +535,7 @@ export async function leerAportantes(
   return actores
     .filter(
       (a) =>
-        esAportanteNombrable(a.tipo) &&
+        nombrable(a) &&
         (compromisos.some((c) => c.actorId === a.actorId) ||
           asignaciones.some(
             (s) => s.actorId === a.actorId && s.estado !== "anulada",
