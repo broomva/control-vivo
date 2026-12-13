@@ -16,8 +16,10 @@ import {
   construirMensajeProactivo,
   ejecutarAvisosProactivos,
   extraerMontoAlertaCop,
+  limiteProactivoPorHora,
   limpiarVentanasFuncionarios,
   listarFuncionariosConVentanaAbierta,
+  MAX_AVISOS_PROACTIVOS_POR_HORA_DEFECTO,
   purgarVentanasExpiradas,
   registrarVentanaFuncionario,
   reiniciarCerrojoEstadoProactivo,
@@ -1338,4 +1340,20 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
     expect(tieneVentanaFuncionarioEnMemoria(HASH_FUNCIONARIO_B)).toBe(false);
     expect(purgarVentanasExpiradas(tRonda)).toBe(0);
   });
+});
+
+test("el tope de avisos por hora solo puede bajar el valor por defecto", () => {
+  const tope = MAX_AVISOS_PROACTIVOS_POR_HORA_DEFECTO;
+  expect(limiteProactivoPorHora({})).toBe(tope);
+  expect(limiteProactivoPorHora({ CONTROL_VIVO_AVISO_MAX_POR_HORA: "1" })).toBe(
+    1,
+  );
+  expect(
+    limiteProactivoPorHora({
+      CONTROL_VIVO_AVISO_MAX_POR_HORA: String(tope + 7),
+    }),
+  ).toBe(tope);
+  expect(
+    limiteProactivoPorHora({ CONTROL_VIVO_AVISO_MAX_POR_HORA: "-2" }),
+  ).toBe(tope);
 });

@@ -123,7 +123,7 @@ export async function GET(solicitud: Request) {
   if (!leida && !codigos[0]) {
     return respuestaError(
       "CASO_NO_ENCONTRADO",
-      "No encontré una alerta asociada. Indica el contrato SECOP o la alerta de la Mesa.",
+      "No encontré una alerta asociada. Responde citando el aviso, o indica el contrato SECOP o la alerta de la Mesa.",
       404,
     );
   }

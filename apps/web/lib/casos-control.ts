@@ -13,9 +13,17 @@ export const REVISION_CASO =
   "En entidades públicas, Control Vivo nunca bloquea. Eleva la alerta para que actúe la autoridad competente. Una persona debe revisar y radicar los borradores.";
 
 export const AVISO_CASO =
-  "Preparé el caso y los borradores de solicitud; responde CASO para verlos.";
+  "Preparé el caso y los borradores de solicitud; responde CASO en las próximas veinticuatro horas para verlos.";
 
 const BLANCO = "________________";
+
+// El hecho libre de una alerta puede nombrar personas naturales, así que el
+// caso no lo copia: sin plantilla, nombra la regla que dio la señal.
+function senal(codigo: string): string {
+  return /^[A-Z0-9_]{1,60}$/.test(codigo)
+    ? codigo.toLowerCase().replaceAll("_", " ")
+    : "sin código";
+}
 const CONTACTO = `Nombre: ${BLANCO}\nContacto para recibir la respuesta: ${BLANCO}`;
 const ID_SECOP = /^CO1\.[A-Z]{2,12}\.\d{1,18}$/u;
 const ENTIDAD_PUBLICA =
@@ -214,7 +222,7 @@ export function prepararCaso(
   const muestras = regla === PRECIO ? entero(datos.n) : null;
   const hechos = textoSinDocumentos(
     [
-      `Indicios para pedir explicaciones: ${regla?.hecho ?? "El control registró una señal que requiere verificar los soportes del expediente."}`,
+      `Indicios para pedir explicaciones: ${regla?.hecho ?? `El control registró la señal «${senal(alerta.codigo)}», que requiere verificar los soportes del expediente.`}`,
       ...(alerta.reproduccion
         ? ["Origen: evaluación del motor con el corte público de SECOP."]
         : []),

@@ -137,3 +137,17 @@ test("la guarda exige procedencia del caso para su ficha SECOP y rechaza otro en
     }).ok,
   ).toBe(false);
 });
+
+test("sin plantilla para la regla, los hechos nombran la señal y no copian el hecho libre", () => {
+  const caso = prepararCaso(
+    {
+      codigo: "SEGREGACION_DE_FUNCIONES",
+      datos: { hecho: "Rita Nombre Ficticio aprobó y pagó" },
+    },
+    contrato,
+  );
+  expect(caso.hechos).toContain("la señal «segregacion de funciones»");
+  expect(caso.hechos).not.toContain("Rita");
+  const raro = prepararCaso({ codigo: "x<script>" }, contrato);
+  expect(raro.hechos).toContain("«sin código»");
+});
