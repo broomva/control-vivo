@@ -157,6 +157,15 @@ export function contieneDatoPrivado(texto: string): boolean {
   });
 }
 
+/** Documentos, teléfonos o secretos en un texto normalizado (sin códigos de rubro). */
+export function contieneDocumentoOSecreto(texto: string): boolean {
+  const normalizado = normalizarTextoGuarda(texto);
+  return [...PATRONES_DOCUMENTO, ...PATRONES_SECRETO].some((patron) => {
+    patron.lastIndex = 0;
+    return patron.test(normalizado);
+  });
+}
+
 /**
  * Normaliza NFKC, elimina caracteres invisibles/de ancho cero y convierte
  * dígitos decimales Unicode a dígitos ASCII `0-9`.
@@ -313,6 +322,11 @@ export function evaluarGuardaSalida(params: {
   clavesRubroValidas?: ReadonlySet<string>;
   /** Rol de la sesión desde PostgreSQL (`publico` por defecto, fail-closed). */
   rol?: string;
+  /**
+   * Omite solo la regla 6 (`NUMERO_NO_RESPALDADO`). Únicamente para
+   * `agente-envio.ts`, después de que el juez de cifras aprobó el borrador.
+   */
+  cifrasAprobadasPorJuez?: boolean;
 }): ResultadoGuardaSalida {
   const violaciones: ViolacionGuarda[] = [];
   const enlacesValidados: EnlaceAgente[] = [];
@@ -492,6 +506,7 @@ export function evaluarGuardaSalida(params: {
 
   let diagnostico: ReturnType<typeof describirCita> | undefined;
   if (
+    !params.cifrasAprobadasPorJuez &&
     !cifrasRespaldadas(textoParaNumeros, evidencia, (fuente, inicio, cita) => {
       diagnostico = describirCita(fuente, inicio, cita);
     })

@@ -28,6 +28,11 @@ import {
 import { soloSecop } from "@/lib/agente-publico";
 import { formatearCop } from "@/lib/formato";
 import { describirResultados } from "./agente/diagnostico-guarda";
+import {
+  type JuzgarCifras,
+  juezCifrasDelEntorno,
+  type VeredictoJuezCifras,
+} from "./agente/juez-cifras";
 import { LITERALES } from "./agente/plantillas";
 
 const ROLES_CONOCIDOS = new Set<RolMensajeAgente>([
@@ -424,6 +429,8 @@ export async function prepararEnvioConversacionalAgente(
     ) => Promise<MensajeAgenteAdmitido | null>;
     ejecutarAccion?: typeof ejecutar;
     leerClavesRubro?: (workspaceId: string) => Promise<Set<string>>;
+    /** Compuerta de cifras; por defecto, Jev (TypeSafe) con la clave del servidor. */
+    juzgarCifras?: JuzgarCifras;
   },
   params: {
     workspaceId: string;
@@ -514,13 +521,53 @@ export async function prepararEnvioConversacionalAgente(
         });
 
   const texto = formatearMontosCop(borrador, resultadosHerramientas);
-  const guarda = evaluarGuardaSalida({
+  const entradaGuarda = {
     texto,
     resultadosHerramientas,
     urlBase: params.urlBase,
     clavesRubroValidas,
     rol: fila.rol,
-  });
+  };
+  let guarda = evaluarGuardaSalida(entradaGuarda);
+
+  // La regla de cifras es literal y detiene paráfrasis válidas. Si es la única
+  // regla que falló, la compuerta Jev revisa cada cifra contra la evidencia.
+  // Falla cerrado: sin veredicto afirmativo, o si la compuerta lanza, el
+  // borrador sigue detenido.
+  if (
+    !guarda.ok &&
+    guarda.violaciones.length > 0 &&
+    guarda.violaciones.every((v) => v.codigo === "NUMERO_NO_RESPALDADO")
+  ) {
+    const juzgar = deps.juzgarCifras ?? juezCifrasDelEntorno();
+    let veredicto: VeredictoJuezCifras;
+    try {
+      veredicto = await juzgar({ texto, resultadosHerramientas });
+    } catch {
+      // Lance síncrono o promesa rechazada: sin veredicto, sigue detenido.
+      veredicto = {
+        respaldado: false,
+        cifrasRevisadas: 0,
+        cifrasSinRespaldo: 0,
+        motivo: "error",
+      };
+    }
+    console.warn(
+      JSON.stringify({
+        codigo: "JUEZ_CIFRAS",
+        respaldado: veredicto.respaldado,
+        motivo: veredicto.motivo,
+        cifrasRevisadas: veredicto.cifrasRevisadas,
+        cifrasSinRespaldo: veredicto.cifrasSinRespaldo,
+      }),
+    );
+    if (veredicto.respaldado) {
+      guarda = evaluarGuardaSalida({
+        ...entradaGuarda,
+        cifrasAprobadasPorJuez: true,
+      });
+    }
+  }
 
   if (!guarda.ok) {
     const herramientas = describirResultados(resultadosHerramientas);
