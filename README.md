@@ -34,7 +34,7 @@ En simulación, la comprobación DIAN valida solo el formato del CUFE. Con respu
 
 ## Ejecutar en local
 
-Instala Bun y prepara PostgreSQL local siguiendo [.env.example](.env.example). Copia la plantilla y configura en tu copia privada `DATABASE_URL`, `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL` (la URL local de la aplicación). Para habilitar el selector de roles, usa `CONTROL_VIVO_INGRESO_DEMO=1`. Puedes dejar vacía la clave de Croma para trabajar en simulación.
+Desde la raíz del monorepo, usa Bun 1.4.2 (Node 24 para el agente) y prepara PostgreSQL local siguiendo [.env.example](.env.example). Copia la plantilla y configura en tu copia privada `DATABASE_URL`, `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL` (la URL local de la aplicación). Para habilitar el selector de roles, usa `CONTROL_VIVO_INGRESO_DEMO=1`. Puedes dejar vacía la clave de Croma para trabajar en simulación.
 
 ```sh
 bun install
