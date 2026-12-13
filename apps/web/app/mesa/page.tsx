@@ -4,10 +4,13 @@ import { Flujo } from "@/components/atlas/flujo";
 import { Fondo } from "@/components/atlas/fondo";
 import { Ontologia } from "@/components/atlas/ontologia";
 import { Territorio } from "@/components/atlas/territorio";
+import { Control } from "@/components/mesa/control";
+import { Ejecucion } from "@/components/mesa/ejecucion";
 import { Estado } from "@/components/mesa/estado";
 import { nombreVisible, operacion } from "@/components/mesa/indicadores";
 import { Agente, Decisiones } from "@/components/mesa/operacion";
 import { Monto, Panel } from "@/components/mesa/panel";
+import { Participantes } from "@/components/mesa/participantes";
 import { Ruta } from "@/components/mesa/ruta";
 import { Geografia } from "@/components/mesa/territorio";
 import { Refrescar } from "@/components/refrescar";
@@ -76,8 +79,8 @@ function sedes({ contratos, territorio, necesidad }: Sismo) {
 export default async function TableroMesa({
   searchParams,
 }: PageProps<"/mesa">) {
-  const { workspaceId: id } = await sesionMesa();
-  const { detalle: ampliar } = await searchParams;
+  const { workspaceId: id, usuario } = await sesionMesa();
+  const { detalle: ampliar, municipio } = await searchParams;
   const [pagina, corte, detalle, pagos] = await Promise.all([
     leerPaginaPublica(id),
     instantanea(),
@@ -88,11 +91,20 @@ export default async function TableroMesa({
     return <main>El espacio de trabajo de tu usuario no existe.</main>;
   const datos = corte && nombresPublicos(corte);
   const { tablero } = pagina;
-  const { activa } = operacion(pagina);
-  const fuente = `SECOP II · Corte ${datos?.meta.corteDatos}`;
+  const estado = operacion(pagina);
+  const { activa } = estado;
+  const fuente = datos ? `SECOP II · Corte ${datos.meta.corteDatos}` : "";
   const interno = `Mesa · PostgreSQL · ${formatearFecha(tablero.actualizadoEn)}`;
-  const decisiones = <Decisiones pagina={pagina} fuente={interno} />;
-  const resumen = activa ? await leerResumenPublico(id) : null;
+  const decisiones = (
+    <Decisiones
+      pagina={pagina}
+      estado={estado}
+      rol={usuario.rol}
+      fuente={interno}
+    />
+  );
+  const resumen =
+    tablero.totalComprometidoCop !== "0" ? await leerResumenPublico(id) : null;
   return (
     <main className="mv">
       <header className="mv-cabecera">
@@ -122,7 +134,10 @@ export default async function TableroMesa({
               </ul>
             </details>
           )}
-          <Refrescar leidoEn={tablero.actualizadoEn} />
+          <div className="mv-reloj">
+            <span>Mesa</span>
+            <Refrescar leidoEn={tablero.actualizadoEn} />
+          </div>
         </div>
       </header>
       {datos ? (
@@ -131,7 +146,7 @@ export default async function TableroMesa({
         <p className="mv-vacio">No está disponible el corte de SECOP II.</p>
       )}
       {activa && decisiones}
-      {activa && resumen && tablero.totalComprometidoCop !== "0" && (
+      {resumen && (
         <Panel id="fondo" titulo="Flujo del fondo de la Mesa" fuente={interno}>
           <div className="atlas">
             <Fondo />
@@ -168,21 +183,8 @@ export default async function TableroMesa({
             sedes={sedes(datos)}
             fuente={fuente}
             censo={datos.necesidad?.fuente.nombre}
+            ampliado={ampliar === "territorio"}
           />
-          <div className="mv-ampliar">
-            <Link
-              href={
-                ampliar === "territorio"
-                  ? "/mesa#territorio"
-                  : "/mesa?detalle=territorio#municipios"
-              }
-              prefetch={false}
-            >
-              {ampliar === "territorio"
-                ? "Cerrar detalle municipal ↑"
-                : "Explorar los contratos por municipio ↓"}
-            </Link>
-          </div>
           {ampliar === "territorio" && (
             <Panel
               id="municipios"
@@ -191,7 +193,13 @@ export default async function TableroMesa({
               vista="cobertura"
             >
               <div className="atlas">
-                <Territorio datos={datos} senales={false} />
+                <Territorio
+                  datos={datos}
+                  senales={false}
+                  municipio={
+                    typeof municipio === "string" ? municipio : undefined
+                  }
+                />
               </div>
             </Panel>
           )}
@@ -216,6 +224,13 @@ export default async function TableroMesa({
         </div>
       </Panel>
       {!activa && decisiones}
+      {datos && (
+        <>
+          <Participantes datos={datos} fuente={fuente} />
+          <Control datos={datos} fuente={fuente} />
+          <Ejecucion datos={datos} fuente={fuente} />
+        </>
+      )}
       <Agente pagina={pagina} fuente={interno} />
     </main>
   );

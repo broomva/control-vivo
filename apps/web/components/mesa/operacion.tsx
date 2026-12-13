@@ -1,4 +1,4 @@
-import type { PaginaPublica } from "@control-vivo/kernel";
+import { ACCIONES, type Rol } from "@control-vivo/ontology";
 import Link from "next/link";
 import { BarraCupo, totalesTablero, usadoDe } from "@/components/tablero";
 import {
@@ -7,101 +7,121 @@ import {
   formatearPorcentaje as pct,
   proporcionBps,
 } from "@/lib/formato";
-import { actividad, operacion } from "./indicadores";
+import { actividad, type Lectura, operacion } from "./indicadores";
 import { Monto, Panel, Tabla } from "./panel";
 
 export function Decisiones({
   pagina,
   fuente,
+  estado = operacion(pagina),
+  rol,
 }: {
-  pagina: PaginaPublica;
+  rol: Rol;
+  estado?: ReturnType<typeof operacion>;
+  pagina: Lectura;
   fuente: string;
 }) {
   const { tablero: t } = pagina;
-  const { activa, enRevision, porAprobar, usado, topes } = operacion(pagina);
-  if (!activa)
+  const { activa, conFondo, enRevision, porAprobar, usado, topes } = estado;
+  if (!activa) {
+    const acciones = ACCIONES.filter((a) => a.roles.includes(rol));
+    const accion =
+      acciones.find((a) => a.id === "asignacion.crear") ??
+      acciones.find((a) => a.id === "actor.registrar");
     return (
       <section className="mv-vacio">
         <div>
           <h2>Lo que decide la Mesa</h2>
           <p>
-            Al registrar la primera asignación verás el cupo por rubro, las
-            alertas y las facturas en revisión.
+            Cuando el ordenador registre la primera asignación, verás el cupo
+            por rubro, las alertas y las facturas en revisión.
           </p>
         </div>
         <Link className="mv-accion" href="/mesa/acciones">
-          Registrar asignación ↗
+          {accion?.id === "asignacion.crear"
+            ? "Registrar asignación"
+            : (accion?.titulo ?? "Ver acciones")}{" "}
+          ↗
         </Link>
       </section>
     );
+  }
   const totales = totalesTablero(t);
   return (
     <>
-      <Panel clase="mv-ocho" id="cupos" titulo="Cupo por rubro" fuente={fuente}>
-        <div className="mv-grande">
-          <Monto valor={t.totalComprometidoCop} />
-        </div>
-        <p>
-          Comprometido · {cop(topes)} en topes · {cop(usado)} en uso
-        </p>
-        <p>
-          Facturado con soporte validado {cop(t.facturadoCop)} · Pagado{" "}
-          {cop(totales.pagada)}
-        </p>
-        {totales.congelados > 0 && (
-          <p className="mv-aviso">
-            {totales.congelados} con cupo congelado · {cop(totales.sinRespaldo)}{" "}
-            sin respaldo
+      {conFondo && (
+        <Panel
+          clase="mv-ocho"
+          id="cupos"
+          titulo="Cupo por rubro"
+          fuente={fuente}
+        >
+          <div className="mv-grande">
+            <Monto valor={t.totalComprometidoCop} />
+          </div>
+          <p>
+            Comprometido · {cop(topes)} en topes · {cop(usado)} en uso
           </p>
-        )}
-        <div className="mv-claves">
-          {[
-            ["bg-pagada", "Pagada"],
-            ["bg-contratada", "Contratada"],
-            ["rayado-apartada", "Apartada"],
-            ["bg-libre", "Libre"],
-            ["rayado-bloqueo", "Sin respaldo"],
-          ].map(([clase, nombre]) => (
-            <span key={clase}>
-              <i className={clase} />
-              {nombre}
-            </span>
+          <p>
+            Facturado con soporte validado {cop(t.facturadoCop)} · Pagado{" "}
+            {cop(totales.pagada)}
+          </p>
+          {totales.congelados > 0 && (
+            <p className="mv-aviso">
+              {totales.congelados} con cupo congelado ·{" "}
+              {cop(totales.sinRespaldo)} sin respaldo
+            </p>
+          )}
+          <div className="mv-claves">
+            {[
+              ["bg-pagada", "Pagada"],
+              ["bg-contratada", "Contratada"],
+              ["rayado-apartada", "Apartada"],
+              ["bg-libre", "Libre"],
+              ["rayado-bloqueo", "Sin respaldo"],
+              ["bg-tinta", "Tope excedido"],
+            ].map(([clase, nombre]) => (
+              <span key={clase}>
+                <i className={clase} />
+                {nombre}
+              </span>
+            ))}
+          </div>
+          {t.rubros.map((r) => (
+            <details className="mv-rubro" key={r.rubroId}>
+              <summary>
+                <span>
+                  {r.nombre} · {pct(r.topeBps)}
+                  {r.congelado ? " · Congelado" : ""}
+                </span>
+                <span>
+                  <Monto valor={usadoDe(r)} /> de <Monto valor={r.topeCop} />
+                </span>
+                <BarraCupo rubro={r} />
+              </summary>
+              <dl>
+                {[
+                  ["Tope", r.topeCop],
+                  ["Pagada", r.pagadaCop],
+                  ["Contratada", r.contratadaCop],
+                  ["Apartada", r.apartadaCop],
+                  ["Libre", r.disponibleCop],
+                  ["Sin respaldo", r.sinRespaldoCop],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{cop(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
           ))}
-        </div>
-        {t.rubros.map((r) => (
-          <details className="mv-rubro" key={r.rubroId}>
-            <summary>
-              <span>
-                {r.nombre} · {pct(r.topeBps)}
-                {r.congelado ? " · Congelado" : ""}
-              </span>
-              <span>
-                <Monto valor={usadoDe(r)} /> de <Monto valor={r.topeCop} />
-              </span>
-              <BarraCupo rubro={r} />
-            </summary>
-            <dl>
-              {[
-                ["Tope", r.topeCop],
-                ["Pagada", r.pagadaCop],
-                ["Contratada", r.contratadaCop],
-                ["Apartada", r.apartadaCop],
-                ["Libre", r.disponibleCop],
-                ["Sin respaldo", r.sinRespaldoCop],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{cop(v)}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
-        ))}
-      </Panel>
+        </Panel>
+      )}
       <Panel
         id="decisiones"
         titulo="Lo que decide la Mesa"
-        clase="mv-cuatro"
+        clase={conFondo ? "mv-cuatro" : ""}
         fuente={fuente}
         vista="espina"
       >
@@ -135,7 +155,7 @@ export function Agente({
   pagina,
   fuente,
 }: {
-  pagina: PaginaPublica;
+  pagina: Lectura;
   fuente: string;
 }) {
   const { notas, avisos, horas } = actividad(pagina.vista.alertas);

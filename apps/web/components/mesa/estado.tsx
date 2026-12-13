@@ -51,19 +51,21 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
             </div>
           ))}
         </div>
-        <dl className="mv-conteos">
+        <nav className="mv-conteos" aria-label="Explorar el corte">
           {[
-            ["Contratos", contratos],
-            ["Entidades", entidades],
-            ["Municipios", municipios],
-            ["Proveedores jurídicos", proveedoresJuridicos],
-          ].map(([t, n]) => (
-            <div key={t}>
-              <dt>{t}</dt>
-              <dd>{n}</dd>
-            </div>
+            ["Contratos", contratos, "ruta"],
+            ["Entidades", entidades, "entidades"],
+            ["Municipios", municipios, "territorio"],
+            ["Proveedores jurídicos", proveedoresJuridicos, "proveedores"],
+          ].map(([t, n, id]) => (
+            <a key={t} href={`#${id}`}>
+              <span>
+                {t} <span aria-hidden="true">↓</span>
+              </span>
+              <strong>{n}</strong>
+            </a>
           ))}
-        </dl>
+        </nav>
       </div>
       <div className="mv-ritmo">
         <h2>Por semana de firma</h2>
@@ -92,7 +94,7 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
           <span>{semanas.at(-1)?.fin}</span>
         </div>
         <Tabla
-          titulo="Ver importes semanales"
+          titulo="Ver montos semanales"
           campos={["Desde", "Firmado", "Facturado", "Pagado"]}
           filas={semanas.map((s) => [
             s.inicio,
@@ -102,7 +104,7 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
           ])}
         />
       </div>
-      <Pie fuente={`${fuente} · Porcentaje del valor firmado · COP`} />
+      <Pie fuente={`${fuente} · COP · Porcentaje del valor firmado`} />
     </section>
   );
 }

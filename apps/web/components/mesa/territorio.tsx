@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { type ComponentProps, useEffect, useState } from "react";
 import { Mapa } from "@/components/atlas/mapa";
 import { formatearCop as cop, mayorCop, proporcionBps } from "@/lib/formato";
@@ -12,10 +13,12 @@ export function Geografia({
   sedes,
   fuente,
   censo,
+  ampliado,
 }: {
   sedes: Sede[];
   fuente: string;
   censo?: string;
+  ampliado: boolean;
 }) {
   const [codigo, elegir] = useState("");
   const lugar = sedes.find((s) => s.divipola === codigo) ?? sedes[0];
@@ -42,7 +45,7 @@ export function Geografia({
         id="territorio"
         clase="mv-siete"
         titulo="Territorio"
-        fuente={fuente}
+        fuente={`${fuente} · Natural Earth · DANE DIVIPOLA (CC BY-SA 4.0)`}
         vista="cobertura"
       >
         <div className="mv-linea">
@@ -103,7 +106,7 @@ export function Geografia({
               0
             </text>
             <text x="344" y="226" textAnchor="end">
-              {`${max} % IPM →`}
+              {`${String(max).replace(".", ",")} % IPM →`}
             </text>
             {puntos.map((p) => {
               const activo = p.divipola === lugar.divipola;
@@ -116,7 +119,7 @@ export function Geografia({
                   fill="var(--municipio)"
                   opacity={activo ? 1 : 0.52}
                 >
-                  <title>{`${p.municipio} · ${p.ipm} % · ${cop(p.porHogar)}`}</title>
+                  <title>{`${p.municipio} · ${String(p.ipm).replace(".", ",")} % · ${cop(p.porHogar)}`}</title>
                 </circle>
               );
             })}
@@ -156,12 +159,26 @@ export function Geografia({
             campos={["Municipio", "IPM", "COP por hogar"]}
             filas={puntos.map((p) => [
               `${p.municipio} · ${p.departamento}`,
-              `${p.ipm} %`,
+              `${String(p.ipm).replace(".", ",")} %`,
               cop(p.porHogar),
             ])}
           />
         </Panel>
       )}
+      <div className="mv-ampliar">
+        <Link
+          href={
+            ampliado
+              ? "/mesa#territorio"
+              : `/mesa?detalle=territorio&municipio=${lugar.divipola}#municipios`
+          }
+          prefetch={false}
+        >
+          {ampliado
+            ? "Cerrar detalle municipal ↑"
+            : `Explorar los contratos de ${lugar.municipio} ↓`}
+        </Link>
+      </div>
     </>
   );
 }
