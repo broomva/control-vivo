@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { normalizarTelefono } from "@/lib/acceso-telefono";
-import type { Corte } from "./datos";
+import { alcanceSecop, type Corte } from "./datos";
 import { Controles, Grafo, Plan, Ronda, Trazabilidad } from "./grafo";
 import { Limite } from "./limite";
 import { Movimiento } from "./movimiento";
@@ -126,7 +126,7 @@ function Cifras({ corte }: { corte: Corte }) {
     );
   return (
     <div className="cv-cifras">
-      <small>Contratos relacionados con el sismo</small>
+      <small>{alcanceSecop(corte)}</small>
       <strong>{corte.directa} %</strong>
       <p>de los contratos fueron directos, con o sin ofertas.</p>
       <div
@@ -156,12 +156,11 @@ function Telefono({ corte }: { corte: Corte }) {
     <div className="cv-telefono cv-cristal">
       <strong>Control Vivo</strong>
       <small>WhatsApp · vista previa</small>
-      <p>Contratos del sismo en SECOP</p>
+      <p>{alcanceSecop(corte)}</p>
       <div className="cv-respuesta">
         {corte ? (
           <>
             Registros públicos de SECOP, corte {corte.corte}.<br />
-            Contratos: {corte.cantidad}.<br />
             Valor contratado: {corte.monto}.
           </>
         ) : (
@@ -259,7 +258,7 @@ export function Relato({
       </Escena>
       <Escena
         id="problema"
-        titulo="Atlas / Contratos del sismo"
+        titulo="Atlas / Búsqueda en SECOP"
         fuente={fuente}
         siguiente="plan"
         pie="En el Atlas te muestro cuántos contratos se firmaron directamente."
@@ -372,8 +371,7 @@ export function Relato({
         <div className="cv-texto">
           <h2>Una compra a la vista de todos.</h2>
           <p>
-            En la Vista Ciudadana puedes seguir cada compra, desde la decisión
-            de contratar hasta el pago. El historial muestra qué cambió.
+            Consulta el contrato, las facturas publicadas y el total pagado.
           </p>
         </div>
         <Trazabilidad albergue={albergue} />
