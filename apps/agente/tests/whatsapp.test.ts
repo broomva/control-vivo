@@ -5,11 +5,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { MemoryProvider, MemoryScopeContext } from "eve/memory";
 import {
+  conLectura,
+  conTransaccion,
   ejecutar,
   leerMensajeAgenteParaEnvio,
 } from "../../../packages/kernel/src/index";
 import { prepararBaseDePrueba } from "../../../packages/kernel/src/pruebas";
 import { evaluarGuardaSalida } from "../../web/lib/agente/guarda-salida";
+import { prepararEnvioConversacionalAgente } from "../../web/lib/agente-envio";
 import {
   type Catalogo,
   clasificarDeterminista,
@@ -566,7 +569,7 @@ describe("firma Kapso, marcas temporales faltantes/inválidas, clasificador de r
 });
 
 describe("end-to-end webhook → agente conversacional eve → guarda REAL del servidor → Kapso (y respaldo)", () => {
-  test("usa la guarda real evaluarGuardaSalida: sesiones separadas por hash, un solo turno ante 422, respaldo ante rechazo o presupuesto agotado, e inyección de rol bloqueada", async () => {
+  test("usa la guarda real evaluarGuardaSalida: sesiones separadas por hash, una corrección ante 422, respaldo ante rechazo o presupuesto agotado, e inyección de rol bloqueada", async () => {
     const evePkg = fileURLToPath(import.meta.resolve("eve/package.json"));
     const eveChannelsEntry = join(
       dirname(evePkg),
@@ -633,7 +636,25 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       auth: Record<string, unknown>;
     }> = [];
 
+    const peticionesGuarda: Array<Record<string, unknown>> = [];
+    let vencimientoDuranteTurno: "arrendamiento" | "mensaje" | undefined;
     let respuestasModeloCola: Array<{ reply: string; tools?: unknown[] }> = [];
+    const datosContratos = {
+      seccion: "contratos",
+      mostrados: 1,
+      contratos: [{ valorCop: "1079131571", firmadoEn: "2026-08-18" }],
+    };
+    const datosMunicipales = {
+      seccion: "municipios",
+      totalCoincidencias: 1,
+      municipios: [
+        {
+          contratos: 11,
+          valorCop: "3046774881",
+          contextoNecesidad: { ipm: 25.7 },
+        },
+      ],
+    };
     const fromMock = (sessionKey: string) => ({
       send: async (
         text: string,
@@ -658,43 +679,43 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
         ? (JSON.parse(String(init.body)) as Record<string, unknown>)
         : {};
 
+      if (u.includes("/api/agente/datos")) {
+        const seccion = new URL(u).searchParams.get("seccion");
+        if (seccion === "contratos") return Response.json(datosContratos);
+        expect(seccion).toBe("municipios");
+        return Response.json(datosMunicipales);
+      }
+
       if (u.includes("/api/agente/catalogo")) {
         return Response.json(CATALOGO_PUBLICO_PRUEBA);
       }
 
       if (u.includes("/api/agente/envio-conversacional")) {
-        const texto = String(body.texto ?? "");
-        const idProv = String(body.idProveedor);
-        const resultadosHerramientas = Array.isArray(
-          body.resultadosHerramientas,
-        )
-          ? body.resultadosHerramientas
-          : [];
-        // Invoca la guarda de producción REAL (`evaluarGuardaSalida`), nunca una reimplementación
-        const guarda = evaluarGuardaSalida({
-          texto,
-          resultadosHerramientas,
-          urlBase: URL_BASE_PRUEBA,
-        });
-        if (!guarda.ok) {
-          return Response.json(
-            {
-              ok: false,
-              violaciones: guarda.violaciones,
-              notaCorreccion: guarda.notaCorreccion,
-            },
-            { status: 422 },
-          );
+        peticionesGuarda.push(body);
+        if (vencimientoDuranteTurno) {
+          const columna =
+            vencimientoDuranteTurno === "arrendamiento"
+              ? "arrendamiento_hasta"
+              : "marca_proveedor_en";
+          await conTransaccion(async (tx) => {
+            await tx.query(
+              `update agente_mensajes set ${columna}=now()-interval '25 hours' where workspace_id=$1 and id_proveedor=$2`,
+              [workspaceId, body.idProveedor],
+            );
+            return { confirmar: true, valor: null };
+          });
+          vencimientoDuranteTurno = undefined;
         }
-        await marcarEnvio(idProv, body.tokenReclamo);
-        return Response.json({
-          partes: [texto],
-          cuerpo: texto,
-          intencionEfectiva: "consulta_publica",
-          enlaces: guarda.enlacesValidados,
-          hashRespuesta: createHash("sha256").update(texto).digest("hex"),
-          longitudTexto: texto.length,
-        });
+        const res = await prepararEnvioConversacionalAgente(
+          { leerClavesRubro: async () => new Set() },
+          { workspaceId, urlBase: URL_BASE_PRUEBA, solicitud: body },
+        );
+        return res.ok
+          ? Response.json(res.datos)
+          : Response.json(
+              { ...res, error: { codigo: res.codigo } },
+              { status: res.status },
+            );
       }
 
       if (u.includes("/api/agente/envio")) {
@@ -827,18 +848,75 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       expect((await fila("wamid.e2e.b1"))?.estado).toBe("respondido");
 
       const turnosAntes = llamadasModelo.length;
-      respuestasModeloCola = [{ reply: "Hay 23 contratos." }];
+      // La exportación dinámica selecciona la misma definición que el runtime de Eve.
+      const contexto = crearContextoMemoria(
+        construirAuthWhatsApp({
+          destinatarioHash: hashA,
+          alcance: "publico",
+          rol: "publico",
+          workspaceId,
+        }),
+      );
+      const salidas = [];
+      for (const [definicion, entrada, datos] of [
+        [
+          (await import("../agent/tools/consultar_municipios_publicos"))
+            .default,
+          { consulta: "Calima" },
+          datosMunicipales,
+        ],
+        [
+          (await import("../agent/tools/consultar_contratos_publicos")).default,
+          { municipio: "Calima" },
+          datosContratos,
+        ],
+      ] as const) {
+        const herramienta = await Reflect.get(
+          definicion,
+          Symbol.for("eve.dynamic"),
+        )(contexto);
+        const salida = await herramienta.execute(entrada);
+        expect(salida).toEqual({ ok: true, status: 200, datos });
+        salidas.push(salida);
+      }
+      respuestasModeloCola = [
+        { reply: "Hay 23 contratos.", tools: salidas },
+        { reply: "Hay 11 contratos." },
+      ];
       await enviarWebhook(
         "wamid.e2e.retry",
         TELEFONO_CIUDADANO_A,
         "¿Qué señales hay?",
       );
-      expect(enviosKapso[2]?.body).toContain("Respaldo verificado");
-      expect(llamadasModelo.length).toBe(turnosAntes + 1);
+      expect(enviosKapso[2]?.body).toBe("Hay 11 contratos.");
+      expect(llamadasModelo.length).toBe(turnosAntes + 2);
+      expect(llamadasModelo.at(-1)?.text).toContain("Formas detectadas: dd");
+      expect(llamadasModelo.at(-1)?.text).not.toContain("23");
+      const [primera, segunda] = peticionesGuarda.filter(
+        (p) => p.idProveedor === "wamid.e2e.retry",
+      );
+      expect(primera.tokenReclamo).toBe(segunda.tokenReclamo);
+      expect(primera.resultadosHerramientas).toEqual(salidas);
+      expect(segunda.resultadosHerramientas).toEqual(salidas);
+      const reservas = await conLectura(
+        async (tx) =>
+          (
+            await tx.query(
+              "select intentos,uso_modelo from agente_mensajes where workspace_id=$1 and id_proveedor=$2",
+              [workspaceId, "wamid.e2e.retry"],
+            )
+          ).rows,
+      );
+      expect(reservas).toEqual([{ intentos: 1, uso_modelo: true }]);
+      await enviarWebhook("wamid.e2e.retry", TELEFONO_CIUDADANO_A, "reentrega");
+      expect(llamadasModelo.length).toBe(turnosAntes + 2);
       expect((await fila("wamid.e2e.retry"))?.estado).toBe("respondido");
 
       // Una respuesta bloqueada consume su reserva y pasa al respaldo.
-      respuestasModeloCola = [{ reply: "Demo preview" }];
+      respuestasModeloCola = [
+        { reply: "Demo preview" },
+        { reply: "Hay 91 contratos." },
+      ];
       await enviarWebhook(
         "wamid.e2e.fallback-guarda",
         TELEFONO_CIUDADANO_A,
@@ -850,6 +928,8 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       expect((await fila("wamid.e2e.fallback-guarda"))?.estado).toBe(
         "respondido",
       );
+
+      expect(llamadasModelo.length).toBe(turnosAntes + 4);
 
       // 4. Presupuesto diario agotado → NO llama al modelo y usa directamente el respaldo de plantilla
       const llamadasAntes = llamadasModelo.length;
@@ -866,6 +946,21 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       expect((await fila("wamid.e2e.fallback-budget"))?.estado).toBe(
         "respondido",
       );
+      // El turno comenzó con presupuesto; el plazo vence antes de evaluar su borrador.
+      process.env.CONTROL_VIVO_WA_LIMITE_MODELO_DIARIO = "8";
+      for (const plazo of ["arrendamiento", "mensaje"] as const) {
+        const llamadas = llamadasModelo.length;
+        const envios = enviosKapso.length;
+        vencimientoDuranteTurno = plazo;
+        respuestasModeloCola = [{ reply: "Hay 23 contratos." }];
+        await enviarWebhook(
+          "wamid.e2e.vencido." + plazo,
+          TELEFONO_CIUDADANO_B,
+          "Resumen",
+        );
+        expect(llamadasModelo.length).toBe(llamadas + 1);
+        expect(enviosKapso.length).toBe(envios);
+      }
     } finally {
       globalThis.fetch = fetchPrevio;
       await base.cerrar();

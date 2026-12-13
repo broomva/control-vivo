@@ -303,34 +303,57 @@ export default defineChannel({
                 });
 
                 try {
-                  // Turno principal en la sesión durable particionada por persona + alcance + rol.
-                  const delivery1 = await from(claveSesion).send(
-                    textoSeguroParaSesion,
-                    {
-                      auth,
-                      idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}:1`,
-                    },
-                  );
-                  const [resultados1, res1] = await Promise.all([
-                    extraerResultadosHerramientasDeEntrega(delivery1),
-                    delivery1.result(),
-                  ]);
-                  const borrador1 = res1.reply?.trim();
-
-                  if (borrador1) {
-                    const eval1 = await prepararEnvioConversacionalWhatsApp({
-                      idProveedor: msg.idProveedor,
-                      tokenReclamo,
-                      texto: borrador1,
-                      resultadosHerramientas: resultados1,
-                      usoModelo: true,
-                    });
-
-                    if (eval1.conflicto409 || eval1.sinUrlPublica503) {
+                  let entradaModelo = textoSeguroParaSesion;
+                  let evidencia: unknown[] = [];
+                  for (const intento of [1, 2]) {
+                    const entrega = await from(claveSesion).send(
+                      entradaModelo,
+                      {
+                        auth,
+                        idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}:${intento}`,
+                      },
+                    );
+                    const [herramientas, resultado] = await Promise.all([
+                      extraerResultadosHerramientasDeEntrega(entrega),
+                      entrega.result(),
+                    ]);
+                    const texto = resultado.reply?.trim();
+                    if (!texto) break;
+                    evidencia = [...evidencia, ...herramientas].slice(-40);
+                    const evaluacion =
+                      await prepararEnvioConversacionalWhatsApp({
+                        idProveedor: msg.idProveedor,
+                        tokenReclamo,
+                        texto,
+                        resultadosHerramientas: evidencia,
+                        usoModelo: true,
+                      });
+                    if (
+                      evaluacion.conflicto409 ||
+                      evaluacion.sinUrlPublica503
+                    ) {
                       abortarSilencioso = true;
-                    } else if (eval1.ok && eval1.datos) {
-                      envioListo = eval1.datos;
+                      break;
                     }
+                    if (evaluacion.ok && evaluacion.datos) {
+                      envioListo = evaluacion.datos;
+                      break;
+                    }
+                    if (
+                      !evaluacion.guardaRechazada422 ||
+                      !evaluacion.notaCorreccion
+                    )
+                      break;
+                    if (
+                      esMensajeAntiguo(msg.marcaProveedorMs) ||
+                      (evaluacion.reintentoHasta !== undefined &&
+                        Date.now() >= evaluacion.reintentoHasta)
+                    ) {
+                      abortarSilencioso = true;
+                      break;
+                    }
+                    if (intento === 2 || !evaluacion.reintentoHasta) break;
+                    entradaModelo = evaluacion.notaCorreccion;
                   }
                 } catch {
                   // Error del modelo o de la sesión → cae al respaldo de plantilla.

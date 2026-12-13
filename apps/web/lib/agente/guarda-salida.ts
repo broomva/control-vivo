@@ -25,6 +25,7 @@ import { digitosAscii } from "@control-vivo/ontology";
  * solo indica el tipo de contenido detenido.
  */
 import { ROLES_OFICIALES } from "./catalogo";
+import { describirCita } from "./diagnostico-guarda";
 import { type EnlaceAgente, TIPOS_ENLACE_AGENTE, urlDeEnlace } from "./enlaces";
 import {
   campoExcluido,
@@ -47,6 +48,7 @@ export type CodigoViolacionGuarda =
 export interface ViolacionGuarda {
   codigo: CodigoViolacionGuarda;
   detalle: string;
+  diagnostico?: ReturnType<typeof describirCita>;
 }
 
 export interface ResultadoGuardaSalida {
@@ -284,6 +286,7 @@ export function evaluarGuardaSalida(params: {
     violaciones.push({
       codigo: "ENLACE_NO_AUTORIZADO",
       detalle: "Enlace en formato Markdown no permitido.",
+      diagnostico: describirCita(textoNormalizado, _m.index, _m[0]),
     });
     break;
   }
@@ -307,6 +310,11 @@ export function evaluarGuardaSalida(params: {
       violaciones.push({
         codigo: "ENLACE_NO_AUTORIZADO",
         detalle: "URL fuera de los tipos cerrados del producto.",
+        diagnostico: describirCita(
+          textoNormalizado,
+          textoNormalizado.indexOf(url),
+          url,
+        ),
       });
     }
   }
@@ -329,6 +337,7 @@ export function evaluarGuardaSalida(params: {
     violaciones.push({
       codigo: "ENLACE_NO_AUTORIZADO",
       detalle: "Dominio o ruta web fuera de los tipos cerrados.",
+      diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, candidato),
     });
     break;
   }
@@ -336,9 +345,11 @@ export function evaluarGuardaSalida(params: {
   // 1. Números de documento (NIT, cédula, `900 123 456 7`) y teléfonos crudos (`+57 300 123 45 67`)
   for (const patron of PATRONES_DOCUMENTO) {
     patron.lastIndex = 0;
-    if (patron.test(textoSinIdsNiEnlaces)) {
+    const m = patron.exec(textoSinIdsNiEnlaces);
+    if (m) {
       violaciones.push({
         codigo: "NUMERO_DOCUMENTO",
+        diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, m[0]),
         detalle: "Posible número de documento o teléfono detectado.",
       });
       break;
@@ -348,9 +359,11 @@ export function evaluarGuardaSalida(params: {
   // 2. Secretos, tokens y asignaciones de credenciales
   for (const patron of PATRONES_SECRETO) {
     patron.lastIndex = 0;
-    if (patron.test(textoSinIdsNiEnlaces)) {
+    const m = patron.exec(textoSinIdsNiEnlaces);
+    if (m) {
       violaciones.push({
         codigo: "SECRETO_O_CREDENCIAL",
+        diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, m[0]),
         detalle: "Posible credencial o cadena tipo token detectada.",
       });
       break;
@@ -361,9 +374,11 @@ export function evaluarGuardaSalida(params: {
   if (!esFuncionario) {
     for (const patron of PATRONES_CODIGO_RUBRO) {
       patron.lastIndex = 0;
-      if (patron.test(textoSinIdsNiEnlaces)) {
+      const m = patron.exec(textoSinIdsNiEnlaces);
+      if (m) {
         violaciones.push({
           codigo: "CODIGO_RUBRO_INTERNO",
+          diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, m[0]),
           detalle: "Código interno de rubro no permitido en alcance público.",
         });
         break;
@@ -375,19 +390,25 @@ export function evaluarGuardaSalida(params: {
   const sinTildes = normalizarSinTildes(textoSinIdsNiEnlaces);
   for (const patron of PALABRAS_ACUSATORIAS) {
     patron.lastIndex = 0;
-    if (patron.test(sinTildes)) {
+    const m = patron.exec(sinTildes);
+    if (m) {
       violaciones.push({
         codigo: "PALABRA_ACUSATORIA",
         detalle: "Término acusatorio o especulativo no permitido.",
+        diagnostico: describirCita(sinTildes, m.index, m[0]),
       });
       break;
     }
   }
 
   PATRON_DEMO.lastIndex = 0;
-  if (PATRON_DEMO.test(sinTildes.replace(/е/g, "e").replace(/о/g, "o"))) {
+  const demo = PATRON_DEMO.exec(
+    sinTildes.replace(/е/g, "e").replace(/о/g, "o"),
+  );
+  if (demo) {
     violaciones.push({
       codigo: "PALABRA_DEMO",
+      diagnostico: describirCita(sinTildes, demo.index, demo[0]),
       detalle: "Referencia a demo o demostración no permitida.",
     });
   }
@@ -403,9 +424,15 @@ export function evaluarGuardaSalida(params: {
     }
   }
 
-  if (!cifrasRespaldadas(textoParaNumeros, evidencia)) {
+  let diagnostico: ReturnType<typeof describirCita> | undefined;
+  if (
+    !cifrasRespaldadas(textoParaNumeros, evidencia, (fuente, inicio, cita) => {
+      diagnostico = describirCita(fuente, inicio, cita);
+    })
+  ) {
     violaciones.push({
       codigo: "NUMERO_NO_RESPALDADO",
+      diagnostico,
       detalle:
         "Cifra sin respaldo en los valores de las herramientas de este turno.",
     });

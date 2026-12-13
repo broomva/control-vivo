@@ -19,6 +19,8 @@ export interface MensajeAgenteAdmitido {
   rol: string;
   estado: EstadoMensajeAgente;
   reclamadoPor: string | null;
+  vigenteHasta: Date | null;
+  admiteCorreccion: boolean;
 }
 
 /**
@@ -41,6 +43,8 @@ export async function leerMensajeAgenteParaEnvio(
       rol: string;
       estado: EstadoMensajeAgente;
       reclamado_por: string | null;
+      vigente_hasta: Date | null;
+      admite_correccion: boolean;
     }>(
       `select id,
               workspace_id,
@@ -49,7 +53,10 @@ export async function leerMensajeAgenteParaEnvio(
               destinatario_hash,
               rol,
               estado,
-              reclamado_por
+              reclamado_por,
+              case when arrendamiento_hasta is not null and marca_proveedor_en is not null
+                   then least(arrendamiento_hasta, marca_proveedor_en + interval '24 hours') end as vigente_hasta,
+              (uso_modelo and intentos = 1) as admite_correccion
          from agente_mensajes
         where workspace_id = $1
           and canal = $2
@@ -70,6 +77,8 @@ export async function leerMensajeAgenteParaEnvio(
       rol: fila.rol,
       estado: fila.estado,
       reclamadoPor: fila.reclamado_por,
+      vigenteHasta: fila.vigente_hasta,
+      admiteCorreccion: fila.admite_correccion,
     };
   });
 }

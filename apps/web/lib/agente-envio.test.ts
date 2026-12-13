@@ -298,6 +298,8 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
           rol: "rol_inesperado_en_fila",
           estado: "en_proceso",
           reclamadoPor: tokenReclamo,
+          vigenteHasta: null,
+          admiteCorreccion: false,
         }),
       },
       {

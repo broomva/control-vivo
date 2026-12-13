@@ -556,19 +556,45 @@ describe("rutas HTTP /api/agente/datos y /api/agente/envio-conversacional (Postg
         body: JSON.stringify({
           idProveedor: idProv,
           tokenReclamo: tok,
-          texto: "Aquí hubo corrupción en el contrato.",
-          resultadosHerramientas: [],
+          texto:
+            "Aquí hubo corrupción. Hay 11 contratos. Se ha facturado el 23,7 % del monto. CANARIO",
+          resultadosHerramientas: [
+            {
+              ok: true,
+              status: 200,
+              datos: { seccion: "contratos", totalCoincidencias: 11 },
+              CANARIO123: "SECRETO",
+            },
+          ],
         }),
       }),
     );
-    expect(advertencia.mock.calls).toEqual([["PALABRA_ACUSATORIA"]]);
+    const lineas = advertencia.mock.calls.map((args) => {
+      expect(args).toHaveLength(1);
+      const linea = String(args[0]);
+      expect(linea).not.toMatch(/[\d\n]|CANARIO|SECRETO|corrupción/i);
+      return JSON.parse(linea);
+    });
+    expect(lineas.map((d) => d.codigo)).toEqual([
+      "PALABRA_ACUSATORIA",
+      "NUMERO_NO_RESPALDADO",
+    ]);
+    expect(lineas[1]).toEqual({
+      codigo: "NUMERO_NO_RESPALDADO",
+      forma: "dd,d %",
+      antes: ["facturado", "el"],
+      despues: ["del", "monto"],
+      herramientas: [
+        { claves: ["ok", "status", "datos", "otra"], seccion: "contratos" },
+      ],
+    });
     expect(r422.status).toBe(422);
     const body422 = (await r422.json()) as {
       notaCorreccion: string;
       violaciones: Array<{ codigo: string }>;
     };
     expect(body422.violaciones[0]?.codigo).toBe("PALABRA_ACUSATORIA");
-    expect(body422.notaCorreccion.length).toBeGreaterThan(20);
+    expect(body422.notaCorreccion).toContain("Formas detectadas: dd,d %");
 
     // 2. Borrador corregido → 200 y mueve `en_proceso → enviando`
     const r200 = await postEnvioConversacional(
