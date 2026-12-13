@@ -301,6 +301,8 @@ export interface EvaluacionFacturaSecop {
   valorContratoCop: bigint;
   claseNumero?: number | null;
   claseYaRegistrada?: boolean;
+  facturadoOtrasClasesCop?: bigint | null;
+  claseMaxPrevioCop?: bigint | null;
   facturadoClasesDistintasContratoCop?: bigint | null;
   fechaFactura: string | null;
   fechaInicioContrato: string;
@@ -328,6 +330,8 @@ export function evaluarFacturaSecop(entrada: EvaluacionFacturaSecop): Alerta[] {
     valorContratoCop,
     claseNumero = null,
     claseYaRegistrada = false,
+    facturadoOtrasClasesCop = null,
+    claseMaxPrevioCop = null,
     facturadoClasesDistintasContratoCop = null,
     fechaFactura,
     fechaInicioContrato,
@@ -346,12 +350,23 @@ export function evaluarFacturaSecop(entrada: EvaluacionFacturaSecop): Alerta[] {
     montoCop: montoCop.toString(),
   };
 
-  const acumuladoClases =
-    facturadoClasesDistintasContratoCop !== null
-      ? facturadoClasesDistintasContratoCop
-      : montoCop > 0n && claseNumero !== null && !claseYaRegistrada
-        ? facturadoClasesPrevioCop + montoCop
-        : null;
+  let acumuladoClases: bigint | null = null;
+  if (facturadoClasesDistintasContratoCop !== null) {
+    acumuladoClases = facturadoClasesDistintasContratoCop;
+  } else if (montoCop > 0n && claseNumero !== null) {
+    if (claseMaxPrevioCop !== null && facturadoOtrasClasesCop !== null) {
+      const maxClase =
+        montoCop > claseMaxPrevioCop ? montoCop : claseMaxPrevioCop;
+      acumuladoClases = facturadoOtrasClasesCop + maxClase;
+    } else if (claseYaRegistrada) {
+      acumuladoClases =
+        facturadoOtrasClasesCop !== null
+          ? facturadoOtrasClasesCop + montoCop
+          : montoCop;
+    } else {
+      acumuladoClases = facturadoClasesPrevioCop + montoCop;
+    }
+  }
   if (acumuladoClases !== null && acumuladoClases > valorContratoCop) {
     const diferencia = acumuladoClases - valorContratoCop;
     alertas.push({

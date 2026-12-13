@@ -164,6 +164,75 @@ describe("factura.secop y pago.secop en el ejecutor del kernel", () => {
     expect(amb.alertas).toMatchObject([
       { nivel: "revision", codigo: "DIFERENCIA_ENTRE_FUENTES" },
     ]);
+
+    // 60 -> 50 en la misma clase (contrato 100) no alerta; 60 -> 120 en la misma clase sí alerta
+    const r60 = await ejecutarSecop(ws, "factura.secop", {
+      contratoId: "CO1.PCCNTR.CLASE.MAX",
+      claveSecop: claveFacturaSinCufe({
+        contratoId: "CO1.PCCNTR.CLASE.MAX",
+        fecha: "2026-09-10",
+        montoCop: "60",
+        secuencia: 1,
+      }),
+      sinCufe: true,
+      estadoSecop: "Registro",
+      pagoConfirmado: false,
+      montoCop: "60",
+      valorContratoCop: "100",
+      fechaFactura: "2026-09-10",
+      fechaInicioContrato: "2026-09-01",
+      claseNumero: 7,
+      secuencia: 1,
+    });
+    expect(r60.decision).toBe("permitido");
+
+    const r50 = await ejecutarSecop(ws, "factura.secop", {
+      contratoId: "CO1.PCCNTR.CLASE.MAX",
+      claveSecop: claveFacturaSinCufe({
+        contratoId: "CO1.PCCNTR.CLASE.MAX",
+        fecha: "2026-09-12",
+        montoCop: "50",
+        secuencia: 1,
+      }),
+      sinCufe: true,
+      estadoSecop: "Registro",
+      pagoConfirmado: false,
+      montoCop: "50",
+      valorContratoCop: "100",
+      fechaFactura: "2026-09-12",
+      fechaInicioContrato: "2026-09-01",
+      claseNumero: 7,
+      secuencia: 1,
+    });
+    expect(r50.decision).toBe("permitido");
+    expect(r50.alertas).toEqual([]);
+
+    const r120 = await ejecutarSecop(ws, "factura.secop", {
+      contratoId: "CO1.PCCNTR.CLASE.MAX",
+      claveSecop: claveFacturaSinCufe({
+        contratoId: "CO1.PCCNTR.CLASE.MAX",
+        fecha: "2026-09-15",
+        montoCop: "120",
+        secuencia: 1,
+      }),
+      sinCufe: true,
+      estadoSecop: "Pagado",
+      pagoConfirmado: true,
+      montoCop: "120",
+      valorContratoCop: "100",
+      fechaFactura: "2026-09-15",
+      fechaInicioContrato: "2026-09-01",
+      claseNumero: 7,
+      secuencia: 1,
+    });
+    expect(r120.decision).toBe("revision");
+    expect(r120.alertas).toMatchObject([
+      {
+        nivel: "revision",
+        codigo: "DIFERENCIA_ENTRE_FUENTES",
+        datos: { facturadoCop: "120", diferenciaCop: "20" },
+      },
+    ]);
   });
 
   test("alerta factura fechada antes de la firma o después del fin del contrato", async () => {

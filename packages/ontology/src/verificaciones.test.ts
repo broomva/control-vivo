@@ -280,6 +280,62 @@ test("evaluarFacturaSecop alerta hecho por hecho con fuente SECOP, sin doble con
   // Misma clase repetida (p. ej. Registro + Pagado de una sola factura) no duplica
   expect(evaluarFacturaSecop({ ...base, claseYaRegistrada: true })).toEqual([]);
 
+  // 60 -> 120 en la misma clase (contrato 100) eleva el máximo de la clase y sí alerta DIFERENCIA_ENTRE_FUENTES
+  const subeClase = evaluarFacturaSecop({
+    claveSecop: "sin_cufe:CO1.PCCNTR.1B:2026-09-20:120:1",
+    contratoId: "CO1.PCCNTR.1B",
+    montoCop: 120n,
+    facturadoClasesPrevioCop: 60n,
+    facturadoOtrasClasesCop: 0n,
+    claseMaxPrevioCop: 60n,
+    valorContratoCop: 100n,
+    claseNumero: 10,
+    claseYaRegistrada: true,
+    fechaFactura: "2026-09-20",
+    fechaInicioContrato: "2026-09-01",
+    duplicadoMismaFechaMonto: false,
+  });
+  expect(subeClase).toHaveLength(1);
+  expect(subeClase[0]).toMatchObject({
+    nivel: "revision",
+    codigo: "DIFERENCIA_ENTRE_FUENTES",
+    datos: { facturadoCop: "120", diferenciaCop: "20" },
+  });
+
+  // Sin totales opcionales, cae al monto entrante y tampoco omite el control (120 > 100)
+  expect(
+    evaluarFacturaSecop({
+      claveSecop: "sin_cufe:CO1.PCCNTR.1B:2026-09-20:120:1",
+      contratoId: "CO1.PCCNTR.1B",
+      montoCop: 120n,
+      facturadoClasesPrevioCop: 60n,
+      valorContratoCop: 100n,
+      claseNumero: 10,
+      claseYaRegistrada: true,
+      fechaFactura: "2026-09-20",
+      fechaInicioContrato: "2026-09-01",
+      duplicadoMismaFechaMonto: false,
+    }),
+  ).toHaveLength(1);
+
+  // 60 -> 50 en la misma clase (contrato 100) conserva máximo 60 <= 100 y no alerta
+  expect(
+    evaluarFacturaSecop({
+      claveSecop: "sin_cufe:CO1.PCCNTR.1B:2026-09-20:50:1",
+      contratoId: "CO1.PCCNTR.1B",
+      montoCop: 50n,
+      facturadoClasesPrevioCop: 60n,
+      facturadoOtrasClasesCop: 0n,
+      claseMaxPrevioCop: 60n,
+      valorContratoCop: 100n,
+      claseNumero: 10,
+      claseYaRegistrada: true,
+      fechaFactura: "2026-09-20",
+      fechaInicioContrato: "2026-09-01",
+      duplicadoMismaFechaMonto: false,
+    }),
+  ).toEqual([]);
+
   const antes = evaluarFacturaSecop({
     ...base,
     facturadoClasesPrevioCop: 0n,

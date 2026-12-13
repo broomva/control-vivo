@@ -67,6 +67,8 @@ registrarHandler(
       rows: [previa],
     } = await tx.query<{
       facturado_clases: string;
+      facturado_otras_clases: string;
+      clase_max_previo: string | null;
       clase_ya_registrada: boolean;
       duplicado: boolean;
     }>(
@@ -80,6 +82,25 @@ registrarHandler(
                    group by clase_numero
                 ) t
               ), 0)::text as facturado_clases,
+              coalesce((
+                select sum(max_monto) from (
+                  select max(monto_cop) as max_monto
+                    from secop_facturas
+                   where workspace_id = $1
+                     and contrato_id = $2
+                     and clase_numero is not null
+                     and ($5::int is null or clase_numero <> $5::int)
+                   group by clase_numero
+                ) t2
+              ), 0)::text as facturado_otras_clases,
+              (
+                select max(monto_cop)::text
+                  from secop_facturas
+                 where workspace_id = $1
+                   and contrato_id = $2
+                   and $5::int is not null
+                   and clase_numero = $5::int
+              ) as clase_max_previo,
               exists(
                 select 1 from secop_facturas
                  where workspace_id = $1
@@ -107,6 +128,11 @@ registrarHandler(
       valorContratoCop: valorContrato,
       claseNumero,
       claseYaRegistrada: previa.clase_ya_registrada,
+      facturadoOtrasClasesCop: BigInt(previa.facturado_otras_clases),
+      claseMaxPrevioCop:
+        previa.clase_max_previo !== null
+          ? BigInt(previa.clase_max_previo)
+          : null,
       facturadoClasesDistintasContratoCop:
         facturadoClasesDistintasContratoCop !== null
           ? copDesdeTexto(facturadoClasesDistintasContratoCop)
