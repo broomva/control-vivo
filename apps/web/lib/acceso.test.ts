@@ -208,51 +208,108 @@ test("verificar WhatsApp crea un ciudadano aunque la petición incluya rol y esp
 });
 
 test("dos envíos simultáneos al mismo teléfono reservan un solo minuto", async () => {
- let enviados = 0;
- const instancia=crearAuth({pool,limitarIntentos:false,enviarOTP:async()=>{enviados++}});
- const enviar=()=>instancia.handler(new Request(`${ORIGEN}/api/auth/phone-number/send-otp`,{method:"POST",headers:{"content-type":"application/json",origin:ORIGEN},body:JSON.stringify({phoneNumber:"+573001234568"})}));
- const resultados = await Promise.all([enviar(),enviar()]);
- expect(resultados.map(r=>r.status).sort()).toEqual([200,429]);
- expect(enviados).toBe(1);
- await pool.query(`update auth_verification set "expiresAt"=now() where value='espera'`);
- expect((await enviar()).status).toBe(200);
- expect(enviados).toBe(2);
+  let enviados = 0;
+  const instancia = crearAuth({
+    pool,
+    limitarIntentos: false,
+    enviarOTP: async () => {
+      enviados++;
+    },
+  });
+  const enviar = () =>
+    instancia.handler(
+      new Request(`${ORIGEN}/api/auth/phone-number/send-otp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGEN },
+        body: JSON.stringify({ phoneNumber: "+573001234568" }),
+      }),
+    );
+  const resultados = await Promise.all([enviar(), enviar()]);
+  expect(resultados.map((r) => r.status).sort()).toEqual([200, 429]);
+  expect(enviados).toBe(1);
+  await pool.query(
+    `update auth_verification set "expiresAt"=now() where value='espera'`,
+  );
+  expect((await enviar()).status).toBe(200);
+  expect(enviados).toBe(2);
 });
 
 test("Google vincula únicamente el correo verificado y conserva el rol existente", async () => {
   const correo = "evaluacion@acceso.prueba.invalid";
-  const usuario = (await pool.query("select id, rol from auth_user where email=$1",[correo])).rows[0];
+  const usuario = (
+    await pool.query("select id, rol from auth_user where email=$1", [correo])
+  ).rows[0];
   const id = process.env.GOOGLE_CLIENT_ID;
   const secreto = process.env.GOOGLE_CLIENT_SECRET;
-  const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
-  const jwk={...publicKey.export({format:"jwk"}),kid:"prueba",alg:"RS256",use:"sig"};
-  const red=spyOn(globalThis,"fetch").mockImplementation(async (url) => {
-    if(String(url)!=="https://www.googleapis.com/oauth2/v3/certs") throw new Error("URL inesperada");
-    return Response.json({keys:[jwk]});
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+  });
+  const jwk = {
+    ...publicKey.export({ format: "jwk" }),
+    kid: "prueba",
+    alg: "RS256",
+    use: "sig",
+  };
+  const red = spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (String(url) !== "https://www.googleapis.com/oauth2/v3/certs")
+      throw new Error("URL inesperada");
+    return Response.json({ keys: [jwk] });
   });
   try {
-    process.env.GOOGLE_CLIENT_ID="control-vivo-test";
-    process.env.GOOGLE_CLIENT_SECRET="prueba-local";
-    const instancia=crearAuth({pool,limitarIntentos:false});
-    const ingresarGoogle=(verificado:boolean)=>{
-      const ahora=Math.floor(Date.now()/1000);
-      const codificar=(o:object)=>Buffer.from(JSON.stringify(o)).toString("base64url");
-      const mensaje=codificar({alg:"RS256",kid:jwk.kid})+"."+codificar({iss:"https://accounts.google.com",aud:"control-vivo-test",sub:"google-prueba",email:correo,email_verified:verificado,name:"Evaluación",iat:ahora,exp:ahora+300});
-      const token=mensaje+"."+sign("RSA-SHA256",Buffer.from(mensaje),privateKey).toString("base64url");
-      return instancia.handler(new Request(`${ORIGEN}/api/auth/sign-in/social`,{method:"POST",headers:{"content-type":"application/json",origin:ORIGEN},body:JSON.stringify({provider:"google",idToken:{token}})}));
+    process.env.GOOGLE_CLIENT_ID = "control-vivo-test";
+    process.env.GOOGLE_CLIENT_SECRET = "prueba-local";
+    const instancia = crearAuth({ pool, limitarIntentos: false });
+    const ingresarGoogle = (verificado: boolean) => {
+      const ahora = Math.floor(Date.now() / 1000);
+      const codificar = (o: object) =>
+        Buffer.from(JSON.stringify(o)).toString("base64url");
+      const mensaje =
+        codificar({ alg: "RS256", kid: jwk.kid }) +
+        "." +
+        codificar({
+          iss: "https://accounts.google.com",
+          aud: "control-vivo-test",
+          sub: "google-prueba",
+          email: correo,
+          email_verified: verificado,
+          name: "Evaluación",
+          iat: ahora,
+          exp: ahora + 300,
+        });
+      const token =
+        mensaje +
+        "." +
+        sign("RSA-SHA256", Buffer.from(mensaje), privateKey).toString(
+          "base64url",
+        );
+      return instancia.handler(
+        new Request(`${ORIGEN}/api/auth/sign-in/social`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: ORIGEN },
+          body: JSON.stringify({ provider: "google", idToken: { token } }),
+        }),
+      );
     };
-    const vinculos=()=>pool.query('select "userId" from auth_account where "providerId"=$1 and "accountId"=$2',["google","google-prueba"]);
+    const vinculos = () =>
+      pool.query(
+        'select "userId" from auth_account where "providerId"=$1 and "accountId"=$2',
+        ["google", "google-prueba"],
+      );
     expect((await ingresarGoogle(false)).status).toBe(403);
     expect((await vinculos()).rowCount).toBe(0);
-    const respuesta=await ingresarGoogle(true);
+    const respuesta = await ingresarGoogle(true);
     expect(respuesta.status).toBe(200);
-    expect((await vinculos()).rows).toEqual([{userId:usuario.id}]);
-    const sesion=await instancia.api.getSession({headers:new Headers({cookie:cookieDe(respuesta)})});
+    expect((await vinculos()).rows).toEqual([{ userId: usuario.id }]);
+    const sesion = await instancia.api.getSession({
+      headers: new Headers({ cookie: cookieDe(respuesta) }),
+    });
     expect(sesion?.user.rol).toBe(usuario.rol);
     expect(sesion?.user.workspaceId).toBe(workspaceId);
   } finally {
     red.mockRestore();
-    if(id===undefined) delete process.env.GOOGLE_CLIENT_ID; else process.env.GOOGLE_CLIENT_ID=id;
-    if(secreto===undefined) delete process.env.GOOGLE_CLIENT_SECRET; else process.env.GOOGLE_CLIENT_SECRET=secreto;
+    if (id === undefined) delete process.env.GOOGLE_CLIENT_ID;
+    else process.env.GOOGLE_CLIENT_ID = id;
+    if (secreto === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
+    else process.env.GOOGLE_CLIENT_SECRET = secreto;
   }
 });

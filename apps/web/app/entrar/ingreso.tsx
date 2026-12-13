@@ -1,7 +1,11 @@
 "use client";
 
 import { type FormEvent, useId, useState } from "react";
-import { AVISO_WHATSAPP, ERROR_ENVIO, normalizarTelefono } from "@/lib/acceso-telefono";
+import {
+  AVISO_WHATSAPP,
+  ERROR_ENVIO,
+  normalizarTelefono,
+} from "@/lib/acceso-telefono";
 import { authCliente } from "@/lib/auth-cliente";
 import { mensajeDeIngreso } from "@/lib/errores-acceso";
 
@@ -89,7 +93,13 @@ export function IngresoConCorreo() {
   );
 }
 
-export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp: boolean }) {
+export function IngresoSocial({
+  google,
+  whatsapp,
+}: {
+  google: boolean;
+  whatsapp: boolean;
+}) {
   const idErrorWhatsApp = useId();
   const [errorGoogle, avisarGoogle] = useState("");
   const [telefono, cambiar] = useState("");
@@ -128,7 +138,9 @@ export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp:
           avisar(
             res.error.status === 429
               ? "Espera un minuto para pedir otro código."
-              : res.error.code === "ENVIO_WHATSAPP" ? AVISO_WHATSAPP : ERROR_ENVIO,
+              : res.error.code === "ENVIO_WHATSAPP"
+                ? AVISO_WHATSAPP
+                : ERROR_ENVIO,
           );
         else enviado(numero);
       }
@@ -140,87 +152,103 @@ export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp:
   }
   return (
     <>
-      {whatsapp && <section aria-labelledby="titulo-whatsapp" className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5">
-        <h2 id="titulo-whatsapp" className="font-semibold">Entrar con WhatsApp</h2>
-        <form onSubmit={continuar} className="flex flex-col gap-4">
-          <label>
-            Teléfono
-            <input
-              type="tel"
-              aria-describedby={error && !destino ? idErrorWhatsApp : undefined}
-              autoComplete="tel"
-              required
-              className={CAMPO}
-              value={telefono}
-              disabled={Boolean(destino) || ocupado}
-              onChange={(e) => cambiar(e.target.value)}
-            />
-          </label>
-          {destino && (
+      {whatsapp && (
+        <section
+          aria-labelledby="titulo-whatsapp"
+          className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5"
+        >
+          <h2 id="titulo-whatsapp" className="font-semibold">
+            Entrar con WhatsApp
+          </h2>
+          <form onSubmit={continuar} className="flex flex-col gap-4">
             <label>
-              Código de seis dígitos
+              Teléfono
               <input
-                className={CAMPO}
-                aria-describedby={error ? idErrorWhatsApp : undefined}
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
+                type="tel"
+                aria-describedby={
+                  error && !destino ? idErrorWhatsApp : undefined
+                }
+                autoComplete="tel"
                 required
-                value={codigo}
-                onChange={(e) => escribir(e.target.value)}
+                className={CAMPO}
+                value={telefono}
+                disabled={Boolean(destino) || ocupado}
+                onChange={(e) => cambiar(e.target.value)}
               />
             </label>
-          )}
-          {error && <p id={idErrorWhatsApp} role="alert">{error}</p>}
-          {error === AVISO_WHATSAPP && contacto && (
-            <a
-              className="underline"
-              href={`https://wa.me/${contacto.slice(1)}?text=ENTRAR`}
-            >
-              Escribir ENTRAR por WhatsApp
-            </a>
-          )}
-          <button
-            type="submit"
-            className={`${BOTON} bg-tinta text-fondo`}
-            disabled={ocupado}
-          >
-            {destino ? "Verificar código" : "Recibir código"}
-          </button>
-          {destino && (
+            {destino && (
+              <label>
+                Código de seis dígitos
+                <input
+                  className={CAMPO}
+                  aria-describedby={error ? idErrorWhatsApp : undefined}
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  required
+                  value={codigo}
+                  onChange={(e) => escribir(e.target.value)}
+                />
+              </label>
+            )}
+            {error && (
+              <p id={idErrorWhatsApp} role="alert">
+                {error}
+              </p>
+            )}
+            {error === AVISO_WHATSAPP && contacto && (
+              <a
+                className="underline"
+                href={`https://wa.me/${contacto.slice(1)}?text=ENTRAR`}
+              >
+                Escribir ENTRAR por WhatsApp
+              </a>
+            )}
             <button
-              type="button"
+              type="submit"
+              className={`${BOTON} bg-tinta text-fondo`}
               disabled={ocupado}
-              onClick={() => {
-                enviado("");
-                escribir("");
-                avisar("");
-              }}
             >
-              Cambiar número
+              {destino ? "Verificar código" : "Recibir código"}
             </button>
-          )}
-        </form>
-      </section>}
+            {destino && (
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() => {
+                  enviado("");
+                  escribir("");
+                  avisar("");
+                }}
+              >
+                Cambiar número
+              </button>
+            )}
+          </form>
+        </section>
+      )}
       {google && (
-        <section><button
-          type="button"
-          className={`${BOTON} border border-linea`}
-          onClick={async () => {
-            avisarGoogle("");
-            try {
-              const res = await authCliente.signIn.social({
-                provider: "google",
-                callbackURL: "/entrar?ingreso=1",
-              });
-              if (res.error) avisarGoogle("No se pudo entrar con Google.");
-            } catch {
-              avisarGoogle("No se pudo entrar con Google.");
-            }
-          }}
-        >
-          Entrar con Google
-        </button>{errorGoogle && <p role="alert">{errorGoogle}</p>}</section>
+        <section>
+          <button
+            type="button"
+            className={`${BOTON} border border-linea`}
+            onClick={async () => {
+              avisarGoogle("");
+              try {
+                const res = await authCliente.signIn.social({
+                  provider: "google",
+                  callbackURL: "/entrar?ingreso=1",
+                });
+                if (res.error) avisarGoogle("No se pudo entrar con Google.");
+              } catch {
+                avisarGoogle("No se pudo entrar con Google.");
+              }
+            }}
+          >
+            Entrar con Google
+          </button>
+          {errorGoogle && <p role="alert">{errorGoogle}</p>}
+        </section>
       )}
     </>
   );

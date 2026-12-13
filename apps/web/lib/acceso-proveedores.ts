@@ -42,7 +42,12 @@ export async function enviarCodigo(
           language: { code: "es" },
           components: [
             { type: "body", parameters: [{ type: "text", text: code }] },
-            {type:"button", sub_type:"url",index:"0", parameters:[{type:"text",text:code}]},
+            {
+              type: "button",
+              sub_type: "url",
+              index: "0",
+              parameters: [{ type: "text", text: code }],
+            },
           ],
         },
       }
@@ -80,7 +85,11 @@ export async function enviarCodigo(
   if (!respuesta) throw fallo;
   if (!respuesta.ok) {
     console.warn(respuesta.status);
-    if (respuesta.status >= 400 && respuesta.status < 500) throw new APIError("BAD_GATEWAY",{code:"ENVIO_WHATSAPP",message:AVISO_WHATSAPP});
+    if (respuesta.status >= 400 && respuesta.status < 500)
+      throw new APIError("BAD_GATEWAY", {
+        code: "ENVIO_WHATSAPP",
+        message: AVISO_WHATSAPP,
+      });
     throw fallo;
   }
 }

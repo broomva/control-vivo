@@ -39,7 +39,12 @@ for (const plantilla of ["", "ingreso"]) {
           const mensaje = JSON.parse(String(init?.body));
           expect(mensaje.to).toBe(datos.phoneNumber.slice(1));
           if (plantilla) {
-            expect(mensaje.template.components[1]).toEqual({type:"button",sub_type:"url",index:"0",parameters:[{type:"text",text:datos.code}]});
+            expect(mensaje.template.components[1]).toEqual({
+              type: "button",
+              sub_type: "url",
+              index: "0",
+              parameters: [{ type: "text", text: datos.code }],
+            });
             expect(mensaje.template.name).toBe(plantilla);
             expect(mensaje.template.components[0].parameters[0].text).toBe(
               datos.code,
@@ -66,3 +71,18 @@ test("ventana cerrada pide escribir ENTRAR", async () => {
     ),
   ).rejects.toThrow(AVISO_WHATSAPP);
 });
+
+for (const estado of [503, 0]) {
+  test(`el fallo temporal ${estado} permite reintentar sin abrir WhatsApp`, async () => {
+    const enviar = Object.assign(
+      async () => {
+        if (!estado) throw new Error("sin conexión");
+        return new Response(null, { status: estado });
+      },
+      { preconnect: fetch.preconnect },
+    );
+    await expect(enviarCodigo(datos, env, enviar)).rejects.toThrow(
+      "No pudimos enviar el código, intenta de nuevo",
+    );
+  });
+}
