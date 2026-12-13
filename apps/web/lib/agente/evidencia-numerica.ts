@@ -171,7 +171,7 @@ export function registrarTexto(e: Evidencia, texto: string) {
 
 // Se compara el lexema completo en ambos textos. Solo el espacio es intercambiable.
 const cifraWeb =
-  /(?<![\p{L}\p{N}_.,+−$€£%/-])(?:[-+−]\s*)?(?:(?:US\$|[$€£]|(?:COP|USD|EUR|GBP)\b)\s*)?\p{Nd}+(?:[.,:/-]\p{Nd}+)*(?:\s+(?:mil\s+millones|millones|mill[oó]n|billones|bill[oó]n|mil)\b)?(?:\s*(?:%|[$€£]|por\s+ciento\b|(?:de\s+)?[\p{L}]+(?![\p{L}\p{N}_])))?(?![\p{L}\p{N}_$€£%]|[.,:/-]\p{Nd})/giu;
+  /(?<![\p{L}\p{N}_.,+−$€£%/-])(?:[-+−]\s*)?(?:(?:US\$|[$€£]|(?:COP|USD|EUR|GBP)\b)\s*)?\p{Nd}+(?:[.,:/-]\p{Nd}+)*(?:\s+(?:mil\s+millones|millones|mil)\b)?(?:\s*(?:%|(?:pesos|COP|USD|US\$|kg|m2|m²|unidades|metros)(?![\p{L}\p{N}_])))?(?![\p{L}\p{N}_$€£%]|[.,:/-]\p{Nd})/giu;
 
 export function registrarFragmento(citas: Set<string>, fragmento: string) {
   for (const [cita] of fragmento.matchAll(cifraWeb))

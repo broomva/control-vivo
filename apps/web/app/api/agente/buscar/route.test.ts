@@ -33,8 +33,7 @@ test("autentica antes de consultar Firecrawl, valida entrada y falla cerrado sin
     for (const input of [
       { consulta: "ab" },
       { consulta: "a".repeat(201) },
-      { consulta: "agua", url: "http://agua.example" },
-      { consulta: "agua", url: "invalida" },
+      { consulta: "agua", url: "https://agua.example" },
     ])
       expect((await POST(peticion(input))).status).toBe(400);
     const respuesta = await POST(peticion({ consulta: "cemento" }));
@@ -46,6 +45,12 @@ test("autentica antes de consultar Firecrawl, valida entrada y falla cerrado sin
     expect(red).not.toHaveBeenCalled();
     process.env.FIRECRAWL_API_KEY = randomUUID();
     for (const consulta of [
+      "precio @municipio",
+      "cotización de ana@example.org",
+      "https://ejemplo.org",
+      "ver ejemplo.org",
+      "NIT 900.123.456-7",
+      "precio 12-3,45",
       "NIT 900 123 456 7",
       "cédula 12345678",
       "+57 300 123 45 67",
@@ -56,13 +61,17 @@ test("autentica antes de consultar Firecrawl, valida entrada y falla cerrado sin
       expect((await rechazo.json()).error.codigo).toBe("CONSULTA_INVALIDA");
       expect(red).not.toHaveBeenCalled();
     }
-    red.mockResolvedValueOnce(
-      Response.json({ success: true, data: { web: [] } }),
-    );
-    expect(
-      (await POST(peticion({ consulta: "precio cemento gris 50 kg" }))).status,
-    ).toBe(200);
-    expect(red).toHaveBeenCalledTimes(1);
+    for (const consulta of [
+      "precio cemento gris 50 kg",
+      "teja de zinc calibre 34",
+      "norma NSR-10 vivienda",
+    ]) {
+      red.mockResolvedValueOnce(
+        Response.json({ success: true, data: { web: [] } }),
+      );
+      expect((await POST(peticion({ consulta }))).status).toBe(200);
+    }
+    expect(red).toHaveBeenCalledTimes(3);
     red.mockResolvedValue(
       new Response("detalle del proveedor", { status: 429 }),
     );

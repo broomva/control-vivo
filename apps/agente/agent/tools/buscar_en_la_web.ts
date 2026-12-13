@@ -10,10 +10,9 @@ import { reservarBusqueda } from "../lib/turno-herramientas";
 
 export const herramientaBuscarEnLaWeb = defineTool({
   description:
-    "Busca precios y contexto público externo. Con url lee una sola página HTTPS. Devuelve fuentes y fecha de consulta.",
-  inputSchema: z.object({
+    "Busca precios y contexto público externo. Use palabras de búsqueda públicas. Devuelve fuentes y fecha de consulta.",
+  inputSchema: z.strictObject({
     consulta: z.string().trim().min(3).max(200),
-    url: z.url({ protocol: /^https$/ }).optional(),
   }),
   async execute(input) {
     reservarBusqueda((fn) => estadoAgente.update(fn));

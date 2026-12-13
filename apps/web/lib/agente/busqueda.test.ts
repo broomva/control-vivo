@@ -13,43 +13,34 @@ const salida = {
 };
 const evidencia = [{ herramienta: "buscar_en_la_web", salida }];
 
-test("búsqueda y lectura usan los contratos v2 y acotan el texto recibido", async () => {
+test("la búsqueda usa el contrato v2 y acota el texto recibido", async () => {
   const entrada = "A\nB\u200bC\u0001" + "x".repeat(700);
-  for (const lectura of [false, true]) {
-    const resultado = await buscarEnWeb(
-      lectura ? { consulta, url } : { consulta },
-      crypto.randomUUID(),
-      async (destino, opciones) => {
-        expect(destino).toBe(
-          `https://api.firecrawl.dev/v2/${lectura ? "scrape" : "search"}`,
-        );
-        expect(opciones.method).toBe("POST");
-        expect(JSON.parse(String(opciones.body))).toEqual(
-          lectura
-            ? { url, formats: ["markdown"], onlyMainContent: true }
-            : { query: consulta, limit: 5 },
-        );
-        return Response.json({
-          success: true,
-          data: lectura
-            ? {
-                markdown: entrada,
-                metadata: { title: "Mercado", sourceURL: url },
-              }
-            : { web: [{ title: "Mercado", url, description: entrada }] },
-        });
-      },
-    );
-    expect(resultado.resultados).toEqual([
-      {
-        titulo: "Mercado",
-        url,
-        dominio: "mercado.example",
-        fragmento: "A B C",
-      },
-    ]);
-    expect(Date.parse(resultado.consultadoEn)).toBeFinite();
-  }
+
+  const resultado = await buscarEnWeb(
+    { consulta },
+    crypto.randomUUID(),
+    async (destino, opciones) => {
+      expect(destino).toBe("https://api.firecrawl.dev/v2/search");
+      expect(opciones.method).toBe("POST");
+      expect(JSON.parse(String(opciones.body))).toEqual({
+        query: consulta,
+        limit: 5,
+      });
+      return Response.json({
+        success: true,
+        data: { web: [{ title: "Mercado", url, description: entrada }] },
+      });
+    },
+  );
+  expect(resultado.resultados).toEqual([
+    {
+      titulo: "Mercado",
+      url,
+      dominio: "mercado.example",
+      fragmento: "A B C",
+    },
+  ]);
+  expect(Date.parse(resultado.consultadoEn)).toBeFinite();
 });
 
 test("429, error y timeout se traducen sin propagar el cuerpo", async () => {
@@ -111,9 +102,13 @@ test("solo permite la URL exacta devuelta en la búsqueda del turno", () => {
 
 async function comprobarFragmento(texto: string) {
   const salida = await buscarEnWeb(
-    { consulta, url },
+    { consulta },
     crypto.randomUUID(),
-    async () => Response.json({ success: true, data: { markdown: texto } }),
+    async () =>
+      Response.json({
+        success: true,
+        data: { web: [{ url, description: texto }] },
+      }),
   );
   return (respuesta: string) =>
     evaluarGuardaSalida({
@@ -149,7 +144,8 @@ test.each([
   ["25 mil pesos", "$25", false],
   ["12%", "12%", true],
   ["Hay 25 proveedores", "25%", false],
-  ["25 cajas", "25 carpas", false],
+  ["25 kg", "25 metros", false],
+  ["$28.500 y está disponible", "$28.500", true],
   ["USD 1,200", "USD １,２００", false],
   ["USD 1,200", "USD\u00a01,200", true],
   ["x".repeat(595) + " $28.500", "$28", false],

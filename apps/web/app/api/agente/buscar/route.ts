@@ -16,7 +16,7 @@ export async function POST(solicitud: Request) {
   if (!entrada.success || contieneDatoPrivado(entrada.data.consulta))
     return respuestaError(
       "CONSULTA_INVALIDA",
-      "Revise la consulta y la URL HTTPS.",
+      "Revise los términos de búsqueda.",
       400,
     );
   try {
