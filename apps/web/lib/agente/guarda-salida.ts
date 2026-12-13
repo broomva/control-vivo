@@ -32,6 +32,7 @@ import {
   crearEvidenciaNumerica,
   registrarMedida,
   registrarTexto,
+  textoSinIndicesDeLista,
 } from "./evidencia-numerica";
 
 export type CodigoViolacionGuarda =
@@ -393,7 +394,7 @@ export function evaluarGuardaSalida(params: {
 
   // La numeración de lista no es un dato. Se conserva en el mensaje enviado y
   // las reglas de privacidad anteriores siguen evaluando la línea completa.
-  let textoParaNumeros = textoSinIdsNiEnlaces.replace(/^ *\d{1,2}[.)] /gm, "");
+  let textoParaNumeros = textoSinIndicesDeLista(textoSinIdsNiEnlaces);
   // Para funcionarios, los códigos de rubro permitidos (ej. AGU-01) no deben fallar como cifra suelta "01"
   if (esFuncionario) {
     for (const patron of PATRONES_CODIGO_RUBRO) {
