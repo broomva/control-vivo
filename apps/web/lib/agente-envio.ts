@@ -498,6 +498,7 @@ export async function prepararEnvioConversacionalAgente(
   });
 
   if (!guarda.ok) {
+    console.warn(...new Set(guarda.violaciones.map((v) => v.codigo)));
     return {
       ok: false,
       status: 422,

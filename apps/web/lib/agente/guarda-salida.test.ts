@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { conLectura, ejecutar } from "@control-vivo/kernel";
 import { GET as getDatos } from "@/app/api/agente/datos/route";
@@ -547,6 +547,7 @@ describe("rutas HTTP /api/agente/datos y /api/agente/envio-conversacional (Postg
     });
 
     // 1. Borrador con palabra acusatoria → 422 y fila permanece en `en_proceso`
+    using advertencia = spyOn(console, "warn").mockImplementation(() => {});
     const r422 = await postEnvioConversacional(
       new Request("http://localhost/api/agente/envio-conversacional", {
         method: "POST",
@@ -559,6 +560,7 @@ describe("rutas HTTP /api/agente/datos y /api/agente/envio-conversacional (Postg
         }),
       }),
     );
+    expect(advertencia.mock.calls).toEqual([["PALABRA_ACUSATORIA"]]);
     expect(r422.status).toBe(422);
     const body422 = (await r422.json()) as {
       notaCorreccion: string;
