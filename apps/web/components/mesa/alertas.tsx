@@ -35,6 +35,81 @@ const motivos = new Map([
   ],
 ]);
 
+const montos = {
+  montoCop: "Monto",
+  facturadoCop: "Total facturado",
+  asignadoCop: "Monto asignado",
+  diferenciaCop: "Diferencia",
+  disponibleCop: "Saldo disponible",
+  faltanteCop: "Faltante",
+  sinRespaldoCop: "Sin respaldo",
+  precioUnitarioCop: "Precio unitario",
+  montoMaximoCop: "Monto máximo",
+  topeCop: "Tope",
+  usadoCop: "Monto utilizado",
+};
+
+function mensajeParaSolicitud(mensaje: string) {
+  // Las notas admiten texto libre. Conservamos las frases utilizables, sin
+  // copiar señalamientos ni confundir identificadores personales con montos.
+  return mensaje
+    .split(/(?<=[.!?])\s+|[;\n]+/u)
+    .filter((frase) => {
+      if (
+        /irregular|sospechos|fraud|corrup|delit|delincuen|\brob[oó]\b|malvers|soborn/i.test(
+          frase,
+        )
+      )
+        return false;
+      const sinMontos = frase.replace(
+        /(?:\$|\bCOP\s+)\s*\d[\d.,]*|\b\d[\d.,]*\s*(?:pesos|COP)\b/gi,
+        "",
+      );
+      return !/(?:c[ée]dula|documento|identifica[cd]|\bNIT\b|\bC\.?\s*C\.?)\D{0,24}\d|\d(?:[.\s-]*\d){5,}/i.test(
+        sinMontos,
+      );
+    })
+    .join(" ")
+    .trim();
+}
+
+export function solicitudDeMesa(
+  alerta: Pick<AlertaFila, "mensaje" | "codigo" | "datos">,
+  contrato: ContratoSecop | undefined,
+  reproduccion: boolean,
+) {
+  const codigo = codigoConocido(alerta.codigo) ?? "";
+  const condicion = CONDICIONES[codigo];
+  const motivo = reproduccion ? motivos.get(codigo) : undefined;
+  const mensaje = motivo ?? mensajeParaSolicitud(alerta.mensaje);
+  const hechos = [
+    mensaje,
+    !motivo && condicion ? `Condición de la regla: ${condicion}.` : "",
+  ].filter(Boolean);
+  for (const [clave, etiqueta] of Object.entries(montos)) {
+    const valor = alerta.datos[clave];
+    if (
+      (typeof valor === "string" && /^-?\d+$/.test(valor)) ||
+      (typeof valor === "number" && Number.isSafeInteger(valor))
+    ) {
+      hechos.push(`${etiqueta}: ${formatearCop(String(valor))}.`);
+    }
+  }
+  if (contrato)
+    hechos.push(
+      `Contrato ${contrato.id}. Valor del contrato: ${formatearCop(contrato.valorCop)}.`,
+    );
+  return {
+    codigo,
+    hecho: `${reproduccion ? "En la simulación" : "Registro de la Mesa"}: ${hechos.join(" ") || "se registró una alerta para revisión."}`,
+    contrato: contrato && {
+      id: contrato.id,
+      entidad: contrato.entidad.nombre,
+      url: enlacePublico(contrato.url),
+    },
+  };
+}
+
 function Fila({
   alerta,
   contrato,
@@ -48,16 +123,6 @@ function Fila({
   const motivo = reproduccion
     ? (motivos.get(alerta.codigo) ?? alerta.mensaje)
     : alerta.mensaje;
-  const codigo = codigoConocido(alerta.codigo) ?? "";
-  const condicion = codigo ? CONDICIONES[codigo] : undefined;
-  const hecho = reproduccion
-    ? "En la simulación: " +
-      (motivos.get(codigo) ??
-        condicion ??
-        "el motor registró una alerta para revisión.")
-    : condicion
-      ? `La Mesa registró esta condición: ${condicion}.`
-      : "La Mesa registró una alerta para revisión.";
   return (
     <li className="grid min-w-0 gap-2 py-5 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-6">
       <div className="grid min-w-0 gap-2 wrap-anywhere">
@@ -77,17 +142,7 @@ function Fila({
           </h3>
         )}
         <p className="text-[15px]">{motivo}</p>
-        <RutasControl
-          codigo={codigo}
-          hecho={hecho}
-          contrato={
-            contrato && {
-              id: contrato.id,
-              entidad: contrato.entidad.nombre,
-              url,
-            }
-          }
-        />
+        <RutasControl {...solicitudDeMesa(alerta, contrato, reproduccion)} />
         {contrato && (
           <p className="text-[13px] text-tinta-suave">
             {nombreVisible(contrato.entidad.nombre) ||

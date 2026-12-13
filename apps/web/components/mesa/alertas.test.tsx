@@ -2,13 +2,15 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expedientesDeAlertas } from "@/lib/alertas-mesa";
 import type { ContratoSecop } from "@/lib/atlas/sismo";
+import { formatearCop } from "@/lib/formato";
 import { leerAlertas } from "@/lib/lecturas";
+import { redactarSolicitud } from "@/lib/rutas-control";
 import {
   leerEntrada,
   reproducirEnEspacio,
 } from "../../../../packages/kernel/scripts/reproducir";
 import { prepararBaseDePrueba } from "../../../../packages/kernel/src/pruebas";
-import { AlertasPorOrigen } from "./alertas";
+import { AlertasPorOrigen, solicitudDeMesa } from "./alertas";
 
 test("cada alerta del corte se enlaza al intento o al primer contrato de la inscripción, incluso si se bloqueó", async () => {
   const base = await prepararBaseDePrueba();
@@ -68,3 +70,48 @@ test("cada alerta del corte se enlaza al intento o al primer contrato de la insc
     await base.cerrar();
   }
 }, 60000);
+
+test("el borrador de cada alerta conserva su propio mensaje y sus importes", () => {
+  const contrato = {
+    id: "EXP-42",
+    entidad: { nombre: "Entidad de prueba" },
+    valorCop: "9000",
+    url: "https://www.contratos.gov.co/consulta/EXP-42",
+  } as ContratoSecop;
+  for (const [valor, otro] of [
+    ["1200", "1700"],
+    ["1700", "1200"],
+  ]) {
+    const mensaje = `La factura registra ${valor} pesos por encima de lo asignado.`;
+    const alerta = {
+      codigo: "FACTURADO_SUPERA_ASIGNADO",
+      mensaje,
+      datos: { diferenciaCop: valor, nitEmisor: "9988776655" },
+    };
+    const props = solicitudDeMesa(alerta, contrato, false);
+    const texto = redactarSolicitud(props, props.contrato);
+    expect(texto).toContain(mensaje);
+    expect(texto).not.toContain(otro);
+    expect(texto).toContain(`Diferencia: ${formatearCop(valor)}`);
+    expect(texto).toContain("Contrato EXP-42. Valor del contrato: $ 9.000");
+    expect(texto).toContain(
+      "el total facturado superaba el monto de la compra",
+    );
+    expect(texto).not.toContain("9988776655");
+  }
+});
+
+test("la solicitud conserva la frase factual y excluye señalamientos y documentos del mensaje", () => {
+  const mensaje =
+    "La factura registra $ 1.200. Posible fraude. Cédula 12.345.678.";
+  const props = solicitudDeMesa(
+    { codigo: "AGENTE_NOTA", mensaje, datos: {} },
+    undefined,
+    false,
+  );
+  const texto = redactarSolicitud(props, props.contrato);
+  expect(texto).toContain("La factura registra $ 1.200.");
+  expect(texto).not.toMatch(
+    /12\.345\.678|irregular|sospechoso|fraude|corrupción|delito/i,
+  );
+});
