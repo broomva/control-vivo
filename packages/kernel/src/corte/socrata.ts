@@ -60,6 +60,12 @@ export interface MarcasAguaSecop {
   pagos: string | null;
 }
 
+export interface TruncadoSecop {
+  contratos: boolean;
+  facturas: boolean;
+  pagos: boolean;
+}
+
 export interface ContratoSecopVivo {
   id: string;
   firmadoEn: string | null;
@@ -102,6 +108,7 @@ export interface PagoSecopVivo {
 export interface OpcionesConsultaSecop {
   marcasAgua: MarcasAguaSecop;
   contratosConocidos: readonly string[];
+  contratosPendientesHistorial?: readonly string[];
   tamanoPagina?: number;
   topeFilas?: number;
   tamanoLoteIds?: number;
@@ -117,6 +124,7 @@ export interface ResultadoConsultaSecop {
   pagos: PagoSecopVivo[];
   marcasAguaNuevas: MarcasAguaSecop;
   topeAlcanzado: boolean;
+  truncado: TruncadoSecop;
   paginasConsultadas: number;
 }
 
@@ -139,7 +147,7 @@ export function construirWhereIncremental(
 ): string {
   if (!desde) return filtroBase;
   const iso = normalizarTimestampSocrata(desde);
-  const condicion = `${campoFecha} > '${escaparLiteralSocrata(iso)}'`;
+  const condicion = `${campoFecha} >= '${escaparLiteralSocrata(iso)}'`;
   return filtroBase ? `(${filtroBase}) AND ${condicion}` : condicion;
 }
 
@@ -398,7 +406,6 @@ export async function obtenerCorteIncrementalSecop(
   if (token) headers["X-App-Token"] = token;
 
   let filasConsumidas = 0;
-  let topeAlcanzado = false;
   let paginasConsultadas = 0;
 
   async function paginar<T>(
@@ -406,9 +413,13 @@ export async function obtenerCorteIncrementalSecop(
     columnas: readonly string[],
     where: string,
     order: string,
-  ): Promise<T[]> {
+  ): Promise<{ filas: T[]; truncado: boolean }> {
+    if (filasConsumidas >= topeFilas) {
+      return { filas: [], truncado: true };
+    }
     const acumuladas: T[] = [];
     let offset = 0;
+    let truncado = false;
     while (filasConsumidas < topeFilas) {
       const restante = topeFilas - filasConsumidas;
       const limite = Math.min(tamanoPagina, restante);
@@ -437,11 +448,11 @@ export async function obtenerCorteIncrementalSecop(
       }
       offset += pagina.length;
       if (filasConsumidas >= topeFilas) {
-        topeAlcanzado = true;
+        truncado = true;
         break;
       }
     }
-    return acumuladas;
+    return { filas: acumuladas, truncado };
   }
 
   // 1. Contratos nuevos o actualizados en el alcance de la emergencia.
@@ -450,33 +461,45 @@ export async function obtenerCorteIncrementalSecop(
     ":updated_at",
     opciones.marcasAgua.contratos,
   );
-  const contratosCrudos = await paginar<CrudoContrato>(
+  const resContratos = await paginar<CrudoContrato>(
     CONJUNTO_CONTRATOS,
     COLUMNAS_CONTRATOS,
     whereContratos,
     ":updated_at asc, id_contrato asc",
   );
-  const contratos = contratosCrudos
+  const truncadoContratos = resContratos.truncado;
+  const contratos = resContratos.filas
     .map(normalizarContrato)
     .filter((c): c is ContratoSecopVivo => c !== null);
 
   let marcaContratos = opciones.marcasAgua.contratos;
-  for (const c of contratos) {
-    marcaContratos = mayorTimestamp(marcaContratos, c.actualizadoEn);
+  if (!truncadoContratos) {
+    for (const c of contratos) {
+      marcaContratos = mayorTimestamp(marcaContratos, c.actualizadoEn);
+    }
   }
 
   const conocidosSet = new Set(
     opciones.contratosConocidos.map((id) => id.trim()).filter(Boolean),
   );
+  const pendientesSet = new Set(
+    (opciones.contratosPendientesHistorial ?? [])
+      .map((id) => id.trim())
+      .filter(Boolean),
+  );
   const nuevosIds = [
-    ...new Set(
-      contratos.map((c) => c.id).filter((id) => !conocidosSet.has(id)),
-    ),
+    ...new Set([
+      ...pendientesSet,
+      ...contratos.map((c) => c.id).filter((id) => !conocidosSet.has(id)),
+    ]),
   ].sort();
+  const nuevosSet = new Set(nuevosIds);
   const existentesIds = [
     ...new Set([
-      ...conocidosSet,
-      ...contratos.map((c) => c.id).filter((id) => conocidosSet.has(id)),
+      ...[...conocidosSet].filter((id) => !nuevosSet.has(id)),
+      ...contratos
+        .map((c) => c.id)
+        .filter((id) => conocidosSet.has(id) && !nuevosSet.has(id)),
     ]),
   ].sort();
 
@@ -486,12 +509,14 @@ export async function obtenerCorteIncrementalSecop(
     columnas: readonly string[],
     ids: readonly string[],
     desde: string | null,
-  ): Promise<T[]> {
-    if (ids.length === 0 || filasConsumidas >= topeFilas) return [];
+  ): Promise<{ filas: T[]; truncado: boolean }> {
+    if (ids.length === 0) return { filas: [], truncado: false };
+    if (filasConsumidas >= topeFilas) return { filas: [], truncado: true };
     const salida: T[] = [];
+    let truncado = false;
     for (const lote of dividirEnLotes(ids, tamanoLoteIds)) {
       if (filasConsumidas >= topeFilas) {
-        topeAlcanzado = true;
+        truncado = true;
         break;
       }
       const lista = lote
@@ -499,70 +524,94 @@ export async function obtenerCorteIncrementalSecop(
         .join(",");
       const filtroIds = `${campoContrato} in (${lista})`;
       const where = construirWhereIncremental(filtroIds, ":updated_at", desde);
-      const filasLote = await paginar<T>(
+      const resLote = await paginar<T>(
         conjunto,
         columnas,
         where,
         `:updated_at asc, ${campoContrato} asc`,
       );
-      salida.push(...filasLote);
+      salida.push(...resLote.filas);
+      if (resLote.truncado) {
+        truncado = true;
+        break;
+      }
     }
-    return salida;
+    return { filas: salida, truncado };
   }
 
-  // 2. Facturas: para contratos nuevos sin marca de agua; para conocidos, > marca de agua.
-  const facturasNuevosCrudas = await consultarPorContratos<CrudoFactura>(
+  // 2. Facturas: para contratos nuevos o pendientes sin marca de agua; para conocidos, >= marca de agua.
+  const resFacturasNuevos = await consultarPorContratos<CrudoFactura>(
     CONJUNTO_FACTURAS,
     "id_contrato",
     COLUMNAS_FACTURAS,
     nuevosIds,
     null,
   );
-  const facturasExistentesCrudas = await consultarPorContratos<CrudoFactura>(
+  const resFacturasExistentes = await consultarPorContratos<CrudoFactura>(
     CONJUNTO_FACTURAS,
     "id_contrato",
     COLUMNAS_FACTURAS,
     existentesIds,
     opciones.marcasAgua.facturas,
   );
+  const truncadoFacturas =
+    truncadoContratos ||
+    resFacturasNuevos.truncado ||
+    resFacturasExistentes.truncado;
   const facturasPorClave = new Map<string, FacturaSecopViva>();
   let idxFactura = 0;
-  for (const cruda of [...facturasNuevosCrudas, ...facturasExistentesCrudas]) {
+  for (const cruda of [
+    ...resFacturasNuevos.filas,
+    ...resFacturasExistentes.filas,
+  ]) {
     const f = normalizarFactura(cruda, idxFactura++);
     if (f) facturasPorClave.set(f.secopId, f);
   }
   const facturas = [...facturasPorClave.values()];
   let marcaFacturas = opciones.marcasAgua.facturas;
-  for (const f of facturas) {
-    marcaFacturas = mayorTimestamp(marcaFacturas, f.actualizadoEn);
+  if (!truncadoFacturas) {
+    for (const f of facturas) {
+      marcaFacturas = mayorTimestamp(marcaFacturas, f.actualizadoEn);
+    }
   }
 
-  // 3. Pagos: para contratos nuevos sin marca de agua; para conocidos, > marca de agua.
-  const pagosNuevosCrudos = await consultarPorContratos<CrudoPago>(
+  // 3. Pagos: para contratos nuevos o pendientes sin marca de agua; para conocidos, >= marca de agua.
+  const resPagosNuevos = await consultarPorContratos<CrudoPago>(
     CONJUNTO_PAGOS,
     "id_del_contrato",
     COLUMNAS_PAGOS,
     nuevosIds,
     null,
   );
-  const pagosExistentesCrudos = await consultarPorContratos<CrudoPago>(
+  const resPagosExistentes = await consultarPorContratos<CrudoPago>(
     CONJUNTO_PAGOS,
     "id_del_contrato",
     COLUMNAS_PAGOS,
     existentesIds,
     opciones.marcasAgua.pagos,
   );
+  const truncadoPagos =
+    truncadoContratos || resPagosNuevos.truncado || resPagosExistentes.truncado;
   const pagosPorClave = new Map<string, PagoSecopVivo>();
   let idxPago = 0;
-  for (const crudo of [...pagosNuevosCrudos, ...pagosExistentesCrudos]) {
+  for (const crudo of [...resPagosNuevos.filas, ...resPagosExistentes.filas]) {
     const p = normalizarPago(crudo, idxPago++);
     if (p) pagosPorClave.set(p.secopId, p);
   }
   const pagos = [...pagosPorClave.values()];
   let marcaPagos = opciones.marcasAgua.pagos;
-  for (const p of pagos) {
-    marcaPagos = mayorTimestamp(marcaPagos, p.actualizadoEn);
+  if (!truncadoPagos) {
+    for (const p of pagos) {
+      marcaPagos = mayorTimestamp(marcaPagos, p.actualizadoEn);
+    }
   }
+
+  const truncado: TruncadoSecop = {
+    contratos: truncadoContratos,
+    facturas: truncadoFacturas,
+    pagos: truncadoPagos,
+  };
+  const topeAlcanzado = truncadoContratos || truncadoFacturas || truncadoPagos;
 
   return {
     contratos,
@@ -574,6 +623,7 @@ export async function obtenerCorteIncrementalSecop(
       pagos: marcaPagos,
     },
     topeAlcanzado,
+    truncado,
     paginasConsultadas,
   };
 }

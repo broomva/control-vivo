@@ -7,7 +7,7 @@ create table if not exists secop_sincronizaciones (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references workspaces (id),
   origen text not null check (origen in ('cron', 'manual')),
-  estado text not null check (estado in ('en_curso', 'completada', 'error')),
+  estado text not null check (estado in ('en_curso', 'completada', 'parcial', 'error')),
   iniciado_en timestamptz not null default now(),
   terminado_en timestamptz,
   marca_agua_anterior timestamptz,

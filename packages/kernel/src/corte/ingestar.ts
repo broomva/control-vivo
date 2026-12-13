@@ -15,6 +15,7 @@ import {
   guardarEstadoRegistroSecop,
   iniciarReciboSincronizacion,
   leerEstadoSincronizacionWorkspace,
+  marcarHistorialCompletoContratos,
   type OrigenSincronizacion,
   type ReciboSincronizacionSecop,
   registrarErrorSincronizacion,
@@ -269,6 +270,7 @@ export async function sincronizarCorteSecop(
     const lote = await consultar({
       marcasAgua: marcasEntrada,
       contratosConocidos: estado.contratosConocidos,
+      contratosPendientesHistorial: estado.contratosPendientesHistorial,
       tamanoPagina: opciones.tamanoPagina,
       topeFilas: opciones.topeFilas,
       baseUrl: opciones.baseUrl,
@@ -276,6 +278,12 @@ export async function sincronizarCorteSecop(
       env: opciones.env,
     });
 
+    const truncado = lote.truncado ?? {
+      contratos: lote.topeAlcanzado,
+      facturas: lote.topeAlcanzado,
+      pagos: lote.topeAlcanzado,
+    };
+    const historialCompleto = !truncado.facturas && !truncado.pagos;
     const antes = await contarActividad(workspaceId);
     const filasVistas =
       lote.contratos.length + lote.facturas.length + lote.pagos.length;
@@ -338,6 +346,10 @@ export async function sincronizarCorteSecop(
             fechaFirma: c.firmadoEn,
             fechaFin: c.finEn,
             asignacionId: mov.asignacionId ?? metaPrevio?.asignacionId ?? null,
+            historialCompleto:
+              previoEstado?.metadatos?.historialCompleto === true
+                ? true
+                : historialCompleto,
           },
         });
         contratosTocados.add(c.id);
@@ -503,18 +515,37 @@ export async function sincronizarCorteSecop(
     }
 
     await actualizarTotalesCobertura(workspaceId, [...contratosTocados]);
+    if (historialCompleto && estado.contratosPendientesHistorial.length > 0) {
+      await marcarHistorialCompletoContratos(
+        workspaceId,
+        estado.contratosPendientesHistorial,
+      );
+    }
 
     const despues = await contarActividad(workspaceId);
-    const marcaAguaNueva = mayorMarca([
-      estado.marcaAguaAnterior,
-      lote.marcasAguaNuevas.contratos,
-      lote.marcasAguaNuevas.facturas,
-      lote.marcasAguaNuevas.pagos,
-    ]);
+    const marcasAguaSeguras: MarcasAguaSecop = {
+      contratos: truncado.contratos
+        ? marcasEntrada.contratos
+        : lote.marcasAguaNuevas.contratos,
+      facturas: truncado.facturas
+        ? marcasEntrada.facturas
+        : lote.marcasAguaNuevas.facturas,
+      pagos: truncado.pagos ? marcasEntrada.pagos : lote.marcasAguaNuevas.pagos,
+    };
+    const estadoFinal = lote.topeAlcanzado ? "parcial" : "completada";
+    const marcaAguaNueva = lote.topeAlcanzado
+      ? estado.marcaAguaAnterior
+      : mayorMarca([
+          estado.marcaAguaAnterior,
+          marcasAguaSeguras.contratos,
+          marcasAguaSeguras.facturas,
+          marcasAguaSeguras.pagos,
+        ]);
 
     return await cerrarReciboSincronizacion(reciboInicial.id, {
+      estado: estadoFinal,
       marcaAguaNueva,
-      marcasAgua: lote.marcasAguaNuevas,
+      marcasAgua: marcasAguaSeguras,
       filasVistas,
       filasNuevas,
       filasCambiadas,
@@ -526,6 +557,7 @@ export async function sincronizarCorteSecop(
         facturasVistas: lote.facturas.length,
         pagosVistos: lote.pagos.length,
         paginasConsultadas: lote.paginasConsultadas,
+        truncado,
       },
     });
   } catch (error) {

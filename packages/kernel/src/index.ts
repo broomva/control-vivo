@@ -31,6 +31,7 @@ export {
   obtenerCorteIncrementalSecop,
   type PagoSecopVivo,
   type ResultadoConsultaSecop,
+  type TruncadoSecop,
 } from "./corte/socrata";
 export { conInstantanea, conLectura, conTransaccion, type Tx } from "./db";
 export {

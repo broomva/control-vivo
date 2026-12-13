@@ -48,7 +48,8 @@ export async function leerUltimaSincronizacionPublica(
     process.env.CONTROL_VIVO_AGENTE_WORKSPACE ??
     ""
   ).trim();
-  const objetivo = workspaceId ?? (UUID.test(envWs) ? envWs : undefined);
+  const objetivo = workspaceId?.trim() || (UUID.test(envWs) ? envWs : "");
+  if (!objetivo) return null;
   try {
     return await leerUltimaSincronizacionSecop(objetivo);
   } catch {

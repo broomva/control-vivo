@@ -2,7 +2,11 @@ import { conLectura, conTransaccion } from "../db";
 import type { MarcasAguaSecop } from "./socrata";
 
 export type OrigenSincronizacion = "cron" | "manual";
-export type EstadoSincronizacion = "en_curso" | "completada" | "error";
+export type EstadoSincronizacion =
+  | "en_curso"
+  | "completada"
+  | "parcial"
+  | "error";
 
 export interface ReciboSincronizacionSecop {
   id: string;
@@ -39,6 +43,7 @@ export interface EstadoSincronizacionWorkspace {
   marcasAgua: MarcasAguaSecop;
   marcaAguaAnterior: string | null;
   contratosConocidos: string[];
+  contratosPendientesHistorial: string[];
   contratosMeta: Map<string, MetadatosContratoConocido>;
   huellas: Map<string, RegistroEstadoSecop>;
   actoresPorNit: Map<string, string>;
@@ -94,35 +99,26 @@ function mapearRecibo(fila: FilaRecibo): ReciboSincronizacionSecop {
 }
 
 /**
- * Lee el último recibo completado de sincronización de SECOP II.
- * Si se omite `workspaceId`, devuelve el más reciente entre los espacios.
+ * Lee el último recibo completado de sincronización de SECOP II para un
+ * espacio concreto. Devuelve `null` si no se indica un espacio.
  */
 export async function leerUltimaSincronizacionSecop(
-  workspaceId?: string,
+  workspaceId: string | null | undefined,
 ): Promise<ReciboSincronizacionSecop | null> {
+  const limpio = workspaceId?.trim();
+  if (!limpio) return null;
   return conLectura(async (tx) => {
-    const consulta = workspaceId
-      ? await tx.query<FilaRecibo>(
-          `select id, workspace_id, origen, estado, iniciado_en, terminado_en,
-                  marca_agua_anterior, marca_agua_nueva, marcas_agua,
-                  filas_vistas, filas_nuevas, filas_cambiadas,
-                  alertas_producidas, eventos_nuevos, tope_alcanzado, error
-             from secop_sincronizaciones
-            where workspace_id = $1 and estado = 'completada'
-            order by terminado_en desc nulls last, iniciado_en desc
-            limit 1`,
-          [workspaceId],
-        )
-      : await tx.query<FilaRecibo>(
-          `select id, workspace_id, origen, estado, iniciado_en, terminado_en,
-                  marca_agua_anterior, marca_agua_nueva, marcas_agua,
-                  filas_vistas, filas_nuevas, filas_cambiadas,
-                  alertas_producidas, eventos_nuevos, tope_alcanzado, error
-             from secop_sincronizaciones
-            where estado = 'completada'
-            order by terminado_en desc nulls last, iniciado_en desc
-            limit 1`,
-        );
+    const consulta = await tx.query<FilaRecibo>(
+      `select id, workspace_id, origen, estado, iniciado_en, terminado_en,
+              marca_agua_anterior, marca_agua_nueva, marcas_agua,
+              filas_vistas, filas_nuevas, filas_cambiadas,
+              alertas_producidas, eventos_nuevos, tope_alcanzado, error
+         from secop_sincronizaciones
+        where workspace_id = $1 and estado = 'completada'
+        order by terminado_en desc nulls last, iniciado_en desc
+        limit 1`,
+      [limpio],
+    );
     const fila = consulta.rows[0];
     return fila ? mapearRecibo(fila) : null;
   });
@@ -146,7 +142,7 @@ export async function leerEstadoSincronizacionWorkspace(
               filas_vistas, filas_nuevas, filas_cambiadas,
               alertas_producidas, eventos_nuevos, tope_alcanzado, error
          from secop_sincronizaciones
-        where workspace_id = $1 and estado = 'completada'
+        where workspace_id = $1 and estado in ('completada', 'parcial')
         order by terminado_en desc nulls last, iniciado_en desc
         limit 1`,
       [workspaceId],
@@ -232,12 +228,16 @@ export async function leerEstadoSincronizacionWorkspace(
     }
 
     const huellas = new Map<string, RegistroEstadoSecop>();
+    const contratosPendientesSet = new Set<string>();
     for (const e of estados.rows) {
       huellas.set(`${e.conjunto}:${e.secop_id}`, {
         huella: e.huella,
         metadatos: e.metadatos ?? {},
       });
       if (e.conjunto === "contratos") {
+        if (e.metadatos?.historialCompleto === false) {
+          contratosPendientesSet.add(e.contrato_id);
+        }
         const previo = contratosMeta.get(e.contrato_id);
         const meta = e.metadatos ?? {};
         contratosMeta.set(e.contrato_id, {
@@ -275,6 +275,7 @@ export async function leerEstadoSincronizacionWorkspace(
       marcasAgua,
       marcaAguaAnterior: ultimoRecibo?.marcaAguaNueva ?? null,
       contratosConocidos: [...contratosMeta.keys()].sort(),
+      contratosPendientesHistorial: [...contratosPendientesSet].sort(),
       contratosMeta,
       huellas,
       actoresPorNit,
@@ -309,6 +310,7 @@ export async function iniciarReciboSincronizacion(
 export async function cerrarReciboSincronizacion(
   reciboId: string,
   datos: {
+    estado: "completada" | "parcial";
     marcaAguaNueva: string | null;
     marcasAgua: MarcasAguaSecop;
     filasVistas: number;
@@ -323,17 +325,17 @@ export async function cerrarReciboSincronizacion(
   return conTransaccion(async (tx) => {
     const r = await tx.query<FilaRecibo>(
       `update secop_sincronizaciones
-          set estado = 'completada',
+          set estado = $2,
               terminado_en = now(),
-              marca_agua_nueva = $2::timestamptz,
-              marcas_agua = $3::jsonb,
-              filas_vistas = $4,
-              filas_nuevas = $5,
-              filas_cambiadas = $6,
-              alertas_producidas = $7,
-              eventos_nuevos = $8,
-              tope_alcanzado = $9,
-              detalle = $10::jsonb,
+              marca_agua_nueva = $3::timestamptz,
+              marcas_agua = $4::jsonb,
+              filas_vistas = $5,
+              filas_nuevas = $6,
+              filas_cambiadas = $7,
+              alertas_producidas = $8,
+              eventos_nuevos = $9,
+              tope_alcanzado = $10,
+              detalle = $11::jsonb,
               error = null
         where id = $1
         returning id, workspace_id, origen, estado, iniciado_en, terminado_en,
@@ -342,6 +344,7 @@ export async function cerrarReciboSincronizacion(
                   alertas_producidas, eventos_nuevos, tope_alcanzado, error`,
       [
         reciboId,
+        datos.estado,
         datos.marcaAguaNueva,
         JSON.stringify(datos.marcasAgua),
         datos.filasVistas,
@@ -354,6 +357,25 @@ export async function cerrarReciboSincronizacion(
       ],
     );
     return { confirmar: true, valor: mapearRecibo(r.rows[0]) };
+  });
+}
+
+export async function marcarHistorialCompletoContratos(
+  workspaceId: string,
+  contratosIds: readonly string[],
+): Promise<void> {
+  if (contratosIds.length === 0) return;
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      `update secop_registros_estado
+          set metadatos = coalesce(metadatos, '{}'::jsonb) || '{"historialCompleto": true}'::jsonb,
+              ultima_vez_en = now()
+        where workspace_id = $1
+          and conjunto = 'contratos'
+          and secop_id = any($2::text[])`,
+      [workspaceId, contratosIds],
+    );
+    return { confirmar: true, valor: undefined };
   });
 }
 

@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { formatearFrescuraSecop } from "@/lib/corte";
+import {
+  formatearFrescuraSecop,
+  leerUltimaSincronizacionPublica,
+} from "@/lib/corte";
 import { FrescuraCorte } from "./frescura-corte";
 
 describe("frescura del corte de SECOP II", () => {
@@ -49,5 +52,20 @@ describe("frescura del corte de SECOP II", () => {
       />,
     );
     expect(sinRecibo).toBe("SECOP II · Corte del 2026-12-12");
+  });
+
+  test("leerUltimaSincronizacionPublica devuelve null si no hay workspace configurado", async () => {
+    const prevCorte = process.env.CONTROL_VIVO_CORTE_WORKSPACE;
+    const prevAgente = process.env.CONTROL_VIVO_AGENTE_WORKSPACE;
+    delete process.env.CONTROL_VIVO_CORTE_WORKSPACE;
+    delete process.env.CONTROL_VIVO_AGENTE_WORKSPACE;
+    try {
+      expect(await leerUltimaSincronizacionPublica()).toBeNull();
+    } finally {
+      if (prevCorte !== undefined)
+        process.env.CONTROL_VIVO_CORTE_WORKSPACE = prevCorte;
+      if (prevAgente !== undefined)
+        process.env.CONTROL_VIVO_AGENTE_WORKSPACE = prevAgente;
+    }
   });
 });

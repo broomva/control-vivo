@@ -33,7 +33,7 @@ function crearMockFetch(
 }
 
 describe("fetcher incremental de SECOP II (Socrata)", () => {
-  test("construye $where con el filtro de emergencia y marca de agua >", () => {
+  test("construye $where con el filtro de emergencia y marca de agua >=", () => {
     const sinMarca = construirWhereIncremental(
       FILTRO_EMERGENCIA_SECOP,
       ":updated_at",
@@ -49,7 +49,7 @@ describe("fetcher incremental de SECOP II (Socrata)", () => {
     expect(conMarca).toContain("TERREMOTO");
     expect(conMarca).toContain("SISMO");
     expect(conMarca).toContain("fecha_de_firma >= '2026-08-10T00:00:00'");
-    expect(conMarca).toContain(":updated_at > '2026-12-12T10:00:00.000Z'");
+    expect(conMarca).toContain(":updated_at >= '2026-12-12T10:00:00.000Z'");
   });
 
   test("pagina contratos, consulta facturas y pagos por los contratos del alcance y respeta el tope duro", async () => {
@@ -162,7 +162,7 @@ describe("fetcher incremental de SECOP II (Socrata)", () => {
     expect(llamadasContratos[0].url.searchParams.get("$offset")).toBe("0");
     expect(llamadasContratos[1].url.searchParams.get("$offset")).toBe("2");
     expect(llamadasContratos[0].url.searchParams.get("$where")).toContain(
-      ":updated_at > '2026-12-12T11:00:00.000Z'",
+      ":updated_at >= '2026-12-12T11:00:00.000Z'",
     );
     // Sin token no envía X-App-Token
     expect(llamadasContratos[0].headers.get("X-App-Token")).toBeNull();
@@ -183,7 +183,7 @@ describe("fetcher incremental de SECOP II (Socrata)", () => {
           l.url.searchParams.get("$where")?.includes("CO1.PCCNTR.8000") &&
           l.url.searchParams
             .get("$where")
-            ?.includes(":updated_at > '2026-12-12T11:00:00.000Z'"),
+            ?.includes(":updated_at >= '2026-12-12T11:00:00.000Z'"),
       ),
     ).toBe(true);
 
@@ -245,5 +245,141 @@ describe("fetcher incremental de SECOP II (Socrata)", () => {
     );
     expect(resultado.contratos.length).toBe(3);
     expect(resultado.topeAlcanzado).toBe(true);
+  });
+
+  test("al truncar por topeFilas no avanza la marca de agua del conjunto truncado y consulta contratos pendientes sin marca de agua", async () => {
+    const marcaInicial = {
+      contratos: "2026-12-12T10:00:00.000Z",
+      facturas: "2026-12-12T10:00:00.000Z",
+      pagos: "2026-12-12T10:00:00.000Z",
+    };
+    const { fetchMock, llamadas } = crearMockFetch((url) => {
+      if (url.pathname.includes(CONJUNTO_CONTRATOS)) {
+        return [
+          {
+            id_contrato: "CO1.PCCNTR.9501",
+            fecha_de_firma: "2026-08-20T00:00:00.000",
+            nombre_entidad: "ENTIDAD TEST",
+            nit_entidad: "891900123",
+            proveedor_adjudicado: "PROVEEDOR TEST S.A.S.",
+            documento_proveedor: "900123456",
+            tipodocproveedor: "NIT",
+            valor_del_contrato: "1000000",
+            ":updated_at": "2026-12-12T14:00:00.000Z",
+          },
+          {
+            id_contrato: "CO1.PCCNTR.9502",
+            fecha_de_firma: "2026-08-21T00:00:00.000",
+            nombre_entidad: "ENTIDAD TEST",
+            nit_entidad: "891900123",
+            proveedor_adjudicado: "PROVEEDOR TEST S.A.S.",
+            documento_proveedor: "900123456",
+            tipodocproveedor: "NIT",
+            valor_del_contrato: "2000000",
+            ":updated_at": "2026-12-12T14:05:00.000Z",
+          },
+        ];
+      }
+      if (url.pathname.includes(CONJUNTO_FACTURAS)) {
+        return [
+          {
+            id_contrato: "CO1.PCCNTR.9501",
+            id_pago: "1",
+            fecha_factura: "2026-08-25 00:00:00.0000000",
+            estado: "Pagado",
+            valor_total: "500000",
+            pago_confirmado: true,
+            ":updated_at": "2026-12-12T14:10:00.000Z",
+          },
+        ];
+      }
+      return [];
+    });
+
+    // Tope = 3 filas: 2 contratos + 1 factura llenan el tope -> facturas y pagos quedan truncados.
+    const truncado = await obtenerCorteIncrementalSecop({
+      marcasAgua: marcaInicial,
+      contratosConocidos: ["CO1.PCCNTR.8000"],
+      contratosPendientesHistorial: ["CO1.PCCNTR.7777"],
+      tamanoPagina: 5,
+      topeFilas: 3,
+      fetchImpl: fetchMock,
+      env: {},
+    });
+
+    expect(truncado.topeAlcanzado).toBe(true);
+    expect(truncado.truncado).toEqual({
+      contratos: false,
+      facturas: true,
+      pagos: true,
+    });
+    // Contratos no se truncó -> avanza; facturas y pagos se truncaron -> NO avanzan.
+    expect(truncado.marcasAguaNuevas.contratos).toBe(
+      "2026-12-12T14:05:00.000Z",
+    );
+    expect(truncado.marcasAguaNuevas.facturas).toBe(marcaInicial.facturas);
+    expect(truncado.marcasAguaNuevas.pagos).toBe(marcaInicial.pagos);
+
+    // El contrato pendiente de historial se consulta junto con los nuevos SIN filtro :updated_at.
+    const primeraFacturas = llamadas.find((l) =>
+      l.url.pathname.includes(CONJUNTO_FACTURAS),
+    );
+    expect(primeraFacturas?.url.searchParams.get("$where")).toContain(
+      "CO1.PCCNTR.7777",
+    );
+    expect(primeraFacturas?.url.searchParams.get("$where")).not.toContain(
+      ":updated_at",
+    );
+  });
+
+  test("si contratos alcanza topeFilas tampoco avanza la marca de agua de contratos", async () => {
+    const { fetchMock } = crearMockFetch((url) => {
+      if (url.pathname.includes(CONJUNTO_CONTRATOS)) {
+        return [
+          {
+            id_contrato: "CO1.PCCNTR.9601",
+            fecha_de_firma: "2026-08-20T00:00:00.000",
+            nombre_entidad: "ENTIDAD TEST",
+            nit_entidad: "891900123",
+            proveedor_adjudicado: "PROVEEDOR TEST S.A.S.",
+            documento_proveedor: "900123456",
+            tipodocproveedor: "NIT",
+            valor_del_contrato: "1000000",
+            ":updated_at": "2026-12-12T15:00:00.000Z",
+          },
+          {
+            id_contrato: "CO1.PCCNTR.9602",
+            fecha_de_firma: "2026-08-20T00:00:00.000",
+            nombre_entidad: "ENTIDAD TEST",
+            nit_entidad: "891900123",
+            proveedor_adjudicado: "PROVEEDOR TEST S.A.S.",
+            documento_proveedor: "900123456",
+            tipodocproveedor: "NIT",
+            valor_del_contrato: "1000000",
+            ":updated_at": "2026-12-12T15:05:00.000Z",
+          },
+        ];
+      }
+      return [];
+    });
+
+    const resultado = await obtenerCorteIncrementalSecop({
+      marcasAgua: {
+        contratos: "2026-12-12T10:00:00.000Z",
+        facturas: "2026-12-12T10:00:00.000Z",
+        pagos: "2026-12-12T10:00:00.000Z",
+      },
+      contratosConocidos: [],
+      tamanoPagina: 5,
+      topeFilas: 2,
+      fetchImpl: fetchMock,
+      env: {},
+    });
+
+    expect(resultado.topeAlcanzado).toBe(true);
+    expect(resultado.truncado.contratos).toBe(true);
+    expect(resultado.marcasAguaNuevas.contratos).toBe(
+      "2026-12-12T10:00:00.000Z",
+    );
   });
 });

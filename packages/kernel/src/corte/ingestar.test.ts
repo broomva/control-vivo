@@ -91,6 +91,7 @@ function loteBase(): ResultadoConsultaSecop {
       pagos: "2026-12-12T10:10:00.000Z",
     },
     topeAlcanzado: false,
+    truncado: { contratos: false, facturas: false, pagos: false },
     paginasConsultadas: 3,
   };
 }
@@ -181,6 +182,7 @@ describe("ingesta incremental idempotente de SECOP II", () => {
             pagos: "2026-12-12T11:30:00.000Z",
           },
           topeAlcanzado: false,
+          truncado: { contratos: false, facturas: false, pagos: false },
           paginasConsultadas: 1,
         };
       },
@@ -228,6 +230,7 @@ describe("ingesta incremental idempotente de SECOP II", () => {
         ],
         marcasAguaNuevas: op.marcasAgua,
         topeAlcanzado: false,
+        truncado: { contratos: false, facturas: false, pagos: false },
         paginasConsultadas: 1,
       }),
     });
@@ -293,6 +296,7 @@ describe("ingesta incremental idempotente de SECOP II", () => {
         pagos: "2026-12-12T10:15:00.000Z",
       },
       topeAlcanzado: false,
+      truncado: { contratos: false, facturas: false, pagos: false },
       paginasConsultadas: 2,
     };
 
@@ -325,6 +329,7 @@ describe("ingesta incremental idempotente de SECOP II", () => {
           pagos: "2026-12-12T12:00:00.000Z",
         },
         topeAlcanzado: false,
+        truncado: { contratos: false, facturas: false, pagos: false },
         paginasConsultadas: 1,
       }),
     });
@@ -341,5 +346,110 @@ describe("ingesta incremental idempotente de SECOP II", () => {
       return r.rows.map((x) => x.codigo);
     });
     expect(codigos).toContain("PAGO_SIN_FACTURA");
+  });
+
+  test("una corrida truncada guarda estado parcial, no avanza la marca global y reanuda el historial de contratos nuevos", async () => {
+    const workspaceId = await base.crearWorkspace("Corte vivo truncado");
+
+    // Corrida 1: llega un contrato nuevo pero se trunca antes de leer sus facturas/pagos.
+    const r1 = await sincronizarCorteSecop({
+      workspaceId,
+      origen: "cron",
+      consultar: async () => ({
+        contratos: loteBase().contratos,
+        facturas: [],
+        pagos: [],
+        marcasAguaNuevas: {
+          contratos: "2026-12-12T10:00:00.000Z",
+          facturas: null,
+          pagos: null,
+        },
+        topeAlcanzado: true,
+        truncado: { contratos: false, facturas: true, pagos: true },
+        paginasConsultadas: 1,
+      }),
+    });
+
+    expect(r1.estado).toBe("parcial");
+    expect(r1.topeAlcanzado).toBe(true);
+    expect(r1.marcaAguaNueva).toBeNull();
+    // Un recibo parcial no se expone como última sincronización completada.
+    expect(await leerUltimaSincronizacionSecop(workspaceId)).toBeNull();
+
+    // Corrida 2: debe recibir el contrato en contratosPendientesHistorial y completar su historial.
+    const pendientesRecibidos: string[][] = [];
+    const r2 = await sincronizarCorteSecop({
+      workspaceId,
+      origen: "cron",
+      consultar: async (op) => {
+        pendientesRecibidos.push([...(op.contratosPendientesHistorial ?? [])]);
+        expect(op.marcasAgua.facturas).toBeNull();
+        expect(op.marcasAgua.pagos).toBeNull();
+        return {
+          contratos: [],
+          facturas: loteBase().facturas,
+          pagos: [
+            {
+              secopId: "CO1.PCCNTR.9901:1",
+              contratoId: "CO1.PCCNTR.9901",
+              idPago: "1",
+              estado: "Pagado",
+              valorAPagarCop: "60000000",
+              fechaReal: "2026-08-26",
+              actualizadoEn: "2026-12-12T10:10:00.000Z",
+            },
+          ],
+          marcasAguaNuevas: {
+            contratos: op.marcasAgua.contratos,
+            facturas: "2026-12-12T10:05:00.000Z",
+            pagos: "2026-12-12T10:10:00.000Z",
+          },
+          topeAlcanzado: false,
+          truncado: { contratos: false, facturas: false, pagos: false },
+          paginasConsultadas: 2,
+        };
+      },
+    });
+
+    expect(pendientesRecibidos).toEqual([["CO1.PCCNTR.9901"]]);
+    expect(r2.estado).toBe("completada");
+    expect(r2.alertasProducidas).toBe(1);
+    expect(r2.marcaAguaNueva).toBe("2026-12-12T10:10:00.000Z");
+    expect((await leerUltimaSincronizacionSecop(workspaceId))?.id).toBe(r2.id);
+
+    // Corrida 3: ya no quedan contratos pendientes de historial.
+    const pendientesDespues: string[][] = [];
+    await sincronizarCorteSecop({
+      workspaceId,
+      origen: "cron",
+      consultar: async (op) => {
+        pendientesDespues.push([...(op.contratosPendientesHistorial ?? [])]);
+        return {
+          contratos: [],
+          facturas: [],
+          pagos: [],
+          marcasAguaNuevas: op.marcasAgua,
+          topeAlcanzado: false,
+          truncado: { contratos: false, facturas: false, pagos: false },
+          paginasConsultadas: 1,
+        };
+      },
+    });
+    expect(pendientesDespues).toEqual([[]]);
+  });
+
+  test("leerUltimaSincronizacionSecop exige workspaceId y devuelve null cuando falta", async () => {
+    const wsA = await base.crearWorkspace("Corte vivo ws A");
+    const wsB = await base.crearWorkspace("Corte vivo ws B");
+    await sincronizarCorteSecop({
+      workspaceId: wsA,
+      origen: "manual",
+      consultar: async () => loteBase(),
+    });
+
+    expect(await leerUltimaSincronizacionSecop(wsA)).not.toBeNull();
+    expect(await leerUltimaSincronizacionSecop(wsB)).toBeNull();
+    expect(await leerUltimaSincronizacionSecop(undefined)).toBeNull();
+    expect(await leerUltimaSincronizacionSecop("")).toBeNull();
   });
 });
