@@ -11,3 +11,5 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 .turbo/
+.staging-sismo/
+.identidades-anonimizadas.json

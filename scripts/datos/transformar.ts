@@ -797,7 +797,13 @@ export function auditarPrivacidadSalida(
     const crudo = archivos[archivo];
     const textoCrudo =
       typeof crudo === "string" ? crudo : Buffer.from(crudo).toString("utf8");
-    const textos = [archivo, textoCrudo];
+    const decodificado = textoCrudo.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    );
+    const textos =
+      decodificado === textoCrudo
+        ? [archivo, textoCrudo]
+        : [archivo, textoCrudo, decodificado];
     const textosNorm = textos.map((t) => normalizarClaveTexto(t));
 
     let hitsNombre = 0;

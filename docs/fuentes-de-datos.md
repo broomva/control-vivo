@@ -269,8 +269,13 @@ proteger datos personales en un repositorio y sitio públicos:
    validado (`canonicalizarNitJuridico`), que son registro mercantil público.
    Las señales de riesgo se redactan como hechos verificables en las fuentes,
    nunca como acusaciones.
-5. `scripts/datos/sismo.test.ts` verifica estas invariantes sobre todos los
-   archivos publicados en `apps/web/public/datos/sismo/` en cada corrida de CI.
+5. En cada corrida de CI, `scripts/datos/sismo.test.ts` verifica estas
+   invariantes estructurales sobre los seis archivos centrales (`meta.json`,
+   `contratos.json`, `proveedores.json`, `territorio.json`, `flujo.json`,
+   `semanas.json`) más la ausencia de identificadores `pn-NNNN` y de IDs de
+   contratos anonimizados en los demás JSON del directorio; y
+   `scripts/datos/publicar.test.ts` verifica que los 18 archivos publicados
+   coincidan byte a byte con su libro mayor SHA-256 (`publicacion.json`).
 
 ## Reproducción
 

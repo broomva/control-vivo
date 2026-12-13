@@ -7,6 +7,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  unlinkSync,
 } from "node:fs";
 import { chmod, mkdir, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,24 +18,24 @@ import {
   join,
   relative,
   resolve,
+  sep,
 } from "node:path";
 import {
   exigirPrivacidadSalida,
   type IdentidadAnonimizada,
 } from "./transformar";
 
-const REPO_RAIZ = resolve(import.meta.dir, "../..");
-const REPO_RAIZ_REAL = realpathSync(REPO_RAIZ);
+const REPO_RAIZ_DEFECTO = resolve(import.meta.dir, "../..");
 
 export const DIRECTORIO_PUBLICO_DEFECTO = join(
-  REPO_RAIZ,
+  REPO_RAIZ_DEFECTO,
   "apps/web/public/datos/sismo",
 );
 
 /**
  * Directorio de staging siempre fuera del árbol del repositorio (estado/temp
- * del sistema operativo, modo 0700). Cualquier sobrescritura que resuelva
- * dentro de la raíz del repositorio (léxica o real) se rechaza.
+ * del sistema operativo, modo 0700). Cualquier sobrescritura cuyo destino real
+ * no quede fuera de la raíz del repositorio se rechaza.
  */
 export const DIRECTORIO_STAGING_DEFECTO = join(
   process.env.XDG_STATE_HOME || tmpdir(),
@@ -42,12 +43,19 @@ export const DIRECTORIO_STAGING_DEFECTO = join(
 );
 
 export const ARCHIVO_LIBRO_MAYOR = "publicacion.json";
-const ARCHIVO_IDENTIDADES = ".identidades-anonimizadas.json";
+export const ARCHIVO_IDENTIDADES = ".identidades-anonimizadas.json";
 const SUBDIR_SALIDA = "salida";
+const DIRECTORIOS_OMITIDOS_BUSQUEDA = new Set([
+  ".git",
+  "node_modules",
+  ".next",
+  ".turbo",
+]);
 
 export interface OpcionesPublicacion {
   stagingDir?: string;
   publicDir?: string;
+  repoRoot?: string;
 }
 
 interface ManifiestoIdentidades {
@@ -59,11 +67,6 @@ interface ManifiestoIdentidades {
 export interface LibroMayorPublicacion {
   algoritmo: "sha256";
   archivos: Record<string, string>;
-}
-
-function esSubruta(candidata: string, raiz: string): boolean {
-  const rel = relative(raiz, candidata);
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
 
 function resolverRutaRealMasCercana(ruta: string): string {
@@ -80,29 +83,82 @@ function resolverRutaRealMasCercana(ruta: string): string {
   return pendientes.length ? join(baseReal, ...pendientes) : baseReal;
 }
 
-function validarStagingFueraDeRepo(stagingDir: string): string {
-  const lexica = resolve(stagingDir);
-  if (esSubruta(lexica, REPO_RAIZ) || esSubruta(lexica, REPO_RAIZ_REAL)) {
+/**
+ * Devuelve true únicamente si `staging` (resuelto con realpath) queda fuera de
+ * `root` (resuelto con realpath): `rel === ".."`, `rel.startsWith(".." + sep)`
+ * o `isAbsolute(rel)`. Así un directorio dentro del checkout llamado `..state`
+ * (`rel === "..state"`) se clasifica como interior y se rechaza.
+ */
+export function esStagingFueraDeRaiz(
+  stagingDir: string,
+  repoRoot = REPO_RAIZ_DEFECTO,
+): boolean {
+  const rootReal = resolverRutaRealMasCercana(repoRoot);
+  const stagingReal = resolverRutaRealMasCercana(stagingDir);
+  const rel = relative(rootReal, stagingReal);
+  return rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
+}
+
+export function validarStagingFueraDeRepo(
+  stagingDir: string,
+  repoRoot = REPO_RAIZ_DEFECTO,
+): string {
+  if (!esStagingFueraDeRaiz(stagingDir, repoRoot)) {
     throw new Error("ERR_STAGING_EN_REPO");
   }
-  const real = resolverRutaRealMasCercana(lexica);
-  if (esSubruta(real, REPO_RAIZ) || esSubruta(real, REPO_RAIZ_REAL)) {
-    throw new Error("ERR_STAGING_EN_REPO");
+  return resolverRutaRealMasCercana(stagingDir);
+}
+
+/**
+ * Verifica que no exista ningún manifiesto `.identidades-anonimizadas.json`
+ * en ningún nivel del checkout del repositorio (p. ej. de versiones previas).
+ */
+export function existeManifiestoEnCheckout(
+  repoRoot = REPO_RAIZ_DEFECTO,
+): boolean {
+  const cola: string[] = [resolve(repoRoot)];
+  while (cola.length > 0) {
+    const dir = cola.pop();
+    if (!dir || !existsSync(dir)) continue;
+    let entradas: string[];
+    try {
+      entradas = readdirSync(dir);
+    } catch {
+      continue;
+    }
+    for (const nombre of entradas) {
+      if (nombre === ARCHIVO_IDENTIDADES) return true;
+      if (DIRECTORIOS_OMITIDOS_BUSQUEDA.has(nombre)) continue;
+      const ruta = join(dir, nombre);
+      try {
+        const info = lstatSync(ruta);
+        if (!info.isSymbolicLink() && info.isDirectory()) {
+          cola.push(ruta);
+        }
+      } catch {
+        // Ignorar entradas transitorias ilegibles durante el recorrido.
+      }
+    }
   }
-  return lexica;
+  return false;
 }
 
 function resolverDirectorios(opciones?: OpcionesPublicacion) {
+  const repoRoot =
+    opciones?.repoRoot ??
+    process.env.CONTROL_VIVO_REPO_ROOT ??
+    REPO_RAIZ_DEFECTO;
   const stagingCrudo =
     opciones?.stagingDir ??
     process.env.CONTROL_VIVO_STAGING_DIR ??
     DIRECTORIO_STAGING_DEFECTO;
-  const stagingDir = validarStagingFueraDeRepo(stagingCrudo);
+  const stagingDir = validarStagingFueraDeRepo(stagingCrudo, repoRoot);
   const publicDir =
     opciones?.publicDir ??
     process.env.CONTROL_VIVO_PUBLIC_DIR ??
     DIRECTORIO_PUBLICO_DEFECTO;
   return {
+    repoRoot,
     stagingDir,
     salidaDir: join(stagingDir, SUBDIR_SALIDA),
     identidadesPath: join(stagingDir, ARCHIVO_IDENTIDADES),
@@ -280,10 +336,11 @@ export function verificarLibroMayorPublicacion(
   return libro;
 }
 
-async function esperarTrasPrimeraCopiaSiPrueba(): Promise<void> {
-  const marcador = process.env.CONTROL_VIVO_ESPERAR_TRAS_PRIMERA_COPIA;
-  if (!marcador) return;
-  await writeFile(marcador, "listo\n");
+async function esperarEnFaseSiPrueba(faseActual: string): Promise<void> {
+  const faseObjetivo = process.env.CONTROL_VIVO_PAUSA_FASE;
+  const marcador = process.env.CONTROL_VIVO_MARCADOR_FASE;
+  if (!faseObjetivo || !marcador || faseObjetivo !== faseActual) return;
+  await writeFile(marcador, `${faseActual}\n`);
   await new Promise<void>((resolveWait) => {
     process.stdin.resume();
     process.stdin.once("end", () => resolveWait());
@@ -292,21 +349,28 @@ async function esperarTrasPrimeraCopiaSiPrueba(): Promise<void> {
 }
 
 /**
- * Copia archivos verificados desde staging (fuera del repositorio) hacia el
- * directorio público y escribe `publicacion.json` al final.
+ * Publica archivos desde staging (fuera del repositorio) en tres fases
+ * ordenadas tras armar y verificar el candidato fuera del repositorio:
+ *  (i)   elimina `publicacion.json` y todos los archivos propios en el
+ *        directorio público para que no sobreviva contenido de un corte previo;
+ *  (ii)  copia cada archivo verificado del candidato al directorio público;
+ *  (iii) escribe `publicacion.json` (libro mayor SHA-256) al final.
  *
- * - Nunca crea directorios temporales, de respaldo ni manifiestos dentro del
- *   repositorio (el candidato se arma y verifica dentro de `stagingDir`).
- * - Ejecuta una comprobación de mejor esfuerzo sobre los bytes crudos y los
- *   nombres de archivo de todo el candidato antes de copiar.
- * - Escribe `publicacion.json` al final: una corrida interrumpida deja solo
- *   archivos públicos y un estado que `verificarLibroMayorPublicacion` rechaza.
+ * Una interrupción en cualquiera de las tres fases deja archivos faltantes o
+ * ausencia de libro mayor (nunca nombres viejos de un corte anterior), por lo
+ * que `verificarLibroMayorPublicacion` falla siempre.
  */
 export async function publicarDesdeStaging(
   opciones?: OpcionesPublicacion,
 ): Promise<number> {
-  const { stagingDir, salidaDir, identidadesPath, publicDir } =
+  const { repoRoot, stagingDir, salidaDir, identidadesPath, publicDir } =
     resolverDirectorios(opciones);
+
+  if (existeManifiestoEnCheckout(repoRoot)) {
+    throw new Error(
+      "ERR_MANIFIESTO_EN_REPO:elimine .identidades-anonimizadas.json del checkout y vuelva a ejecutar",
+    );
+  }
 
   const entradasStaging = existsSync(salidaDir)
     ? readdirSync(salidaDir).sort()
@@ -320,7 +384,8 @@ export async function publicarDesdeStaging(
   await asegurarDirectorioPrivado(candidatoDir);
 
   try {
-    // 1. Copiar archivos conservados de la publicación actual al candidato (fuera del repo).
+    // Armar candidato fuera del repositorio (archivos conservados + staging).
+    const archivosPropiosActuales: string[] = [];
     if (existsSync(publicDir)) {
       const actuales = readdirSync(publicDir).sort();
       for (let i = 0; i < actuales.length; i++) {
@@ -331,11 +396,11 @@ export async function publicarDesdeStaging(
         if (info.isSymbolicLink() || !info.isFile()) {
           throw new Error(`ERR_ENTRADA_PUBLICA:#${i + 1}`);
         }
+        archivosPropiosActuales.push(nombre);
         copyFileSync(ruta, join(candidatoDir, nombre));
       }
     }
 
-    // 2. Superponer archivos de staging rechazando enlaces simbólicos o entradas no regulares.
     for (let i = 0; i < entradasStaging.length; i++) {
       const nombre = entradasStaging[i];
       if (nombre === ARCHIVO_LIBRO_MAYOR || nombre.startsWith(".")) {
@@ -354,13 +419,11 @@ export async function publicarDesdeStaging(
       throw new Error("ERR_CANDIDATO_VACIO");
     }
 
-    // 3. Verificar el manifiesto de identidades contra contratos.json en el candidato.
     const manifiesto = cargarManifiestoIdentidades(
       identidadesPath,
       candidatoDir,
     );
 
-    // 4. Leer bytes crudos y calcular SHA-256 de todo el candidato.
     const bytesPorArchivo: Record<string, Uint8Array> = {};
     const hashes: Record<string, string> = {};
     for (const nombre of entradasCandidato) {
@@ -369,31 +432,41 @@ export async function publicarDesdeStaging(
       hashes[nombre] = sha256(bytes);
     }
 
-    // 5. Comprobación de mejor esfuerzo sobre bytes crudos y nombres de archivo.
+    // Comprobación de mejor esfuerzo sobre bytes crudos y nombres de archivo.
     exigirPrivacidadSalida(bytesPorArchivo, manifiesto.identidades);
 
-    // 6. Copiar únicamente los archivos finales verificados al directorio público.
     await mkdir(publicDir, { recursive: true });
-    let copiados = 0;
-    for (const nombre of entradasStaging) {
+
+    // Fase (i): eliminar libro mayor y cada archivo propio del corte anterior.
+    const rutaLibro = join(publicDir, ARCHIVO_LIBRO_MAYOR);
+    if (existsSync(rutaLibro)) {
+      unlinkSync(rutaLibro);
+    }
+    for (const nombre of archivosPropiosActuales) {
+      const ruta = join(publicDir, nombre);
+      if (existsSync(ruta)) unlinkSync(ruta);
+    }
+    await esperarEnFaseSiPrueba("tras_borrado");
+
+    // Fase (ii): copiar todos los archivos verificados del candidato.
+    for (let i = 0; i < entradasCandidato.length; i++) {
+      const nombre = entradasCandidato[i];
       copyFileSync(join(candidatoDir, nombre), join(publicDir, nombre));
-      copiados += 1;
-      if (copiados === 1) {
-        await esperarTrasPrimeraCopiaSiPrueba();
+      if (i === 0) {
+        await esperarEnFaseSiPrueba("tras_primera_copia");
+      }
+      if (i === entradasCandidato.length - 1) {
+        await esperarEnFaseSiPrueba("tras_ultima_copia");
       }
     }
 
-    // 7. Escribir el libro mayor SHA-256 al final.
+    // Fase (iii): escribir el libro mayor SHA-256 al final.
     const libroMayor: LibroMayorPublicacion = {
       algoritmo: "sha256",
       archivos: hashes,
     };
-    await Bun.write(
-      join(publicDir, ARCHIVO_LIBRO_MAYOR),
-      `${JSON.stringify(libroMayor, null, 2)}\n`,
-    );
+    await Bun.write(rutaLibro, `${JSON.stringify(libroMayor, null, 2)}\n`);
 
-    // 8. Limpiar la cola de staging solo tras completar la escritura del libro mayor.
     for (const nombre of entradasStaging) {
       const ruta = join(salidaDir, nombre);
       if (existsSync(ruta)) await unlink(ruta);
@@ -413,9 +486,11 @@ if (import.meta.main) {
     console.log(`OK_PUBLICACION:${total}`);
   } catch (error) {
     const msg = error instanceof Error ? error.message : "";
-    const codigo = /^ERR_[A-Z0-9_]+(?::[^\s/\\]+)?$/.test(msg)
-      ? msg
-      : "ERR_PUBLICACION_FALLIDA";
+    const codigo =
+      msg.startsWith("ERR_MANIFIESTO_EN_REPO:") ||
+      /^ERR_[A-Z0-9_]+(?::[^\s/\\]+)?$/.test(msg)
+        ? msg
+        : "ERR_PUBLICACION_FALLIDA";
     console.error(codigo);
     process.exit(1);
   }
