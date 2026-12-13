@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { conLectura, ejecutar, verificarEspina } from "@control-vivo/kernel";
+import type { ResumenFacturacionSecop } from "../../../scripts/datos/reproducir-resumen";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -31,6 +32,7 @@ interface Reproduccion {
     bloqueados: { n: number };
     noEvaluados: { n: number; porMotivo: Record<string, { n: number }> };
   };
+  facturacionSecop?: ResumenFacturacionSecop;
   contratos: Publicado[];
 }
 
@@ -168,16 +170,22 @@ describe("reproducción de contratos reales por el ejecutor", () => {
     expect(ajenas).toBe("0");
   });
 
-  test("las facturas y los pagos de SECOP se cuentan, no se inventan en el motor", async () => {
+  test("las facturas y los pagos de SECOP pasan por el motor como sin_cufe sin inventar CUFEs", async () => {
     const f = await conLectura(async (tx) => {
       const r = await tx.query<{
         n: string;
         pagos: string;
         facturas_motor: string;
+        secop_facturas: string;
+        secop_sin_cufe: string;
+        secop_pagos: string;
       }>(
         `select coalesce(sum(facturas_n), 0)::text as n,
                 coalesce(sum(pagos_n), 0)::text as pagos,
-                (select count(*) from facturas where workspace_id = $1)::text as facturas_motor
+                (select count(*) from facturas where workspace_id = $1)::text as facturas_motor,
+                (select count(*) from secop_facturas where workspace_id = $1)::text as secop_facturas,
+                (select count(*) from secop_facturas where workspace_id = $1 and sin_cufe)::text as secop_sin_cufe,
+                (select count(*) from secop_pagos where workspace_id = $1)::text as secop_pagos
            from reproduccion_contratos where workspace_id = $1`,
         [workspaceId],
       );
@@ -186,14 +194,42 @@ describe("reproducción de contratos reales por el ejecutor", () => {
     expect(Number(f.n)).toBe(entrada.facturas.length);
     expect(Number(f.pagos)).toBe(entrada.pagos.length);
     expect(f.facturas_motor).toBe("0");
+    expect(Number(f.secop_facturas)).toBe(entrada.facturas.length);
+    expect(Number(f.secop_sin_cufe)).toBe(entrada.facturas.length);
+    expect(Number(f.secop_pagos)).toBe(entrada.pagos.length);
+    expect(primera.resumen.facturacionSecop).toEqual(
+      publicado.facturacionSecop,
+    );
   });
 
   test("repetir la corrida no agrega nada", async () => {
+    const antes = await conLectura(async (tx) => {
+      const r = await tx.query<{ f: string; p: string; a: string }>(
+        `select (select count(*) from secop_facturas where workspace_id = $1)::text as f,
+                (select count(*) from secop_pagos where workspace_id = $1)::text as p,
+                (select count(*) from alertas where workspace_id = $1)::text as a`,
+        [workspaceId],
+      );
+      return r.rows[0];
+    });
     const segunda = await reproducirEnEspacio(workspaceId, entrada);
+    const despues = await conLectura(async (tx) => {
+      const r = await tx.query<{ f: string; p: string; a: string }>(
+        `select (select count(*) from secop_facturas where workspace_id = $1)::text as f,
+                (select count(*) from secop_pagos where workspace_id = $1)::text as p,
+                (select count(*) from alertas where workspace_id = $1)::text as a`,
+        [workspaceId],
+      );
+      return r.rows[0];
+    });
     expect(segunda.eventosNuevos).toBe(0);
     expect(segunda.coberturaNueva).toBe(0);
     expect(segunda.eventosTotales).toBe(primera.eventosTotales);
     expect(segunda.porDecision).toEqual(primera.porDecision);
+    expect(segunda.resumen.facturacionSecop).toEqual(
+      primera.resumen.facturacionSecop,
+    );
+    expect(despues).toEqual(antes);
   });
 
   test("se niega en un espacio con movimientos ajenos y no escribe", async () => {
@@ -239,6 +275,7 @@ describe("reproducción de contratos reales por el ejecutor", () => {
     const salida = lineas.join("\n");
     expect(salida).toContain("no evaluados 936");
     expect(salida).toContain("Eventos nuevos en la espina: 0");
-    expect(salida).toContain("SECOP no publica CUFE");
+    expect(salida).toContain("sin_cufe");
+    expect(salida).toContain("Alertas de facturación/pago:");
   });
 });

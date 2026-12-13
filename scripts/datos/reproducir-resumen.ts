@@ -2,6 +2,7 @@ import {
   type Decision,
   formatearCop,
   MAXIMO_ORDINARIO_COP,
+  type NivelAlerta,
 } from "@control-vivo/ontology";
 import type { rubroDe } from "./rubros";
 import {
@@ -63,11 +64,26 @@ function sumar(grupo: ReturnType<typeof contador>, valor: bigint) {
   grupo.valorCop = (BigInt(grupo.valorCop) + valor).toString();
 }
 
+export interface ResumenFacturacionSecop {
+  facturas: number;
+  facturasSinCufe: number;
+  facturasConValor: number;
+  facturadoCop: string;
+  contratosConFactura: number;
+  pagos: number;
+  pagosConValor: number;
+  pagadoCop: string;
+  contratosConPago: number;
+  alertas: number;
+  porAlerta: { codigo: string; nivel: NivelAlerta; n: number }[];
+}
+
 export function resumir(
   filas: { contrato: Contrato; evaluacion: Evaluacion }[],
   corteDatos: string,
   motorCommit: string,
   rubrosHuella: string,
+  facturacionSecop?: ResumenFacturacionSecop,
 ) {
   const porMotivo = {
     PERSONA_NATURAL: contador(),
@@ -182,6 +198,7 @@ export function resumir(
     porAlerta: [...alertas.values()],
     porEntidad: [...entidades.values()],
     porSemana: [...semanas.values()],
+    ...(facturacionSecop ? { facturacionSecop } : {}),
     contratos: filas.map((f) => f.evaluacion),
     limites: [
       "El archivo refleja el motor en motorCommit. Se regenera con bun run datos:reproducir y no se actualiza automáticamente con cada cambio del motor.",
@@ -194,6 +211,11 @@ export function resumir(
       "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
       "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
       `El motor evaluó ${totales.contratos - totales.noEvaluados.n} de ${totales.contratos} contratos y dejó ${totales.noEvaluados.n} sin evaluar (${porMotivo.PERSONA_NATURAL.n} por tratarse de personas naturales, ${porMotivo.SIN_MAPEO.n} por falta de un rubro compatible, ${porMotivo.REGISTRO_INCOMPLETO.n} por datos de registro incompletos y ${porMotivo.MONTO_CERO.n} por valor cero).`,
+      ...(facturacionSecop
+        ? [
+            `Las ${facturacionSecop.facturas} facturas (${facturacionSecop.contratosConFactura} contratos) y ${facturacionSecop.pagos} pagos (${facturacionSecop.contratosConPago} contratos) de SECOP II pasaron por el ejecutor con clave determinística marcada como sin_cufe (sin inventar CUFE). El corte no publica fecha de fin del contrato.`,
+          ]
+        : []),
     ],
   };
 }

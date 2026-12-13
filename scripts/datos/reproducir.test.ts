@@ -12,7 +12,12 @@ import {
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../../packages/kernel/src/pruebas";
-import { huellaRubros, reproducir, validarDestino } from "./reproducir";
+import {
+  huellaRubros,
+  prepararFacturasYPagosSecop,
+  reproducir,
+  validarDestino,
+} from "./reproducir";
 import { type Contrato, origen, resumir } from "./reproducir-resumen";
 import { PERFIL, rubroDe } from "./rubros";
 import type { ProveedorInstantanea } from "./transformar";
@@ -557,7 +562,95 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
   });
   expect(porId.size).toBe(0);
   expect(r.limites.some((l) => l.includes("motorCommit"))).toBe(true);
-  expect(resumir(filas, r.corteDatos, r.motorCommit, r.rubrosHuella)).toEqual(
-    r,
+  expect(r.facturacionSecop).toMatchObject({
+    facturas: 813,
+    facturasSinCufe: 813,
+    contratosConFactura: 529,
+    pagos: 590,
+    contratosConPago: 354,
+    alertas: 24,
+  });
+  expect(
+    resumir(
+      filas,
+      r.corteDatos,
+      r.motorCommit,
+      r.rubrosHuella,
+      r.facturacionSecop,
+    ),
+  ).toEqual(r);
+});
+
+test("reproducir procesa facturas sin CUFE y pagos en modo reanudable sin duplicar filas", async () => {
+  const ws = await base.crearWorkspace("Secop facturas fixture");
+  const c1 = contrato("F1", normal, {
+    valorCop: "100000",
+    firmadoEn: "2026-09-10",
+  });
+  const c2 = contrato("F2", normal, {
+    valorCop: "100000",
+    firmadoEn: "2026-09-10",
+  });
+  const { facturas, pagos } = prepararFacturasYPagosSecop(
+    [
+      {
+        id: c1.id,
+        estado: "En Gestión",
+        valorTotalCop: "60000",
+        pagoConfirmado: false,
+      },
+      {
+        id: c1.id,
+        estado: "En Gestión",
+        valorTotalCop: "60000",
+        pagoConfirmado: false,
+      },
+    ],
+    [
+      {
+        id: c1.id,
+        estado: "Aprobado",
+        valorAPagarCop: "150000",
+        fechaReal: "2026-09-20",
+      },
+      {
+        id: c2.id,
+        estado: "Pagado",
+        valorAPagarCop: "50000",
+        fechaReal: "2026-09-22",
+      },
+    ],
+    [
+      [c1.id, 1, "2026-09-01 10:00:00"],
+      [c1.id, 2, "2026-09-01 10:05:00"],
+    ],
   );
+  const entrada = {
+    contratos: [c1, c2],
+    proveedores: [normal],
+    facturas,
+    pagos,
+    corteDatos: "2026-12-12",
+    motorCommit: "prueba",
+  };
+  const r1 = await reproducir(entrada, ws, {
+    reanudable: { prefijo: "fix:v1:" },
+  });
+  expect(r1.facturacionSecop).toMatchObject({
+    facturas: 2,
+    facturasSinCufe: 2,
+    pagos: 2,
+    alertas: 6,
+  });
+  expect(r1.facturacionSecop?.porAlerta).toEqual([
+    { codigo: "FACTURADO_SUPERA_ASIGNADO", nivel: "bloqueo", n: 1 },
+    { codigo: "FACTURA_FUERA_DE_VIGENCIA", nivel: "revision", n: 2 },
+    { codigo: "FACTURA_PARECIDA", nivel: "revision", n: 1 },
+    { codigo: "PAGADO_SUPERA_FACTURADO", nivel: "bloqueo", n: 1 },
+    { codigo: "PAGO_SIN_FACTURA", nivel: "bloqueo", n: 1 },
+  ]);
+  const r2 = await reproducir(entrada, ws, {
+    reanudable: { prefijo: "fix:v1:" },
+  });
+  expect(r2.facturacionSecop).toEqual(r1.facturacionSecop);
 });
