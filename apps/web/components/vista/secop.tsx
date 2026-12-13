@@ -4,6 +4,7 @@ import { GrafoSecop } from "@/components/grafo/publico";
 import { fuenteCorte, nombresPublicos } from "@/components/mesa/corte";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { enlacePublico } from "@/lib/atlas/sismo";
+import { Alertas } from "./alertas";
 import { Contratos } from "./contratos";
 import { paginaContratos } from "./pagina";
 import { Concentracion, Resumen } from "./resumen";
@@ -67,12 +68,14 @@ export async function VistaSecop({
         <nav className="vc-indice" aria-label="Secciones del tablero">
           <a href="#dinero">Balance</a>
           <a href="#concentracion">Entidades y proveedores</a>
+          <a href="#revision">Alertas</a>
           <a href="#actores">Relaciones</a>
           <a href="#expedientes">Buscar contratos</a>
         </nav>
         {consulta && expedientes}
         <Resumen contratos={datos.contratos} />
         <Concentracion datos={datos} />
+        <Alertas datos={datos.reproduccion} />
         <section id="actores" className="vc-panel" aria-labelledby="vc-actores">
           <header className="vc-encabezado">
             <h2 id="vc-actores">Relaciones de un contrato</h2>

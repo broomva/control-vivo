@@ -7,7 +7,7 @@ import {
   proporcionBps,
 } from "@/lib/formato";
 
-function Barra({ proporcion }: { proporcion: number }) {
+export function Barra({ proporcion }: { proporcion: number }) {
   return (
     <svg
       aria-hidden="true"

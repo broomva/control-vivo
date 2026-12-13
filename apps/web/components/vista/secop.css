@@ -400,3 +400,47 @@ body:has(.vc-ciudadana) {
 .vc #grafo-actores .ga-nodo[data-tipo="contrato"] .ga-sello {
   color: #d4eaff;
 }
+
+.vc-alertas-lista {
+  display: grid;
+  gap: 14px;
+}
+
+.vc-alertas-lista li > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 0.89rem;
+}
+
+.vc-alertas-lista small {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding-inline: 7px;
+  border-radius: 999px;
+  background: #3e3021;
+  color: #ffdb9e;
+}
+
+.vc-alertas .vc-barra {
+  color: #eac087;
+}
+
+.vc-alertas h4 {
+  margin-block: 18px 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linea);
+  font-size: 0.92rem;
+  font-weight: 620;
+}
+
+.vc-alertas-fuente {
+  margin-top: 12px;
+}
+
+.vc-alertas-fuente a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

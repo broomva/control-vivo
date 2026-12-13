@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { huellaCorte, nombresPublicos } from "@/components/mesa/corte";
+import { Alertas } from "@/components/vista/alertas";
 import { Contratos, integrarPagina } from "@/components/vista/contratos";
 import { paginaContratos } from "@/components/vista/pagina";
 import { buscarContratos } from "@/components/vista/secop";
@@ -65,7 +66,7 @@ for (const q of ["", "   ", "CALIMA", " CALIMA ", ["CALIMA", "PEREIRA"]]) {
 
 test("el tablero ciudadano ordena las preguntas sin enlazar a operaciones privadas", async () => {
   const html = renderToStaticMarkup(await Vista());
-  const ids = ["dinero", "concentracion", "actores", "expedientes"];
+  const ids = ["dinero", "concentracion", "revision", "actores", "expedientes"];
   let anterior = -1;
   for (const id of ids) {
     expect(html).toContain(`href="#${id}"`);
@@ -81,6 +82,22 @@ test("el tablero ciudadano ordena las preguntas sin enlazar a operaciones privad
   expect(html).not.toContain('href="/mesa');
   expect(html).not.toContain("SIN_MAPEO");
   expect(html).not.toContain("Ver mi fondo");
+});
+
+test("la Vista muestra frecuencias del corte y distingue la ausencia de resultados", async () => {
+  const datos = await instantanea();
+  const motor = datos?.reproduccion;
+  if (!motor?.facturacionSecop)
+    throw Error("Falta la simulación de facturas y pagos");
+  const html = renderToStaticMarkup(<Alertas datos={motor} />);
+  expect(html).toContain(
+    `${motor.facturacionSecop.alertas} alertas registradas`,
+  );
+  expect(html).toContain("Alertas de facturas y pagos por nivel");
+  expect(html).toContain(motor.corteDatos);
+  const sinDatos = renderToStaticMarkup(<Alertas datos={undefined} />);
+  expect(sinDatos).toContain("aún no está disponible");
+  expect(sinDatos).not.toContain("cero alertas");
 });
 
 test("la lista pagina en el servidor y conserva el orden, las facturas y la búsqueda", async () => {
