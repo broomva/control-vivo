@@ -22,7 +22,7 @@ invoices. Forms matter least.
 - The control must not stop urgent purchases: reallocating percentages is one quick action.
 - DIAN (CUFE) and RUES checks are simulated and labelled as simulated in the interface.
 - The coordinator defines rubros. Rubro display names may appear in the interface.
-  Stored rubro codes stay server-side.
+  Keep stored rubro codes off public surfaces.
 
 ## Layout
 
