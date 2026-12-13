@@ -34,6 +34,9 @@
 .cv-relato #controles::after {
   height: 210svh;
 }
+.cv-relato #agente::after {
+  height: 110svh;
+}
 .cv-plano {
   --p: 1;
   position: sticky;
@@ -247,7 +250,7 @@
   visibility: hidden;
   filter: drop-shadow(0 4px 6px #17248838);
 }
-.cv-relato [data-guia] {
+:where(.cv-relato) [data-guia] {
   display: block;
   width: var(--bot);
   height: var(--bot);
@@ -359,6 +362,7 @@
   font-variant-numeric: tabular-nums;
 }
 .cv-tira {
+  position: relative;
   height: 4.2svh;
   margin: 5svh 0;
   background:
@@ -371,7 +375,8 @@
 }
 .cv-cifras i {
   position: absolute;
-  bottom: calc(5svh + 3.8vw);
+  top: 50%;
+  translate: 0 -50%;
   left: calc((100% - var(--bot)) * var(--p));
 }
 
@@ -526,9 +531,8 @@
   stroke-width: 1.8;
 }
 .cv-hilos path {
-  stroke-dasharray: 1;
+  stroke-dasharray: 1 1;
   stroke-dashoffset: clamp(0, 1 - var(--p) * 2.5 + var(--i) * 0.27, 1);
-  vector-effect: non-scaling-stroke;
 }
 .cv-hilos path:nth-child(2) {
   stroke: #b45309;
@@ -561,7 +565,7 @@
 .cv-nodo {
   align-items: center;
   min-height: 78%;
-  opacity: clamp(0.38, 0.55 + var(--p) * 2.5 - var(--i) * 0.27, 1);
+  opacity: clamp(0.72, 0.75 + var(--p) * 2.5 - var(--i) * 0.27, 1);
   transform: translateY(
     calc(16px * clamp(0, 1 - var(--p) * 2.5 + var(--i) * 0.27, 1))
   );
@@ -657,8 +661,34 @@
   );
   border-color: var(--ia);
 }
+.cv-relato blockquote {
+  font-size: clamp(16px, 1.42vw, 28px);
+  border-left: 2px solid #b45309;
+  padding-left: 1em;
+  color: #893c09;
+}
+.cv-nota {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 1em;
+  padding: 1em;
+  border-color: var(--ia);
+}
+.cv-nota strong {
+  display: block;
+  font-size: clamp(16px, 1.5vw, 26px);
+  margin-top: 0.3em;
+  letter-spacing: -0.03em;
+}
+.cv-puente {
+  position: absolute;
+  left: 54%;
+  top: 48%;
+  translate: -50% -50%;
+}
 .cv-telefono {
-  width: min(86%, 42svh);
+  width: min(95%, max(330px, 42svh));
   justify-self: center;
   position: relative;
   border: 7px solid #1f1f22;
@@ -701,8 +731,8 @@
 }
 .cv-respuesta {
   border-bottom-left-radius: 3px;
-  translate: 0 calc(30px * (1 - var(--p)));
-  opacity: calc(0.5 + var(--p) * 0.5);
+  translate: 0 calc(12px * (1 - var(--p)));
+  opacity: calc(0.72 + var(--p) * 0.28);
 }
 .cv-respuesta a {
   display: block;
@@ -794,11 +824,11 @@
     min-height: 34svh;
     position: relative;
     inset: auto;
-    mask-image: none;
+    mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent);
   }
   .cv-mundo i {
-    right: 8%;
-    bottom: 8%;
+    right: calc(8% + 10% * var(--p));
+    bottom: calc(8% + 5% * var(--p));
   }
   .cv-voz {
     width: 100%;
@@ -810,7 +840,7 @@
     background: linear-gradient(#09090b74, #09090bba);
   }
   .cv-voz i {
-    top: 5%;
+    top: 3%;
     right: var(--margen);
   }
   .cv-voz nav {
@@ -832,9 +862,7 @@
   .cv-tira {
     margin: 3svh 0;
   }
-  .cv-cifras i {
-    bottom: calc(3svh + 10vw);
-  }
+
   .cv-cupo {
     padding: 17px;
   }
@@ -904,7 +932,7 @@
     gap: 2svh;
   }
   .cv-relato #controles h2 {
-    font-size: 8.6vw;
+    font-size: min(8.6vw, 48px);
   }
   .cv-relato #controles .cv-texto {
     gap: 8px;
@@ -913,7 +941,7 @@
     gap: 7px;
   }
   .cv-controles li {
-    padding: 9px 10px;
+    padding: 7px 10px;
     gap: 8px;
   }
   .cv-controles p {
@@ -928,6 +956,37 @@
   }
   .cv-cadena small {
     font-size: 10px;
+  }
+  .cv-relato :is(#agente, #comunidad) .cv-escena {
+    gap: 2svh;
+    padding-block: 1.5svh;
+  }
+  .cv-relato :is(#agente, #comunidad) .cv-texto {
+    gap: 1.3svh;
+  }
+  .cv-relato :is(#agente, #comunidad) h2 {
+    font-size: min(8.6vw, 48px);
+  }
+  .cv-relato :is(#agente, #controles, #comunidad) p:not(.cv-controles p),
+  .cv-relato blockquote {
+    font-size: 15px;
+  }
+  .cv-puente {
+    display: none;
+  }
+  .cv-nota {
+    flex-direction: row;
+    gap: 6px;
+    padding: 8px;
+  }
+  .cv-nota strong {
+    font-size: 14px;
+  }
+  .cv-nota small {
+    font-size: 10px;
+  }
+  .cv-cadena li {
+    padding-block: 1svh;
   }
   .cv-telefono {
     width: min(90%, 355px);
@@ -945,6 +1004,33 @@
   }
   .cv-telefono strong {
     gap: 10px;
+  }
+}
+@media (max-width: 800px) and (max-height: 810px) {
+  .cv-relato :is(#controles, #cupo) .cv-escena {
+    padding-block: 12px;
+    gap: 14px;
+  }
+  .cv-relato #controles h2 {
+    font-size: 7vw;
+  }
+  .cv-controles li {
+    padding: 6px 8px;
+  }
+  .cv-plano header {
+    min-height: 56px;
+  }
+  .cv-plano footer {
+    min-height: 70px;
+  }
+}
+@media (min-width: 801px) and (min-aspect-ratio: 19 / 10) {
+  .cv-relato :is(#agente, #controles) .cv-escena {
+    padding-block: 1.5svh;
+  }
+  .cv-telefono {
+    gap: 1.4svh;
+    padding: 2svh 1.3vw 4svh;
   }
 }
 @media (prefers-reduced-motion: reduce), (max-height: 620px) {

@@ -1,4 +1,8 @@
-import { ensayarRetiro, resumirCorte } from "@/components/landing/datos";
+import {
+  consultarAlojamiento,
+  ensayarRetiro,
+  resumirCorte,
+} from "@/components/landing/datos";
 import { conservarVista } from "@/components/landing/redireccion";
 import { Relato } from "@/components/landing/relato";
 import { instantanea } from "@/lib/atlas/instantanea";
@@ -12,5 +16,11 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
     instantanea(),
     leerVistaCiudadana(WORKSPACE_DEMO, {}).catch(() => undefined),
   ]);
-  return <Relato corte={resumirCorte(datos)} retiro={ensayarRetiro(demo)} />;
+  return (
+    <Relato
+      corte={resumirCorte(datos)}
+      retiro={ensayarRetiro(demo)}
+      alojamiento={consultarAlojamiento(demo)}
+    />
+  );
 }

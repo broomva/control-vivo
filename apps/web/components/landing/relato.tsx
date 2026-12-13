@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import type { Corte, Retiro } from "./datos";
+import type { Corte, consultarAlojamiento, Retiro } from "./datos";
 import { Controles, Grafo } from "./grafo";
 import { Movimiento } from "./movimiento";
 
@@ -84,13 +84,15 @@ function Cifras({ corte }: { corte: Corte }) {
     <div className="cv-cifras">
       <small>Contratos relacionados con el sismo</small>
       <strong>{corte.directa} %</strong>
-      <p>por contratación directa, incluidas las ofertas.</p>
+      <p>de los contratos fueron directos, con o sin ofertas.</p>
       <div
         className="cv-tira"
         style={
           { "--fraccion": corte.directos / corte.cantidad } as CSSProperties
         }
-      />
+      >
+        <i data-guia="" />
+      </div>
       <dl>
         <div>
           <dt>Contratos</dt>
@@ -101,7 +103,6 @@ function Cifras({ corte }: { corte: Corte }) {
           <dd>{corte.monto}</dd>
         </div>
       </dl>
-      <i data-guia="" />
     </div>
   );
 }
@@ -184,7 +185,15 @@ function Casa({ escena }: { escena: "techo" | "umbral" }) {
   );
 }
 
-export function Relato({ corte, retiro }: { corte: Corte; retiro: Retiro }) {
+export function Relato({
+  corte,
+  retiro,
+  alojamiento,
+}: {
+  corte: Corte;
+  retiro: Retiro;
+  alojamiento: ReturnType<typeof consultarAlojamiento>;
+}) {
   const fuente = <Fuente corte={corte} />;
   return (
     <main className="cv-relato">
@@ -194,7 +203,7 @@ export function Relato({ corte, retiro }: { corte: Corte; retiro: Retiro }) {
         titulo="Atlas / Colombia"
         fuente={fuente}
         siguiente="ema"
-        pie="La IA sigue cada compra desde el primer aporte."
+        pie="Soy el agente de IA. Te acompaño desde el aporte hasta el pago."
       >
         <div className="cv-mundo">
           <canvas
@@ -221,7 +230,7 @@ export function Relato({ corte, retiro }: { corte: Corte; retiro: Retiro }) {
         titulo="La emergencia / Doña Ema"
         fuente="Personaje ilustrativo"
         siguiente="problema"
-        pie="La ayuda tiene que llegar hoy."
+        pie="Busco alojamiento temporal. La ayuda tiene que llegar hoy."
       >
         <Casa escena="umbral" />
         <div className="cv-voz">
@@ -239,7 +248,7 @@ export function Relato({ corte, retiro }: { corte: Corte; retiro: Retiro }) {
         titulo="Atlas / Contratos del sismo"
         fuente={fuente}
         siguiente="plan"
-        pie="La IA reúne los contratos publicados en SECOP II."
+        pie="Consulto en el Atlas cuántos contratos se firmaron por contratación directa."
       >
         <div className="cv-texto">
           <h2>¿Quién revisa antes de pagar?</h2>
@@ -262,7 +271,7 @@ export function Relato({ corte, retiro }: { corte: Corte; retiro: Retiro }) {
         <div className="cv-texto">
           <h2>Un solo tablero para la ayuda.</h2>
           <p>
-            El municipio y los donantes suman sus aportes al mismo plan. Cada
+            Los aportes públicos y privados se reúnen en el mismo plan. Cada
             rubro muestra cuánto hay, quién aporta y qué falta.
           </p>
         </div>
@@ -325,7 +334,7 @@ export function Relato({ corte, retiro }: { corte: Corte; retiro: Retiro }) {
         id="ontologia"
         titulo="Ontología / Modelo de la compra"
         siguiente="controles"
-        pie="Conecto la compra con su rubro, su proveedor y sus reglas."
+        pie="La ontología conecta la compra con su rubro, su proveedor y sus reglas."
       >
         <h2>Una compra, todos sus vínculos.</h2>
         <Grafo />
@@ -334,14 +343,17 @@ export function Relato({ corte, retiro }: { corte: Corte; retiro: Retiro }) {
         id="controles"
         titulo="Controles / Factura y entrega"
         siguiente="agente"
-        pie="Una asignación quedó en revisión: el proveedor seguía en revisión."
+        pie="El pago se limita a lo que otra persona confirma que recibió."
       >
         <div className="cv-texto">
           <h2>Antes de mover el dinero.</h2>
           <p>
-            La IA ayuda a revisar. Las reglas de Control Vivo detienen una
-            factura repetida y protegen el pago.
+            La IA señala qué revisar. Las reglas de Control Vivo deciden si la
+            operación puede continuar.
           </p>
+          <blockquote>
+            «Una asignación quedó en revisión: el proveedor seguía en revisión».
+          </blockquote>
           <small>Consultas DIAN y RUES simuladas</small>
         </div>
         <Controles />
@@ -355,18 +367,25 @@ export function Relato({ corte, retiro }: { corte: Corte; retiro: Retiro }) {
       >
         <div className="cv-texto">
           <h2>El agente que te acompañó.</h2>
-          <p>Vigila las alertas. No mueve dinero por su cuenta.</p>
           <p>
-            Por WhatsApp responderá según quién consulte, con un enlace a la
-            fuente. La ciudadanía verá datos públicos. Quien aprueba, recibe o
-            coordina podrá consultar sus pendientes.
+            No mueve dinero por su cuenta. Por WhatsApp podrá mostrar datos
+            públicos a la ciudadanía y pendientes a quien aprueba, recibe o
+            coordina. Siempre con un enlace a la fuente.
           </p>
           {WHATSAPP ? (
             <a href={WHATSAPP}>Consultar por WhatsApp ↗</a>
           ) : (
-            <small>Canal aún no disponible</small>
+            <small>WhatsApp aún no está disponible</small>
           )}
+          <div className="cv-nota cv-cristal">
+            <i data-guia="" />
+            <div>
+              <small>Nota de la IA · ejemplo ficticio</small>
+              <strong>El rubro quedó sin cupo disponible.</strong>
+            </div>
+          </div>
         </div>
+        <i className="cv-puente" data-guia="" />
         <Telefono corte={corte} />
       </Escena>
       <Escena
@@ -407,13 +426,10 @@ export function Relato({ corte, retiro }: { corte: Corte; retiro: Retiro }) {
         <Casa escena="techo" />
         <div className="cv-voz">
           <p>Doña Ema pregunta «¿Cuándo entregan el alojamiento?»</p>
-          <p>
-            El contrato ya está en la Vista Ciudadana. La entrega sigue sin
-            registrarse. Aún no hay fecha confirmada.
-          </p>
+          <p>{alojamiento.respuesta}</p>
           <h2>Control previo, a tiempo y para la gente.</h2>
           <nav aria-label="Entrar al producto">
-            <Link href="/vista" prefetch={false}>
+            <Link href={alojamiento.enlace} prefetch={false}>
               Vista Ciudadana ↗
             </Link>
             <Link href="/entrar" prefetch={false}>

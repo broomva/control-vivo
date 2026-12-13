@@ -28,6 +28,18 @@ export async function prepararMapa(
     fetch("/geo/tierra.bin", { signal }).then((r) => r.arrayBuffer()),
     fetch("/geo/colombia.json", { signal }).then((r) => r.json()),
   ]);
+  // La misma geometría de Natural Earth sirve de máscara para la trama
+  // punteada bajo el grafo. Se rasteriza una sola vez, sin otra descarga.
+  const mascaraPais = document.createElement("canvas");
+  mascaraPais.width = 560;
+  mascaraPais.height = 600;
+  const pincel = mascaraPais.getContext("2d");
+  if (pincel) {
+    for (const d of Object.values<string>(limites)) pincel.fill(new Path2D(d));
+    canvas
+      .closest("main")
+      ?.style.setProperty("--silueta", `url("${mascaraPais.toDataURL()}")`);
+  }
   const mundo = tierra(new Uint8Array(mascara));
   const zonas = contornos(limites);
   const puntos = sedes.map((s) => ({ ...s, vector: posicion(s) }));
@@ -47,7 +59,7 @@ export async function prepararMapa(
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    const cam = camara(w, h, progreso, puntos[0]);
+    const cam = camara(w, h, 0.1 + 0.9 * progreso, puntos[0]);
     dibujar(ctx, cam, mundo, zonas, color);
     const sitios = puntos.map(({ nombre, vector }) => ({
       ...cam.proyectar(vector),

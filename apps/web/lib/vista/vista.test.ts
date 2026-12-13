@@ -322,7 +322,10 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
     expect(enlace).toContain(`href="${ENLACE_OCDS}"`);
     expect(enlace).toContain("download");
     expect(enlace).toContain("Descargar compras en OCDS 1.1 (JSON)");
-    const pagina = readFileSync(join(RAIZ, "apps/web/app/page.tsx"), "utf8");
+    const pagina = readFileSync(
+      join(RAIZ, "apps/web/app/vista/page.tsx"),
+      "utf8",
+    );
     const posicion = pagina.indexOf("<DescargaOcds />");
     expect(posicion).toBeGreaterThan(pagina.indexOf("{tablero.nombre}"));
     expect(posicion).toBeLessThan(pagina.indexOf("<dl"));

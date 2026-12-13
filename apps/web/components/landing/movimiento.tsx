@@ -34,11 +34,14 @@ export function Movimiento({ sedes }: { sedes: Sedes }) {
     const canvas = raiz?.querySelector("canvas");
     if (!guia || !raiz || !canvas) return;
     // El fragmento de los enlaces antiguos nunca se envía al servidor.
-    if (location.hash === "#vista") {
-      location.replace(`/vista${location.search}#vista`);
-      return;
+    function conservarAncla() {
+      if (location.hash === "#vista")
+        location.replace(`/vista${location.search}#vista`);
     }
-    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    conservarAncla();
+    const media = matchMedia(
+      "(prefers-reduced-motion: reduce), (max-height: 620px)",
+    );
     const abortar = new AbortController();
     const planos = Array.from(raiz.querySelectorAll("section"), (seccion) => {
       const plano = seccion.querySelector<HTMLElement>(
@@ -63,9 +66,10 @@ export function Movimiento({ sedes }: { sedes: Sedes }) {
         const { top, bottom, height } = seccion.getBoundingClientRect();
         if (bottom < 0 || top > innerHeight) continue;
         const alto = plano.offsetHeight;
-        const p = media.matches
-          ? 1
-          : limitar(-top / Math.max(1, height - alto));
+        const p =
+          media.matches || height - alto < 1
+            ? 1
+            : limitar(-top / Math.max(1, height - alto));
         plano.style.setProperty("--p", String(p));
         if (imagen) {
           const f = Math.round(p * 15);
@@ -78,11 +82,18 @@ export function Movimiento({ sedes }: { sedes: Sedes }) {
         acciones.forEach((a, i) => {
           a.toggleAttribute("data-activa", i === activo);
         });
-        const objetivo = destino(plano, pasos, p);
+        const objetivo = destino(
+          plano,
+          pasos.filter((paso) => paso.offsetWidth > 0),
+          p,
+        );
         const k = suave(1 - top / alto);
         x = entre(x, objetivo.x, k);
         y = entre(y, objetivo.y, k);
       }
+      // Al pasar los créditos, la guía sale junto con el plano final.
+      const fin = planos[planos.length - 1].plano.getBoundingClientRect();
+      y += Math.min(0, fin.top);
       if (guia) {
         guia.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
         guia.style.visibility = "visible";
@@ -117,6 +128,7 @@ export function Movimiento({ sedes }: { sedes: Sedes }) {
         if (!abortar.signal.aborted) canvas.hidden = true;
       });
     const opciones = { signal: abortar.signal, passive: true };
+    window.addEventListener("hashchange", conservarAncla, opciones);
     window.addEventListener("scroll", programar, opciones);
     window.addEventListener("resize", programar, opciones);
     media.addEventListener("change", programar, opciones);

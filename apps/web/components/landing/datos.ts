@@ -6,7 +6,7 @@ import {
   formatearPorcentaje,
   proporcionBps,
 } from "@/lib/formato";
-import type { VistaCiudadana } from "@/lib/vista";
+import { enlaceVista, type VistaCiudadana } from "@/lib/vista";
 
 // Lista cerrada de datos que pueden salir del servidor. Ni los contratos
 // originales ni sus proveedores se envían al componente de cliente.
@@ -20,10 +20,10 @@ export function resumirCorte(datos: Sismo | null) {
       c.modalidad === "Contratación directa" ||
       c.modalidad === "Contratación Directa (con ofertas)",
   ).length;
+  const municipios = new Set(contratos.map((c) => c.entidad.divipola));
   const sedes = datos.territorio.flatMap(({ divipola, municipio }) => {
     const punto = puntoMunicipio(divipola);
-    if (!punto || !contratos.some((c) => c.entidad.divipola === divipola))
-      return [];
+    if (!punto || !municipios.has(divipola)) return [];
     return [
       {
         ...punto,
@@ -96,3 +96,24 @@ export function ensayarRetiro(datos?: VistaCiudadana) {
   return null;
 }
 export type Retiro = ReturnType<typeof ensayarRetiro>;
+
+export function consultarAlojamiento(datos?: VistaCiudadana) {
+  const compra = datos?.compras.find(
+    (c) => c.rubroNombre === "Alojamiento temporal" && c.aprobada,
+  );
+  if (!compra)
+    return {
+      enlace: "/vista",
+      respuesta:
+        "En la Vista Ciudadana puede consultar si ya hay contrato y si se registró la entrega.",
+    };
+  return {
+    enlace: enlaceVista(
+      { rubro: compra.rubroClave, compra: compra.compraId },
+      `compra-${compra.compraId}`,
+    ),
+    respuesta: compra.entrega
+      ? "Ya hay un recibido. La Vista Ciudadana muestra cuánto se entregó y cuánto se esperaba."
+      : "Ya hay contrato. La entrega aún no está registrada y la publicación no confirma una fecha.",
+  };
+}
