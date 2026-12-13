@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fondos } from "@/lib/atlas/fondos";
@@ -364,4 +364,25 @@ test("las marcas, los pesos y las dos fuentes pertenecen al mismo corte", async 
     }),
   ).toEqual([]);
   expect(await leerReglas(null)).toEqual([]);
+});
+
+test("los llamados a la acción y controles usan tiempo presente acorde con el código actual", async () => {
+  const rutasInternas = new Set<string>();
+  for (const datos of [await publicado(), null]) {
+    const marcado = html(datos);
+    expect(marcado).not.toMatch(
+      /\b(podrá|mostrará|permitirá|estará|ofrecerá|próximamente)\b|WhatsApp aún no está disponible/i,
+    );
+    expect(marcado).not.toMatch(/[\u2013\u2014]/);
+    expect(marcado).toContain("Bloquea si se repite");
+    expect(marcado).toContain("Por WhatsApp muestra");
+    expect(marcado).toContain("Consultas DIAN y RUES simuladas");
+    for (const [, href] of marcado.matchAll(/href="(\/[a-z0-9/-]+)"/g)) {
+      rutasInternas.add(href);
+    }
+  }
+  expect([...rutasInternas].sort()).toEqual(["/atlas", "/entrar", "/vista"]);
+  for (const ruta of rutasInternas) {
+    await access(join(import.meta.dir, "../../app", ruta.slice(1), "page.tsx"));
+  }
 });

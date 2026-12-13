@@ -330,7 +330,7 @@ const controles: Nodo[] = [
   },
   {
     nombre: "Factura duplicada",
-    valor: "Bloquear si se repite",
+    valor: "Bloquea si se repite",
     detalle: "Se verifica el CUFE o la combinación de emisor, número y tipo.",
     icono: "nota",
     tono: "bloqueo",
