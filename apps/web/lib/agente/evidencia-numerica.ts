@@ -144,9 +144,8 @@ export function crearEvidenciaNumerica() {
     cifrasTexto: new Set<string>(),
     magnitudes: new Set<string>(),
     grupos: [] as Medida[][],
-    // Montos COP enteros y positivos de cada resultado de herramienta, con sus
-    // repeticiones. Sirven solo para respaldar una suma o diferencia de dos.
-    montosPorResultado: [] as Map<bigint, number>[],
+    montosPorObjeto: [] as bigint[][],
+    montosPorColumna: [] as bigint[][],
   };
 }
 type Evidencia = ReturnType<typeof crearEvidenciaNumerica>;
@@ -174,7 +173,6 @@ export function registrarMedida(
   crudo: string,
   clave: string,
   padre: string,
-  montos: Map<bigint, number>,
   grupo?: Medida[],
 ) {
   if (!/^-?\d+(?:[.,]\d+)?$/.test(crudo)) return;
@@ -184,12 +182,9 @@ export function registrarMedida(
   else if (campoPorcentaje.test(clave)) e.numeros.porcentaje.add(canonico);
   else if (campoCop.test(clave)) {
     e.numeros.cop.add(canonico);
-    if (/^[1-9]\d*$/.test(canonico)) {
-      const monto = BigInt(canonico);
-      montos.set(monto, (montos.get(monto) ?? 0) + 1);
-    }
     if (montoParaRelacion.test(clave))
       grupo?.push({ clave, ...fraccionDecimal(canonico) });
+    if (/^[1-9]\d*$/.test(canonico)) return BigInt(canonico);
   } else if (
     camposConteo.has(clave) ||
     (padre === "contextoNecesidad" && contextoNecesidad.has(clave)) ||
@@ -247,14 +242,22 @@ function montoEscalado(e: Evidencia, cifra: string, ceros: number) {
   );
 }
 
-// Un monto derivado solo se acepta si es la suma o la diferencia exacta de dos
-// campos COP del mismo resultado de herramienta. No hay sumas de tres ni
-// redondeos: la cifra citada debe coincidir peso a peso.
-function esParDerivado(montos: Map<bigint, number>, citado: bigint) {
-  const hay = (b: bigint, a: bigint) =>
-    b > 0n && (montos.get(b) ?? 0) >= (b === a ? 2 : 1);
-  for (const a of montos.keys()) {
-    if (hay(citado - a, a) || hay(a - citado, a)) return true;
+// Cada posición corresponde a una ruta distinta. Se consulta antes de insertar
+// para que un campo no pueda sumarse consigo mismo.
+function esParDerivado(
+  montos: bigint[],
+  citado: bigint,
+  permiteResta: boolean,
+) {
+  const anteriores = new Set<bigint>();
+  for (const monto of montos) {
+    if (anteriores.has(citado - monto)) return true;
+    if (
+      permiteResta &&
+      (anteriores.has(monto - citado) || anteriores.has(monto + citado))
+    )
+      return true;
+    anteriores.add(monto);
   }
   return false;
 }
@@ -262,7 +265,10 @@ function esParDerivado(montos: Map<bigint, number>, citado: bigint) {
 function montoDerivado(e: Evidencia, valor: string) {
   if (!/^\d+$/.test(valor)) return false;
   const citado = BigInt(valor);
-  return e.montosPorResultado.some((montos) => esParDerivado(montos, citado));
+  return (
+    e.montosPorObjeto.some((montos) => esParDerivado(montos, citado, true)) ||
+    e.montosPorColumna.some((montos) => esParDerivado(montos, citado, false))
+  );
 }
 
 export function cifrasRespaldadas(

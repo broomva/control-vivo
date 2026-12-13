@@ -99,12 +99,14 @@ describe("guarda de salida: montos del tablero (BRO-4455)", () => {
     );
   });
 
-  test("acepta la suma o la diferencia exacta de dos montos del mismo resultado", () => {
+  test("acepta la suma o la diferencia exacta de dos campos del mismo objeto", () => {
     // 200.000.000 apartados + 300.000.000 disponibles
     expect(evaluar("Entre apartado y disponible suman $500.000.000.").ok).toBe(
       true,
     );
-    const par = rubros("715000000", "203000000");
+    const par = {
+      contratos: [{ valorCop: "715000000", pagadoCop: "203000000" }],
+    };
     expect(evaluar("La diferencia es $512.000.000.", [par]).ok).toBe(true);
     expect(evaluar("La diferencia es $511.999.999.", [par]).ok).toBe(false);
     // 300.000.000 pagados + 300.000.000 disponibles (dos montos reales iguales)
@@ -143,14 +145,15 @@ describe("guarda de salida: montos del tablero (BRO-4455)", () => {
   });
 
   test("dos campos iguales permiten una diferencia de cero", () => {
-    expect(evaluar("La diferencia es $0.", [rubros("200", "200")]).ok).toBe(
-      true,
-    );
+    expect(
+      evaluar("La diferencia es $0.", [{ valorCop: "200", pagadoCop: "200" }])
+        .ok,
+    ).toBe(true);
     expect(evaluar("La diferencia es $0.", [rubros("200")]).ok).toBe(false);
   });
 
   test("mantiene la precisión por encima de Number.MAX_SAFE_INTEGER", () => {
-    const par = rubros("9007199254740993", "9007199254740950");
+    const par = { valorCop: "9007199254740993", pagadoCop: "9007199254740950" };
     expect(evaluar("La diferencia es $43.", [par]).ok).toBe(true);
     expect(evaluar("La diferencia es $42.", [par]).ok).toBe(false);
   });
@@ -162,6 +165,81 @@ describe("guarda de salida: montos del tablero (BRO-4455)", () => {
     expect(
       evaluar("Suman $500.000.000.", [rubros("200000000", "300000000")]).ok,
     ).toBe(true);
+  });
+
+  test("un contrato y el total de la consulta no duplican su valor", () => {
+    const resultado = {
+      seccion: "contratos",
+      totalCoincidencias: 1,
+      mostrados: 1,
+      valorTotalCoincidenciasCop: "250000000",
+      contratos: [{ valorCop: "250000000" }],
+    };
+    expect(evaluar("El contrato cuesta $250.000.000.", [resultado]).ok).toBe(
+      true,
+    );
+    expect(
+      evaluar("El contrato cuesta $500.000.000.", [resultado]).violaciones.map(
+        (v) => v.codigo,
+      ),
+    ).toContain("NUMERO_NO_RESPALDADO");
+  });
+
+  test("no suma apartada de Salud con pagada de Agua", () => {
+    // Solo esos campos: en el tablero completo 700 - 300 también da 400 en Agua.
+    const [agua, salud] = TABLERO.rubros;
+    const datos = {
+      rubros: [
+        { nombre: agua.nombre, pagadaCop: agua.pagadaCop },
+        { nombre: salud.nombre, apartadaCop: salud.apartadaCop },
+      ],
+    };
+    expect(evaluar("Suman $400.000.000.", [datos]).ok).toBe(false);
+  });
+
+  test("en el tablero completo solo se suman rubros por la misma columna", () => {
+    // Pagada de Agua + pagada de Salud.
+    expect(evaluar("Se pagaron $550.000.000.").ok).toBe(true);
+    // Apartada de Agua + pagada de Salud.
+    expect(evaluar("Se pagaron $450.000.000.").ok).toBe(false);
+  });
+
+  test("no resta el faltante de Salud de lo facturado en revisión del tablero", () => {
+    expect(evaluar("Quedan $80.000.000.").ok).toBe(false);
+  });
+
+  test("no combina un total con un detalle aunque aparezcan juntos", () => {
+    const datos = {
+      valorTotalCoincidenciasCop: "250000000",
+      valorCop: "60000000",
+    };
+    expect(evaluar("Suman $310.000.000.", [datos]).ok).toBe(false);
+  });
+
+  test("dos filas distintas pueden sumar la misma columna incluso con valores iguales", () => {
+    const datos = {
+      contratos: [{ valorCop: "250000000" }, { valorCop: "250000000" }],
+    };
+    expect(evaluar("Suman $500.000.000.", [datos]).ok).toBe(true);
+  });
+
+  test("entre filas de una misma columna solo permite sumas", () => {
+    const datos = rubros("715000000", "203000000");
+    expect(evaluar("Suman $918.000.000.", [datos]).ok).toBe(true);
+    expect(evaluar("La diferencia es $512.000.000.", [datos]).ok).toBe(false);
+  });
+
+  test("no suma columnas de listas diferentes ni de objetos anidados en filas", () => {
+    const distintos = { a: rubros("250000000"), b: rubros("170000000") };
+    const anidados = {
+      filas: [
+        { detalle: { valorCop: "250000000" } },
+        { detalle: { valorCop: "170000000" } },
+      ],
+    };
+    for (const datos of [distintos, anidados]) {
+      expect(evaluar("Suman $420.000.000.", [datos]).ok).toBe(false);
+    }
   });
 
   test("un monto único no se suma consigo mismo", () => {
