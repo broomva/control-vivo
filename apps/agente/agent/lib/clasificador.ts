@@ -184,6 +184,21 @@ export function clasificarDeterminista(
     }
   }
 
+  const municipio = catalogo.intenciones
+    .find((i) => i.id === "municipio")
+    ?.parametros.find((p) => p.nombre === "municipio");
+  if (municipio?.tipo === "clave") {
+    const mensaje = " " + norm + " ";
+    const lugares = municipio.valores.filter((v) => {
+      const nombre = normalizarSimple(v.etiqueta.split(",")[0]);
+      return nombre && mensaje.includes(" " + nombre + " ");
+    });
+    if (lugares.length === 1)
+      return validarPlanContraCatalogo(
+        { intencion: "municipio", parametros: { municipio: lugares[0].clave } },
+        catalogo,
+      );
+  }
   return null;
 }
 

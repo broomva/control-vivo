@@ -1,0 +1,285 @@
+// Las fechas se comparan como unidades completas; sus días y meses no son conteos.
+const meses =
+  "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(
+    " ",
+  );
+const fechaNatural = new RegExp(
+  `\\b(?:(\\d{1,2})\\s+de\\s+)?(${meses.join("|")})\\s+de\\s+(\\d{4})\\b`,
+  "gi",
+);
+const fechaIso = /\b\d{4}-\d{2}-\d{2}\b/g;
+const cifraEnTexto = /(?<![\p{L}\d])\d+(?:[.,;]\d+)*(?![\p{L}\d])/gu;
+export const campoExcluido =
+  /(?:nit|ident|documento|c[eé]dula|tel|cel|m[oó]vil|token|clave|secret|cuenta|mail|correo|divipola|rubro|c[oó]digo)|^(?:id|contrato|limite|offset)$|Id$/i;
+const campoCop = /Cop$/i;
+// Conteos publicados por datos-publicos, las lecturas de la Mesa y las plantillas.
+const camposConteo = new Set([
+  "n",
+  "cantidad",
+  "total",
+  "totalContratos",
+  "totalAlertas",
+  "totalMunicipios",
+  "totalProveedores",
+  "totalCoincidencias",
+  "mostrados",
+  "contratos",
+  "proveedores",
+  "entidades",
+  "municipios",
+  "evaluados",
+  "marcados",
+  "revisados",
+  "alertas",
+  "alertasAbiertas",
+  "totalAlertasOperativas",
+  "compras",
+  "asignacionesVivas",
+  "asignacionesAbiertas",
+  "facturasPendientes",
+  "intentosBloqueados",
+  "compromisos",
+  "contratosPrevios",
+  "bloqueo",
+  "revision",
+  "aviso",
+  "urgencia",
+  "prioridad",
+]);
+const contextoNecesidad = new Set([
+  "poblacion",
+  "ipm",
+  "hogares",
+  "viviendasSinAcueducto",
+]);
+const totalesSecop = new Set([
+  "contratosDeclaracionesContradictorias",
+  "contratosPersonaNatural",
+  "contratosSinDeclaracionVerificada",
+  "proveedoresJuridicos",
+]);
+const montoParaRelacion = /^(facturado|pagado|valor)(TotalCoincidencias)?Cop$/;
+
+const campoPorcentaje = /(?:porcentaje|percent|percentage|pct)$/i;
+
+function decimal(crudo: string) {
+  return crudo
+    .replace(",", ".")
+    .replace(/^(-?)0+(?=\d)/, "$1")
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "");
+}
+
+function fechaCanonica(dia: string | undefined, mes: string, anio: string) {
+  const prefijo =
+    anio + "-" + String(meses.indexOf(mes.toLowerCase()) + 1).padStart(2, "0");
+  return dia ? prefijo + "-" + dia.padStart(2, "0") : prefijo;
+}
+
+// Fracción decimal exacta: no se pierde precisión en montos superiores a MAX_SAFE_INTEGER.
+function fraccionDecimal(cifra: string) {
+  const [entero, decimales = ""] = cifra.split(".");
+  return {
+    unidades: BigInt(entero + decimales),
+    divisor: 10n ** BigInt(decimales.length),
+  };
+}
+type Medida = ReturnType<typeof fraccionDecimal> & { clave: string };
+export function crearEvidenciaNumerica() {
+  return {
+    numeros: {
+      conteo: new Set<string>(),
+      cop: new Set<string>(),
+      porcentaje: new Set<string>(),
+    },
+    fechasExactas: new Set<string>(),
+    cifrasTexto: new Set<string>(),
+    magnitudes: new Set<string>(),
+    grupos: [] as Medida[][],
+  };
+}
+type Evidencia = ReturnType<typeof crearEvidenciaNumerica>;
+
+export function registrarTexto(e: Evidencia, texto: string) {
+  const sinFechas = texto
+    .replace(fechaIso, (iso) => {
+      e.fechasExactas.add(iso);
+      return " ";
+    })
+    .replace(fechaNatural, (_, dia, mes, anio) => {
+      e.fechasExactas.add(fechaCanonica(dia, mes, anio));
+      return " ";
+    });
+  for (const m of sinFechas.matchAll(/\bmagnitud\s+(\d+(?:[.,;]\d+)?)/gi))
+    e.magnitudes.add(decimal(m[1].replace(";", ",")));
+  for (const m of sinFechas.matchAll(cifraEnTexto)) {
+    if (/^(?:19|20)\d{2}$/.test(m[0])) e.fechasExactas.add(m[0]);
+    e.cifrasTexto.add(decimal(m[0].replace(";", ",")));
+  }
+}
+
+export function registrarMedida(
+  e: Evidencia,
+  crudo: string,
+  clave: string,
+  padre: string,
+  grupo?: Medida[],
+) {
+  if (!/^-?\d+(?:[.,]\d+)?$/.test(crudo)) return;
+  const canonico = decimal(crudo);
+  if (/bps$/i.test(clave))
+    e.numeros.porcentaje.add(String(Number(canonico) / 100));
+  else if (campoPorcentaje.test(clave)) e.numeros.porcentaje.add(canonico);
+  else if (campoCop.test(clave)) {
+    e.numeros.cop.add(canonico);
+    if (montoParaRelacion.test(clave))
+      grupo?.push({ clave, ...fraccionDecimal(canonico) });
+  } else if (
+    camposConteo.has(clave) ||
+    (padre === "contextoNecesidad" && contextoNecesidad.has(clave)) ||
+    (padre === "totales" && totalesSecop.has(clave))
+  ) {
+    e.numeros.conteo.add(canonico);
+  }
+}
+
+function respaldaPorcentaje(e: Evidencia, valor: string, contexto: string) {
+  if (e.numeros.porcentaje.has(valor)) return true;
+  const clase = /pagad|pagos?/i.test(contexto)
+    ? /^pagad|^pagos?/i
+    : /facturad/i.test(contexto)
+      ? /^facturad/i
+      : null;
+  const citado = fraccionDecimal(valor);
+  return e.grupos.some((grupo) =>
+    grupo.some((a) => {
+      if (clase && !clase.test(a.clave)) return false;
+      if (!/^(?:facturado|pagado)/.test(a.clave)) return false;
+      const base = a.clave.replace(/^(?:facturado|pagado)/, "");
+      return grupo.some((b) => {
+        const permitido =
+          b.clave === "valor" + base ||
+          (a.clave.startsWith("facturado") && b.clave === "pagado" + base);
+        if (!permitido || b.unidades <= 0n) return false;
+        const denominador = a.divisor * b.unidades;
+        const diferencia =
+          100n * a.unidades * b.divisor * citado.divisor -
+          citado.unidades * denominador;
+        const margen = denominador; // Media unidad de la última cifra citada.
+        return -margen <= 2n * diferencia && 2n * diferencia <= margen;
+      });
+    }),
+  );
+}
+
+// Trabajar con enteros conserva la precisión de los montos COP y de la última cifra citada.
+function montoEscalado(e: Evidencia, cifra: string, ceros: number) {
+  const { unidades: citado, divisor: precision } = fraccionDecimal(cifra);
+  const escala = 10n ** BigInt(ceros);
+  for (const cop of e.numeros.cop) {
+    if (!/^\d+$/.test(cop)) continue;
+    const monto = BigInt(cop) * precision;
+    if (
+      monto / escala === citado ||
+      (monto * 2n + escala) / (2n * escala) === citado
+    )
+      return true;
+  }
+  return false;
+}
+
+export function cifrasRespaldadas(texto: string, e: Evidencia): boolean {
+  let fechasValidas = true;
+  const verificarFecha = (fecha: string) => {
+    if (
+      ![...e.fechasExactas].some(
+        (f) => f === fecha || f.startsWith(fecha + "-"),
+      )
+    )
+      fechasValidas = false;
+    return " ";
+  };
+  const sinFechas = texto
+    .replace(fechaIso, verificarFecha)
+    .replace(fechaNatural, (_, dia, mes, anio) =>
+      verificarFecha(fechaCanonica(dia, mes, anio)),
+    );
+  if (!fechasValidas) return false;
+
+  // Una secuencia larga debe corresponder completa a un solo valor. Conservamos
+  // comas decimales y las reglas posteriores de unidad, porcentaje y escala.
+  let secuenciasValidas = true;
+  const resto = sinFechas.replace(
+    /\d+(?:[.\p{Zs}\p{Pd}]+\d+){2,}/gu,
+    (secuencia) => {
+      const digitos = secuencia.replace(/\D/g, "");
+      if (digitos.length < 7) return secuencia;
+      if (
+        !Object.values(e.numeros).some((valores) => valores.has(digitos)) &&
+        !e.cifrasTexto.has(digitos)
+      ) {
+        secuenciasValidas = false;
+      }
+      return digitos;
+    },
+  );
+  if (!secuenciasValidas) return false;
+
+  const citas =
+    /(?:(\$|\bCOP)\s*)?(\d+(?:[.,]\d+)*)(?:\s+(mil\s+millones|millones|mill[oó]n|billones|bill[oó]n|mil)\b)?(?:\s*(%|por\s+ciento\b|(?:de\s+)?(?:COP|pesos)\b))?/gi;
+  for (const m of resto.matchAll(citas)) {
+    const [, prefijo, crudo, escala, unidad] = m;
+    const antes = resto.slice(0, m.index);
+    const despues = resto.slice(m.index + m[0].length);
+    const signo = /[-−]\s*$/.test(antes) ? "-" : "";
+    const cifra = crudo.replace(/\.(?=\d{3}(?:[.,]|$))/g, "").replace(",", ".");
+    if (!/^\d+(?:\.\d+)?$/.test(cifra)) return false;
+    const valor = decimal(signo + cifra);
+    if (unidad && /%|ciento/i.test(unidad)) {
+      const contexto =
+        /^\s*(?:(?:del?\s+)?(?:valor|monto)\s+)?(?:pagad[oa]s?|facturad[oa]s?)\b/i.exec(
+          despues,
+        )?.[0] ??
+        /(?:pagad[oa]s?|pagos?|facturad[oa]s?)\s*(?:el|un|:)?\s*$/i.exec(
+          antes,
+        )?.[0] ??
+        "";
+      if (!respaldaPorcentaje(e, valor, contexto)) return false;
+    } else if (/magnitud\s*$/i.test(antes)) {
+      if (!e.magnitudes.has(valor)) return false;
+    } else if (escala) {
+      const ceros = /^mil$/i.test(escala)
+        ? 3
+        : /^mil\s/i.test(escala)
+          ? 9
+          : /^bill/i.test(escala)
+            ? 12
+            : 6;
+      const esConteo =
+        /^\s+(?:de\s+)?(?:contratos|personas|habitantes|hogares|proveedores|entidades|viviendas)\b/i.test(
+          despues,
+        );
+      if (signo) return false;
+      if (esConteo && !prefijo && !unidad) {
+        const { unidades, divisor } = fraccionDecimal(cifra);
+        const escalado = unidades * 10n ** BigInt(ceros);
+        if (
+          escalado % divisor !== 0n ||
+          !e.numeros.conteo.has(String(escalado / divisor))
+        )
+          return false;
+      } else if (!montoEscalado(e, cifra, ceros)) return false;
+    } else if (prefijo || unidad) {
+      if (!e.numeros.cop.has(valor)) return false;
+    } else if (
+      /^(?:19|20)\d{2}$/.test(crudo) &&
+      !/^\s+(?:contratos|habitantes|hogares|proveedores|entidades)\b/i.test(
+        despues,
+      )
+    ) {
+      verificarFecha(crudo);
+    } else if (!e.numeros.conteo.has(valor) && !e.cifrasTexto.has(valor))
+      return false;
+  }
+  return fechasValidas;
+}

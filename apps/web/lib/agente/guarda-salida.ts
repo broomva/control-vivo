@@ -26,6 +26,13 @@ import { digitosAscii } from "@control-vivo/ontology";
  */
 import { ROLES_OFICIALES } from "./catalogo";
 import { type EnlaceAgente, TIPOS_ENLACE_AGENTE, urlDeEnlace } from "./enlaces";
+import {
+  campoExcluido,
+  cifrasRespaldadas,
+  crearEvidenciaNumerica,
+  registrarMedida,
+  registrarTexto,
+} from "./evidencia-numerica";
 
 export type CodigoViolacionGuarda =
   | "NUMERO_DOCUMENTO"
@@ -133,8 +140,6 @@ const PATRON_URL_EXPLICITA =
 const PATRON_DOMINIO_CUALQUIER_TLD =
   /(?<![@/\w.-])\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.[a-z]{2,24}(?:\/[^\s<>()[\]"'`]*)?\b/gi;
 
-const PATRON_FECHA_ISO = /\b\d{4}-\d{2}-\d{2}\b/g;
-
 /**
  * Normaliza NFKC, elimina caracteres invisibles/de ancho cero y convierte
  * dígitos decimales Unicode a dígitos ASCII `0-9`.
@@ -174,110 +179,57 @@ export function construirMapaEnlacesCerrados(
   return mapa;
 }
 
-export interface EvidenciaHerramientas {
-  numeros: Record<"conteo" | "cop" | "porcentaje", Set<string>>;
-  /** Fechas ISO exactas (YYYY-MM-DD) devueltas por las herramientas. */
-  fechasExactas: Set<string>;
-  /** Identificadores de contrato exactos (ej. CO1.PCCNTR.9826578) devueltos por las herramientas. */
-  identificadoresExactos: Set<string>;
-}
-
-function registrarValorNumerico(
-  numeros: EvidenciaHerramientas["numeros"],
-  crudo: string,
-  clave = "",
-) {
-  if (!/^\d+(?:[.,]\d+)?$/.test(crudo)) return;
-  const canonico = crudo
-    .replace(",", ".")
-    .replace(/^0+(?=\d)/, "")
-    .replace(/(\.\d*?)0+$/, "$1")
-    .replace(/\.$/, "");
-  if (/^(?:id|codigo|divipola|nit)$|(?:Id|Codigo|Nit)$/.test(clave)) return;
-  if (/bps$/i.test(clave) && /^\d+$/.test(canonico)) {
-    numeros.porcentaje.add(String(Number(canonico) / 100));
-  } else if (/(?:porcentaje|percent|percentage|pct)$/i.test(clave)) {
-    numeros.porcentaje.add(canonico);
-  } else if (/cop$|^(?:valor|monto|importe)$/i.test(clave)) {
-    numeros.cop.add(canonico);
-  } else if (
-    /^(?:total(?:Coincidencias|Contratos|Alertas|Municipios|Proveedores)?|n|cantidad|contratos|marcados|evaluados|revisados|entidades|alertas(?:Abiertas)?|proveedores|municipios)$/i.test(
-      clave,
-    )
-  ) {
-    numeros.conteo.add(canonico);
-  }
-}
-
-/**
- * Recorre estructuralmente los resultados de herramientas del turno y extrae
- * únicamente valores numéricos reales (montos, conteos, porcentajes) separados
- * de fechas ISO e identificadores de contrato, evitando respaldos falsos por
- * subcadenas de fechas o prosa.
- */
-export function extraerEvidenciaDeHerramientas(
-  resultadosHerramientas: readonly unknown[],
-): EvidenciaHerramientas {
-  const numeros: EvidenciaHerramientas["numeros"] = {
-    conteo: new Set(),
-    cop: new Set(),
-    porcentaje: new Set(),
-  };
-  const fechasExactas = new Set<string>();
+export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
+  const evidencia = crearEvidenciaNumerica();
   const identificadoresExactos = new Set<string>();
-
-  const visitar = (valor: unknown, clave?: string): void => {
-    if (valor === null || valor === undefined) return;
-    if (typeof valor === "number" && Number.isFinite(valor)) {
-      registrarValorNumerico(numeros, String(valor), clave);
-      return;
-    }
-    if (typeof valor === "bigint") {
-      registrarValorNumerico(numeros, valor.toString(), clave);
-      return;
-    }
-    if (typeof valor === "string") {
-      const norm = normalizarTextoGuarda(valor).trim();
-      if (!norm) return;
-      // Fecha ISO exacta (YYYY-MM-DD o ISO completo): respalda solo la fecha completa, jamás "21" o "08" aislados
-      const mFecha = /^(\d{4}-\d{2}-\d{2})(?:[T\s].*)?$/.exec(norm);
-      if (mFecha) {
-        fechasExactas.add(mFecha[1]);
+  function visitar(
+    valor: unknown,
+    clave = "",
+    padre = "",
+    grupo?: (typeof evidencia.grupos)[number],
+  ) {
+    if (Array.isArray(valor)) {
+      if (!campoExcluido.test(clave) || clave === "rubros")
+        for (const item of valor) visitar(item, clave, padre);
+    } else if (valor && typeof valor === "object") {
+      if (
+        campoExcluido.test(clave) &&
+        clave !== "rubro" &&
+        clave !== "contrato"
+      )
         return;
-      }
-      // Número puro (ej. valorCop: "1079131571", facturadoCop: "965857089", pagadoCop: "0", ipm: "24.5")
-      if (/^-?\d+(?:[.,]\d+)?$/.test(norm)) {
-        registrarValorNumerico(numeros, norm, clave);
-        return;
-      }
-      // Identificador de contrato SECOP u otro ID alfanumérico con dígitos (ej. CO1.PCCNTR.9826578)
+      const medidas: (typeof evidencia.grupos)[number] = [];
+      for (const [campo, dato] of Object.entries(valor))
+        visitar(dato, campo, clave, medidas);
+      if (medidas.length > 1) evidencia.grupos.push(medidas);
+    } else if (
+      typeof valor === "number" ||
+      typeof valor === "bigint" ||
+      typeof valor === "string"
+    ) {
+      const texto = normalizarTextoGuarda(String(valor)).trim();
       if (
         (clave === "id" || clave === "contrato") &&
-        /[A-Za-z]/.test(norm) &&
-        /\d/.test(norm) &&
-        /^[A-Za-z0-9._-]{4,60}$/.test(norm)
+        /[A-Za-z]/.test(texto) &&
+        /\d/.test(texto) &&
+        /^[A-Za-z0-9._-]{4,60}$/.test(texto)
       ) {
-        identificadoresExactos.add(norm);
-      }
-      return;
-    }
-    if (Array.isArray(valor)) {
-      for (const item of valor) visitar(item, clave);
-      return;
-    }
-    if (typeof valor === "object") {
-      for (const [k, v] of Object.entries(valor as Record<string, unknown>)) {
-        visitar(v, k);
+        identificadoresExactos.add(texto);
+      } else if (!campoExcluido.test(clave)) {
+        if (/^(?:objeto|justificacion|hecho)$/i.test(clave))
+          registrarTexto(evidencia, texto);
+        else if (/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(texto))
+          evidencia.fechasExactas.add(texto.slice(0, 10));
+        else registrarMedida(evidencia, texto, clave, padre, grupo);
       }
     }
-  };
-
-  for (const res of resultadosHerramientas) {
-    visitar(res);
   }
-
-  return { numeros, fechasExactas, identificadoresExactos };
+  for (const resultado of resultados) visitar(resultado);
+  return { ...evidencia, identificadoresExactos };
 }
+export type EvidenciaHerramientas = ReturnType<
+  typeof extraerEvidenciaDeHerramientas
+>;
 
 /** Alias de compatibilidad que expone los valores numéricos normalizados del turno. */
 export function extraerNumerosDeHerramientas(
@@ -428,11 +380,6 @@ export function evaluarGuardaSalida(params: {
   // 6. Cifras de CUALQUIER tamaño (1+ dígitos, porcentajes y montos) con procedencia estricta de valores
   // Retira primero fechas ISO exactas respaldadas por las herramientas del turno (ej. 2026-08-21)
   let textoParaNumeros = textoSinIdsNiEnlaces;
-  for (const mFecha of textoSinIdsNiEnlaces.matchAll(PATRON_FECHA_ISO)) {
-    if (evidencia.fechasExactas.has(mFecha[0])) {
-      textoParaNumeros = textoParaNumeros.split(mFecha[0]).join(" ");
-    }
-  }
   // Para funcionarios, los códigos de rubro permitidos (ej. AGU-01) no deben fallar como cifra suelta "01"
   if (esFuncionario) {
     for (const patron of PATRONES_CODIGO_RUBRO) {
@@ -441,46 +388,12 @@ export function evaluarGuardaSalida(params: {
     }
   }
 
-  const citas =
-    /(?:(\$|\bCOP)\s*)?(\d+(?:[.,]\d+)*)(?:\s+(mil\s+millones|millones|mill[oó]n|mil)\b)?(?:\s*(%|por\s+ciento\b|(?:de\s+)?(?:COP|pesos)\b))?/gi;
-  for (const [, prefijo, cifra, escala, unidad] of textoParaNumeros.matchAll(
-    citas,
-  )) {
-    const tipo =
-      unidad && /%|ciento/i.test(unidad)
-        ? "porcentaje"
-        : prefijo || unidad
-          ? "cop"
-          : "conteo";
-    const decimal = cifra
-      .replace(/\.(?=\d{3}(?:[.,]|$))/g, "")
-      .replace(",", ".");
-    const [entero, fraccion = ""] = decimal.split(".");
-    const ceros = !escala
-      ? 0
-      : /^mil$/i.test(escala)
-        ? 3
-        : /^mil\s/i.test(escala)
-          ? 9
-          : 6;
-    const digitos = entero + fraccion.padEnd(ceros, "0");
-    const corte = entero.length + ceros;
-    const valor = (
-      digitos.slice(0, corte).replace(/^0+(?=\d)/, "") +
-      "." +
-      digitos.slice(corte).replace(/0+$/, "")
-    ).replace(/\.$/, "");
-    if (
-      !/^\d+(?:\.\d+)?$/.test(decimal) ||
-      !evidencia.numeros[tipo].has(valor)
-    ) {
-      violaciones.push({
-        codigo: "NUMERO_NO_RESPALDADO",
-        detalle:
-          "Cifra sin respaldo en los valores numéricos de las herramientas de este turno.",
-      });
-      break;
-    }
+  if (!cifrasRespaldadas(textoParaNumeros, evidencia)) {
+    violaciones.push({
+      codigo: "NUMERO_NO_RESPALDADO",
+      detalle:
+        "Cifra sin respaldo en los valores de las herramientas de este turno.",
+    });
   }
 
   if (violaciones.length === 0) {

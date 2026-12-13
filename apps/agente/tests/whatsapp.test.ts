@@ -1455,3 +1455,32 @@ describe("rondas programadas, hallazgos QA W1 y escenario Calima El Darién (2 t
     }
   });
 });
+
+test("respaldo municipal por nombre del catálogo dentro de una pregunta", () => {
+  const catalogo: Catalogo = {
+    version: "1",
+    intenciones: [
+      {
+        id: "municipio",
+        descripcion: "",
+        menu: 4,
+        parametros: [
+          {
+            nombre: "municipio",
+            tipo: "clave",
+            valores: [{ etiqueta: "CALIMA, VALLE DEL CAUCA", clave: "76126" }],
+          },
+        ],
+      },
+    ],
+  };
+  expect(
+    clasificarDeterminista(
+      "¿Qué han contratado en Calima El Darién por el temblor?",
+      catalogo,
+    ),
+  ).toEqual({ intencion: "municipio", parametros: { municipio: "76126" } });
+  expect(
+    clasificarDeterminista("¿Qué han contratado en Calimania?", catalogo),
+  ).toBeNull();
+});
