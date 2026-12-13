@@ -5,7 +5,13 @@ import facturas from "@/public/datos/sismo/facturas.json";
 import { Contratos } from "./contratos";
 import { DescargaOcds } from "./vista";
 
-export async function VistaSecop() {
+export async function VistaSecop({
+  searchParams,
+}: {
+  searchParams?: PageProps<"/vista">["searchParams"];
+} = {}) {
+  const q = (await searchParams)?.q;
+  const consulta = (Array.isArray(q) ? q[0] : q) ?? "";
   const datos = await instantanea();
   if (!datos)
     return <Ciudadana>El corte de SECOP aún no está disponible.</Ciudadana>;
@@ -51,6 +57,7 @@ export async function VistaSecop() {
         <DescargaOcds />
       </section>
       <Contratos
+        inicial={consulta}
         filas={contratos.map((c) => ({
           id: c.id,
           url: c.url,
