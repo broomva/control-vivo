@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Ciudadana } from "@/components/atlas/ciudadana";
 import { Fondos } from "@/components/atlas/fondos";
@@ -7,6 +8,10 @@ import { internas, Vistas } from "@/components/atlas/vistas";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { leerCoberturaDeLaMeta } from "@/lib/atlas/meta-del-reto";
 import { enlacePublico } from "@/lib/atlas/sismo";
+
+export const metadata: Metadata = {
+  title: "Atlas de la emergencia · Control Vivo",
+};
 
 export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
   const { vista: clave, municipio } = await searchParams;
@@ -56,7 +61,7 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
                   return (
                     <span key={f.id}>
                       {url ? (
-                        <a href={url} target="_blank" rel="noreferrer">
+                        <a href={url} target="_blank" rel="noopener noreferrer">
                           {f.nombre} ↗
                         </a>
                       ) : (
