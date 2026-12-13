@@ -1,6 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
+import { RutasControl } from "@/components/rutas-control";
 import { enlacePublico } from "@/lib/atlas/sismo";
 import { formatearCop } from "@/lib/formato";
 
@@ -16,7 +17,6 @@ export function integrarPagina(previa: Pagina, datos: Pagina, desde: number) {
     filas: [...previa.filas.slice(0, desde), ...datos.filas],
   };
 }
-
 const monto = (valor?: string | null) =>
   valor ? formatearCop(valor) : "Sin reporte";
 export function Contratos({
@@ -182,6 +182,21 @@ export function Contratos({
                     f.id
                   )}
                 </p>
+                {f.alertas?.length ? (
+                  <details className="mt-2 text-sm">
+                    <summary className="cursor-pointer">
+                      Alertas de la simulación ({f.alertas.length})
+                    </summary>
+                    <ul>
+                      {f.alertas.map((a) => (
+                        <li key={a.clave} className="my-2">
+                          <p>{a.hecho}</p>
+                          <RutasControl {...a} contrato={f} />
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
                 {f.objeto && (
                   <details className="mt-2 text-sm">
                     <summary className="min-h-11 cursor-pointer py-3">
