@@ -13,7 +13,6 @@ export const metadata: Metadata = {
     "Enlaces clave, criterios del reto y recorrido guiado (5 min sugeridos) para evaluar Control Vivo en el reto Reconstrucción, planteado por el PNUD y SIGOB.",
 };
 
-const whatsapp = new URL(WHATSAPP);
 const REPO_URL = "https://github.com/broomva/control-vivo";
 const CORTE_DATOS = meta.corteDatos;
 const CONTRATOS = meta.totales.contratos;
@@ -101,7 +100,7 @@ const ENLACES: readonly EnlaceJurado[] = [
   {
     nombre: "Agente por WhatsApp",
     href: WHATSAPP,
-    rutaVisible: `${whatsapp.host}${whatsapp.pathname}`,
+    rutaVisible: "Canal público del agente",
     externo: true,
     mirar:
       "Pregunte «¿Qué han contratado en Calima El Darién por el temblor?» y luego «¿Y ya lo pagaron?». Compruebe la memoria de conversación sobre SECOP II y la guarda de salida en el servidor que controla cifras y enlaces.",
