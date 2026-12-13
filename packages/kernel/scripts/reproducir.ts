@@ -41,9 +41,13 @@ import type {
   Evaluacion,
 } from "../../../scripts/datos/reproducir-resumen";
 import type { ProveedorInstantanea } from "../../../scripts/datos/transformar";
-import { cerrarPool, conLectura, conTransaccion } from "../src/db";
+import {
+  guardarCoberturaContratos,
+  PREFIJO_LLAVE,
+} from "../src/corte/movimientos";
+import { cerrarPool, conLectura } from "../src/db";
 
-export const PREFIJO_LLAVE = "reproduccion:v1:";
+export { PREFIJO_LLAVE };
 const CARPETA_DATOS = join(
   import.meta.dir,
   "../../../apps/web/public/datos/sismo",
@@ -178,35 +182,26 @@ export async function reproducirEnEspacio(
   const valores = new Map(entrada.contratos.map((c) => [c.id, c.valorCop]));
   const facturas = agregarPorContrato(entrada.facturas, "valorTotalCop");
   const pagos = agregarPorContrato(entrada.pagos, "valorAPagarCop");
-  const coberturaNueva = await conTransaccion(async (tx) => {
-    let nuevas = 0;
-    for (const c of resumen.contratos) {
+  const coberturaNueva = await guardarCoberturaContratos(
+    workspaceId,
+    resumen.contratos.map((c) => {
       const f = facturas.get(c.id) ?? { n: 0, cop: 0n };
       const p = pagos.get(c.id) ?? { n: 0, cop: 0n };
-      const r = await tx.query(
-        `insert into reproduccion_contratos
-           (workspace_id, contrato_id, rubro, decision, motivo, alertas,
-            valor_cop, facturas_n, facturas_cop, pagos_n, pagos_cop)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         on conflict (workspace_id, contrato_id) do nothing`,
-        [
-          workspaceId,
-          c.id,
-          c.rubro,
-          c.decision,
-          c.decision === "no_evaluado" ? c.motivo : null,
-          c.alertas,
-          valores.get(c.id) ?? "0",
-          f.n,
-          f.cop.toString(),
-          p.n,
-          p.cop.toString(),
-        ],
-      );
-      nuevas += r.rowCount ?? 0;
-    }
-    return { confirmar: true, valor: nuevas };
-  });
+      return {
+        contratoId: c.id,
+        rubro: c.rubro,
+        decision: c.decision,
+        motivo: c.decision === "no_evaluado" ? c.motivo : null,
+        alertas: c.alertas,
+        valorCop: valores.get(c.id) ?? "0",
+        facturasN: f.n,
+        facturasCop: f.cop.toString(),
+        pagosN: p.n,
+        pagosCop: p.cop.toString(),
+      };
+    }),
+    { actualizar: false },
+  );
 
   const porDecision: ResultadoReproduccion["porDecision"] = {
     permitido: 0,
