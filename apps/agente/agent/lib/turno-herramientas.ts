@@ -7,6 +7,8 @@
  * depender de ningún `Map` en memoria local del proceso.
  */
 
+import type { EstadoSesionAgente } from "./simulacion";
+
 export interface EntregaConStream {
   stream?: () => AsyncIterable<{
     readonly type?: string;
@@ -27,10 +29,22 @@ export async function extraerResultadosHerramientasDeEntrega(
     return [];
   }
   const resultados: unknown[] = [];
+  const busquedas = new Set<string>();
   for await (const evento of delivery.stream()) {
+    if (evento?.type === "call.requested") {
+      const dato = evento.data as
+        | { callId?: string; capability?: { kind?: string; name?: string } }
+        | undefined;
+      if (
+        dato?.callId &&
+        dato.capability?.kind === "tool" &&
+        dato.capability.name === "buscar_en_la_web"
+      )
+        busquedas.add(dato.callId);
+    }
     if (evento?.type !== "call.settled") continue;
     const data = evento.data as
-      | { outcome?: unknown; output?: unknown }
+      | { callId?: string; outcome?: unknown; output?: unknown }
       | null
       | undefined;
     if (
@@ -39,8 +53,30 @@ export async function extraerResultadosHerramientasDeEntrega(
       data.output !== undefined &&
       resultados.length < MAX_RESULTADOS_POR_ENTREGA
     ) {
-      resultados.push(data.output);
+      if (data.callId && busquedas.has(data.callId)) {
+        resultados.push({
+          herramienta: "buscar_en_la_web",
+          salida: data.output,
+        });
+      } else if (
+        data.output &&
+        typeof data.output === "object" &&
+        "herramienta" in data.output
+      ) {
+        // Un resultado ajeno no puede atribuirse a sí mismo una herramienta.
+        resultados.push({ salida: data.output });
+      } else resultados.push(data.output);
     }
   }
   return resultados;
+}
+
+export function reservarBusqueda(
+  actualizar: (fn: (s: EstadoSesionAgente) => EstadoSesionAgente) => void,
+) {
+  actualizar((actual) => {
+    const usadas = actual.busquedasEnTurno ?? 0;
+    if (usadas >= 2) throw new Error("LIMITE_BUSQUEDAS_TURNO");
+    return { ...actual, busquedasEnTurno: usadas + 1 };
+  });
 }

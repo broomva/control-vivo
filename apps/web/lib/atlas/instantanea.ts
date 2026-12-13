@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   esquemaNecesidad,
@@ -7,18 +7,48 @@ import {
 } from "./opcionales";
 import type { Sismo } from "./sismo";
 
+const archivosDisco: (keyof Sismo)[] = [
+  "meta",
+  "contratos",
+  "flujo",
+  "semanas",
+  "proveedores",
+  "territorio",
+  "reproduccion",
+  "necesidad",
+];
+
+let cacheDisco: { dir: string; firma: string; datos: Sismo } | null = null;
+
+function carpetaSismo() {
+  return join(process.cwd(), "public", "datos", "sismo");
+}
+
 function leerArchivo(archivo: keyof Sismo) {
-  const ruta = join(
-    process.cwd(),
-    "public",
-    "datos",
-    "sismo",
-    `${archivo}.json`,
+  return readFile(join(carpetaSismo(), `${archivo}.json`), "utf8");
+}
+
+async function firmaDisco(dir: string) {
+  const partes = await Promise.all(
+    archivosDisco.map(async (archivo) => {
+      try {
+        const info = await stat(join(dir, `${archivo}.json`), {
+          bigint: true,
+        });
+        return `${archivo}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`;
+      } catch {
+        return `${archivo}:-`;
+      }
+    }),
   );
-  return readFile(ruta, "utf8");
+  return partes.join("|");
 }
 
 export async function instantanea(cargar = leerArchivo): Promise<Sismo | null> {
+  const dir = carpetaSismo();
+  const firma = cargar === leerArchivo ? await firmaDisco(dir) : null;
+  if (firma && cacheDisco?.dir === dir && cacheDisco.firma === firma)
+    return cacheDisco.datos;
   async function leer<K extends keyof Sismo>(archivo: K): Promise<Sismo[K]> {
     return JSON.parse(await cargar(archivo));
   }
@@ -59,7 +89,7 @@ export async function instantanea(cargar = leerArchivo): Promise<Sismo | null> {
         sedes.has(m.codigo),
       );
     }
-    return {
+    const datos: Sismo = {
       meta,
       contratos,
       flujo,
@@ -69,6 +99,8 @@ export async function instantanea(cargar = leerArchivo): Promise<Sismo | null> {
       reproduccion,
       necesidad,
     };
+    if (firma) cacheDisco = { dir, firma, datos };
+    return datos;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     return null;

@@ -54,6 +54,7 @@ export interface ContratoSecop {
     tipo: "juridica" | "natural" | "otro";
     id: string;
     nombre: string | null;
+    tipoDocumento?: "NIT";
     clasificacion?:
       | "persona_natural"
       | "declaraciones_contradictorias"
@@ -115,6 +116,9 @@ export interface RedFondos {
   enlaces: Enlace[];
 }
 export interface Semana extends Cobertura {
+  inicio?: string;
+  fin?: string;
+  facturadoCop?: string;
   semana: string;
   valorCop: string;
   pagadoCop: string;

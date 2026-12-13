@@ -1,3 +1,4 @@
+import { leerAlertasPriorizadas } from "@control-vivo/kernel";
 import type { Metadata } from "next";
 import { AlertasPorOrigen } from "@/components/mesa/alertas";
 import { Refrescar } from "@/components/refrescar";
@@ -12,11 +13,13 @@ export const metadata: Metadata = {
 
 export default async function Alertas() {
   const sesion = await sesionMesa();
-  const [{ filas: alertas, total }, expedientes, corte] = await Promise.all([
-    leerAlertas(sesion.workspaceId),
-    expedientesDeAlertas(sesion.workspaceId),
-    instantanea(),
-  ]);
+  const [{ filas: alertas, total }, prioridad, expedientes, corte] =
+    await Promise.all([
+      leerAlertas(sesion.workspaceId),
+      leerAlertasPriorizadas(sesion.workspaceId, { limite: 200 }),
+      expedientesDeAlertas(sesion.workspaceId),
+      instantanea(),
+    ]);
   const leidoEn = new Date().toISOString();
   return (
     <main className="flex flex-col gap-6">
@@ -29,7 +32,7 @@ export default async function Alertas() {
             {total} abiertas
             {total > alertas.length
               ? ` · Se muestran las ${alertas.length} más recientes.`
-              : " · Las más recientes primero en cada grupo."}
+              : " · Ordenables por prioridad aprendida o por origen."}
           </span>
         </div>
         <Refrescar leidoEn={leidoEn} />
@@ -47,6 +50,10 @@ export default async function Alertas() {
           )}
           <AlertasPorOrigen
             alertas={alertas}
+            priorizadas={prioridad.alertas}
+            ordenInicial={
+              prioridad.totalDesenlaces > 0 ? "prioridad" : "origen"
+            }
             expedientes={expedientes}
             contratos={corte?.contratos ?? []}
           />

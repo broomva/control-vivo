@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatearCop } from "@/lib/formato";
-import { corto } from "./indicadores";
 
 type Vista = "fondo" | "cobertura" | "ontologia" | "espina";
 export function Pie({
@@ -21,6 +20,14 @@ export function Pie({
       )}
     </footer>
   );
+}
+
+function corto(cop: string) {
+  const pesos = BigInt(cop);
+  if (pesos < 1000000n) return formatearCop(cop);
+  const miles = pesos >= 1000000000n;
+  const decimas = pesos / (miles ? 100000000n : 100000n);
+  return `${formatearCop(String(decimas / 10n))},${decimas % 10n} ${miles ? "mil M" : "M"}`;
 }
 
 export function Monto({ valor }: { valor: string }) {

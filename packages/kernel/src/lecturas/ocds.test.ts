@@ -2,9 +2,11 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
 import { Validator } from "jsonschema";
 import {
+  conLectura,
   conTransaccion,
   ejecutar,
   leerPaqueteOcds,
+  leerPartes,
   leerTablero,
   simulado,
 } from "../index";
@@ -195,7 +197,17 @@ test("totales de contratos y giros coinciden con leerTablero", async () => {
 });
 
 test("la descarga es estable y otro espacio sin compras no publica un paquete vacío", async () => {
-  expect(JSON.stringify(await leerPaqueteOcds(ws, uri))).toBe(texto);
+  const repetido = await leerPaqueteOcds(ws, uri);
+  expect(JSON.stringify(repetido)).toBe(texto);
+  const compradores = new Set(datos.releases.map((r) => r.buyer.id));
+  const idsProveedores = new Set(
+    datos.releases.map((r) => r.awards[0].suppliers[0].id),
+  );
+  expect(compradores.size).toBe(1);
+  expect(idsProveedores.size).toBe(proveedores.length);
+  for (const id of [...compradores, ...idsProveedores]) {
+    expect(id).toMatch(/^CO-HASH-[a-f0-9]{16}$/);
+  }
   expect(
     await leerPaqueteOcds(await base.crearWorkspace(), uri),
   ).toBeUndefined();
@@ -242,4 +254,49 @@ test.each([
     roles: ["supplier"],
   });
   expect(JSON.stringify(paquete)).toContain("Nombre reservado");
+});
+
+test.each([
+  "secop-987654",
+  "CC 1098765432",
+  "CE-776655",
+  "NIT 900123456-8",
+])("reemplaza razón social con forma de identificador (%s) por etiqueta neutra en OCDS", async (nombreRechazado) => {
+  const espacio = await base.crearWorkspace();
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      `with comprador as (
+           insert into actores (workspace_id, nombre, tipo, nit)
+           values ($1, 'Alcaldía de Prueba', 'publico', '800100524-1') returning id
+         ), vendedor as (
+           insert into proveedores (workspace_id, nit, razon_social, fecha_constitucion,
+             actividad_ciiu, estado, monto_maximo_cop, verificacion)
+           values ($1, '990088001-1', $2, '2020-01-01', '3600',
+             'precalificado', 100, '{"tipoPersona":"natural"}') returning id
+         ), rubro as (
+           insert into rubros (workspace_id, codigo, nombre, frente, urgencia, tope_bps)
+           values ($1, 'INTERNO', 'Agua', 'Atención', 1, 10000) returning id
+         )
+         insert into asignaciones (workspace_id, rubro_id, actor_id, proveedor_id,
+           concepto, municipio, monto_cop, estado, solicitada_por)
+         select $1, rubro.id, comprador.id, vendedor.id, 'Agua', 'Lunalta', 100,
+           'apartada', 'prueba' from comprador, vendedor, rubro`,
+      [espacio, nombreRechazado],
+    );
+    return { confirmar: true, valor: undefined };
+  });
+  const paquete = await leerPaqueteOcds(espacio, uri);
+  if (!paquete) throw new Error("Falta el paquete");
+  const [compra] = paquete.releases;
+  expect(compra.parties[1].name).toBe("Persona natural");
+  expect(JSON.stringify(paquete)).not.toContain(nombreRechazado);
+  const directa = await conLectura(async (tx) => {
+    const { rows } = await tx.query<{ id: string }>(
+      "select id from proveedores where workspace_id = $1",
+      [espacio],
+    );
+    const resolver = await leerPartes(tx, espacio);
+    return resolver("proveedor", rows[0].id);
+  });
+  expect(directa).toEqual({});
 });

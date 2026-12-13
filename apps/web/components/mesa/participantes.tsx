@@ -14,9 +14,11 @@ type Fila = {
 function Lista({
   filas,
   entidad = false,
+  publico = false,
 }: {
   filas: Fila[];
   entidad?: boolean;
+  publico?: boolean;
 }) {
   const mayores = filas.toSorted((a, b) =>
     BigInt(a.valorCop) > BigInt(b.valorCop)
@@ -43,7 +45,11 @@ function Lista({
         <div>
           {entidad && f.nombre ? (
             <Link
-              href={`/mesa/atlas?vista=ontologia&entidad=${encodeURIComponent(f.nombre)}`}
+              href={
+                publico
+                  ? `/vista?entidad=${encodeURIComponent(f.nombre)}#actores`
+                  : `/mesa/atlas?vista=ontologia&entidad=${encodeURIComponent(f.nombre)}`
+              }
               prefetch={false}
             >
               {nombre} ↗
@@ -124,9 +130,11 @@ function Lista({
 export function Participantes({
   datos,
   fuente,
+  publico = false,
 }: {
   datos: Sismo;
   fuente: string;
+  publico?: boolean;
 }) {
   const entidades = compradores(datos.contratos);
   return (
@@ -134,20 +142,20 @@ export function Participantes({
       <Panel
         id="proveedores"
         clase="mv-seis"
-        titulo="Quién recibe"
+        titulo="Proveedores por valor contratado"
         fuente={`${fuente} · RUES`}
-        vista="ontologia"
+        vista={publico ? null : "ontologia"}
       >
         <Lista filas={datos.proveedores} />
       </Panel>
       <Panel
         id="entidades"
         clase="mv-seis"
-        titulo="Quién contrata"
+        titulo="Entidades por valor contratado"
         fuente={fuente}
-        vista="ontologia"
+        vista={publico ? null : "ontologia"}
       >
-        <Lista filas={entidades} entidad />
+        <Lista filas={entidades} entidad publico={publico} />
       </Panel>
     </>
   );

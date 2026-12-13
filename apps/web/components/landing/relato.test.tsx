@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fondos } from "@/lib/atlas/fondos";
@@ -79,7 +79,7 @@ function esperarSecop(datos: Sismo) {
     pesos,
     fecha,
     ...fuentes,
-    ...(albergue ? [...cifras(albergue.entidad.nombre), monto] : []),
+    ...(albergue ? [...cifras(albergue.entidad.nombre), monto, fecha] : []),
     fecha,
     ...(albergue
       ? [
@@ -92,6 +92,7 @@ function esperarSecop(datos: Sismo) {
           albergue.firmadoEn.slice(0, 10),
           ...cifras(albergue.id),
           monto,
+          fecha,
         ]
       : []),
     fecha,
@@ -109,7 +110,8 @@ function esperarSecop(datos: Sismo) {
       ? [formatearCop(albergue.pagadoCop).slice(2)]
       : []),
     fecha,
-    ...(albergue ? [albergue.firmadoEn.slice(0, 10)] : []),
+    fecha,
+    ...(albergue ? [albergue.firmadoEn.slice(0, 10), fecha] : []),
   ]);
   expect(salida).toContain('href="https://www.datos.gov.co/d/jbjy-vk9h"');
   expect(salida).not.toContain("jbjy-vk9h.json");
@@ -383,6 +385,59 @@ test("las marcas, los pesos y las dos fuentes pertenecen al mismo corte", async 
     }),
   ).toEqual([]);
   expect(await leerReglas(null)).toEqual([]);
+});
+
+test("los llamados a la acción y controles usan tiempo presente acorde con el código actual", async () => {
+  const rutasInternas = new Set<string>();
+  for (const datos of [await publicado(), null]) {
+    const marcado = html(datos);
+    expect(marcado).not.toMatch(
+      /\b(podrá|mostrará|permitirá|estará|ofrecerá|próximamente)\b|WhatsApp aún no está disponible/i,
+    );
+    expect(marcado).not.toMatch(/[\u2013\u2014]/);
+    expect(marcado).toContain("Levanta la alerta si se repite");
+    expect(marcado).toContain("Respondo con datos públicos");
+    expect(marcado).toContain("Consultas DIAN y RUES simuladas");
+    for (const [, href] of marcado.matchAll(/href="(\/[a-z0-9/-]+)"/g)) {
+      rutasInternas.add(href);
+    }
+  }
+  expect([...rutasInternas].sort()).toEqual(["/atlas", "/entrar", "/vista"]);
+  for (const ruta of rutasInternas) {
+    await access(join(import.meta.dir, "../../app", ruta.slice(1), "page.tsx"));
+  }
+});
+
+test("cada enlace a SECOP o datos.gov.co abre en nueva pestaña con rel noopener y muestra fuente y corte", async () => {
+  const datos = await publicado();
+  const reglas = await leerReglas(datos);
+  const corte = resumirCorte(datos);
+  const marcado = renderToStaticMarkup(
+    <Relato corte={corte} reglas={reglas} />,
+  );
+  const enlaces = [...marcado.matchAll(/<a\b([^>]*)>/g)].map((m) => m[1]);
+  const secop = enlaces.filter((attrs) =>
+    /href="https:\/\/(?:community\.secop\.gov\.co|www\.datos\.gov\.co)/.test(
+      attrs,
+    ),
+  );
+  expect(secop.length).toBeGreaterThan(0);
+  for (const attrs of secop) {
+    expect(attrs).toContain(`target="_blank"`);
+    expect(attrs).toMatch(/rel="[^"]*\bnoopener\b[^"]*"/);
+  }
+  expect(marcado).toContain(`SECOP II · corte ${datos.meta.corteDatos}`);
+  expect(marcado).toContain(`Fuente: SECOP II, corte ${datos.meta.corteDatos}`);
+  expect(marcado).toContain(`(SECOP II, corte ${datos.meta.corteDatos})`);
+  expect(marcado).toContain(`SECOP II, corte ${datos.meta.corteDatos}`);
+  const creditos = marcado.match(
+    /<aside class="cv-creditos">([\s\S]*?)<\/aside>/,
+  )?.[1];
+  expect(creditos).toBeDefined();
+  expect(creditos).toContain(`href="https://www.datos.gov.co/d/gdxc-w37w"`);
+  expect(creditos).toContain(
+    `DANE DIVIPOLA</a> (datos.gov.co, corte ${datos.meta.corteDatos};`,
+  );
 });
 
 test("WhatsApp acepta el número configurado con o sin prefijo internacional", () => {

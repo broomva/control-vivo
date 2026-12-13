@@ -3,107 +3,66 @@ import {
   listarPagos,
   listarRecibidos,
 } from "@control-vivo/kernel";
-import Link from "next/link";
 import { Flujo } from "@/components/atlas/flujo";
 import { Fondo } from "@/components/atlas/fondo";
 import { Territorio } from "@/components/atlas/territorio";
 import { GrafoActores } from "@/components/grafo";
 import { AgenteSiempreActivo } from "@/components/mesa/agente-activo";
-import { Control } from "@/components/mesa/control";
+import { fuenteCorte, nombresPublicos } from "@/components/mesa/corte";
 import { Ejecucion } from "@/components/mesa/ejecucion";
-import { Estado } from "@/components/mesa/estado";
 import { nombreVisible, operacion } from "@/components/mesa/indicadores";
 import { Agente, Decisiones } from "@/components/mesa/operacion";
-import { Monto, Panel } from "@/components/mesa/panel";
-import { Participantes } from "@/components/mesa/participantes";
-import { Ruta } from "@/components/mesa/ruta";
-import { Geografia } from "@/components/mesa/territorio";
+import { Panel } from "@/components/mesa/panel";
+import { recorrido } from "@/components/mesa/recorrido";
 import { Refrescar } from "@/components/refrescar";
 import { leerDetalle } from "@/lib/atlas/datos";
-import { cobertura, fondos, pagosInformados } from "@/lib/atlas/fondos";
 import { instantanea } from "@/lib/atlas/instantanea";
-import { enlacePublico, type Sismo } from "@/lib/atlas/sismo";
+import { enlacePublico } from "@/lib/atlas/sismo";
+import {
+  formatearFrescuraSecop,
+  leerUltimaSincronizacionPublica,
+} from "@/lib/corte";
 import { formatearFecha } from "@/lib/formato";
 import { leerNotasAgente, leerResumenPublico } from "@/lib/lecturas";
 import { sesionMesa } from "@/lib/mesa";
-import "@/app/atlas/atlas.css";
-
-function nombresPublicos(datos: Sismo): Sismo {
-  return {
-    ...datos,
-    proveedores: datos.proveedores.map((p) => ({
-      ...p,
-      nombre: nombreVisible(p.nombre),
-    })),
-    contratos: datos.contratos.map((c) => ({
-      ...c,
-      entidad: { ...c.entidad, nombre: nombreVisible(c.entidad.nombre) },
-      proveedor: {
-        ...c.proveedor,
-        nombre: c.proveedor.nombre ? nombreVisible(c.proveedor.nombre) : null,
-      },
-    })),
-    flujo: {
-      ...datos.flujo,
-      nodos: datos.flujo.nodos.map((n) =>
-        n.capa === "entidad" || n.capa === "proveedor"
-          ? { ...n, etiqueta: nombreVisible(n.etiqueta) }
-          : n,
-      ),
-    },
-  };
-}
-
-function sedes({ contratos, territorio, necesidad }: Sismo) {
-  const grupos = Map.groupBy(contratos, (c) => c.entidad.divipola);
-  const censo = new Map(necesidad?.municipios.map((m) => [m.codigo, m]));
-  return territorio
-    .map((t) => {
-      const grupo = grupos.get(t.divipola) ?? [];
-      const m = censo.get(t.divipola);
-      return {
-        ...t,
-        pagos: pagosInformados(grupo),
-        alcance: cobertura(grupo, t),
-        ipm: m?.ipm ?? null,
-        porHogar: m?.hogares
-          ? String(BigInt(t.valorCop) / BigInt(m.hogares))
-          : null,
-      };
-    })
-    .sort((a, b) =>
-      BigInt(a.valorCop) > BigInt(b.valorCop)
-        ? -1
-        : BigInt(a.valorCop) < BigInt(b.valorCop)
-          ? 1
-          : 0,
-    );
-}
 
 export default async function TableroMesa({
   searchParams,
 }: PageProps<"/mesa">) {
   const { workspaceId: id, usuario } = await sesionMesa();
   const { detalle: ampliar, municipio } = await searchParams;
-  const [pagina, corte, detalle, pagos, recibidos, notasAgente] =
-    await Promise.all([
-      leerPaginaPublica(id),
-      instantanea(),
-      leerDetalle(id),
-      listarPagos(id),
-      listarRecibidos(id),
-      leerNotasAgente(id),
-    ]);
+  const [
+    pagina,
+    corte,
+    detalle,
+    pagos,
+    recibidos,
+    notasAgente,
+    sincronizacion,
+  ] = await Promise.all([
+    leerPaginaPublica(id),
+    instantanea(),
+    leerDetalle(id),
+    listarPagos(id),
+    listarRecibidos(id),
+    leerNotasAgente(id),
+    leerUltimaSincronizacionPublica(id),
+  ]);
   if (!pagina)
     return <main>El espacio de trabajo de tu usuario no existe.</main>;
   const datos = corte && nombresPublicos(corte);
   const { tablero } = pagina;
   const estado = operacion(pagina);
-  const { activa } = estado;
-  const fuente = datos ? `SECOP II · Corte ${datos.meta.corteDatos}` : "";
+  const frescura = formatearFrescuraSecop(sincronizacion?.terminadoEn);
   const interno = `Mesa · PostgreSQL · ${formatearFecha(tablero.actualizadoEn)}`;
   const resumen =
     tablero.totalComprometidoCop !== "0" ? await leerResumenPublico(id) : null;
+  const grafo = (
+    <GrafoActores
+      workspaceId={id}
+      lecturas={{ tablero, detalle, pagos, recibidos }}
+    />
+  );
   const decisiones = (
     <Decisiones
       pagina={pagina}
@@ -123,7 +82,7 @@ export default async function TableroMesa({
         <div className="mv-lecturas">
           {datos && (
             <details>
-              <summary>Fuentes · {datos.meta.corteDatos}</summary>
+              <summary>Fuentes · {frescura ?? datos.meta.corteDatos}</summary>
               <ul>
                 {datos.meta.fuentes.map((f) => {
                   const url = enlacePublico(f.url);
@@ -149,16 +108,44 @@ export default async function TableroMesa({
         </div>
       </header>
       {datos ? (
-        <Estado datos={datos} fuente={fuente} />
+        await recorrido({
+          datos,
+          grafo,
+          mesa: {
+            decisiones,
+            conFondo: estado.conFondo,
+            fuente: interno,
+            detalleMunicipal: ampliar === "territorio" && (
+              <Territorio
+                datos={datos}
+                senales={false}
+                municipio={
+                  typeof municipio === "string" ? municipio : undefined
+                }
+              />
+            ),
+          },
+        })
       ) : (
-        <p className="mv-vacio">No está disponible el corte de SECOP II.</p>
+        <>
+          <p className="mv-vacio">No está disponible el corte de SECOP.</p>
+          {decisiones}
+          <Panel
+            id="actores"
+            titulo="Actores de la Mesa"
+            fuente={interno}
+            vista="ontologia"
+          >
+            {grafo}
+          </Panel>
+        </>
       )}
-      {activa && decisiones}
       <AgenteSiempreActivo
         notas={notasAgente}
         fuente={interno}
         conFondo={estado.conFondo}
       />
+      <Agente pagina={pagina} fuente={interno} />
       {resumen && (
         <Panel id="fondo" titulo="Flujo del fondo de la Mesa" fuente={interno}>
           <div className="atlas">
@@ -170,74 +157,7 @@ export default async function TableroMesa({
           </div>
         </Panel>
       )}
-      {datos && (
-        <>
-          <Panel
-            id="ruta"
-            clase="mv-ruta"
-            titulo="Ruta del dinero"
-            fuente={fuente}
-          >
-            <div className="mv-linea">
-              <strong>
-                <Monto valor={datos.meta.totales.valorCop} />
-              </strong>
-              <Link href="/atlas" prefetch={false}>
-                Abrir Atlas público ↗
-              </Link>
-            </div>
-            <Ruta
-              red={fondos(datos.flujo, datos.contratos, true)}
-              capas={datos.flujo.capas}
-              total={datos.meta.totales.valorCop}
-            />
-          </Panel>
-          <Geografia
-            sedes={sedes(datos)}
-            fuente={fuente}
-            censo={datos.necesidad?.fuente.nombre}
-            ampliado={ampliar === "territorio"}
-          />
-          {ampliar === "territorio" && (
-            <Panel
-              id="municipios"
-              titulo="Contratos por municipio"
-              fuente={fuente}
-              vista="cobertura"
-            >
-              <div className="atlas">
-                <Territorio
-                  datos={datos}
-                  senales={false}
-                  municipio={
-                    typeof municipio === "string" ? municipio : undefined
-                  }
-                />
-              </div>
-            </Panel>
-          )}
-        </>
-      )}
-      <Panel
-        id="actores"
-        titulo="Actores y recorrido del dinero"
-        fuente={fuente ? `${fuente} · ${interno}` : interno}
-        vista="ontologia"
-      >
-        <GrafoActores
-          workspaceId={id}
-          lecturas={{ tablero, detalle, pagos, recibidos }}
-        />
-      </Panel>
-      {!activa && decisiones}
-      {datos && (
-        <>
-          <Participantes datos={datos} fuente={fuente} />
-          <Control datos={datos} fuente={fuente} />
-          <Ejecucion datos={datos} fuente={fuente} />
-        </>
-      )}
-      <Agente pagina={pagina} fuente={interno} />
+      {datos && <Ejecucion datos={datos} fuente={fuenteCorte(datos)} />}
     </main>
   );
 }

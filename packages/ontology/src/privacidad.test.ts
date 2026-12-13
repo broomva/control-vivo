@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import {
+  contieneNumeroDocumento,
   esPersonaJuridica,
+  esProveedorJuridicoVerificado,
   nombrePublicable,
   partePublica,
   TIPOS_ACTOR_PERSONA_JURIDICA,
@@ -286,6 +288,35 @@ test("partePublica conserva el nombre literal", () => {
   ).toEqual({ id: "p", nombre: "Empresa Sintética S.A.S.", publica: true });
 });
 
+test("esPersonaJuridica rechaza marcadores contradictorios en tipoDocumento o clasificacion", () => {
+  const evaluar = (verificacion: Record<string, unknown>) =>
+    esPersonaJuridica({
+      clase: "proveedor",
+      id: "p-contrad",
+      nombre: "Empresa Sintética S.A.S.",
+      verificacion,
+    });
+  expect(evaluar({ tipoPersona: "juridica", tipoDocumento: "NIT" })).toBe(true);
+  expect(
+    evaluar({ tipoPersona: "juridica", clasificacion: "juridica_verificada" }),
+  ).toBe(true);
+  for (const verificacion of [
+    { tipoPersona: "juridica", tipoDocumento: "CC" },
+    { tipoPersona: "juridica", tipoDocumento: "CE" },
+    { tipoPersona: "juridica", tipoDocumento: "TI" },
+    { tipoPersona: "juridica", tipoDocumento: "" },
+    { tipoPersona: "juridica", clasificacion: "declaraciones_contradictorias" },
+    { tipoPersona: "juridica", clasificacion: "sin_declaracion_verificada" },
+    { tipoPersona: "juridica", clasificacion: "persona_natural" },
+    { tipoPersona: "juridica", clasificacion: null },
+  ]) {
+    expect([verificacion, evaluar(verificacion)]).toEqual([
+      verificacion,
+      false,
+    ]);
+  }
+});
+
 test("la inscripción SECOP acredita empresas sin tipo, nunca por el nombre o el documento solos", () => {
   for (const nombre of [
     "Acueducto Ficticio del Páramo S.A. E.S.P.",
@@ -348,4 +379,283 @@ test("un tipo de documento ausente no contradice la identidad jurídica acredita
       ).toBe(true);
     }
   }
+});
+
+test("contieneNumeroDocumento y nombrePublicable bloquean documentos en tabla y protegen montos y nombres legítimos", () => {
+  const noPublicables = [
+    "Cédula de ciudadanía (12.345.678)",
+    "C.C. 12 345 678",
+    "CC-12345678",
+    "NIT 900.123.456-7",
+    "١٢٣٤٥٦٧٨",
+    "C.C. ١٢.٣٤٥.٦٧٨",
+    "C.C. 00000000",
+    "CC No. 00000000",
+    "CC N° 00000000",
+    "CC # 00000000",
+    "Pasaporte AB000000",
+    "secop-123456",
+    "000.000.000",
+  ];
+  for (const nombre of noPublicables) {
+    expect([nombre, contieneNumeroDocumento(nombre)]).toEqual([nombre, true]);
+    expect([
+      nombre,
+      nombrePublicable({
+        clase: "proveedor",
+        id: "p-doc",
+        nombre,
+        verificacion: null,
+      }),
+    ]).toEqual([nombre, false]);
+  }
+
+  const publicables = [
+    "Constructora 2020 SAS",
+    "3M",
+    "Comisión 2026",
+    "Consorcio Calle 80",
+    "Ana María López",
+    "Aporte $ 12.345.678",
+    "Fondo COP 50.000",
+    "Fondo US$ 100.000",
+    "Contrato 50.000 COP",
+    "Contrato 50.000 pesos",
+    "Obra 12.500 millones",
+    "Contrato CO1.PCCNTR.10163039",
+    "Proceso CO1.NTC.11157244",
+  ];
+  for (const nombre of publicables) {
+    expect([nombre, contieneNumeroDocumento(nombre)]).toEqual([nombre, false]);
+    expect([
+      nombre,
+      nombrePublicable({
+        clase: "proveedor",
+        id: "p-ok",
+        nombre,
+        verificacion: null,
+      }),
+    ]).toEqual([nombre, true]);
+  }
+});
+
+test("esProveedorJuridicoVerificado exige al menos un marcador NIT y falla cerrado ante marcadores en raíz o anidados", () => {
+  const rues = new Set(["900123456"]);
+  // Verificado: marcador NIT explícito + RUES
+  expect(
+    esProveedorJuridicoVerificado(
+      {
+        id: "900123456",
+        tipo: "juridica",
+        tipoDocumento: "NIT",
+        nombre: "Constructora 2020 SAS",
+      },
+      rues,
+    ),
+  ).toBe(true);
+  expect(
+    esProveedorJuridicoVerificado(
+      {
+        id: "900123456",
+        tipo: "juridica",
+        verificacion: { tipo_doc: "N.I.T." },
+      },
+      rues,
+    ),
+  ).toBe(true);
+
+  // Sin ningún marcador de tipo de documento -> no verificado
+  expect(
+    esProveedorJuridicoVerificado(
+      { id: "900123456", tipo: "juridica", nombre: "Constructora 2020 SAS" },
+      rues,
+    ),
+  ).toBe(false);
+
+  // document_type en raíz CC con NIT coincidente -> no verificado
+  expect(
+    esProveedorJuridicoVerificado(
+      { id: "900123456", tipo: "juridica", document_type: "CC" },
+      rues,
+    ),
+  ).toBe(false);
+
+  // Marcador NIT anidado + document_type CC en raíz -> no verificado
+  expect(
+    esProveedorJuridicoVerificado(
+      {
+        id: "900123456",
+        tipo: "juridica",
+        document_type: "CC",
+        verificacion: { tipoDocumento: "NIT" },
+      },
+      rues,
+    ),
+  ).toBe(false);
+
+  // Marcador no-NIT a profundidad 2/3 -> no verificado
+  expect(
+    esProveedorJuridicoVerificado(
+      {
+        id: "900123456",
+        tipo: "juridica",
+        tipoDocumento: "NIT",
+        verificacion: { fuente: { tipo_identificacion: "CE" } },
+      },
+      rues,
+    ),
+  ).toBe(false);
+});
+
+test("esProveedorJuridicoVerificado falla cerrado ante cualquier marcador negativo en raíz o anidado pese a pertenecer al registro", () => {
+  const rues = new Set(["900123456"]);
+  // Reproducción exacta del hallazgo: esPersonaJuridica: false en raíz
+  expect(
+    esProveedorJuridicoVerificado(
+      {
+        id: "900123456",
+        tipo: "juridica",
+        tipoDocumento: "NIT",
+        esPersonaJuridica: false,
+      },
+      rues,
+    ),
+  ).toBe(false);
+
+  // Marcadores negativos anidados y contradictorios en tipo / tipoPersona / clasificacion / tipoDocumento
+  const contradictorios = [
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { esPersonaJuridica: false },
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { fuente: { esPersonaJuridica: false } },
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      es_persona_juridica: false,
+    },
+    {
+      id: "900123456",
+      tipo: "natural",
+      tipoDocumento: "NIT",
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoPersona: "natural",
+      tipoDocumento: "NIT",
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { tipo: "natural" },
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { tipoPersona: "natural" },
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "CC",
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { fuente: { clasificacion: "no_verificada" } },
+    },
+  ];
+  for (const registro of contradictorios) {
+    expect([registro, esProveedorJuridicoVerificado(registro, rues)]).toEqual([
+      registro,
+      false,
+    ]);
+  }
+
+  // Sin contradicciones + miembro del registro -> verificado
+  expect(
+    esProveedorJuridicoVerificado(
+      {
+        id: "900123456",
+        tipo: "juridica",
+        tipoDocumento: "NIT",
+      },
+      rues,
+    ),
+  ).toBe(true);
+});
+
+test("contieneNumeroDocumento no permite que un monto absorba un documento posterior", () => {
+  for (const texto of [
+    "Aporte $ 100 (1098765432)",
+    "Aporte $ 100 1098765432",
+    "Pago COP 50000 - 1098765432",
+  ]) {
+    expect([texto, contieneNumeroDocumento(texto)]).toEqual([texto, true]);
+    expect([
+      texto,
+      nombrePublicable({
+        clase: "proveedor",
+        id: "p-monto-doc",
+        nombre: texto,
+        verificacion: null,
+      }),
+    ]).toEqual([texto, false]);
+  }
+});
+
+test("esProveedorJuridicoVerificado recorre profundidad arbitraria sin distinguir mayúsculas y falla cerrado si excede el tope de nodos", () => {
+  const rues = new Set(["900123456"]);
+  for (const registro of [
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { fuentes: [{ detalle: { tipoDocumento: "CC" } }] },
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      TIPO: "natural",
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      CLASIFICACION: "persona_natural",
+    },
+  ]) {
+    expect([registro, esProveedorJuridicoVerificado(registro, rues)]).toEqual([
+      registro,
+      false,
+    ]);
+  }
+
+  // Tope de nodos excedido -> falla cerrado
+  const gigante: Record<string, unknown> = {};
+  for (let i = 0; i < 10_050; i++) gigante[`k${i}`] = { ok: true };
+  expect(
+    esProveedorJuridicoVerificado(
+      {
+        id: "900123456",
+        tipo: "juridica",
+        tipoDocumento: "NIT",
+        verificacion: gigante,
+      },
+      rues,
+    ),
+  ).toBe(false);
 });

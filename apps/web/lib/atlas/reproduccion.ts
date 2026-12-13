@@ -115,6 +115,14 @@ const rubros = new Map(
   }),
 );
 const nombresRubroPublicos = new Set(rubros.values());
+const rubrosConocidos = new Set(
+  [...rubros.entries()].filter(([codigo]) => codigo !== "SIN_MAPEO").flat(),
+);
+export function esRubroConocido(
+  valor: string | null | undefined,
+): valor is string {
+  return Boolean(valor && rubrosConocidos.has(valor));
+}
 export function nombreRubro(codigo: string | null) {
   if (!codigo) return "sin rubro identificable";
   if (nombresRubroPublicos.has(codigo)) return codigo;
