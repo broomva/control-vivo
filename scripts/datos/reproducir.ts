@@ -262,12 +262,15 @@ export function prepararFacturasYPagosSecop(
     const secuencia = (secuenciasPagos.get(claveGrupo) ?? 0) + 1;
     secuenciasPagos.set(claveGrupo, secuencia);
     const fechaMinimaFacturaContrato = fechaMinimaPorContrato.get(p.id) ?? null;
+    const facturadoClasesDistintasContratoCop =
+      sumaClasesPorContrato.get(p.id) ?? null;
     pagos.push({
       contratoId: p.id,
       estadoSecop: p.estado?.trim() || "Sin estado",
       montoCop,
       fechaReal,
       fechaMinimaFacturaContrato,
+      facturadoClasesDistintasContratoCop,
       secuencia,
       clavePago: clavePagoSecop({
         contratoId: p.id,
