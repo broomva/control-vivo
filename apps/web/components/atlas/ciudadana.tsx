@@ -19,7 +19,7 @@ export function Ciudadana({
           aria-label="Vista ciudadana"
         >
           {[
-            ["/", "Vista ciudadana"],
+            ["/vista", "Vista ciudadana"],
             ["/atlas", "Atlas"],
           ].map(([href, texto]) => {
             const activo = atlas === (href === "/atlas");

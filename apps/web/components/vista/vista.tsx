@@ -44,7 +44,7 @@ export function Filtros({ datos }: { datos: VistaCiudadana }) {
     "h-10 w-full rounded-lg border border-linea bg-superficie px-3 text-[15px]";
   return (
     <form
-      action="/"
+      action="/vista"
       method="get"
       className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
     >
