@@ -1,6 +1,6 @@
 import { partePublica } from "@control-vivo/ontology";
 import { validarProveedores } from "@/lib/atlas/opcionales";
-import { nombreRubro } from "@/lib/atlas/reproduccion";
+import { esRubroConocido, nombreRubro } from "@/lib/atlas/reproduccion";
 import { type ContratoSecop, conPago, enlacePublico } from "@/lib/atlas/sismo";
 import contratos from "@/public/datos/sismo/contratos.json";
 import entregas from "@/public/datos/sismo/entregas.json";
@@ -84,7 +84,7 @@ export function casosSecop(): Caso[] {
         proveedor: proveedor.nombre,
         municipio: c.entidad.municipio,
         departamento: c.entidad.departamento,
-        rubro: rubro && rubro !== "SIN_MAPEO" ? nombreRubro(rubro) : undefined,
+        rubro: esRubroConocido(rubro) ? nombreRubro(rubro) : undefined,
         fecha: c.firmadoEn,
         concepto: c.objeto || c.tipoContrato,
         valor: c.valorCop,

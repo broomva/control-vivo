@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { nombreRubro } from "@/lib/atlas/reproduccion";
+import { esRubroConocido, nombreRubro } from "@/lib/atlas/reproduccion";
 import contratos from "@/public/datos/sismo/contratos.json";
 import facturas from "@/public/datos/sismo/facturas.json";
 import reproduccion from "@/public/datos/sismo/reproduccion.json";
@@ -64,9 +64,7 @@ test("cada arista de financiación, factura y pago corresponde al contrato en el
 
     const codigoRubro = rubros.get(c.id);
     expect(c.rubro).toBe(
-      codigoRubro && codigoRubro !== "SIN_MAPEO"
-        ? nombreRubro(codigoRubro)
-        : undefined,
+      esRubroConocido(codigoRubro) ? nombreRubro(codigoRubro) : undefined,
     );
   }
 });
@@ -212,4 +210,29 @@ test("la sede, el rubro estimado y la ejecución en SECOP no acreditan transfere
         "Rubro estimado",
       );
   }
+});
+
+test("los contratos sin rubro identificable en reproduccion.json quedan sin rubro y conservan el caso inicial", () => {
+  expect(esRubroConocido("sin rubro identificable")).toBe(false);
+  expect(esRubroConocido("SIN_MAPEO")).toBe(false);
+  expect(esRubroConocido("RUBRO_INEXISTENTE")).toBe(false);
+  expect(esRubroConocido(undefined)).toBe(false);
+  expect(esRubroConocido("ALIMENTACION")).toBe(true);
+  expect(esRubroConocido("Alimentación")).toBe(true);
+
+  const sinMapeoIds = new Set(
+    reproduccion.contratos
+      .filter((e) => !esRubroConocido(e.rubro))
+      .map((e) => e.id),
+  );
+  expect(sinMapeoIds.size).toBe(910);
+  for (const c of casos) {
+    if (sinMapeoIds.has(c.id)) {
+      expect(c.rubro).toBeUndefined();
+      expect(red(c).nodos.some((n) => n.tipo === "rubro")).toBe(false);
+    }
+  }
+  const inicial = casos.find((c) => c.rubro && rastreable(c));
+  expect(inicial?.id).toBe("CO1.PCCNTR.9903198");
+  expect(inicial?.rubro).toBe(nombreRubro("ALIMENTACION"));
 });
