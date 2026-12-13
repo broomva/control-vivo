@@ -5,12 +5,15 @@
  * Excluye siempre `AGENTE_MENSAJE` y `AGENTE_NOTA` (trazas del propio agente)
  * y nunca devuelve códigos técnicos en MAYÚSCULAS al modelo ni al usuario.
  */
-import type { SnapshotAlertas } from "./simulacion";
+import type { SnapshotAlerta, SnapshotAlertas } from "./simulacion";
 
 export const CODIGOS_RUIDO_AGENTE = new Set<string>([
   "AGENTE_MENSAJE",
   "AGENTE_NOTA",
 ]);
+
+/** Tope máximo admitido por `GET /api/lecturas/alertas`. */
+export const LIMITE_LECTURA_ALERTAS = 200;
 
 export const ETIQUETA_REGLA_GENERICA = "Regla operativa registrada";
 
@@ -123,23 +126,107 @@ export interface AlertaOperativaLimpia {
   creadoEn: string;
 }
 
+export type NivelFiltroAlertas = "aviso" | "revision" | "bloqueo";
+
+export interface OpcionesLimpiarAlertas {
+  nivel?: NivelFiltroAlertas;
+}
+
 export interface SnapshotAlertasLimpias {
-  totalAlertasOperativas: number;
-  resumenPorRegla: Array<{ regla: string; cantidad: number }>;
+  /** Total exacto de alertas operativas, o `null` cuando el conteo del servidor no es confiable. */
+  totalAlertasOperativas: number | null;
+  /** Cota superior («hasta N») cuando la página está truncada y el servidor no aplicó la exclusión; `null` si el total es exacto. */
+  cotaSuperiorAlertasOperativas: number | null;
+  totalConfiable: boolean;
+  devueltas: number;
+  /** Alias de `devueltas` respaldado por la guarda numérica de salida. */
+  mostrados: number;
+  truncado: boolean;
+  resumenPorReglaParcial: boolean;
+  filtroNivel: NivelFiltroAlertas | null;
+  nivelConfirmadoPorServidor: boolean;
+  notaConteo: string;
+  resumenPorReglaDeLasDevueltas: Array<{ regla: string; cantidad: number }>;
   alertas: AlertaOperativaLimpia[];
   ultimaNotaAgente: SnapshotAlertas["ultimaNotaAgente"];
 }
 
+export function esAlertaValida(valor: unknown): valor is SnapshotAlerta {
+  if (typeof valor !== "object" || valor === null) {
+    return false;
+  }
+  const fila = valor as Record<string, unknown>;
+  if (
+    typeof fila.id !== "string" ||
+    typeof fila.codigo !== "string" ||
+    typeof fila.nivel !== "string" ||
+    typeof fila.mensaje !== "string" ||
+    typeof fila.creadoEn !== "string"
+  ) {
+    return false;
+  }
+  if (fila.estado !== undefined && typeof fila.estado !== "string") {
+    return false;
+  }
+  return true;
+}
+
+function exclusionAplicadaEnServidor(
+  excluirCodigo: string | null | undefined,
+): boolean {
+  if (typeof excluirCodigo !== "string" || excluirCodigo.trim() === "") {
+    return false;
+  }
+  const excluidos = new Set(
+    excluirCodigo
+      .split(",")
+      .map((codigo) => codigo.trim().toUpperCase())
+      .filter((codigo) => codigo.length > 0),
+  );
+  for (const codigo of CODIGOS_RUIDO_AGENTE) {
+    if (!excluidos.has(codigo)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
- * Excluye `AGENTE_MENSAJE` y `AGENTE_NOTA` del listado de alertas y traduce
- * cada código técnico en MAYÚSCULAS a su etiqueta legible en español.
+ * Excluye `AGENTE_MENSAJE` y `AGENTE_NOTA` del listado de alertas como red de
+ * seguridad, preserva el conteo real del servidor (`total`, `devueltas`,
+ * `truncado`) cuando es confiable y traduce cada código técnico en MAYÚSCULAS
+ * a su etiqueta legible en español.
  */
 export function limpiarAlertasParaConversacion(
   snapshot: SnapshotAlertas,
+  opciones: OpcionesLimpiarAlertas = {},
 ): SnapshotAlertasLimpias {
-  const operativas = snapshot.alertas.filter(
+  const filtroNivel = opciones.nivel ?? null;
+  const filasCrudas: readonly unknown[] = Array.isArray(snapshot.alertas)
+    ? snapshot.alertas
+    : [];
+  const filasValidas = filasCrudas.filter(esAlertaValida);
+  const filasMalformadas = filasCrudas.length - filasValidas.length;
+
+  const sinTrazas = filasValidas.filter(
     (a) => !CODIGOS_RUIDO_AGENTE.has(a.codigo.trim().toUpperCase()),
   );
+  const descartadasPorTraza = filasValidas.length - sinTrazas.length;
+  const nivelInesperadoEnRespuesta =
+    filtroNivel === null &&
+    snapshot.nivel !== undefined &&
+    snapshot.nivel !== null;
+  const servidorConfirmoNivel =
+    filtroNivel === null
+      ? !nivelInesperadoEnRespuesta
+      : typeof snapshot.nivel === "string" &&
+        snapshot.nivel.trim().toLowerCase() === filtroNivel;
+  const operativas =
+    filtroNivel !== null
+      ? sinTrazas.filter((a) => a.nivel.trim().toLowerCase() === filtroNivel)
+      : sinTrazas;
+  const descartadasPorNivel = sinTrazas.length - operativas.length;
+  const descartadasEnCliente = descartadasPorTraza + descartadasPorNivel;
 
   const conteo = new Map<string, number>();
   const alertas: AlertaOperativaLimpia[] = operativas.map((a) => {
@@ -154,13 +241,151 @@ export function limpiarAlertasParaConversacion(
     };
   });
 
-  const resumenPorRegla = [...conteo.entries()]
+  const devueltas = alertas.length;
+  const totalServidor =
+    typeof snapshot.total === "number" &&
+    Number.isSafeInteger(snapshot.total) &&
+    snapshot.total >= 0
+      ? snapshot.total
+      : null;
+  const totalServidorInvalido =
+    snapshot.total !== undefined &&
+    snapshot.total !== null &&
+    totalServidor === null;
+  const limiteEfectivo =
+    typeof snapshot.limite === "number" &&
+    Number.isSafeInteger(snapshot.limite) &&
+    snapshot.limite > 0
+      ? snapshot.limite
+      : LIMITE_LECTURA_ALERTAS;
+  const paginaLlenaSinConfirmacion =
+    filasCrudas.length >= limiteEfectivo &&
+    totalServidor === null &&
+    snapshot.truncado !== false;
+  const servidorTruncado =
+    Boolean(snapshot.truncado) ||
+    (totalServidor !== null && totalServidor > filasCrudas.length) ||
+    paginaLlenaSinConfirmacion;
+  const servidorExcluyoTrazas = exclusionAplicadaEnServidor(
+    snapshot.excluirCodigo,
+  );
+
+  let totalAlertasOperativas: number | null;
+  let cotaSuperiorAlertasOperativas: number | null = null;
+  let totalConfiable = true;
+
+  if (!servidorConfirmoNivel) {
+    // Falla cerrado: si la respuesta omite o discrepa en la etiqueta de nivel
+    // respecto a lo solicitado (o trae un nivel inesperado en consulta abierta),
+    // no se entrega ni total exacto ni cota superior.
+    totalAlertasOperativas = null;
+    cotaSuperiorAlertasOperativas = null;
+    totalConfiable = false;
+  } else if (totalServidorInvalido) {
+    // El servidor devolvió un total no entero seguro (p. ej. fraccionario o negativo).
+    totalAlertasOperativas = null;
+    totalConfiable = false;
+  } else if (filasMalformadas > 0) {
+    // Se descartaron filas con formato inválido: no es posible afirmar un total exacto.
+    totalAlertasOperativas = null;
+    totalConfiable = false;
+    cotaSuperiorAlertasOperativas =
+      totalServidor !== null
+        ? Math.max(devueltas, totalServidor - descartadasEnCliente)
+        : null;
+  } else if (
+    servidorTruncado &&
+    (descartadasEnCliente > 0 || !servidorExcluyoTrazas)
+  ) {
+    // Si la página está truncada y el servidor no confirmó la exclusión de
+    // trazas o filtramos filas en cliente, las filas no devueltas pueden no
+    // cumplir el filtro y el total no es confiable.
+    totalAlertasOperativas = null;
+    totalConfiable = false;
+    cotaSuperiorAlertasOperativas =
+      totalServidor !== null
+        ? Math.max(devueltas, totalServidor - descartadasEnCliente)
+        : null;
+  } else if (servidorTruncado && totalServidor === null) {
+    totalAlertasOperativas = null;
+    totalConfiable = false;
+  } else if (servidorTruncado && totalServidor !== null) {
+    totalAlertasOperativas = Math.max(devueltas, totalServidor);
+  } else {
+    totalAlertasOperativas =
+      totalServidor !== null
+        ? Math.max(devueltas, totalServidor - descartadasEnCliente)
+        : devueltas;
+  }
+
+  const truncado =
+    servidorTruncado ||
+    (totalAlertasOperativas !== null && totalAlertasOperativas > devueltas);
+  const resumenPorReglaParcial =
+    truncado || filasMalformadas > 0 || !servidorConfirmoNivel;
+
+  const resumenPorReglaDeLasDevueltas = [...conteo.entries()]
     .map(([regla, cantidad]) => ({ regla, cantidad }))
     .sort((a, b) => b.cantidad - a.cantidad || a.regla.localeCompare(b.regla));
 
+  const alcance = filtroNivel
+    ? `alertas abiertas de nivel ${filtroNivel}`
+    : "alertas operativas abiertas";
+  const notaDefinicion = filtroNivel
+    ? `Filtro aplicado: ${alcance} (excluye las trazas internas del agente). Este conteo filtrado por nivel no es comparable con alertasAbiertas del tablero, que cuenta todas las alertas abiertas sin filtro de nivel e incluye las trazas internas del agente.`
+    : "totalAlertasOperativas cuenta las alertas operativas abiertas (excluye las trazas internas del agente); alertasAbiertas del tablero cuenta todas las alertas abiertas, incluidas las trazas internas del agente, por lo que puede ser mayor.";
+
+  let notaEstado: string;
+  if (!totalConfiable && !servidorConfirmoNivel) {
+    notaEstado = nivelInesperadoEnRespuesta
+      ? `Conteo total no confiable: no se pudo confirmar el conteo de todas las alertas abiertas porque la respuesta vino filtrada por nivel; no hay total ni cota superior disponibles y resumenPorReglaDeLasDevueltas es parcial (${devueltas} alertas devueltas).`
+      : `Conteo total no confiable: no se pudo confirmar el conteo para el nivel ${filtroNivel} porque el servidor no confirmó ese filtro en la respuesta; no hay total ni cota superior disponibles y resumenPorReglaDeLasDevueltas es parcial (${devueltas} alertas devueltas).`;
+  } else if (!totalConfiable && totalServidorInvalido) {
+    notaEstado = `Conteo total no confiable: el servidor devolvió un total inválido (no entero seguro); resumenPorReglaDeLasDevueltas cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (!totalConfiable && filasMalformadas > 0) {
+    const detalleCota =
+      cotaSuperiorAlertasOperativas !== null
+        ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
+        : "No hay total operativo exacto disponible";
+    notaEstado = `Conteo total no confiable: se descartaron ${filasMalformadas} filas con formato inválido en la respuesta. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas válidas devueltas.`;
+  } else if (!totalConfiable && descartadasPorNivel > 0) {
+    const detalleCota =
+      cotaSuperiorAlertasOperativas !== null
+        ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
+        : "No hay total operativo exacto disponible";
+    notaEstado = `Conteo total no confiable: llegaron filas de otro nivel en una página truncada (se filtraron en cliente), por lo que las filas no devueltas pueden incluir otros niveles. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (!totalConfiable && descartadasPorTraza > 0) {
+    const detalleCota =
+      cotaSuperiorAlertasOperativas !== null
+        ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
+        : "No hay total operativo exacto disponible";
+    notaEstado = `Conteo total no confiable: llegaron trazas internas del agente en una página truncada (el servidor no aplicó el filtro de exclusión), por lo que las filas no devueltas pueden contener más trazas. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (!totalConfiable && !servidorExcluyoTrazas) {
+    const detalleCota =
+      cotaSuperiorAlertasOperativas !== null
+        ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
+        : "No hay total operativo exacto disponible";
+    notaEstado = `Conteo total no confiable: la respuesta truncada no confirmó la exclusión de trazas internas del agente en el servidor, por lo que las filas no devueltas pueden contener trazas internas. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (!totalConfiable) {
+    notaEstado = `Conteo total no confiable: el listado está truncado y el servidor no informó el total. resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (truncado) {
+    notaEstado = `Listado truncado: resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} ${alcance} más recientes devueltas de ${totalAlertasOperativas}.`;
+  } else {
+    notaEstado = `Listado completo: resumenPorReglaDeLasDevueltas cubre todas las ${devueltas} ${alcance}.`;
+  }
+
   return {
-    totalAlertasOperativas: alertas.length,
-    resumenPorRegla,
+    totalAlertasOperativas,
+    cotaSuperiorAlertasOperativas,
+    totalConfiable,
+    devueltas,
+    mostrados: devueltas,
+    truncado,
+    resumenPorReglaParcial,
+    filtroNivel,
+    nivelConfirmadoPorServidor: servidorConfirmoNivel,
+    notaConteo: `${notaDefinicion} ${notaEstado}`,
+    resumenPorReglaDeLasDevueltas,
     alertas,
     ultimaNotaAgente: snapshot.ultimaNotaAgente,
   };
