@@ -425,7 +425,7 @@ export async function prepararEnvioConversacionalAgente(
     ) => Promise<MensajeAgenteAdmitido | null>;
     ejecutarAccion?: typeof ejecutar;
     leerClavesRubro?: (workspaceId: string) => Promise<Set<string>>;
-    /** Juez de cifras; por defecto, Anthropic con la clave del servidor. */
+    /** Compuerta de cifras; por defecto, Jev (TypeSafe) con la clave del servidor. */
     juzgarCifras?: JuzgarCifras;
   },
   params: {
@@ -527,8 +527,8 @@ export async function prepararEnvioConversacionalAgente(
   let guarda = evaluarGuardaSalida(entradaGuarda);
 
   // La regla de cifras es literal y detiene paráfrasis válidas. Si es la única
-  // regla que falló, un modelo distinto revisa las cifras contra la evidencia.
-  // El juez falla cerrado: sin veredicto afirmativo, el borrador sigue detenido.
+  // regla que falló, la compuerta Jev revisa cada frase con cifras contra la
+  // evidencia. Falla cerrado: sin veredicto afirmativo, el borrador sigue detenido.
   if (
     !guarda.ok &&
     guarda.violaciones.every((v) => v.codigo === "NUMERO_NO_RESPALDADO")
@@ -540,7 +540,8 @@ export async function prepararEnvioConversacionalAgente(
         codigo: "JUEZ_CIFRAS",
         respaldado: veredicto.respaldado,
         motivo: veredicto.motivo,
-        cifrasSinRespaldo: veredicto.cifrasSinRespaldo.length,
+        frasesRevisadas: veredicto.frasesRevisadas,
+        frasesSinRespaldo: veredicto.frasesSinRespaldo,
       }),
     );
     if (veredicto.respaldado) {

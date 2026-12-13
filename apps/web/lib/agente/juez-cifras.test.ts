@@ -1,10 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { evaluarGuardaSalida } from "./guarda-salida";
 import {
-  construirSolicitudJuez,
+  CRITERIOS_RELACION,
+  construirEstado,
   crearJuezCifras,
+  decidir,
   evidenciaSinCamposExcluidos,
-  leerVeredicto,
+  frasesConCifras,
+  MAX_FRASES,
+  type RelacionCifra,
+  UMBRAL_CONFIANZA,
 } from "./juez-cifras";
 
 const URL_BASE = "https://control-vivo.example";
@@ -22,17 +27,64 @@ const RESUMEN = [
 const BORRADOR_SISMO =
   "Desde el sismo del 10 de agosto se firmaron 979 contratos.";
 
-function respuestaApi(input: unknown, ok = true): typeof fetch {
-  return (async () =>
-    new Response(
+type Enviado = {
+  model?: string;
+  state: unknown;
+  questions: Record<string, unknown>;
+};
+
+/** `fetch` falso con la forma documentada de POST /v1/systemone. */
+function apiFalsa(
+  respuesta: (enviado: Enviado) => Record<string, [RelacionCifra, number]>,
+  estado = 200,
+) {
+  const enviados: Enviado[] = [];
+  const urls: string[] = [];
+  const cabeceras: Record<string, string>[] = [];
+  const fetch = (async (url: string, init?: RequestInit) => {
+    urls.push(url);
+    cabeceras.push(init?.headers as Record<string, string>);
+    const enviado = JSON.parse(String(init?.body)) as Enviado;
+    enviados.push(enviado);
+    const answers = Object.fromEntries(
+      Object.entries(respuesta(enviado)).map(([id, [eleccion, confianza]]) => [
+        id,
+        {
+          type: "choice",
+          choice: eleccion,
+          confidence: confianza,
+          probabilities: {
+            respalda: 0,
+            contradice: 0,
+            no_dice: 0,
+            [eleccion]: confianza,
+          },
+        },
+      ]),
+    );
+    return new Response(
       JSON.stringify({
-        content: [{ type: "tool_use", name: "veredicto_cifras", input }],
+        model: enviado.model ?? "jev-latest",
+        answers,
+        usage: { input_tokens: 10, output_tokens: 2 },
       }),
-      { status: ok ? 200 : 500 },
-    )) as unknown as typeof fetch;
+      { status: estado, headers: { "content-type": "application/json" } },
+    );
+  }) as unknown as typeof globalThis.fetch;
+  return { fetch, enviados, urls, cabeceras };
 }
 
-describe("guarda de cifras con juez", () => {
+const todas = (relacion: RelacionCifra, confianza: number) => (e: Enviado) =>
+  Object.fromEntries(
+    Object.keys(e.questions).map((id) => [
+      id,
+      [relacion, confianza] as [RelacionCifra, number],
+    ]),
+  );
+
+const entrada = { texto: BORRADOR_SISMO, resultadosHerramientas: RESUMEN };
+
+describe("guarda de cifras con la compuerta Jev", () => {
   test("el caso de producción solo falla por NUMERO_NO_RESPALDADO", () => {
     const guarda = evaluarGuardaSalida({
       texto: BORRADOR_SISMO,
@@ -45,7 +97,7 @@ describe("guarda de cifras con juez", () => {
     ]);
   });
 
-  test("con las cifras aprobadas por el juez, el mismo borrador pasa", () => {
+  test("con las cifras aprobadas por la compuerta, el mismo borrador pasa", () => {
     const guarda = evaluarGuardaSalida({
       texto: BORRADOR_SISMO,
       resultadosHerramientas: RESUMEN,
@@ -55,7 +107,7 @@ describe("guarda de cifras con juez", () => {
     expect(guarda.ok).toBe(true);
   });
 
-  test("la aprobación del juez no levanta las demás reglas", () => {
+  test("la aprobación no levanta las demás reglas", () => {
     for (const texto of [
       "Llame al +57 300 123 45 67 para más detalles.",
       "Ese contratista es corrupto.",
@@ -75,97 +127,158 @@ describe("guarda de cifras con juez", () => {
   });
 });
 
-describe("crearJuezCifras", () => {
-  const entrada = { texto: BORRADOR_SISMO, resultadosHerramientas: RESUMEN };
-
-  test("sin clave falla cerrado sin llamar a la API", async () => {
-    let llamadas = 0;
+describe("crearJuezCifras sobre la API de TypeSafe", () => {
+  test("envía una pregunta Choice por frase con cifras, en una sola solicitud", async () => {
+    const api = apiFalsa(todas("respalda", 0.97));
     const juez = crearJuezCifras({
-      claveApi: undefined,
-      fetch: (async () => {
-        llamadas++;
-        return new Response("{}");
-      }) as unknown as typeof fetch,
+      claveApi: "k",
+      modelo: "jev-1.14.0",
+      fetch: api.fetch,
     });
-    expect(await juez(entrada)).toMatchObject({
-      respaldado: false,
-      motivo: "sin_clave",
+    const veredicto = await juez({
+      texto:
+        "Resumen del corte.\n1. Se firmaron 979 contratos. Desde el 10 de agosto.",
+      resultadosHerramientas: RESUMEN,
     });
-    expect(llamadas).toBe(0);
+    expect(veredicto).toEqual({
+      respaldado: true,
+      frasesRevisadas: 2,
+      frasesSinRespaldo: 0,
+      motivo: "modelo",
+    });
+    expect(api.enviados).toHaveLength(1);
+    expect(api.urls).toEqual(["https://api.typesafe.ai/v1/systemone"]);
+    expect(api.cabeceras[0]?.authorization).toBe("Bearer k");
+    const [enviado] = api.enviados;
+    expect(enviado?.model).toBe("jev-1.14.0");
+    expect(Object.keys(enviado?.questions ?? {})).toEqual([
+      "frase_0",
+      "frase_1",
+    ]);
+    expect(enviado?.questions.frase_0).toMatchObject({
+      type: "choice",
+      criteria: CRITERIOS_RELACION,
+    });
+    expect(JSON.stringify(enviado?.questions.frase_0)).toContain(
+      "Se firmaron 979 contratos.",
+    );
   });
 
-  test("error HTTP, excepción o respuesta inválida fallan cerrado", async () => {
-    const casos: [typeof fetch, string][] = [
-      [
-        respuestaApi({ respaldado: true, cifrasSinRespaldo: [] }, false),
-        "error",
-      ],
-      [
-        (async () => {
-          throw new Error("red");
-        }) as unknown as typeof fetch,
-        "error",
-      ],
-      [respuestaApi({ respaldado: "sí" }), "respuesta_invalida"],
-    ];
-    for (const [fetchFalso, motivo] of casos) {
-      const juez = crearJuezCifras({ claveApi: "k", fetch: fetchFalso });
-      expect(await juez(entrada)).toMatchObject({ respaldado: false, motivo });
+  test("una frase que no sale `respalda`, o con confianza baja, detiene el borrador", async () => {
+    for (const [relacion, confianza] of [
+      ["no_dice", 0.95],
+      ["contradice", 0.99],
+      ["respalda", UMBRAL_CONFIANZA - 0.01],
+    ] as const) {
+      const api = apiFalsa(todas(relacion, confianza));
+      const juez = crearJuezCifras({ claveApi: "k", fetch: api.fetch });
+      expect(await juez(entrada)).toMatchObject({
+        respaldado: false,
+        frasesSinRespaldo: 1,
+        motivo: "modelo",
+      });
     }
   });
 
-  test("aprueba solo con respaldado true y sin cifras listadas", async () => {
-    const aprueba = crearJuezCifras({
+  test("falla cerrado sin clave, sin frases, con demasiadas frases o con error de la API", async () => {
+    const api = apiFalsa(todas("respalda", 0.99));
+    expect(
+      await crearJuezCifras({ claveApi: undefined, fetch: api.fetch })(entrada),
+    ).toMatchObject({
+      respaldado: false,
+      motivo: "sin_clave",
+    });
+    const juez = crearJuezCifras({ claveApi: "k", fetch: api.fetch });
+    expect(
+      await juez({
+        texto: "Sin cifras aquí.",
+        resultadosHerramientas: RESUMEN,
+      }),
+    ).toMatchObject({
+      respaldado: false,
+      motivo: "sin_frases",
+    });
+    const largo = Array.from(
+      { length: MAX_FRASES + 1 },
+      (_, i) => `Hay ${i + 1} datos.`,
+    ).join(" ");
+    expect(
+      await juez({ texto: largo, resultadosHerramientas: RESUMEN }),
+    ).toMatchObject({
+      respaldado: false,
+      motivo: "demasiadas_frases",
+    });
+    expect(api.enviados).toHaveLength(0);
+
+    const caida = apiFalsa(todas("respalda", 0.99), 401);
+    expect(
+      await crearJuezCifras({ claveApi: "k", fetch: caida.fetch })(entrada),
+    ).toMatchObject({ respaldado: false, motivo: "error" });
+    const red = crearJuezCifras({
       claveApi: "k",
-      fetch: respuestaApi({ respaldado: true, cifrasSinRespaldo: [] }),
+      fetch: (async () => {
+        throw new Error("red");
+      }) as unknown as typeof globalThis.fetch,
     });
-    expect(await aprueba(entrada)).toMatchObject({
-      respaldado: true,
-      motivo: "modelo",
+    expect(await red(entrada)).toMatchObject({
+      respaldado: false,
+      motivo: "error",
     });
-    const contradictorio = crearJuezCifras({
-      claveApi: "k",
-      fetch: respuestaApi({ respaldado: true, cifrasSinRespaldo: ["979"] }),
-    });
-    expect((await contradictorio(entrada)).respaldado).toBe(false);
   });
 
-  test("leerVeredicto exige el uso de la herramienta", () => {
-    expect(leerVeredicto({ content: [{ type: "text", text: "sí" }] })).toBe(
-      null,
+  test("una respuesta sin la pregunta esperada o fuera del esquema falla cerrado", async () => {
+    const vacia = apiFalsa(() => ({}));
+    expect(
+      await crearJuezCifras({ claveApi: "k", fetch: vacia.fetch })(entrada),
+    ).toMatchObject({ respaldado: false, motivo: "error" });
+    const fuera = apiFalsa((e) =>
+      Object.fromEntries(
+        Object.keys(e.questions).map((id) => [
+          id,
+          ["quizas" as RelacionCifra, 0.99] as [RelacionCifra, number],
+        ]),
+      ),
     );
-    expect(leerVeredicto(null)).toBe(null);
+    expect(
+      await crearJuezCifras({ claveApi: "k", fetch: fuera.fetch })(entrada),
+    ).toMatchObject({ respaldado: false, motivo: "error" });
   });
 });
 
-describe("evidencia enviada al juez", () => {
-  test("quita NIT, teléfonos, tokens y códigos a cualquier profundidad", () => {
-    const limpia = evidenciaSinCamposExcluidos([
-      {
-        nitProveedor: "900123456",
-        telefono: "3001234567",
-        contratos: [{ valorCop: "5000", documentoProveedor: "1012345678" }],
-        token: "abc",
-        totalContratos: 2,
-      },
-    ]);
-    expect(limpia).toEqual([
-      { contratos: [{ valorCop: "5000" }], totalContratos: 2 },
-    ]);
+describe("piezas de la compuerta", () => {
+  test("frasesConCifras quita la numeración de lista y descarta frases sin dígitos", () => {
+    expect(
+      frasesConCifras(
+        "Hola.\n1. Se firmaron 979 contratos. Por $ 3.046.774.881 COP.\n• Sin datos.",
+      ),
+    ).toEqual(["Se firmaron 979 contratos.", "Por $ 3.046.774.881 COP."]);
   });
 
-  test("la solicitud usa el modelo dado, temperatura 0 y herramienta forzada", () => {
-    const solicitud = construirSolicitudJuez("claude-haiku-5-5", "t", [
+  test("decidir exige todas `respalda` sobre el umbral y al menos una respuesta", () => {
+    expect(decidir([])).toEqual({ respaldado: false, frasesSinRespaldo: 0 });
+    expect(
+      decidir([
+        { choice: "respalda", confidence: 0.9 },
+        { choice: "respalda", confidence: Number.NaN },
+      ]).respaldado,
+    ).toBe(false);
+  });
+
+  test("la evidencia quita NIT, teléfonos, tokens y códigos a cualquier profundidad", () => {
+    expect(
+      evidenciaSinCamposExcluidos([
+        {
+          nitProveedor: "900123456",
+          telefono: "3001234567",
+          contratos: [{ valorCop: "5000", documentoProveedor: "1012345678" }],
+          token: "abc",
+          totalContratos: 2,
+        },
+      ]),
+    ).toEqual([{ contratos: [{ valorCop: "5000" }], totalContratos: 2 }]);
+    const estado = construirEstado("t", [
       { nit: "900123456", totalContratos: 3 },
     ]);
-    expect(solicitud.model).toBe("claude-haiku-5-5");
-    expect(solicitud.temperature).toBe(0);
-    expect(solicitud.tool_choice).toEqual({
-      type: "tool",
-      name: "veredicto_cifras",
-    });
-    const contenido = solicitud.messages[0]?.content ?? "";
-    expect(contenido).not.toContain("900123456");
-    expect(contenido).toContain("totalContratos");
+    expect(JSON.stringify(estado)).not.toContain("900123456");
   });
 });
