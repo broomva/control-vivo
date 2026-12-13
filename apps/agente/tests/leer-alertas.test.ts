@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { randomBytes, randomUUID } from "node:crypto";
+import {
+  clavesPublicas,
+  describirResultados,
+} from "../../web/lib/agente/diagnostico-guarda";
 import { evaluarGuardaSalida } from "../../web/lib/agente/guarda-salida";
 import {
   LIMITE_LECTURA_ALERTAS,
@@ -280,5 +284,30 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
       "AGENTE_NOTA,AGENTE_MENSAJE",
     );
     expect(urlsAlertas[0].searchParams.get("limite")).toBe("200");
+  });
+
+  test("todas las claves emitidas por limpiarAlertasParaConversacion están en clavesPublicas de diagnostico-guarda", () => {
+    const limpias = limpiarAlertasParaConversacion(
+      {
+        alertas: generarAlertasOperativas(2),
+        total: 10,
+        devueltas: 2,
+        truncado: true,
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-13T09:43:00.000Z",
+      },
+      { nivel: "bloqueo" },
+    );
+
+    const clavesEmitidas = Object.keys(limpias);
+    expect(clavesEmitidas.length).toBeGreaterThan(0);
+    for (const clave of clavesEmitidas) {
+      expect(clavesPublicas.has(clave)).toBe(true);
+    }
+    expect(clavesPublicas.has("resumenPorRegla")).toBe(false);
+
+    const [desc] = describirResultados([limpias]);
+    expect(desc.claves).toEqual(clavesEmitidas);
+    expect(desc.claves).not.toContain("otra");
   });
 });
