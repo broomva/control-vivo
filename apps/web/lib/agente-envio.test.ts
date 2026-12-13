@@ -106,18 +106,26 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
     );
   });
 
-  test("guarda, envía y audita el mismo monto COP formateado; conserva el bloqueo del teléfono", async () => {
-    const ws = await base.crearWorkspace();
+  test("guarda el borrador y envía y audita el mismo texto con formato de WhatsApp", async () => {
     for (const [texto, esperado] of [
       [
         "Valor contratado: 3046774881 COP",
         "Valor contratado: 3.046.774.881 COP",
       ],
       ["$3046774881", "$ 3.046.774.881"],
+      [
+        "## Resumen\n• **Contratado:** 3046774881 COP",
+        "*Resumen*\n• *Contratado:* 3.046.774.881 COP",
+      ],
+      ["### **Balance**", "*Balance*"],
+      ["**Valor *estimado* del contrato**", "*Valor *estimado* del contrato*"],
+      ["*suelto y **abierto", "*suelto y **abierto"],
+      ["• **Llame al 3046774881**", null],
       ["Llame al 3046774881", null],
       ["3046774882 COP", null],
       ["3001234567 pesos", null],
     ] as const) {
+      const ws = await base.crearWorkspace();
       const idProveedor = randomUUID(),
         tokenReclamo = randomUUID();
       await admitirYReclamar(ws, idProveedor, tokenReclamo);
