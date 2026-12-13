@@ -4,6 +4,7 @@ import {
   digitoVerificacionNit,
   type ResultadoAccion,
 } from "@control-vivo/ontology";
+import type { Evaluacion } from "../../../../scripts/datos/reproducir-resumen";
 import { PERFIL, rubroDe } from "../../../../scripts/datos/rubros";
 import { esNitPersonaJuridica } from "../../../../scripts/datos/transformar";
 import { conLectura, conTransaccion } from "../db";
@@ -13,16 +14,22 @@ import type { ContratoSecopVivo } from "./socrata";
 
 export const PREFIJO_LLAVE = "reproduccion:v1:";
 
+export type MotivoNoEvaluado = Extract<
+  Evaluacion,
+  { decision: "no_evaluado" }
+>["motivo"];
+
+function motivoCobertura(
+  clave: "monto_cero" | "persona_natural" | "registro_incompleto" | "sin_mapeo",
+): MotivoNoEvaluado {
+  return clave.toUpperCase() as MotivoNoEvaluado;
+}
+
 export interface FilaCoberturaContrato {
   contratoId: string;
   rubro: string;
   decision: "permitido" | "revision" | "bloqueado" | "no_evaluado";
-  motivo:
-    | "PERSONA_NATURAL"
-    | "SIN_MAPEO"
-    | "REGISTRO_INCOMPLETO"
-    | "MONTO_CERO"
-    | null;
+  motivo: MotivoNoEvaluado | null;
   alertas: string[];
   valorCop: string;
   facturasN: number;
@@ -291,15 +298,15 @@ export async function ejecutarMovimientosContratoSecop(opciones: {
     : undefined;
   const rubroId = rubros.get(rubro);
 
-  if (monto === 0n || rubro === "SIN_MAPEO" || !rubroId || !proveedorId) {
+  if (monto === 0n || !rubroId || !proveedorId) {
     const motivo =
       monto === 0n
-        ? "MONTO_CERO"
+        ? motivoCobertura("monto_cero")
         : esPersonaNatural(contrato)
-          ? "PERSONA_NATURAL"
+          ? motivoCobertura("persona_natural")
           : !proveedorId
-            ? "REGISTRO_INCOMPLETO"
-            : "SIN_MAPEO";
+            ? motivoCobertura("registro_incompleto")
+            : motivoCobertura("sin_mapeo");
     return {
       asignacionId: null,
       cobertura: {
