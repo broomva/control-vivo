@@ -12,7 +12,7 @@ import { leerTablero } from "./tablero";
 
 let base: BaseDePrueba;
 let workspaceId: string;
-const auditor: Usuario = { id: "usuario-auditor", rol: "auditor" };
+const coordinador: Usuario = { id: "usuario-coordinador", rol: "coordinador" };
 
 beforeAll(async () => {
   base = await prepararBaseDePrueba();
@@ -34,6 +34,21 @@ async function contarEventos(): Promise<number> {
 }
 
 describe("ejecutor", () => {
+  test("el auditor no puede confirmar sistema.ping ni dejar una nota en la espina", async () => {
+    const antes = await contarEventos();
+    const resultado = await ejecutar({
+      workspaceId,
+      actionId: "sistema.ping",
+      payload: { nota: "prueba de permisos" },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("ping-auditor"),
+      usuario: { id: "usuario-auditor", rol: "auditor" },
+    });
+    expect(resultado.error?.codigo).toBe("ROL_NO_AUTORIZADO");
+    expect(resultado.eventoId).toBeNull();
+    expect(await contarEventos()).toBe(antes);
+  });
+
   test("simulate corre la acción y no deja rastro", async () => {
     const antes = await contarEventos();
     const resultado = await ejecutar({
@@ -42,7 +57,7 @@ describe("ejecutor", () => {
       payload: { nota: "simulación" },
       mode: "simulate",
       idempotencyKey: llaveDePrueba("simulate-1"),
-      usuario: auditor,
+      usuario: coordinador,
     });
     expect(resultado.ok).toBe(true);
     expect(resultado.eventoId).toBeNull();
@@ -57,7 +72,7 @@ describe("ejecutor", () => {
       payload: { nota: "primera" },
       mode: "commit" as const,
       idempotencyKey: llaveDePrueba("commit-1"),
-      usuario: auditor,
+      usuario: coordinador,
     };
     const primero = await ejecutar(solicitud);
     const segundo = await ejecutar(solicitud);
@@ -73,7 +88,7 @@ describe("ejecutor", () => {
     const comun = {
       workspaceId,
       mode: "commit" as const,
-      usuario: auditor,
+      usuario: coordinador,
     };
     const desconocida = await ejecutar({
       ...comun,
@@ -108,7 +123,7 @@ describe("ejecutor", () => {
           payload: { nota: `concurrente ${sufijo}` },
           mode: "commit",
           idempotencyKey: llaveDePrueba(`concurrente-${sufijo}`),
-          usuario: auditor,
+          usuario: coordinador,
         }),
       ),
     );
@@ -128,7 +143,7 @@ describe("ejecutor", () => {
         payload: { nota },
         mode: "commit",
         idempotencyKey: llaveDePrueba(`alterada-${nota}`),
-        usuario: auditor,
+        usuario: coordinador,
       });
     }
     const alterada = await conLectura(async (tx) => {

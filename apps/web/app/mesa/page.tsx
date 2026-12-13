@@ -99,16 +99,17 @@ export default async function TableroMesa({
   const { activa } = estado;
   const fuente = datos ? `SECOP II · Corte ${datos.meta.corteDatos}` : "";
   const interno = `Mesa · PostgreSQL · ${formatearFecha(tablero.actualizadoEn)}`;
+  const resumen =
+    tablero.totalComprometidoCop !== "0" ? await leerResumenPublico(id) : null;
   const decisiones = (
     <Decisiones
       pagina={pagina}
       estado={estado}
+      conReproduccion={resumen?.conReproduccion}
       rol={usuario.rol}
       fuente={interno}
     />
   );
-  const resumen =
-    tablero.totalComprometidoCop !== "0" ? await leerResumenPublico(id) : null;
   return (
     <main className="mv">
       <header className="mv-cabecera">
@@ -153,7 +154,7 @@ export default async function TableroMesa({
       {resumen && (
         <Panel id="fondo" titulo="Flujo del fondo de la Mesa" fuente={interno}>
           <div className="atlas">
-            <Fondo />
+            <Fondo conReproduccion={resumen.conReproduccion} />
             <details className="mv-tabla">
               <summary>Explorar cupos y bloqueos</summary>
               <Flujo tablero={tablero} detalle={detalle} resumen={resumen} />

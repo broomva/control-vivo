@@ -7,6 +7,7 @@ import {
   formatearPorcentaje as pct,
   proporcionBps,
 } from "@/lib/formato";
+import { AvisoReproduccion } from "./aviso-reproduccion";
 import { actividad, type Lectura, operacion } from "./indicadores";
 import { Monto, Panel, Tabla } from "./panel";
 
@@ -14,10 +15,12 @@ export function Decisiones({
   pagina,
   fuente,
   estado = operacion(pagina),
+  conReproduccion = false,
   rol,
 }: {
   rol: Rol;
   estado?: ReturnType<typeof operacion>;
+  conReproduccion?: boolean;
   pagina: Lectura;
   fuente: string;
 }) {
@@ -56,6 +59,7 @@ export function Decisiones({
           titulo="Cupo por rubro"
           fuente={fuente}
         >
+          {conReproduccion && <AvisoReproduccion />}
           <div className="mv-grande">
             <Monto valor={t.totalComprometidoCop} />
           </div>
@@ -63,8 +67,8 @@ export function Decisiones({
             Comprometido · {cop(topes)} en topes · {cop(usado)} en uso
           </p>
           <p>
-            Facturado con soporte validado {cop(t.facturadoCop)} · Pagado{" "}
-            {cop(totales.pagada)}
+            Facturado con soporte validado {cop(t.facturadoCop)} · Pagado por la
+            Mesa {cop(totales.pagada)}
           </p>
           {totales.congelados > 0 && (
             <p className="mv-aviso">
