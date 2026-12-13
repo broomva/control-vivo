@@ -680,3 +680,56 @@ test("el crédito número 100 es único entre espacios y el cupo vuelve a las 24
   expect((await consultar()).estado).toBe("no_encontrado");
   expect(llamadas).toHaveLength(2);
 });
+
+test("verificación del agente usa el NIT del espacio, filtra, reutiliza y encadena", async () => {
+  const ws = await base.crearWorkspace();
+  const otra = await base.crearWorkspace();
+  const { puerto, llamadas } = conTransporte(() => respuesta(rues));
+  const alta = await ejecutar({
+    workspaceId: ws,
+    usuario: { id: "reproduccion-coordinador", rol: "coordinador" },
+    actionId: "proveedor.inscribir",
+    payload: { ...empresa, tipoPersona: undefined },
+    mode: "commit",
+    idempotencyKey: `reproduccion:v1:proveedor:${empresa.nit}`,
+  });
+  const proveedorId = String(alta.datos.proveedorId);
+  const verificar = (id: string, mode: Modo = "commit") =>
+    accion(
+      id,
+      "agente.verificar",
+      { proveedorId, fuente: "rues" },
+      puerto,
+      mode,
+      "service_agent",
+    );
+  expect((await verificar(otra)).ok).toBe(false);
+  expect((await verificar(ws, "simulate")).eventoId).toBeNull();
+  expect(llamadas).toHaveLength(0);
+  for (const cache of [false, true]) {
+    const r = await verificar(ws);
+    expect(r.eventoId).toBeTruthy();
+    expect(r.datos.comprobante).toMatchObject({
+      cache,
+      matriculaActiva: true,
+      origen: "croma",
+    });
+    for (const valor of [privado, nit, rues.entity.name, "related_parties"])
+      expect(JSON.stringify(r)).not.toContain(valor);
+  }
+  expect(llamadas).toHaveLength(1);
+  expect(llamadas[0].cuerpo).toEqual({ document_number: nit });
+  const { leerVerificacionesAgente } = await import("./agente");
+  const recibos = await conLectura((tx) =>
+    leerVerificacionesAgente(tx, ws, proveedorId),
+  );
+  expect(recibos?.verificaciones).toHaveLength(1);
+  expect(JSON.stringify(recibos)).not.toContain(nit);
+  expect(
+    await conLectura((tx) => leerVerificacionesAgente(tx, otra, proveedorId)),
+  ).toBeNull();
+  expect(await conLectura((tx) => verificarEspina(tx, ws))).toMatchObject({
+    integra: true,
+    eventos: 3,
+  });
+});
