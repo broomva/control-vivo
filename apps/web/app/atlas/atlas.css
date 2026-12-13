@@ -298,6 +298,14 @@
 .atlas .lista p {
   margin: 4px 0;
 }
+.atlas .registros summary,
+.atlas .registros li > a {
+  min-height: 44px;
+  padding-block: 11px;
+}
+.atlas .registros li > a {
+  display: block;
+}
 .atlas .campos li {
   padding-block: 6px;
 }
