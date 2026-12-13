@@ -14,7 +14,9 @@ const entrada = z.object({
     .min(2)
     .max(64)
     .optional()
-    .describe("ID de la alerta de la Mesa o código exacto de la regla."),
+    .describe(
+      "ID de la alerta de la Mesa o código exacto de la regla (solo alertas abiertas).",
+    ),
   contrato: z
     .string()
     .trim()
@@ -45,7 +47,7 @@ export async function ejecutarPrepararCaso(
 
 const herramienta = defineTool({
   description:
-    "Prepara un caso de control y borradores de solicitudes para revisión y radicación humana. Consulta la alerta registrada por ID, por código si es única, o por ID de contrato SECOP. Devuelve los borradores completos listos para copiar.",
+    "Prepara un caso de control y borradores de solicitudes para revisión y radicación humana. Consulta la alerta registrada por ID, por código si hay una sola alerta abierta con ese código, o por ID de contrato SECOP. Devuelve los borradores completos listos para copiar.",
   inputSchema: entrada,
   async execute(input) {
     return ejecutarPrepararCaso(input);

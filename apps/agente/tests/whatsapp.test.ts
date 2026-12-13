@@ -645,6 +645,7 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
 
     const peticionesGuarda: Array<Record<string, unknown>> = [];
     let vencimientoDuranteTurno: "arrendamiento" | "mensaje" | undefined;
+    let rechazarGuarda = false;
     let respuestasModeloCola: Array<{ reply: string; tools?: unknown[] }> = [];
     const datosContratos = {
       seccion: "contratos",
@@ -710,6 +711,12 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
 
       if (u.includes("/api/agente/envio-conversacional")) {
         peticionesGuarda.push(body);
+        if (rechazarGuarda) {
+          return Response.json(
+            { ok: false, error: { codigo: "NUMERO_NO_RESPALDADO" } },
+            { status: 422 },
+          );
+        }
         if (vencimientoDuranteTurno) {
           const columna =
             vencimientoDuranteTurno === "arrendamiento"
@@ -1009,6 +1016,10 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       );
       const salida = await ejecutarPrepararCaso({ alerta: alertaId });
       expect(salida.texto).toContain("$ 2.450.000");
+      const mayusculas = await ejecutarPrepararCaso({
+        alerta: alertaId.toUpperCase(),
+      });
+      expect(mayusculas.texto).toBe(salida.texto);
       expect(salida.texto).toContain("Contraloría General de la República");
       expect(
         herramientaPermitidaParaAlcance("preparar_caso", "whatsapp_publico"),
@@ -1062,6 +1073,18 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       await enviarWebhook("wamid.e2e.caso-viejo", TELEFONO_CIUDADANO_A, "CASO");
       expect(enviosKapso.at(-1)?.body).toContain("Responde citando el aviso");
       expect(enviosKapso.at(-1)?.body).not.toContain("Contraloría");
+
+      // Si la guarda rechaza la respuesta de CASO, el funcionario recibe el respaldo.
+      rechazarGuarda = true;
+      const enviosAntes = enviosKapso.length;
+      await enviarWebhook(
+        "wamid.e2e.caso-rechazado",
+        TELEFONO_CIUDADANO_A,
+        "CASO",
+      );
+      rechazarGuarda = false;
+      expect(enviosKapso.length).toBe(enviosAntes + 1);
+      expect(enviosKapso.at(-1)?.body).toContain("Respaldo verificado");
     } finally {
       globalThis.fetch = fetchPrevio;
       await base.cerrar();

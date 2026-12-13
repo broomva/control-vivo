@@ -14,7 +14,10 @@ import { exigirAgente, sinUrlPublica, urlBaseConfigurada } from "../compartido";
 
 const consulta = z.union([
   z.strictObject({
-    alerta: z.union([z.uuid(), z.string().regex(/^[A-Z][A-Z0-9_]{1,63}$/)]),
+    alerta: z.union([
+      z.uuid().transform((id) => id.toLowerCase()),
+      z.string().regex(/^[A-Z][A-Z0-9_]{1,63}$/),
+    ]),
     contrato: z.string().refine(idSecopParaCaso).optional(),
   }),
   z.strictObject({ contrato: z.string().refine(idSecopParaCaso) }),

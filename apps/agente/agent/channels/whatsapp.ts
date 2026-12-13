@@ -403,7 +403,7 @@ export default defineChannel({
               }
 
               // Respaldo (presupuesto agotado, error del modelo o rechazo de la guarda).
-              if (!envioListo && !pedidoCaso) {
+              if (!envioListo) {
                 const respaldo = await prepararRespaldoPlantilla({
                   rol,
                   idProveedor: msg.idProveedor,
