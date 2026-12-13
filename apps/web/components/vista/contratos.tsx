@@ -19,7 +19,7 @@ export function Contratos({
   cargar: (consulta: string, desde: number) => Promise<Pagina | null>;
 }) {
   const [consulta, buscar] = useState(inicial);
-  const [pagina, guardar] = useState(primera);
+  const [pagina, guardar] = useState<Pagina & { agotada?: boolean }>(primera);
   const [desde, cambiarDesde] = useState(0);
   const [pendiente, esperar] = useState(false);
   const [error, fallo] = useState(false);
@@ -34,7 +34,7 @@ export function Contratos({
       (new URLSearchParams(window.location.search).get("q") ?? "")
     )
       return;
-    buscar(consultaUrl);
+    buscar((actual) => (actual === consultaUrl ? actual : consultaUrl.trim()));
     cambiarDesde(0);
   }, [consultaUrl]);
 
@@ -57,6 +57,7 @@ export function Contratos({
             desde
               ? {
                   ...datos,
+                  agotada: datos.filas.length === 0,
                   filas: [...previa.filas.slice(0, desde), ...datos.filas],
                 }
               : datos,
@@ -74,14 +75,15 @@ export function Contratos({
       clearTimeout(reloj);
     };
   }, [consulta, desde, inicial, primera, cargar, intento]);
-  const { total, filas } = pagina;
+  const { total, filas, agotada } = pagina;
+  const ocultarLista = !desde && (pendiente || error);
   return (
     <section className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h2 aria-live="polite" className="text-xl font-semibold tracking-tight">
-          {pendiente ? (
+          {pendiente && !desde ? (
             "Buscando contratos…"
-          ) : error ? (
+          ) : error && !desde ? (
             "Consulta no disponible"
           ) : (
             <>
@@ -107,7 +109,7 @@ export function Contratos({
           }}
         />
       </header>
-      {error && (
+      {error && !desde && (
         <button
           className="mv-accion"
           type="button"
@@ -120,7 +122,7 @@ export function Contratos({
         <p>No hay coincidencias. Prueba con otro nombre o municipio.</p>
       )}
       <ul className="divide-y divide-linea border-y border-linea">
-        {((pendiente || error) && !desde ? [] : filas).map((f) => {
+        {(ocultarLista ? [] : filas).map((f) => {
           const url = enlacePublico(f.url);
           return (
             <li
@@ -201,16 +203,30 @@ export function Contratos({
           );
         })}
       </ul>
-      {!error && filas.length < total && (
-        <button
-          type="button"
-          disabled={pendiente}
-          onClick={() => cambiarDesde(filas.length)}
-          className="min-h-11 self-center rounded-full border border-linea px-5 py-2"
-        >
-          Mostrar más contratos
-        </button>
+      {error && desde > 0 && (
+        <p role="alert" className="text-center">
+          No se pudieron cargar más contratos.
+        </p>
       )}
+      {!ocultarLista &&
+        !agotada &&
+        filas.length > 0 &&
+        filas.length < total && (
+          <button
+            type="button"
+            disabled={pendiente}
+            onClick={() =>
+              error ? reintentar(intento + 1) : cambiarDesde(filas.length)
+            }
+            className="min-h-11 self-center rounded-full border border-linea px-5 py-2"
+          >
+            {error
+              ? "Reintentar"
+              : pendiente
+                ? "Cargando contratos…"
+                : "Mostrar más contratos"}
+          </button>
+        )}
     </section>
   );
 }

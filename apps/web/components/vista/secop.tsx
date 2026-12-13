@@ -22,7 +22,7 @@ export async function VistaSecop({
   searchParams?: PageProps<"/vista">["searchParams"];
 } = {}) {
   const { q, entidad } = (await searchParams) ?? {};
-  const consulta = (Array.isArray(q) ? q[0] : q) ?? "";
+  const consulta = (Array.isArray(q) ? q[0] : q)?.trim() ?? "";
   const corte = await instantanea();
   if (!corte)
     return <Ciudadana>El corte de SECOP aún no está disponible.</Ciudadana>;

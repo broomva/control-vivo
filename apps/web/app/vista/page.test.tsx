@@ -24,19 +24,21 @@ const calima = contratos.filter((c) =>
   ),
 );
 
-for (const q of ["", "CALIMA", ["CALIMA", "PEREIRA"]]) {
+for (const q of ["", "   ", "CALIMA", " CALIMA ", ["CALIMA", "PEREIRA"]]) {
   test(`/vista inicializa el buscador y la lista con q=${JSON.stringify(q)}`, async () => {
     const html = renderToStaticMarkup(
       await Vista({
         searchParams: Promise.resolve({ q }),
       }),
     );
-    const esperados = q ? calima : contratos;
+    const consulta = (Array.isArray(q) ? q[0] : q).trim();
+    const esperados = consulta ? calima : contratos;
+    expect(html.indexOf('id="expedientes"') < html.indexOf('id="dinero"')).toBe(
+      Boolean(consulta),
+    );
     expect(calima.length).toBeGreaterThan(0);
     expect(calima.length).toBeLessThan(contratos.length);
-    expect(html.match(/<input[^>]+value="([^"]*)"/)?.[1]).toBe(
-      q ? "CALIMA" : "",
-    );
+    expect(html.match(/<input[^>]+value="([^"]*)"/)?.[1]).toBe(consulta);
     expect(html.match(/<h2[^>]*>(\d+) contratos?</)?.[1]).toBe(
       String(esperados.length),
     );
