@@ -38,10 +38,35 @@ export const HALLAZGOS_PROVEEDOR = {
   SIN_EXPERIENCIA: "El proveedor no reportó contratos previos.",
 };
 
-/** La precalificación habilita el contrato, la validación de la factura y el giro. */
+/** El indicador proviene de la verificación almacenada (migración 022). */
+export function bloqueoPorListaRestrictiva(
+  enLista: boolean | null,
+): Alerta | null {
+  return enLista
+    ? {
+        nivel: "bloqueo",
+        codigo: "PROVEEDOR_LISTA_RESTRICTIVA",
+        mensaje: HALLAZGOS_PROVEEDOR.PROVEEDOR_LISTA_RESTRICTIVA,
+      }
+    : null;
+}
+
 export function bloqueoPorEstadoProveedor(
   estado: string | null | undefined,
+  enLista: boolean | null = false,
+  requisito: "habilitado" | "precalificado" = "precalificado",
 ): Alerta | null {
+  const lista = bloqueoPorListaRestrictiva(enLista);
+  if (lista) return lista;
+  if (requisito === "habilitado") {
+    return estado && estado !== "rechazado"
+      ? null
+      : {
+          nivel: "bloqueo",
+          codigo: "PROVEEDOR_NO_HABILITADO",
+          mensaje: "El proveedor no está habilitado en este espacio.",
+        };
+  }
   if (estado === "precalificado") return null;
   return {
     nivel: "bloqueo",

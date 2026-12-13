@@ -1,5 +1,6 @@
 import {
   bloqueoPorEstadoProveedor,
+  bloqueoPorListaRestrictiva,
   pagoGirar,
   recibidoRegistrar,
 } from "@control-vivo/ontology";
@@ -19,12 +20,14 @@ registrarHandler(recibidoRegistrar, async (ctx, entrada) => {
   const {
     rows: [asignacion],
   } = await tx.query<{
+    en_lista_restrictiva: boolean | null;
     cantidad: string | null;
     solicitada_por: string;
     aprobada_por: string | null;
   }>(
-    `select cantidad, solicitada_por, aprobada_por from asignaciones
-      where workspace_id = $1 and id = $2 and estado = 'contratada' for update`,
+    `select a.cantidad, a.solicitada_por, a.aprobada_por, p.en_lista_restrictiva
+       from asignaciones a left join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
+      where a.workspace_id = $1 and a.id = $2 and a.estado = 'contratada' for update of a`,
     [workspace.id, asignacionId],
   );
   if (!asignacion)
@@ -32,6 +35,8 @@ registrarHandler(recibidoRegistrar, async (ctx, entrada) => {
       "ASIGNACION_NO_CONTRATADA",
       "La asignación no está contratada.",
     );
+  const lista = bloqueoPorListaRestrictiva(asignacion.en_lista_restrictiva);
+  if (lista) return bloquear(lista.codigo, lista.mensaje, { asignacionId });
   if (
     usuario.id === asignacion.solicitada_por ||
     usuario.id === asignacion.aprobada_por
@@ -125,9 +130,10 @@ registrarHandler(
       estado_asignacion: string;
       proveedor_id: string;
       estado_proveedor: string | null;
+      en_lista_restrictiva: boolean | null;
     }>(
       `select f.monto_cop, f.asignacion_id, a.rubro_id, a.solicitada_por, a.estado as estado_asignacion,
-              a.monto_cop as asignado_cop, a.pagado_cop, r.contratada_cop, a.proveedor_id, p.estado as estado_proveedor
+              a.monto_cop as asignado_cop, a.pagado_cop, r.contratada_cop, a.proveedor_id, p.estado as estado_proveedor, p.en_lista_restrictiva
        from facturas f
        join asignaciones a on a.id = f.asignacion_id and a.workspace_id = f.workspace_id
        join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
@@ -146,19 +152,22 @@ registrarHandler(
         "ASIGNACION_NO_CONTRATADA",
         "La asignación no está contratada.",
       );
-    if (factura.solicitada_por === usuario.id)
-      return bloquear(
-        "SEGREGACION_DE_FUNCIONES",
-        "Quien solicitó la asignación no puede girar el pago.",
-      );
-
-    const alerta = bloqueoPorEstadoProveedor(factura.estado_proveedor);
+    const alerta = bloqueoPorEstadoProveedor(
+      factura.estado_proveedor,
+      factura.en_lista_restrictiva,
+    );
     if (alerta)
       return bloquear(alerta.codigo, alerta.mensaje, {
         facturaId,
         asignacionId: factura.asignacion_id,
         proveedorId: factura.proveedor_id,
       });
+
+    if (factura.solicitada_por === usuario.id)
+      return bloquear(
+        "SEGREGACION_DE_FUNCIONES",
+        "Quien solicitó la asignación no puede girar el pago.",
+      );
 
     // numeric(18,3) a milésimas enteras antes de multiplicar por pesos.
     const {

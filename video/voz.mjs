@@ -16,7 +16,8 @@ const [major, minor] = process.versions.node.split(".").map(Number);
 if (major < 24 || (major === 24 && minor < 2))
   throw Error("La locución requiere Node.js 24.2.0 o posterior.");
 
-const modelo = "eleven_multilingual_v2";
+const modelo = "eleven_v4";
+const limite = 100_000;
 const hz = 48000;
 const read = (path) => readFileSync(path, "utf8");
 
@@ -82,7 +83,14 @@ export function crearCliente(key, cache, request = fetch) {
       redirect: "error",
       signal: AbortSignal.timeout(45000),
     });
-    if (!res.ok) throw Error(`ElevenLabs respondió HTTP ${res.status}`);
+    if (!res.ok) {
+      const error = await res.json().catch(() => null);
+      const detalle =
+        error?.detail?.message ?? error?.message ?? res.statusText;
+      throw Error(
+        `ElevenLabs HTTP ${res.status} · ${String(detalle).replaceAll(key, "[redactado]")}`,
+      );
+    }
     return res;
   }
   async function voces() {
@@ -96,7 +104,12 @@ export function crearCliente(key, cache, request = fetch) {
         lista.push({
           id: v.voice_id,
           nombre: v.name,
+          idioma: v.labels?.locale ?? v.labels?.language,
           acento: v.labels?.accent,
+          categoria: v.category,
+          espanolV4: v.verified_languages?.some(
+            (l) => l.language === "es" && l.model_id === modelo,
+          ),
         });
       token = page.has_more ? page.next_page_token : "";
     } while (token);
@@ -105,38 +118,41 @@ export function crearCliente(key, cache, request = fetch) {
   async function linea(voice, text) {
     if (!/^[a-zA-Z0-9_-]+$/.test(voice))
       throw Error("Identificador de voz inválido");
+    const caracteres = Array.from(text).length;
+    if (!text.trim() || caracteres > limite)
+      throw Error(
+        `Eleven v4 admite de 1 a ${limite} caracteres por solicitud.`,
+      );
     const body = {
       text,
       model_id: modelo,
+      language_code: "es",
       voice_settings: {
         stability: 0.65,
         similarity_boost: 0.78,
-        style: 0,
-        use_speaker_boost: true,
       },
     };
     const hash = createHash("sha256")
       .update(JSON.stringify([voice, body]))
       .digest("hex");
     const file = join(cache, `${hash}.mp3`);
-    const caracteres = Array.from(text).length;
     const hit = existsSync(file);
     let mp3;
     if (hit) {
       mp3 = readFileSync(file);
       uso.reutilizados += caracteres;
     } else {
+      const res = await api(
+        `/v1/text-to-speech/${voice}?output_format=mp3_44100_128`,
+        body,
+      );
+      mp3 = Buffer.from(await res.arrayBuffer());
       uso.enviados += caracteres;
       appendFileSync(
         join(cache, "consumo.jsonl"),
         `${JSON.stringify({ hash, voice, modelo, caracteres })}\n`,
         { mode: 0o600 },
       );
-      const res = await api(
-        `/v1/text-to-speech/${voice}?output_format=mp3_44100_128`,
-        body,
-      );
-      mp3 = Buffer.from(await res.arrayBuffer());
     }
     if (!mp3.length) throw Error("Falta audio de ElevenLabs");
     const pcm = ffmpeg(

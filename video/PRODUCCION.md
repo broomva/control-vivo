@@ -1,6 +1,6 @@
 # Corte 3 · Producción
 
-[Storyboard](STORYBOARD.md) · [Texto de Lumina con entradas](locucion.txt) · Duración prevista de 89 segundos. Comprobar los tiempos con la voz después de las capturas. El [guion ejecutable](GUION.md) y los comandos de render aún corresponden al corte 2. El orden recorre las decisiones de un fondo. El retiro y el rescate abren la historia de los kits. El pago sin recibido la cierra. Marcar cada cambio de compra para distinguir los ejemplos de la Mesa.
+[Storyboard](STORYBOARD.md) · [Texto de Lumina con entradas](locucion.txt) · Duración de 90 segundos. El [guion ejecutable](GUION.md) indica cómo reproducir el montaje con esquemas o capturas. El orden recorre las decisiones de un fondo. El retiro y el rescate abren la historia de los kits. El pago sin recibido la cierra. Marcar cada cambio de compra para distinguir los ejemplos de la Mesa.
 
 ## Qué se puede mostrar
 
@@ -20,7 +20,7 @@ Mantener identificados el escenario de demostración y las consultas simuladas d
 
 ## Consumo previsto de voz
 
-Lumina · español de Colombia · Eleven Multilingual v2. La hoja contiene **173 palabras y 1.087 caracteres**. La pronunciación de SECOP, J&C y PNUD deja **1.094 caracteres**. Con la toma de cierre en caché y los mismos ajustes, se enviarían **1.040 caracteres nuevos**. Se cuentan espacios y signos internos por toma, sin marcas de tiempo ni saltos.
+Lumina · español de Colombia · Eleven v4. La hoja contiene **167 palabras y 1.048 caracteres**. La pronunciación de SECOP, J&C y PNUD deja **1.055 caracteres**. Las primeras dos frases suman 173 por voz. Comparar tres voces y reutilizar la muestra elegida para el resto del corte consume 1.401 caracteres con la caché de v4 vacía. Las tomas de otros modelos se conservan aparte.
 
 Entre 00:32 y 00:37 mantener por defecto «Falta una referencia comparable. El precio pasa a revisión.» y el rótulo «Precio por revisar». Solo si la captura muestra SOBRECOSTO, sustituir voz y subtítulo por «Esta oferta supera el límite. La compra se bloquea.» y el rótulo por «Compra bloqueada». La variante de bloqueo resta ocho caracteres. Elegir las tomas antes de pedir la voz. Acortar cualquier frase que exceda el tiempo disponible y conservar la velocidad natural.
 
