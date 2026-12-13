@@ -8,3 +8,5 @@ export function normalizarTelefono(valor: string) {
     : limpio.replace(/^(?:00|(?=57\d{10}$))/, "+");
   return /^\+[1-9]\d{7,14}$/.test(numero) ? numero : null;
 }
+
+export const ERROR_ENVIO = "No pudimos enviar el código, intenta de nuevo";

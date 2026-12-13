@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useId, useState } from "react";
-import { AVISO_WHATSAPP, normalizarTelefono } from "@/lib/acceso-telefono";
+import { AVISO_WHATSAPP, ERROR_ENVIO, normalizarTelefono } from "@/lib/acceso-telefono";
 import { authCliente } from "@/lib/auth-cliente";
 import { mensajeDeIngreso } from "@/lib/errores-acceso";
 
@@ -126,12 +126,12 @@ export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp:
           avisar(
             res.error.status === 429
               ? "Espera un minuto para pedir otro código."
-              : AVISO_WHATSAPP,
+              : res.error.code === "ENVIO_WHATSAPP" ? AVISO_WHATSAPP : ERROR_ENVIO,
           );
         else enviado(numero);
       }
     } catch {
-      avisar(destino ? "No se pudo verificar el código." : AVISO_WHATSAPP);
+      avisar(destino ? "No se pudo verificar el código." : ERROR_ENVIO);
     } finally {
       esperar(false);
     }

@@ -1,5 +1,5 @@
 import { APIError } from "better-auth/api";
-import { AVISO_WHATSAPP } from "./acceso-telefono";
+import { AVISO_WHATSAPP, ERROR_ENVIO } from "./acceso-telefono";
 import { WORKSPACE_DEMO } from "./workspace";
 
 export function nuevoCiudadano<T extends object>(usuario: T) {
@@ -42,6 +42,7 @@ export async function enviarCodigo(
           language: { code: "es" },
           components: [
             { type: "body", parameters: [{ type: "text", text: code }] },
+            {type:"button", sub_type:"url",index:"0", parameters:[{type:"text",text:code}]},
           ],
         },
       }
@@ -52,8 +53,8 @@ export async function enviarCodigo(
         },
       };
   const fallo = new APIError("BAD_GATEWAY", {
-    code: "ENVIO_WHATSAPP",
-    message: AVISO_WHATSAPP,
+    code: "ENVIO_TEMPORAL",
+    message: ERROR_ENVIO,
   });
   if (!env.KAPSO_API_KEY || !env.KAPSO_PHONE_NUMBER_ID) throw fallo;
   const base = (env.KAPSO_API_BASE_URL ?? "https://api.kapso.ai").replace(
@@ -76,5 +77,10 @@ export async function enviarCodigo(
       signal: AbortSignal.timeout(15000),
     },
   ).catch(() => null);
-  if (!respuesta?.ok) throw fallo;
+  if (!respuesta) throw fallo;
+  if (!respuesta.ok) {
+    console.warn(respuesta.status);
+    if (respuesta.status >= 400 && respuesta.status < 500) throw new APIError("BAD_GATEWAY",{code:"ENVIO_WHATSAPP",message:AVISO_WHATSAPP});
+    throw fallo;
+  }
 }
