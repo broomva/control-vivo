@@ -313,7 +313,7 @@ test("un pago reportado en cero sobre contratos de valor cero tiene avance cero"
   });
 });
 
-test("una señal muestra 'registro del' solo para fecha de fila y 'corte del' para fecha de corte", () => {
+test("una señal muestra 'registro actualizado el' solo para fecha de fila y 'corte del' para fecha de corte", () => {
   const senal = {
     codigo: "REGISTRO_SECOP_POSTERIOR",
     detalle:
@@ -325,7 +325,7 @@ test("una señal muestra 'registro del' solo para fecha de fila y 'corte del' pa
     [
       "2025-03-18",
       "registro" as const,
-      "SECOP II · Proveedores registrados, registro del 2025-03-18",
+      "SECOP II · Proveedores registrados, registro actualizado el 2025-03-18",
     ],
     [
       "2026-12-12",
@@ -343,13 +343,14 @@ test("una señal muestra 'registro del' solo para fecha de fila y 'corte del' pa
       ],
     };
     const html = renderToStaticMarkup(<Territorio datos={datos} senales />);
+    expect(html).not.toContain("registro del ");
     if (esperada) {
       expect(html).toContain(esperada);
       if (tipoFechaFuente === "corte") {
-        expect(html).not.toContain("registro del 2026-12-12");
+        expect(html).not.toContain("registro actualizado el 2026-12-12");
       }
     } else {
-      expect(html).not.toContain("registro del");
+      expect(html).not.toContain("registro actualizado el");
       expect(html).not.toContain("corte del");
     }
   }

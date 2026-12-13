@@ -56,20 +56,6 @@
     "valorCop": "8592000000"
   },
   {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "830045684",
-    "nombre": "PMA",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2017-12-05",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "7269963272"
-  },
-  {
     "ciiu": "4741",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -174,20 +160,6 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "3808283049"
-  },
-  {
-    "ciiu": null,
-    "contratos": 2,
-    "estadoMatricula": null,
-    "nit": "890801201",
-    "nombre": "Cruz Roja Colombiana Seccional Caldas",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2017-08-23",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "3699262000"
   },
   {
     "ciiu": "9999",
@@ -480,20 +452,6 @@
     "valorCop": "1300000000"
   },
   {
-    "ciiu": null,
-    "contratos": 2,
-    "estadoMatricula": null,
-    "nit": "890309152",
-    "nombre": "INNOVATECH E.I.C.E.",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2021-08-11",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "1282372581"
-  },
-  {
     "ciiu": "4752",
     "contratos": 2,
     "estadoMatricula": "ACTIVA",
@@ -783,20 +741,6 @@
     "valorCop": "500000000"
   },
   {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "813003619",
-    "nombre": "ASOJUNTAS",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2025-12-28",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "490000000"
-  },
-  {
     "ciiu": "4290",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -887,20 +831,6 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "353058202"
-  },
-  {
-    "ciiu": "9499",
-    "contratos": 1,
-    "estadoMatricula": "ACTIVA",
-    "nit": "900415283",
-    "nombre": "ASOCIACION CIUDAD FUTURO",
-    "notaRegistro": "Última renovación visible en el registro abierto: 2026 (actualizado 2026-11-11).",
-    "pagadoCop": "85193853",
-    "ruesMatriculadoEn": "1972-02-16",
-    "secopRegistradoEn": "2019-05-02",
-    "senales": [],
-    "ultimoAnoRenovado": 2026,
-    "valorCop": "346833034"
   },
   {
     "ciiu": "4290",
@@ -1057,20 +987,6 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "265000000"
-  },
-  {
-    "ciiu": "7320",
-    "contratos": 1,
-    "estadoMatricula": "ACTIVA",
-    "nit": "800011951",
-    "nombre": "CENTRO NACIONAL DE CONSULTORÍA S.A.",
-    "notaRegistro": "Última renovación visible en el registro abierto: 2026 (actualizado 2026-10-01).",
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": "1987-08-03",
-    "secopRegistradoEn": "2015-04-27",
-    "senales": [],
-    "ultimoAnoRenovado": 2026,
-    "valorCop": "260967000"
   },
   {
     "ciiu": "7820",
@@ -1357,20 +1273,6 @@
     "valorCop": "148500000"
   },
   {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "891102076",
-    "nombre": "BENEMÉRITO CUERPO DE BOMBEROS VOLUNTARIOS DE PITALITO",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2018-06-27",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "145185714"
-  },
-  {
     "ciiu": "9499",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -1439,28 +1341,6 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "119890000"
-  },
-  {
-    "ciiu": "4799",
-    "contratos": 1,
-    "estadoMatricula": "ACTIVA",
-    "nit": "901682714",
-    "nombre": "DINAMICA'SS S.A.S",
-    "notaRegistro": "Última renovación visible en el registro abierto: 2026 (actualizado 2026-09-17).",
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": "2023-01-24",
-    "secopRegistradoEn": "2026-09-10",
-    "senales": [
-      {
-        "codigo": "REGISTRO_SECOP_POSTERIOR",
-        "detalle": "Registrado en SECOP II el 2026-09-10, en o después de la fecha del sismo (2026-08-10).",
-        "fechaFuente": "2026-12-12",
-        "fuente": "qmzu-gj57",
-        "tipoFechaFuente": "corte"
-      }
-    ],
-    "ultimoAnoRenovado": 2026,
-    "valorCop": "109439191"
   },
   {
     "ciiu": "4322",
@@ -1625,20 +1505,6 @@
     "valorCop": "80000000"
   },
   {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "891380018",
-    "nombre": "CAMARA DE COMERCIO DE BUGA",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2017-09-11",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "78571429"
-  },
-  {
     "ciiu": "4752",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -1692,34 +1558,6 @@
     "secopRegistradoEn": "2020-06-17",
     "senales": [],
     "ultimoAnoRenovado": 2026,
-    "valorCop": "70000000"
-  },
-  {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "810002606",
-    "nombre": "JUNTA DE DEFENSA CIVIL DE LA ENEA MUNICIPIO DE MANIZALES",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2020-09-22",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "70000000"
-  },
-  {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "890802884",
-    "nombre": "CUERPO DE BOMBEROS VOLUNTARIOS DE MANIZALES",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2020-05-04",
-    "senales": [],
-    "ultimoAnoRenovado": null,
     "valorCop": "70000000"
   },
   {
@@ -1801,20 +1639,6 @@
     "valorCop": "65000000"
   },
   {
-    "ciiu": "4112",
-    "contratos": 1,
-    "estadoMatricula": "ACTIVA",
-    "nit": "9008479383",
-    "nombre": "JCV JARAMILLO CONSTRUCCIONES DEL VALLE",
-    "notaRegistro": "Última renovación visible en el registro abierto: 2026 (actualizado 2026-03-31).",
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": "2015-05-11",
-    "secopRegistradoEn": "2025-05-20",
-    "senales": [],
-    "ultimoAnoRenovado": 2026,
-    "valorCop": "60574134"
-  },
-  {
     "ciiu": "9499",
     "contratos": 1,
     "estadoMatricula": "ACTIVA",
@@ -1855,20 +1679,6 @@
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "51652210"
-  },
-  {
-    "ciiu": "6511",
-    "contratos": 1,
-    "estadoMatricula": "ACTIVA",
-    "nit": "860524654",
-    "nombre": "Aseguradora Solidaria de Colombia Entidad Cooperativa.",
-    "notaRegistro": "Última renovación visible en el registro abierto: 2026 (actualizado 2026-12-02).",
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": "1992-11-27",
-    "secopRegistradoEn": "2015-09-22",
-    "senales": [],
-    "ultimoAnoRenovado": 2026,
-    "valorCop": "49000000"
   },
   {
     "ciiu": "4111",
@@ -2198,20 +2008,6 @@
     "valorCop": "21253400"
   },
   {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "891901997",
-    "nombre": "BENEMERITO CUERPO BOMBEROS VOLUTARIOS DE OBANDO",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2021-09-08",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "20000000"
-  },
-  {
     "ciiu": "4390",
     "contratos": 2,
     "estadoMatricula": "ACTIVA",
@@ -2384,48 +2180,6 @@
     "pagadoCop": "0",
     "ruesMatriculadoEn": "1987-03-10",
     "secopRegistradoEn": "2020-08-04",
-    "senales": [],
-    "ultimoAnoRenovado": 2026,
-    "valorCop": "0"
-  },
-  {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "890399011",
-    "nombre": "SANTIAGO DE CALI DISTRITO ESPECIAL - SECRETARIA DE VIVIENDA SOCIAL Y HABITAT",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2020-03-19",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "0"
-  },
-  {
-    "ciiu": null,
-    "contratos": 1,
-    "estadoMatricula": null,
-    "nit": "890806001",
-    "nombre": "UNIVERSIDAD DE MANIZALES",
-    "notaRegistro": null,
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": null,
-    "secopRegistradoEn": "2017-07-05",
-    "senales": [],
-    "ultimoAnoRenovado": null,
-    "valorCop": "0"
-  },
-  {
-    "ciiu": "8299",
-    "contratos": 2,
-    "estadoMatricula": "ACTIVA",
-    "nit": "900084777",
-    "nombre": "SUPERGIROS",
-    "notaRegistro": "Última renovación visible en el registro abierto: 2026 (actualizado 2026-11-06).",
-    "pagadoCop": "0",
-    "ruesMatriculadoEn": "2006-05-16",
-    "secopRegistradoEn": "2016-07-13",
     "senales": [],
     "ultimoAnoRenovado": 2026,
     "valorCop": "0"

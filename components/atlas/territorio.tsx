@@ -426,7 +426,9 @@ function FuentesSenal({
     const url = enlacePublico(f?.url ?? `https://www.datos.gov.co/d/${id}`);
     const nombre = f?.nombre ?? id;
     const prefijoFecha =
-      senal.tipoFechaFuente === "registro" ? "registro del" : "corte del";
+      senal.tipoFechaFuente === "registro"
+        ? "registro actualizado el"
+        : "corte del";
     const etiqueta =
       i === 0 && senal.fechaFuente
         ? `${nombre}, ${prefijoFecha} ${senal.fechaFuente}`

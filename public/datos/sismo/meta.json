@@ -5,10 +5,10 @@
     "Se observaron 287 registros de adiciones o modificaciones en SECOP II para los contratos del conjunto.",
     "El conjunto reúne 123 unidades contratantes (109 NIT), porque varias dependencias y seccionales comparten el mismo NIT.",
     "43 contratos llegaron de SECOP II con ciudad o departamento \"No Definido\" y se resolvieron al municipio oficial DIVIPOLA según el nombre o sede de la entidad contratante.",
-    "23 contratos registrados en SECOP II con tipo NIT no cuentan con forma jurídica verificada en el registro mercantil abierto ni en SECOP II Proveedores (o corresponden a persona natural) y se anonimizaron (Ley 1581 de 2012).",
+    "43 contratos registrados en SECOP II con tipo NIT se anonimizaron por no contar con forma societaria verificada sin contradicciones en el registro mercantil abierto (Ley 1581 de 2012).",
     "4 contratos con tipo de documento del proveedor distinto de NIT y de cédula de ciudadanía se anonimizaron (Ley 1581 de 2012).",
-    "La descripción del objeto se omite en 788 contratos anonimizados (761 de persona natural declarada y 27 con forma jurídica sin verificar; Ley 1581 de 2012).",
-    "2 contratos adicionales tuvieron su objeto omitido por mencionar el nombre o documento de un proveedor anonimizado (Ley 1581 de 2012)."
+    "La descripción del objeto se omite en 808 contratos de proveedores anonimizados (761 de persona natural declarada, 7 con declaraciones contradictorias entre fuentes y 40 sin declaración verificada en esta consulta; Ley 1581 de 2012).",
+    "1 contratos adicionales tuvieron su objeto omitido por mencionar el nombre o documento de un proveedor anonimizado (Ley 1581 de 2012)."
   ],
   "corteDatos": "2026-12-12",
   "extraidoEn": "2026-12-12T19:04:30.000Z",
@@ -73,14 +73,15 @@
   ],
   "totales": {
     "contratos": 979,
-    "contratosFormaNoVerificada": 27,
+    "contratosDeclaracionesContradictorias": 7,
     "contratosPersonaNatural": 761,
+    "contratosSinDeclaracionVerificada": 40,
     "entidades": 123,
     "entidadesNit": 109,
     "facturadoCop": "27443916214",
     "municipios": 74,
     "pagadoCop": "20177191226",
-    "proveedoresJuridicos": 160,
+    "proveedoresJuridicos": 143,
     "valorCop": "237978857557"
   }
 }

@@ -314,19 +314,39 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
     senalesRegistro: ["SIN_REGISTRO_ABIERTO"],
   });
 
-  // Un proveedor anonimizado por forma_no_verificada vuelve a REGISTRO_INCOMPLETO (no PERSONA_NATURAL)
-  const rNoVerificada = await reproducir(
+  // Proveedores anonimizados por declaraciones_contradictorias o sin_declaracion_verificada
+  // vuelven a REGISTRO_INCOMPLETO (no PERSONA_NATURAL), y MONTO_CERO sigue primero.
+  const rMotivos = await reproducir(
     {
       corteDatos: "2026-09-01",
       motorCommit: "motor de prueba",
       proveedores: [],
       contratos: [
-        contrato("NV", normal, {
+        contrato("NV1", normal, {
+          proveedor: {
+            id: "pn-0098",
+            nombre: null,
+            tipo: "natural",
+            motivoAnonimizacion: "sin_declaracion_verificada",
+          },
+          objeto: null,
+        }),
+        contrato("NV2", normal, {
           proveedor: {
             id: "pn-0099",
             nombre: null,
             tipo: "natural",
-            motivoAnonimizacion: "forma_no_verificada",
+            motivoAnonimizacion: "declaraciones_contradictorias",
+          },
+          objeto: null,
+        }),
+        contrato("NV3", normal, {
+          valorCop: "0",
+          proveedor: {
+            id: "pn-0100",
+            nombre: null,
+            tipo: "natural",
+            motivoAnonimizacion: "sin_declaracion_verificada",
           },
           objeto: null,
         }),
@@ -334,9 +354,17 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
     },
     randomUUID(),
   );
-  expect(rNoVerificada.contratos[0]).toMatchObject({
+  expect(rMotivos.contratos[0]).toMatchObject({
     decision: "no_evaluado",
     motivo: "REGISTRO_INCOMPLETO",
+  });
+  expect(rMotivos.contratos[1]).toMatchObject({
+    decision: "no_evaluado",
+    motivo: "REGISTRO_INCOMPLETO",
+  });
+  expect(rMotivos.contratos[2]).toMatchObject({
+    decision: "no_evaluado",
+    motivo: "MONTO_CERO",
   });
   expect(r.totales.noEvaluados.porMotivo).toEqual({
     PERSONA_NATURAL: { n: 1, valorCop: "9007199254740993" },

@@ -7,19 +7,19 @@
     "valorCop": "237978857557",
     "permitidos": { "n": 0, "valorCop": "0" },
     "revision": {
-      "n": 32,
-      "valorCop": "4386630218",
+      "n": 30,
+      "valorCop": "3930357993",
       "soloPorDatoNoPublico": { "n": 8, "valorCop": "1058475948" },
-      "porRegla": { "n": 24, "valorCop": "3328154270" }
+      "porRegla": { "n": 22, "valorCop": "2871882045" }
     },
     "bloqueados": { "n": 13, "valorCop": "17849164830" },
     "noEvaluados": {
-      "n": 934,
-      "valorCop": "215743062509",
+      "n": 936,
+      "valorCop": "216199334734",
       "porMotivo": {
         "PERSONA_NATURAL": { "n": 761, "valorCop": "26409750963" },
-        "SIN_MAPEO": { "n": 127, "valorCop": "134952818580" },
-        "REGISTRO_INCOMPLETO": { "n": 33, "valorCop": "54380492966" },
+        "SIN_MAPEO": { "n": 124, "valorCop": "134582277446" },
+        "REGISTRO_INCOMPLETO": { "n": 38, "valorCop": "55207306325" },
         "MONTO_CERO": { "n": 13, "valorCop": "0" }
       }
     }
@@ -28,14 +28,14 @@
     {
       "codigo": "PROVEEDOR_EN_REVISION",
       "origen": "dato_no_publico",
-      "n": 32,
-      "valorCop": "4386630218"
+      "n": 30,
+      "valorCop": "3930357993"
     },
     {
       "codigo": "PROVEEDOR_ACTIVIDAD_AJENA",
       "origen": "regla",
-      "n": 24,
-      "valorCop": "3328154270"
+      "n": 22,
+      "valorCop": "2871882045"
     },
     {
       "codigo": "PROVEEDOR_SOBRE_MAXIMO",
@@ -218,7 +218,7 @@
       "nombre": "ALCALDIA MUNICIPIO DE DOSQUEBRADAS",
       "n": 21,
       "valorCop": "8843584050",
-      "revision": 4,
+      "revision": 3,
       "bloqueados": 0
     },
     {
@@ -434,7 +434,7 @@
       "nombre": "MUNICIPIO DE ANSERMANUEVO",
       "n": 1,
       "valorCop": "109439191",
-      "revision": 1,
+      "revision": 0,
       "bloqueados": 0
     },
     {
@@ -1069,9 +1069,9 @@
     {
       "semana": "2026-W38",
       "permitidos": 0,
-      "revision": 2,
+      "revision": 1,
       "bloqueados": 0,
-      "noEvaluados": 77
+      "noEvaluados": 78
     },
     {
       "semana": "2026-W39",
@@ -1111,9 +1111,9 @@
     {
       "semana": "2026-W44",
       "permitidos": 0,
-      "revision": 2,
+      "revision": 1,
       "bloqueados": 0,
-      "noEvaluados": 29
+      "noEvaluados": 30
     },
     {
       "semana": "2026-W45",
@@ -2604,9 +2604,11 @@
     {
       "id": "CO1.PCCNTR.9934380",
       "rubro": "ESCOMBROS",
-      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR"],
-      "decision": "revision",
-      "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
+      "senalesRegistro": [],
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "109439191",
+      "alertas": []
     },
     {
       "id": "CO1.PCCNTR.9936711",
@@ -4368,7 +4370,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "SIN_MAPEO",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "60574134",
       "alertas": []
     },
@@ -5104,8 +5106,10 @@
       "id": "CO1.PCCNTR.10112550",
       "rubro": "ALIMENTACION",
       "senalesRegistro": [],
-      "decision": "revision",
-      "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
+      "decision": "no_evaluado",
+      "motivo": "REGISTRO_INCOMPLETO",
+      "valorCop": "346833034",
+      "alertas": []
     },
     {
       "id": "CO1.PCCNTR.10118901",
@@ -5166,7 +5170,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "SIN_MAPEO",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "49000000",
       "alertas": []
     },
@@ -7249,7 +7253,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "SIN_MAPEO",
+      "motivo": "REGISTRO_INCOMPLETO",
       "valorCop": "260967000",
       "alertas": []
     },
@@ -9884,6 +9888,6 @@
     "La fuente pública omite representantes y beneficiarios finales. La experiencia solo incluye contratos anteriores de esta instantánea. La inscripción simulada queda en revisión por falta de beneficiarios publicados. Por eso ningún contrato puede resultar permitido en esta reproducción.",
     "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
     "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
-    "El motor evaluó 45 de 979 contratos y dejó 934 sin evaluar (761 por anonimización de personas naturales, 127 por falta de un rubro compatible, 33 por datos de registro incompletos y 13 por valor cero)."
+    "El motor evaluó 43 de 979 contratos y dejó 936 sin evaluar (761 por anonimización de personas naturales, 124 por falta de un rubro compatible, 38 por datos de registro incompletos y 13 por valor cero)."
   ]
 }

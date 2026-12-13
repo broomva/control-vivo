@@ -1,11 +1,19 @@
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { esMunicipioValido, municipioPorCodigo } from "@control-vivo/ontology";
 import {
   type ContratoInstantanea,
   canonicalizarNitJuridico,
   esFechaCalendarioIso,
+  exigirPrivacidadSalida,
   type FlujoInstantanea,
   type MetaInstantanea,
   notaSinDatoRegistro,
@@ -144,7 +152,8 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
     const entidadesNit = new Set<string>();
     const municipios = new Set<string>();
     let pn = 0;
-    let formaNoVerificada = 0;
+    let contradictorias = 0;
+    let sinDeclaracion = 0;
 
     for (const c of contratos) {
       valor += BigInt(c.valorCop);
@@ -155,8 +164,14 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
       if (idEnt) entidadesNit.add(idEnt.base9);
       municipios.add(c.entidad.divipola);
       if (c.proveedor.tipo === "natural") {
-        if (c.proveedor.motivoAnonimizacion === "forma_no_verificada") {
-          formaNoVerificada += 1;
+        if (
+          c.proveedor.motivoAnonimizacion === "declaraciones_contradictorias"
+        ) {
+          contradictorias += 1;
+        } else if (
+          c.proveedor.motivoAnonimizacion === "sin_declaracion_verificada"
+        ) {
+          sinDeclaracion += 1;
         } else {
           pn += 1;
         }
@@ -171,7 +186,10 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
     expect(meta.totales.entidadesNit).toBe(entidadesNit.size);
     expect(meta.totales.proveedoresJuridicos).toBe(proveedores.length);
     expect(meta.totales.contratosPersonaNatural).toBe(pn);
-    expect(meta.totales.contratosFormaNoVerificada).toBe(formaNoVerificada);
+    expect(meta.totales.contratosDeclaracionesContradictorias).toBe(
+      contradictorias,
+    );
+    expect(meta.totales.contratosSinDeclaracionVerificada).toBe(sinDeclaracion);
     expect(meta.totales.municipios).toBe(municipios.size);
     expect(territorio.length).toBe(municipios.size);
 
@@ -330,7 +348,9 @@ describe("instantánea real del sismo · clasificación de señales y texto al v
     for (const c of anonContratos) {
       const motivo = c.proveedor.motivoAnonimizacion;
       expect(
-        motivo === "persona_natural" || motivo === "forma_no_verificada",
+        motivo === "persona_natural" ||
+          motivo === "declaraciones_contradictorias" ||
+          motivo === "sin_declaracion_verificada",
       ).toBe(true);
       expect(c.proveedor.id).toMatch(/^pn-\d{4}$/);
       expect(c.proveedor.nombre).toBeNull();
@@ -377,5 +397,64 @@ describe("instantánea real del sismo · clasificación de señales y texto al v
         .map((c) => c.proveedor.id),
     );
     expect(nitsPublicados).toEqual(nitsEnContratos);
+  });
+
+  test("escaneo de privacidad falla si se planta un nombre anonimizado en necesidad.json o en territorio.json (sin exponer el nombre en el error)", () => {
+    const nombrePlantado = "CAMILA PLANTADA SINTETICA";
+    const scratch = mkdtempSync(join(tmpdir(), "control-vivo-privacidad-"));
+    try {
+      const necesidad = JSON.parse(
+        readFileSync(join(DIR_SISMO, "necesidad.json"), "utf8"),
+      ) as Record<string, unknown>;
+      const necesidadPlantada = {
+        ...necesidad,
+        notaPrueba: `Observación de ${nombrePlantado}`,
+      };
+      const territorioPlantado = [
+        ...territorio.slice(0, 1).map((t) => ({
+          ...t,
+          municipio: `${t.municipio} ${nombrePlantado}`,
+        })),
+        ...territorio.slice(1),
+      ];
+      const rutaNec = join(scratch, "necesidad.json");
+      const rutaTer = join(scratch, "territorio.json");
+      writeFileSync(rutaNec, JSON.stringify(necesidadPlantada));
+      writeFileSync(rutaTer, JSON.stringify(territorioPlantado));
+
+      const identidades = [
+        { nombresNormalizados: [nombrePlantado], documentos: [] },
+      ];
+
+      // Caso 1: fuga plantada en necesidad.json
+      let errNec: Error | null = null;
+      try {
+        exigirPrivacidadSalida(
+          { "necesidad.json": JSON.parse(readFileSync(rutaNec, "utf8")) },
+          identidades,
+        );
+      } catch (e) {
+        errNec = e as Error;
+      }
+      expect(errNec).not.toBeNull();
+      expect(errNec?.message).toContain("necesidad.json:notaPrueba");
+      expect(errNec?.message).not.toContain(nombrePlantado);
+
+      // Caso 2: fuga plantada en territorio.json
+      let errTer: Error | null = null;
+      try {
+        exigirPrivacidadSalida(
+          { "territorio.json": JSON.parse(readFileSync(rutaTer, "utf8")) },
+          identidades,
+        );
+      } catch (e) {
+        errTer = e as Error;
+      }
+      expect(errTer).not.toBeNull();
+      expect(errTer?.message).toContain("territorio.json:[0].municipio");
+      expect(errTer?.message).not.toContain(nombrePlantado);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
   });
 });

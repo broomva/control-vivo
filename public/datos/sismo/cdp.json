@@ -1,7 +1,7 @@
 {
   "fuente": {
     "corteDatos": "2026-12-12",
-    "extraidoEn": "2026-12-13T00:36:52.154Z",
+    "extraidoEn": "2026-12-13T01:12:07.148Z",
     "plataforma": "SECOP II",
     "conjuntos": [
       {
@@ -12,12 +12,16 @@
     ]
   },
   "limites": [
-    "Solo se publica detalle de personas jurídicas. Para personas naturales se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+    "Solo se publica detalle de personas jurídicas verificadas. Para proveedores anonimizados se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
     "SECOP informa el estado de la solicitud. No se verificó directamente la disponibilidad presupuestal en SIIF."
   ],
   "total": { "filas": 953, "contratos": 917 },
-  "personasNaturales": { "filas": 758, "contratos": 732, "sumaFilasCop": null },
-  "contratosConRegistro": 185,
+  "proveedoresAnonimizados": {
+    "filas": 778,
+    "contratos": 752,
+    "sumaFilasCop": null
+  },
+  "contratosConRegistro": 165,
   "registros": [
     {
       "id": "CO1.PCCNTR.10000738",
@@ -31,11 +35,6 @@
     },
     {
       "id": "CO1.PCCNTR.10011442",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
-      "id": "CO1.PCCNTR.10015891",
       "registradoEnSiif": false,
       "estadoSiif": "No definido"
     },
@@ -80,19 +79,9 @@
       "estadoSiif": "No definido"
     },
     {
-      "id": "CO1.PCCNTR.10049270",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
       "id": "CO1.PCCNTR.10050161",
       "registradoEnSiif": false,
       "estadoSiif": "No definido"
-    },
-    {
-      "id": "CO1.PCCNTR.10052646",
-      "registradoEnSiif": false,
-      "estadoSiif": "No iniciado"
     },
     {
       "id": "CO1.PCCNTR.10056340",
@@ -116,16 +105,6 @@
     },
     {
       "id": "CO1.PCCNTR.10072303",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
-      "id": "CO1.PCCNTR.10079055",
-      "registradoEnSiif": false,
-      "estadoSiif": "No iniciado"
-    },
-    {
-      "id": "CO1.PCCNTR.10079630",
       "registradoEnSiif": false,
       "estadoSiif": "No definido"
     },
@@ -190,11 +169,6 @@
       "estadoSiif": "No definido"
     },
     {
-      "id": "CO1.PCCNTR.10112550",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
       "id": "CO1.PCCNTR.10112638",
       "registradoEnSiif": false,
       "estadoSiif": "No definido"
@@ -206,11 +180,6 @@
     },
     {
       "id": "CO1.PCCNTR.10118901",
-      "registradoEnSiif": false,
-      "estadoSiif": "No iniciado"
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
       "registradoEnSiif": false,
       "estadoSiif": "No iniciado"
     },
@@ -365,11 +334,6 @@
       "estadoSiif": "No iniciado"
     },
     {
-      "id": "CO1.PCCNTR.10199594",
-      "registradoEnSiif": false,
-      "estadoSiif": "No iniciado"
-    },
-    {
       "id": "CO1.PCCNTR.10200228",
       "registradoEnSiif": false,
       "estadoSiif": "No iniciado"
@@ -386,11 +350,6 @@
     },
     {
       "id": "CO1.PCCNTR.10202428",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
-      "id": "CO1.PCCNTR.10203608",
       "registradoEnSiif": false,
       "estadoSiif": "No definido"
     },
@@ -420,22 +379,12 @@
       "estadoSiif": "No iniciado"
     },
     {
-      "id": "CO1.PCCNTR.10214773",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
       "id": "CO1.PCCNTR.10215318",
       "registradoEnSiif": false,
       "estadoSiif": "No definido"
     },
     {
       "id": "CO1.PCCNTR.10215602",
-      "registradoEnSiif": false,
-      "estadoSiif": "No iniciado"
-    },
-    {
-      "id": "CO1.PCCNTR.10218829",
       "registradoEnSiif": false,
       "estadoSiif": "No iniciado"
     },
@@ -518,11 +467,6 @@
       "id": "CO1.PCCNTR.10251846",
       "registradoEnSiif": true,
       "estadoSiif": "No definido"
-    },
-    {
-      "id": "CO1.PCCNTR.10252517",
-      "registradoEnSiif": false,
-      "estadoSiif": "No iniciado"
     },
     {
       "id": "CO1.PCCNTR.10254446",
@@ -745,11 +689,6 @@
       "estadoSiif": "No definido"
     },
     {
-      "id": "CO1.PCCNTR.9900928",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
       "id": "CO1.PCCNTR.9901294",
       "registradoEnSiif": false,
       "estadoSiif": "No definido"
@@ -771,16 +710,6 @@
     },
     {
       "id": "CO1.PCCNTR.9903198",
-      "registradoEnSiif": false,
-      "estadoSiif": "No iniciado"
-    },
-    {
-      "id": "CO1.PCCNTR.9904983",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
-      "id": "CO1.PCCNTR.9905539",
       "registradoEnSiif": false,
       "estadoSiif": "No iniciado"
     },
@@ -815,19 +744,9 @@
       "estadoSiif": "No definido"
     },
     {
-      "id": "CO1.PCCNTR.9926229",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
       "id": "CO1.PCCNTR.9933537",
       "registradoEnSiif": false,
       "estadoSiif": "No iniciado"
-    },
-    {
-      "id": "CO1.PCCNTR.9934380",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
     },
     {
       "id": "CO1.PCCNTR.9936235",
@@ -905,22 +824,7 @@
       "estadoSiif": "No iniciado"
     },
     {
-      "id": "CO1.PCCNTR.9960741",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
       "id": "CO1.PCCNTR.9961352",
-      "registradoEnSiif": false,
-      "estadoSiif": "No definido"
-    },
-    {
-      "id": "CO1.PCCNTR.9964246",
-      "registradoEnSiif": false,
-      "estadoSiif": "No iniciado"
-    },
-    {
-      "id": "CO1.PCCNTR.9964898",
       "registradoEnSiif": false,
       "estadoSiif": "No definido"
     },

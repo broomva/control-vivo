@@ -25,11 +25,17 @@ Corte **`2026-12-12`** (`extraidoEn: 2026-12-12T19:04:30.000Z`):
   la palabra `VIRTUOSISMO`, que incluye la subcadena `SISMO`); se conserva el
   filtro acordado sin curaduría manual para garantizar reproducibilidad exacta.
   Resultado: **979 contratos**, **123 unidades contratantes (109 NIT)**,
-  **160 proveedores jurídicos con forma jurídica verificada en RUES o SECOP II**,
-  **761 contratos de persona natural declarada** y **27 contratos anonimizados
-  por forma jurídica sin verificar** (total 788 anonimizados bajo Ley 1581 de
-  2012), **74 municipios DIVIPOLA**, **COP 237.978.857.557** contratados, **COP
-  27.443.916.214** facturados y **COP 20.177.191.226** pagados.
+  **143 proveedores jurídicos verificados sin contradicciones en RUES**,
+  **808 contratos de proveedores anonimizados** (**761** `persona_natural`,
+  **7** `declaraciones_contradictorias` — *"declaraciones contradictorias entre
+  fuentes"* — y **40** `sin_declaracion_verificada` — *"sin declaración
+  verificada en esta consulta"* — bajo Ley 1581 de 2012), **74 municipios
+  DIVIPOLA**, **COP 237.978.857.557** contratados, **COP 27.443.916.214**
+  facturados y **COP 20.177.191.226** pagados. Las declaraciones de RUES y
+  SECOP II Proveedores solo se consultan para identidades que pasan el filtro
+  de documento (`tipodocproveedor = "NIT"` con dígito de verificación DIAN
+  válido), por lo que `sin_declaracion_verificada` significa literalmente *"sin
+  declaración verificada en esta consulta"*.
 - **Contribución exacta a `sin_desagregar` en `flujo.json`:** de los 979
   contratos del núcleo, **13 tienen `valor_del_contrato = 0`** (no aportan al
   flujo), **3 contratos con valor positivo** no desagregan las 6 columnas de
@@ -69,8 +75,8 @@ Factura y recibido** y **(6) Balance permanente**.
 | Fuente | Publicador | Id y URL | Qué aporta a Control Vivo | Piezas del reto | Llave de cruce | Última actualización | Límites conocidos y estado |
 |---|---|---|---|---|---|---|---|
 | SECOP II · Contratos Electrónicos | Agencia Nacional de Contratación Pública - Colombia Compra Eficiente | `jbjy-vk9h` · <https://www.datos.gov.co/resource/jbjy-vk9h.json> | Universo central de candidatos textuales del sismo (979 filas, verificado contra `count(*)` y `id_contrato` únicos): entidad, valor, facturado, pagado, 6 fuentes de recursos, modalidad, UNSPSC y estado | (1), (2), (4), (5), (6) | `id_contrato`, `nit_entidad`, `documento_proveedor` | `2026-12-12` | Sin identificador común de emergencia (contiene falsos positivos textuales como `VIRTUOSISMO`); 43 filas traen `ciudad` o `departamento = "No Definido"` y se resuelven a DIVIPOLA por sede/nombre de la entidad; 13 contratos tienen valor cero, 3 positivos no desagregan fuentes (COP 21.000.000) y 1 tiene desagregación parcial (COP 183.333), para 4 contratos y COP 21.183.333 en `sin_desagregar`. |
-| SECOP II · Proveedores Registrados | Colombia Compra Eficiente | `qmzu-gj57` · <https://www.datos.gov.co/resource/qmzu-gj57.json> | Fecha de inscripción (`fecha_creacion`), categoría principal, bandera `es_entidad` y naturaleza jurídica (`tipo_empresa`, 182 registros cruzados) | (3) | NIT canónico base 9 con verificación de DV DIAN (el respaldo por `codigo_proveedor` rechaza cualquier fila cuyo NIT contradiga la base 9) | `2026-12-12` | 22 proveedores jurídicos se registraron el `2026-08-10` o después (`REGISTRO_SECOP_POSTERIOR`, fecha de corte). Nombre, documento y objeto solo se publican si RUES aporta una fila limpiamente societaria (`organizacion_juridica` en lista blanca y `categoria_matricula` distinta de persona natural) o SECOP II declara una persona jurídica en lista estrecha (sin `es_entidad`, sin consorcios, uniones temporales, patrimonios autónomos, `Otro`, vacíos ni persona natural); el resto se anonimiza como `pn-NNNN` con motivo explícito (`persona_natural` o `forma_no_verificada`). |
-| RUES abierto · Personas Naturales, Jurídicas y ESAL | Confecámaras | `c82u-588k` · <https://www.datos.gov.co/resource/c82u-588k.json> | Fecha de matrícula (`fecha_matricula`), actualización (`fecha_actualizacion`), CIIU principal (`cod_ciiu_act_econ_pri`), `estado_matricula`, `ultimo_ano_renovado`, `organizacion_juridica`, `categoria_matricula`, `codigo_camara` y `matricula` (171 registros cruzados) | (3) | NIT canónico base 9 con verificación de `digito_verificacion` | `2026-12-11` | Corte abierto con rezago; de los 160 proveedores publicados, 149 cruzan con RUES y 11 tienen forma de persona jurídica no mercantil verificada en SECOP II (0 `SIN_REGISTRO_ABIERTO`; los 16 sin evidencia positiva se anonimizan como `forma_no_verificada`). Se retiraron `ACTIVIDAD_DISTINTA`, `MATRICULA_NO_ACTIVA` y `SIN_RENOVAR`; las señales publicadas son `REGISTRO_SECOP_POSTERIOR` (22) y `EMPRESA_RECIENTE` (7). El último año renovado se publica como hecho neutro fechado en `notaRegistro` tomando año y fecha de actualización de la misma fila (o `corte` cuando aplica la fecha del corte). Toda señal lleva `fuente` como identificador de `meta.fuentes`, `fechaFuente` de calendario real y `tipoFechaFuente` (`registro` o `corte`). |
+| SECOP II · Proveedores Registrados | Colombia Compra Eficiente | `qmzu-gj57` · <https://www.datos.gov.co/resource/qmzu-gj57.json> | Fecha de inscripción (`fecha_creacion`), categoría principal, bandera `es_entidad` y naturaleza jurídica (`tipo_empresa`, 182 registros cruzados) | (3) | NIT canónico base 9 con verificación de DV DIAN (el respaldo por `codigo_proveedor` rechaza cualquier fila cuyo NIT contradiga la base 9) | `2026-12-12` | 21 proveedores jurídicos publicados se registraron el `2026-08-10` o después (`REGISTRO_SECOP_POSTERIOR`, fecha de corte). SECOP II no autoriza por sí solo la publicación de un nombre; cualquier cuenta `Persona Natural colombiana` contradice a RUES y anonimiza la identidad en todos sus contratos (`declaraciones_contradictorias`). |
+| RUES abierto · Personas Naturales, Jurídicas y ESAL | Confecámaras | `c82u-588k` · <https://www.datos.gov.co/resource/c82u-588k.json> | Fecha de matrícula (`fecha_matricula`), actualización (`fecha_actualizacion`), CIIU principal (`cod_ciiu_act_econ_pri`), `estado_matricula`, `ultimo_ano_renovado`, `organizacion_juridica`, `categoria_matricula`, `codigo_camara` y `matricula` (171 registros cruzados) | (3) | NIT canónico base 9 con verificación de `digito_verificacion` | `2026-12-11` | Decisión única por identidad (código de proveedor + documento normalizado): solo se publica si existe una fila RUES limpiamente societaria (`organizacion_juridica` en lista blanca y `categoria_matricula` distinta de persona natural) y ninguna fila en contratos, SECOP II ni RUES declara o implica persona natural (143 proveedores publicados). Se retiraron `ACTIVIDAD_DISTINTA`, `MATRICULA_NO_ACTIVA` y `SIN_RENOVAR`; las señales publicadas son `REGISTRO_SECOP_POSTERIOR` (21, `corte`) y `EMPRESA_RECIENTE` (7, `registro`). El último año renovado se publica como hecho neutro fechado en `notaRegistro` tomando año y `fecha_actualizacion` de la misma fila (o `corte` si falta). |
 | SECOP II · Rubros Presupuestales | Colombia Compra Eficiente | `cwhv-7fnp` · <https://www.datos.gov.co/resource/cwhv-7fnp.json> | Desagregación por rubro presupuestal (`codigo`, `nombre`, `valor_actual`) por contrato | (2), (4), (6) | `id_contrato` | `2026-11-27` | **Brecha real:** su histórico abierto solo contiene registros hasta `anno = 2022` (0 cruces para contratos de 2026). Por eso el flujo usa las 6 columnas de financiación de `jbjy-vk9h`. |
 | SECOP II · Adiciones | Colombia Compra Eficiente | `cb9c-h8sn` · <https://www.datos.gov.co/resource/cb9c-h8sn.json> | Conteo y traza de adiciones y modificaciones a contratos del núcleo (287 filas cruzadas) | (4), (6) | `id_contrato` | `2026-12-11` | Registra modificaciones de plazo, valor o condiciones sin separar siempre el monto en columna numérica propia. |
 | Multas y Sanciones SECOP I | Colombia Compra Eficiente | `4n4q-k399` · <https://www.datos.gov.co/resource/4n4q-k399.json> | Sanciones en firme por contratista (`SANCION_PREVIA`) | (3) | `documento_contratista` canonicalizado a base 9 (variantes base 9, 10 dígitos con DV válido y `NIT-DV`) | `2026-11-25` | Solo cubre SECOP I histórico (0 coincidencias en los 176 NIT jurídicos del conjunto). No reemplaza antecedentes de Procuraduría ni Contraloría. |
@@ -150,12 +156,46 @@ y cada enlace permite consultar la tabla de origen.
 
 En los seis archivos de ejecución, `total` cuenta todas las filas y contratos.
 `registros` y `contratosConRegistro` cubren solo el detalle de personas
-jurídicas. `personasNaturales` conserva por fuente únicamente conteos de filas
-y contratos y la suma en pesos enteros de las filas con importe (nulo si no
-hay importe). Se excluyen identificadores y fechas individuales.
+jurídicas verificadas. `proveedoresAnonimizados` conserva por fuente únicamente
+conteos de filas y contratos y la suma en pesos enteros de las filas con importe
+(nulo si no hay importe) para todo proveedor anonimizado. Se excluyen
+identificadores y fechas individuales.
 En multas SECOP I, `meta.json` cuenta cruces con proveedores del corte
 general. `sanciones.json` consulta también entidades por rol y parte solo
 de contratos de SECOP II.
+
+### Cambio de regla de publicación y efecto en reproducción (`2026-12-12`)
+
+El `2026-12-12` se adoptó una regla única por identidad de proveedor (código de
+proveedor + documento normalizado) que solo publica nombre, documento y objeto
+cuando existe al menos una fila RUES limpiamente societaria
+(`organizacion_juridica` en lista blanca y `categoria_matricula` distinta de
+persona natural) y ninguna fila en contratos, SECOP II ni RUES declara o implica
+persona natural, retirando por completo la publicación apoyada únicamente en
+`tipo_empresa` de SECOP II. La regla anonimizó 17 proveedores previamente
+publicados (`160 → 143`: 11 presentes solo en SECOP II pasaron a
+`sin_declaracion_verificada`, 3 con conflicto RUES y 3 con conflicto SECOP II
+pasaron a `declaraciones_contradictorias`). Como dos de los tres proveedores con
+conflicto SECOP II tenían contratos evaluados en `revision` (COP 456.272.225 en
+conjunto), esos dos contratos pasaron a `noEvaluados` bajo `REGISTRO_INCOMPLETO`
+en `public/datos/sismo/reproduccion.json`. En la reproducción, la precedencia de
+motivos para contratos no evaluados es fija: `MONTO_CERO` se aplica primero
+(un contrato de valor cero siempre cae en `MONTO_CERO` antes de evaluar el
+motivo de anonimización), luego `PERSONA_NATURAL` únicamente cuando el motivo es
+`persona_natural`, luego `REGISTRO_INCOMPLETO` (incluye
+`declaraciones_contradictorias`, `sin_declaracion_verificada` y registros
+incompletos) y por último `SIN_MAPEO`.
+
+| Cubo en `reproduccion.json` | Antes (`main`) | Después (`2026-12-12`) |
+|---|---|---|
+| `permitidos` | `0` (COP 0) | `0` (COP 0) |
+| `revision` | `32` (COP 4.386.630.218 · 24 por regla + 8 solo por dato no público) | `30` (COP 3.930.357.993 · 22 por regla + 8 solo por dato no público) |
+| `bloqueados` | `13` (COP 17.849.164.830) | `13` (COP 17.849.164.830) |
+| `noEvaluados` | `934` (COP 215.743.062.509) | `936` (COP 216.199.334.734) |
+| ↳ `PERSONA_NATURAL` | `769` (COP 55.156.852.559) | `761` (COP 26.409.750.963) |
+| ↳ `SIN_MAPEO` | `127` (COP 134.952.818.580) | `124` (COP 134.582.277.446) |
+| ↳ `REGISTRO_INCOMPLETO` | `25` (COP 25.633.391.370) | `38` (COP 55.207.306.325) |
+| ↳ `MONTO_CERO` | `13` (COP 0) | `13` (COP 0) |
 
 ### Cobertura de Croma
 

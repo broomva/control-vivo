@@ -203,7 +203,8 @@ export async function reproducir(
         monto === 0n
           ? "MONTO_CERO"
           : proveedor.tipo === "natural" &&
-              proveedor.motivoAnonimizacion !== "forma_no_verificada"
+              (proveedor.motivoAnonimizacion === undefined ||
+                proveedor.motivoAnonimizacion === "persona_natural")
             ? "PERSONA_NATURAL"
             : !completo
               ? "REGISTRO_INCOMPLETO"

@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { DIVIPOLA } from "@control-vivo/ontology";
@@ -337,7 +338,16 @@ async function main() {
     );
   }
 
-  // Toda transformación y verificación termina en memoria antes de escribir un solo archivo.
+  const archivosAdicionales: Record<string, unknown> = {};
+  const rutaNecesidad = join(SALIDA_DIR, "necesidad.json");
+  if (existsSync(rutaNecesidad)) {
+    archivosAdicionales["necesidad.json"] = JSON.parse(
+      readFileSync(rutaNecesidad, "utf8"),
+    );
+  }
+
+  // Toda transformación y verificación (incluido el escaneo de privacidad sobre todos los
+  // archivos de salida y necesidad.json) termina en memoria antes de escribir un solo archivo.
   const instantanea = construirInstantanea({
     extraidoEn,
     corteDatos,
@@ -347,6 +357,7 @@ async function main() {
     registrosRues,
     sanciones,
     advertenciasExtra,
+    archivosAdicionales,
   });
 
   await mkdir(SALIDA_DIR, { recursive: true });
