@@ -798,3 +798,42 @@ test("el funcionario puede citar las sanciones de SECOP verificadas o en caché"
     );
   }
 });
+
+test("cotaSuperiorAlertasOperativas solo respalda alertas calificadas (también con escala) y rechaza otros sustantivos", () => {
+  const resultadosHerramientas = [
+    {
+      ok: true,
+      status: 200,
+      datos: {
+        totalAlertasOperativas: null,
+        cotaSuperiorAlertasOperativas: 2000,
+        totalConfiable: false,
+      },
+    },
+  ];
+  const evaluar = (texto: string) =>
+    evaluarGuardaSalida({
+      rol: "coordinador",
+      urlBase: URL_BASE,
+      texto,
+      resultadosHerramientas,
+    });
+
+  expect(evaluar("Hasta 2000 alertas abiertas.").ok).toBe(true);
+  expect(evaluar("Hasta 2000 posibles alertas.").ok).toBe(true);
+  expect(evaluar("Hasta 2 mil alertas abiertas.").ok).toBe(true);
+
+  for (const rechazada of [
+    "Hasta 2000 facturas pendientes.",
+    "Hasta 2000 contratos.",
+    "Hasta 2 mil facturas.",
+    "Hay 2000 alertas abiertas.",
+    "Hay 2 mil alertas abiertas.",
+  ]) {
+    const res = evaluar(rechazada);
+    expect(res.ok).toBe(false);
+    expect(res.violaciones.map((v) => v.codigo)).toContain(
+      "NUMERO_NO_RESPALDADO",
+    );
+  }
+});

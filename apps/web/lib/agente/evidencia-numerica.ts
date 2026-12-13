@@ -114,6 +114,27 @@ const campoPorcentaje = /(?:porcentaje|percent|percentage|pct)$/i;
 const camposCotaSuperior = new Set(["cotaSuperiorAlertasOperativas"]);
 const calificadorCotaSuperior =
   /\b(?:hasta|como\s+m[aá]ximo|a\s+lo\s+sumo|no\s+m[aá]s\s+de)\s*[*_`]*\s*$/i;
+const sustantivoAlerta =
+  /^[*_`]*\s+(?:(?:abiertas?|operativas?|posibles?|nuevas?|vigentes?|activas?|pendientes?)\s+)?[*_`]*alertas?\b/u;
+const sustantivoAlertaConEscala =
+  /^[*_`]*\s+(?:de\s+)?(?:(?:abiertas?|operativas?|posibles?|nuevas?|vigentes?|activas?|pendientes?)\s+)?[*_`]*alertas?\b/u;
+
+function respaldaCotaSuperiorAlerta(
+  e: Evidencia,
+  antes: string,
+  despues: string,
+  valor: string,
+  conEscala: boolean,
+): boolean {
+  const patronSustantivo = conEscala
+    ? sustantivoAlertaConEscala
+    : sustantivoAlerta;
+  return (
+    calificadorCotaSuperior.test(antes.normalize("NFKC")) &&
+    patronSustantivo.test(despues.normalize("NFKC").toLowerCase()) &&
+    e.cotasSuperiores.has(valor)
+  );
+}
 
 function decimal(crudo: string) {
   return crudo
@@ -371,24 +392,32 @@ export function cifrasRespaldadas(
           despues,
         );
       if (signo) return rechazar(resto, m.index, m[0]);
-      if (esConteo && !prefijo && !unidad) {
+      if (!prefijo && !unidad) {
         const { unidades, divisor } = fraccionDecimal(cifra);
         const escalado = unidades * 10n ** BigInt(ceros);
-        if (
-          escalado % divisor !== 0n ||
-          !e.numeros.conteo.has(String(escalado / divisor))
-        )
+        if (escalado % divisor === 0n) {
+          const valorEscalado = String(escalado / divisor);
+          if (
+            respaldaCotaSuperiorAlerta(e, antes, despues, valorEscalado, true)
+          ) {
+            continue;
+          }
+          if (esConteo) {
+            if (!e.numeros.conteo.has(valorEscalado))
+              return rechazar(resto, m.index, m[0]);
+            continue;
+          }
+        } else if (esConteo) {
           return rechazar(resto, m.index, m[0]);
-      } else if (!montoEscalado(e, cifra, ceros))
+        }
+      }
+      if (!montoEscalado(e, cifra, ceros))
         return rechazar(resto, m.index, m[0]);
     } else if (prefijo || unidad) {
       if (!e.numeros.cop.has(valor) && !montoDerivado(e, valor))
         return rechazar(resto, m.index, m[0]);
-    } else if (
-      calificadorCotaSuperior.test(antes) &&
-      e.cotasSuperiores.has(valor)
-    ) {
-      // Cota superior: solo respalda la cifra si viene precedida por calificador de cota.
+    } else if (respaldaCotaSuperiorAlerta(e, antes, despues, valor, false)) {
+      // Cota superior de alertas: requiere calificador de cota y sustantivo alerta(s).
     } else if (
       /^(?:19|20)\d{2}$/.test(crudo) &&
       !/^\s+(?:contratos|habitantes|hogares|proveedores|entidades)\b/i.test(
