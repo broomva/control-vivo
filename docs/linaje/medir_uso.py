@@ -83,7 +83,7 @@ def claude(dirs, t0, t1, incluir):
         for o in candidatos:
             m, u = o["message"], o["message"]["usage"]
             clave = (m.get("id"), o.get("requestId"))
-            if clave in vistos or m.get("model") == "<synthetic>":
+            if m.get("model") == "<synthetic>" or (clave != (None, None) and clave in vistos):
                 continue
             vistos.add(clave)
             c = agg[m.get("model", "?")]
@@ -121,10 +121,12 @@ def codex(dirs, t0, t1, incluir):
                 n += 1
                 incluida = incluida or nombra_proyecto(p.get("content", ""))
             elif o.get("type") == "event_msg" and p.get("type") == "token_count" and p.get("info"):
-                total = p["info"].get("total_token_usage") or {}
+                total = p["info"].get("total_token_usage")
+                if not total:
+                    continue
                 delta = {k: max(total.get(k, 0) - previo[k], 0) for k in campos}
                 previo = {k: total.get(k, 0) for k in campos}
-                if dentro(o, t0, t1):
+                if dentro(o, t0, t1) and any(delta.values()):
                     deltas.append((modelo, delta))
         if not incluida:
             continue
@@ -138,25 +140,37 @@ def codex(dirs, t0, t1, incluir):
 
 
 def gemini(dirs, t0, t1, incluir):
+    """Igual que Claude: la sesión cuenta por su ruta o por sus primeros
+    mensajes del usuario, nunca por lo que respondió el modelo."""
     agg = collections.defaultdict(collections.Counter)
     ses = collections.defaultdict(set)
     for f in archivos(dirs, "tmp/*/chats/*.json*", recursivo=False):
         if os.path.getmtime(f) < t0:
             continue
-        if not any(x in f for x in incluir):
-            with open(f, errors="replace") as fh:
-                if "control-vivo" not in fh.read(120000):
-                    continue
-        vistos = set()
+        incluida = any(x in f for x in incluir)
+        usuarios, vistos, candidatos = 0, set(), []
         for linea in open(f, errors="replace"):
             try:
                 o = json.loads(linea)
             except ValueError:
                 continue
-            tk = o.get("tokens")
-            if not tk or not dentro(o, t0, t1) or o.get("id") in vistos:
+            if not isinstance(o, dict):
                 continue
-            vistos.add(o.get("id"))
+            if o.get("type") == "user" and usuarios < 4:
+                usuarios += 1
+                incluida = incluida or nombra_proyecto(o.get("content", ""))
+            tk = o.get("tokens")
+            if not tk or not dentro(o, t0, t1):
+                continue
+            if o.get("id") is not None:
+                if o["id"] in vistos:
+                    continue
+                vistos.add(o["id"])
+            candidatos.append(o)
+        if not incluida:
+            continue
+        for o in candidatos:
+            tk = o["tokens"]
             c = agg[o.get("model", "?")]
             c["entrada"] += tk.get("input", 0) - tk.get("cached", 0)
             c["cache"] += tk.get("cached", 0)
