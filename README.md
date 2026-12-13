@@ -55,4 +55,4 @@ Next.js sirve las pantallas y Better Auth resuelve la sesión. Las acciones de g
 
 ## Equipo J&C
 
-Escribimos todo el código de Control Vivo durante el GovTech Hackathon 2026, para el [reto Reconstrucción con el PNUD](https://hack.usecroma.com/retos/gasto-de-la-emergencia).
+Escribimos todo el código de Control Vivo durante el GovTech Hackathon 2026, para el [reto Reconstrucción, planteado por el PNUD y SIGOB](https://hack.usecroma.com/retos/gasto-de-la-emergencia).
