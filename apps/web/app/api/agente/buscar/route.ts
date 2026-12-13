@@ -3,6 +3,7 @@ import {
   ErrorBusqueda,
   solicitudBusqueda,
 } from "@/lib/agente/busqueda";
+import { contieneDatoPrivado } from "@/lib/agente/guarda-salida";
 import { respuestaError, respuestaJson } from "../../lecturas/compartido";
 import { exigirAgente } from "../compartido";
 
@@ -12,7 +13,7 @@ export async function POST(solicitud: Request) {
   const entrada = solicitudBusqueda.safeParse(
     await solicitud.json().catch(() => null),
   );
-  if (!entrada.success)
+  if (!entrada.success || contieneDatoPrivado(entrada.data.consulta))
     return respuestaError(
       "CONSULTA_INVALIDA",
       "Revise la consulta y la URL HTTPS.",

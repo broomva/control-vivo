@@ -36,10 +36,9 @@ const lectura = z.object({
 });
 
 function limpio(texto: string, limite: number) {
-  return texto
-    .replace(/[\p{Cc}\p{Cf}]/gu, " ")
-    .trim()
-    .slice(0, limite);
+  const limpio = texto.replace(/[\p{Cc}\p{Cf}]/gu, " ").trim();
+  if (limpio.length <= limite) return limpio;
+  return limpio.slice(0, limite).replace(/\S*$/u, "").trimEnd();
 }
 
 function resultado(

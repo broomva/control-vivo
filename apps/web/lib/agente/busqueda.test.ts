@@ -45,7 +45,7 @@ test("búsqueda y lectura usan los contratos v2 y acotan el texto recibido", asy
         titulo: "Mercado",
         url,
         dominio: "mercado.example",
-        fragmento: "A B C " + "x".repeat(594),
+        fragmento: "A B C",
       },
     ]);
     expect(Date.parse(resultado.consultadoEn)).toBeFinite();
@@ -124,7 +124,7 @@ async function comprobarFragmento(texto: string) {
 }
 test("la limpieza separa los números a ambos lados del salto", async () => {
   const permite = await comprobarFragmento("Precio: 25\n30 unidades");
-  expect(permite("25 unidades")).toBe(true);
+  expect(permite("25")).toBe(true);
   expect(permite("30 unidades")).toBe(true);
   expect(permite("2530 unidades")).toBe(false);
 });
@@ -138,4 +138,35 @@ test("la cifra web conserva su clase y su moneda", async () => {
   expect(precio("$ 25.000")).toBe(true);
   expect(precio("25.000 unidades")).toBe(false);
   expect(precio("USD 25.000")).toBe(false);
+});
+
+test.each([
+  ["$28.500", "$28.500", true],
+  ["$28.500", "$28500", false],
+  ["USD 1,200", "USD 1,200", true],
+  ["USD 1,200", "USD 1.2", false],
+  ["25 mil pesos", "25 mil pesos", true],
+  ["25 mil pesos", "$25", false],
+  ["12%", "12%", true],
+  ["Hay 25 proveedores", "25%", false],
+  ["25 cajas", "25 carpas", false],
+  ["USD 1,200", "USD １,２００", false],
+  ["USD 1,200", "USD\u00a01,200", true],
+  ["x".repeat(595) + " $28.500", "$28", false],
+] as const)("evidencia textual %s para %s", async (fragmento, cita, permitido) => {
+  expect((await comprobarFragmento(fragmento))(cita)).toBe(permitido);
+});
+test("ignora por completo las búsquedas malformadas", () => {
+  const datos = {
+    herramienta: "buscar_en_la_web",
+    salida: { resultados: [{ url, fragmento: "35", total: 35 }] },
+  };
+  for (const texto of ["35", url])
+    expect(
+      evaluarGuardaSalida({
+        texto,
+        resultadosHerramientas: [datos],
+        urlBase: "https://control.example",
+      }).ok,
+    ).toBe(false);
 });

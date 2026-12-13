@@ -32,6 +32,7 @@ import {
   campoExcluido,
   cifrasRespaldadas,
   crearEvidenciaNumerica,
+  omitirCitasWeb,
   registrarFragmento,
   registrarMedida,
   registrarTexto,
@@ -149,6 +150,14 @@ const PATRON_DOMINIO_CUALQUIER_TLD =
  * Normaliza NFKC, elimina caracteres invisibles/de ancho cero y convierte
  * dígitos decimales Unicode a dígitos ASCII `0-9`.
  */
+export function contieneDatoPrivado(texto: string): boolean {
+  const normalizado = normalizarTextoGuarda(texto);
+  return [...PATRONES_DOCUMENTO, ...PATRONES_SECRETO].some((patron) => {
+    patron.lastIndex = 0;
+    return patron.test(normalizado);
+  });
+}
+
 export function normalizarTextoGuarda(texto: string): string {
   return digitosAscii(texto.normalize("NFKC").replace(PATRON_INVISIBLES, ""));
 }
@@ -265,18 +274,27 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
     }
   }
   const urlsWeb = new Set<string>();
+  const citasWeb = new Set<string>();
   for (const resultado of resultados) {
+    if (
+      !resultado ||
+      typeof resultado !== "object" ||
+      !("herramienta" in resultado) ||
+      resultado.herramienta !== "buscar_en_la_web"
+    ) {
+      visitar(resultado);
+      continue;
+    }
     const busqueda = evidenciaBusqueda.safeParse(resultado);
-    if (busqueda.success) {
-      const { resultados, consultadoEn } = busqueda.data.salida;
-      visitar(consultadoEn, "consultadoEn");
-      for (const item of resultados) {
-        urlsWeb.add(item.url);
-        registrarFragmento(evidencia, normalizarTextoGuarda(item.fragmento));
-      }
-    } else visitar(resultado);
+    if (!busqueda.success) continue;
+    const { resultados: paginas, consultadoEn } = busqueda.data.salida;
+    visitar(consultadoEn, "consultadoEn");
+    for (const pagina of paginas) {
+      urlsWeb.add(pagina.url);
+      registrarFragmento(citasWeb, pagina.fragmento);
+    }
   }
-  return { ...evidencia, identificadoresExactos, urlsWeb };
+  return { ...evidencia, identificadoresExactos, urlsWeb, citasWeb };
 }
 export type EvidenciaHerramientas = ReturnType<
   typeof extraerEvidenciaDeHerramientas
@@ -458,7 +476,21 @@ export function evaluarGuardaSalida(params: {
 
   // La numeración de lista no es un dato. Se conserva en el mensaje enviado y
   // las reglas de privacidad anteriores siguen evaluando la línea completa.
-  let textoParaNumeros = textoSinIndicesDeLista(textoSinIdsNiEnlaces);
+  // Compare el original antes de NFKC y conserve todas las guardas de privacidad anteriores.
+  let baseNumerica = textoSinIdsNiEnlaces;
+  if (evidencia.citasWeb.size) {
+    const sinInternos = sinExternas.replace(PATRON_URL_EXPLICITA, (cita) =>
+      mapaEnlaces.has(limpiarPuntuacionFinalUrl(normalizarTextoGuarda(cita)))
+        ? " · "
+        : cita,
+    );
+    baseNumerica = normalizarTextoGuarda(
+      omitirCitasWeb(sinInternos, evidencia.citasWeb),
+    );
+    for (const id of evidencia.identificadoresExactos)
+      baseNumerica = baseNumerica.split(id).join(" · ");
+  }
+  let textoParaNumeros = textoSinIndicesDeLista(baseNumerica);
   // Para funcionarios, los códigos de rubro permitidos (ej. AGU-01) no deben fallar como cifra suelta "01"
   if (esFuncionario) {
     for (const patron of PATRONES_CODIGO_RUBRO) {

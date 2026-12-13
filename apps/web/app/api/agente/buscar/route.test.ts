@@ -45,6 +45,24 @@ test("autentica antes de consultar Firecrawl, valida entrada y falla cerrado sin
     );
     expect(red).not.toHaveBeenCalled();
     process.env.FIRECRAWL_API_KEY = randomUUID();
+    for (const consulta of [
+      "NIT 900 123 456 7",
+      "cédula 12345678",
+      "+57 300 123 45 67",
+      "Bearer " + randomUUID(),
+    ]) {
+      const rechazo = await POST(peticion({ consulta }));
+      expect(rechazo.status).toBe(400);
+      expect((await rechazo.json()).error.codigo).toBe("CONSULTA_INVALIDA");
+      expect(red).not.toHaveBeenCalled();
+    }
+    red.mockResolvedValueOnce(
+      Response.json({ success: true, data: { web: [] } }),
+    );
+    expect(
+      (await POST(peticion({ consulta: "precio cemento gris 50 kg" }))).status,
+    ).toBe(200);
+    expect(red).toHaveBeenCalledTimes(1);
     red.mockResolvedValue(
       new Response("detalle del proveedor", { status: 429 }),
     );

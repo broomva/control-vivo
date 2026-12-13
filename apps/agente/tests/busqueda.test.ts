@@ -21,6 +21,9 @@ test("la búsqueda está disponible por alcance y reserva como máximo dos llama
   expect(herramientaPermitidaParaAlcance("buscar_en_la_web", "denegado")).toBe(
     false,
   );
+  expect(
+    herramientaPermitidaParaAlcance("buscar_en_la_web", "interno", true),
+  ).toBe(false);
   let estado = crearEstadoInicial();
   const actualizarEstado = (
     fn: (s: EstadoSesionAgente) => EstadoSesionAgente,

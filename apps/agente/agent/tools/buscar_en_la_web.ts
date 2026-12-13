@@ -35,6 +35,7 @@ export default defineDynamic((ctx) =>
   herramientaPermitidaParaAlcance(
     "buscar_en_la_web",
     resolverAlcanceSesion(ctx.session.auth.current, ctx.session.schedule),
+    ctx.session.schedule !== undefined,
   )
     ? herramientaBuscarEnLaWeb
     : null,

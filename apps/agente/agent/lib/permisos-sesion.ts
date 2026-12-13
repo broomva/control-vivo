@@ -108,7 +108,7 @@ export function herramientaPermitidaParaAlcance(
   alcance: AlcanceSesion,
   ronda = false,
 ): boolean {
-  if (alcance === "denegado") {
+  if (alcance === "denegado" || (ronda && herramienta === "buscar_en_la_web")) {
     return false;
   }
   if (alcance === "whatsapp_publico") {
