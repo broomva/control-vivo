@@ -20,7 +20,7 @@ function clave(t: string) {
 
 function enlace(url: string, etiqueta: string) {
   return (
-    <a href={url} rel="noreferrer" target="_blank">
+    <a href={url} rel="noopener noreferrer" target="_blank">
       {etiqueta} <Icono tipo="salir" />
     </a>
   );
