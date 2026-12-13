@@ -1,4 +1,5 @@
 // Sondeo de cobertura. Nunca publica ni imprime el cuerpo de una consulta.
+import { leerPublicado } from "./publicar";
 import { consultarPaginado } from "./socrata";
 import {
   type ContratoInstantanea,
@@ -40,9 +41,8 @@ export function limitarSondeo(
 if (import.meta.main) {
   const clave = process.env.CROMA_API_KEY;
   if (!clave) throw new Error("Falta la credencial de Croma.");
-  const contratos: ContratoInstantanea[] = await Bun.file(
-    "apps/web/public/datos/sismo/contratos.json",
-  ).json();
+  const contratos =
+    await leerPublicado<ContratoInstantanea[]>("contratos.json");
   const contrato = contratos.find(
     (c) =>
       c.proveedor.tipo === "juridica" &&

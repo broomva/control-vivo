@@ -133,7 +133,13 @@ const tarde: ProveedorInstantanea = {
   nit: "9001234550",
   secopRegistradoEn: "2026-08-20",
   senales: [
-    { codigo: "REGISTRO_SECOP_POSTERIOR", detalle: "Registro posterior" },
+    {
+      codigo: "REGISTRO_SECOP_POSTERIOR",
+      detalle: "Registro posterior",
+      fuente: "qmzu-gj57",
+      fechaFuente: "2026-12-12",
+      tipoFechaFuente: "corte",
+    },
   ],
 };
 const reciente: ProveedorInstantanea = {
@@ -141,20 +147,44 @@ const reciente: ProveedorInstantanea = {
   nit: "900123459",
   ruesMatriculadoEn: "2026-05-01",
   ciiu: "4111",
-  senales: [{ codigo: "EMPRESA_RECIENTE", detalle: "Matrícula reciente" }],
+  senales: [
+    {
+      codigo: "EMPRESA_RECIENTE",
+      detalle: "Matrícula reciente",
+      fuente: "c82u-588k",
+      fechaFuente: "2026-12-12",
+      tipoFechaFuente: "registro",
+    },
+  ],
 };
 const inactiva: ProveedorInstantanea = {
   ...normal,
   nit: "900123460",
   estadoMatricula: "CANCELADA",
-  senales: [{ codigo: "MATRICULA_NO_ACTIVA", detalle: "Matrícula no activa" }],
+  senales: [
+    {
+      codigo: "SANCION_PREVIA",
+      detalle: "Sanción previa",
+      fuente: "4n4q-k399",
+      fechaFuente: "2026-12-12",
+      tipoFechaFuente: "registro",
+    },
+  ],
 };
 const sinDatos: ProveedorInstantanea = {
   ...normal,
   nit: "900123461",
   ciiu: null,
   ruesMatriculadoEn: null,
-  senales: [{ codigo: "SIN_REGISTRO_ABIERTO", detalle: "Sin cruce" }],
+  senales: [
+    {
+      codigo: "SIN_REGISTRO_ABIERTO",
+      detalle: "Sin cruce",
+      fuente: "c82u-588k",
+      fechaFuente: "2026-12-12",
+      tipoFechaFuente: "corte",
+    },
+  ],
 };
 
 function contrato(
@@ -276,12 +306,65 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
   });
   expect(r.contratos[7]).toMatchObject({
     alertas: ["PROVEEDOR_EN_REVISION"],
-    senalesRegistro: ["MATRICULA_NO_ACTIVA"],
+    senalesRegistro: ["SANCION_PREVIA"],
   });
   expect(r.contratos[9]).toMatchObject({ motivo: "MONTO_CERO", valorCop: "0" });
   expect(r.contratos[10]).toMatchObject({
     motivo: "REGISTRO_INCOMPLETO",
     senalesRegistro: ["SIN_REGISTRO_ABIERTO"],
+  });
+
+  // Proveedores anonimizados por declaraciones_contradictorias o sin_declaracion_verificada
+  // vuelven a REGISTRO_INCOMPLETO (no PERSONA_NATURAL), y MONTO_CERO sigue primero.
+  const rMotivos = await reproducir(
+    {
+      corteDatos: "2026-09-01",
+      motorCommit: "motor de prueba",
+      proveedores: [],
+      contratos: [
+        contrato("NV1", normal, {
+          proveedor: {
+            id: "pn-0098",
+            nombre: null,
+            tipo: "natural",
+            motivoAnonimizacion: "sin_declaracion_verificada",
+          },
+          objeto: null,
+        }),
+        contrato("NV2", normal, {
+          proveedor: {
+            id: "pn-0099",
+            nombre: null,
+            tipo: "natural",
+            motivoAnonimizacion: "declaraciones_contradictorias",
+          },
+          objeto: null,
+        }),
+        contrato("NV3", normal, {
+          valorCop: "0",
+          proveedor: {
+            id: "pn-0100",
+            nombre: null,
+            tipo: "natural",
+            motivoAnonimizacion: "sin_declaracion_verificada",
+          },
+          objeto: null,
+        }),
+      ],
+    },
+    randomUUID(),
+  );
+  expect(rMotivos.contratos[0]).toMatchObject({
+    decision: "no_evaluado",
+    motivo: "REGISTRO_INCOMPLETO",
+  });
+  expect(rMotivos.contratos[1]).toMatchObject({
+    decision: "no_evaluado",
+    motivo: "REGISTRO_INCOMPLETO",
+  });
+  expect(rMotivos.contratos[2]).toMatchObject({
+    decision: "no_evaluado",
+    motivo: "MONTO_CERO",
   });
   expect(r.totales.noEvaluados.porMotivo).toEqual({
     PERSONA_NATURAL: { n: 1, valorCop: "9007199254740993" },

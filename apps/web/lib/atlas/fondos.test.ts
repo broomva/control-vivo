@@ -74,7 +74,7 @@ test("la factura sin pagar y el saldo sin facturar no cuentan como pagos", () =>
       ...c,
       proveedor: { tipo: "natural", id: "pn", nombre: "Reservado" },
     }),
-  ).toBe("Persona natural");
+  ).toBe("Proveedor anonimizado");
   expect(fuenteSenal("REGISTRO_SECOP_POSTERIOR")).toEqual(["qmzu-gj57"]);
   expect(puntoMunicipio("27660")).toBeDefined();
 });

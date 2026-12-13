@@ -9,6 +9,7 @@ const esquemaSenal = z.object({
   detalle: z.string().trim().min(1),
   fuente: z.string().optional().catch(undefined),
   fechaFuente: z.iso.date().optional().catch(undefined),
+  tipoFechaFuente: z.enum(["registro", "corte"]).optional().catch(undefined),
 });
 export const esquemaEmpresa = z.object({
   nit: z.string(),

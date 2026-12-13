@@ -205,7 +205,7 @@ test("publica solo conteos e importes agregados de personas naturales", () => {
     "",
   );
   expect(datos.registros).toEqual([]);
-  expect(datos.personasNaturales).toEqual({
+  expect(datos.proveedoresAnonimizados).toEqual({
     filas: 2,
     contratos: 1,
     sumaFilasCop: "18014398509481986",
@@ -313,16 +313,18 @@ test("los complementos publicados conservan el corte SECOP II sin datos personal
       JSON.stringify(datos).match(/CO1\.PCCNTR\.\d+/g) ?? [];
     expect(idsPublicados.every((id) => juridicos.has(id))).toBe(true);
     expect(asociados.every((id: string) => juridicos.has(id))).toBe(true);
-    expect(Object.keys(datos.personasNaturales).sort()).toEqual([
+    expect(datos.limites[0]).not.toMatch(/personas naturales/i);
+    expect(datos.limites[0]).toContain("proveedores anonimizados");
+    expect(Object.keys(datos.proveedoresAnonimizados).sort()).toEqual([
       "contratos",
       "filas",
       "sumaFilasCop",
     ]);
     expect(datos.total.filas).toBe(
-      asociados.length + datos.personasNaturales.filas,
+      asociados.length + datos.proveedoresAnonimizados.filas,
     );
     expect(datos.total.contratos).toBe(
-      datos.contratosConRegistro + datos.personasNaturales.contratos,
+      datos.contratosConRegistro + datos.proveedoresAnonimizados.contratos,
     );
     if (nombre === "facturas")
       expect(datos.total.pagoConfirmado).toEqual({

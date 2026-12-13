@@ -1,12 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { esMunicipioValido, municipioPorCodigo } from "@control-vivo/ontology";
 import {
   type ContratoInstantanea,
   canonicalizarNitJuridico,
+  esFechaCalendarioIso,
+  exigirPrivacidadSalida,
   type FlujoInstantanea,
   type MetaInstantanea,
+  notaSinDatoRegistro,
   type ProveedorInstantanea,
   type SemanaInstantanea,
   type TerritorioInstantanea,
@@ -146,16 +156,33 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
     let pagado = 0n;
     let facturado = 0n;
     const entidades = new Set<string>();
+    const entidadesNit = new Set<string>();
     const municipios = new Set<string>();
     let pn = 0;
+    let contradictorias = 0;
+    let sinDeclaracion = 0;
 
     for (const c of contratos) {
       valor += BigInt(c.valorCop);
       pagado += BigInt(c.pagadoCop);
       facturado += BigInt(c.facturadoCop);
       entidades.add(c.entidad.nombre);
+      const idEnt = canonicalizarNitJuridico(c.entidad.nit);
+      if (idEnt) entidadesNit.add(idEnt.base9);
       municipios.add(c.entidad.divipola);
-      if (c.proveedor.tipo === "natural") pn += 1;
+      if (c.proveedor.tipo === "natural") {
+        if (
+          c.proveedor.motivoAnonimizacion === "declaraciones_contradictorias"
+        ) {
+          contradictorias += 1;
+        } else if (
+          c.proveedor.motivoAnonimizacion === "sin_declaracion_verificada"
+        ) {
+          sinDeclaracion += 1;
+        } else {
+          pn += 1;
+        }
+      }
     }
 
     expect(meta.totales.contratos).toBe(contratos.length);
@@ -163,8 +190,13 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
     expect(meta.totales.pagadoCop).toBe(pagado.toString());
     expect(meta.totales.facturadoCop).toBe(facturado.toString());
     expect(meta.totales.entidades).toBe(entidades.size);
+    expect(meta.totales.entidadesNit).toBe(entidadesNit.size);
     expect(meta.totales.proveedoresJuridicos).toBe(proveedores.length);
     expect(meta.totales.contratosPersonaNatural).toBe(pn);
+    expect(meta.totales.contratosDeclaracionesContradictorias).toBe(
+      contradictorias,
+    );
+    expect(meta.totales.contratosSinDeclaracionVerificada).toBe(sinDeclaracion);
     expect(meta.totales.municipios).toBe(municipios.size);
     expect(territorio.length).toBe(municipios.size);
 
@@ -253,6 +285,185 @@ describe("instantánea real del sismo · conservación del dinero en flujo.json"
       if (n.capa !== "estado") {
         expect(salidas.get(n.id) ?? 0n).toBe(esperado);
       }
+    }
+  });
+});
+
+describe("instantánea real del sismo · clasificación de señales y texto al visitante", () => {
+  test("toda señal publicada lleva fuente resuelta en meta.fuentes y fechaFuente de calendario real (YYYY-MM-DD), sin ACTIVIDAD_DISTINTA, MATRICULA_NO_ACTIVA ni SIN_RENOVAR", () => {
+    const codigosProhibidos = new Set([
+      "ACTIVIDAD_DISTINTA",
+      "MATRICULA_NO_ACTIVA",
+      "SIN_RENOVAR",
+    ]);
+    const idsFuentes = new Set(meta.fuentes.map((f) => f.id));
+    const notaSinDatoEsperada = notaSinDatoRegistro(meta.corteDatos);
+    for (const p of proveedores) {
+      for (const s of p.senales) {
+        expect(codigosProhibidos.has(s.codigo)).toBe(false);
+        expect(idsFuentes.has(s.fuente)).toBe(true);
+        expect(esFechaCalendarioIso(s.fechaFuente)).toBe(true);
+        expect(s.fechaFuente >= "1950-01-01").toBe(true);
+        expect(["registro", "corte"]).toContain(s.tipoFechaFuente);
+        if (s.codigo === "REGISTRO_SECOP_POSTERIOR") {
+          expect(s.tipoFechaFuente).toBe("corte");
+        }
+      }
+      if (p.notaRegistro != null) {
+        const esSinDato = p.notaRegistro === notaSinDatoEsperada;
+        const esRenovacion =
+          /^Última renovación visible en el registro abierto: \d{4} \((?:actualizado|corte) \d{4}-\d{2}-\d{2}\)\.$/.test(
+            p.notaRegistro,
+          );
+        expect(esSinDato || esRenovacion).toBe(true);
+        if (esSinDato) {
+          expect(
+            p.senales.some((s) => s.codigo === "SIN_REGISTRO_ABIERTO"),
+          ).toBe(false);
+        }
+      }
+    }
+  });
+
+  test("meta.advertencias y detalles de señales no exponen nombres de columnas, (null) ni identificadores crudos de conjuntos", () => {
+    const textos = [
+      ...meta.advertencias,
+      ...proveedores.flatMap((p) => p.senales.map((s) => s.detalle)),
+    ];
+    for (const t of textos) {
+      expect(t).not.toMatch(/\btipodocproveedor\b/i);
+      expect(t).not.toMatch(/\(null\)/i);
+      expect(t).not.toMatch(/\b[a-z0-9]{4}-[a-z0-9]{4}\b/);
+    }
+    expect(
+      meta.advertencias.some((a) =>
+        a.includes(
+          `${meta.totales.entidades} unidades contratantes (${meta.totales.entidadesNit} NIT)`,
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  test("privacidad cruzada sobre todos los JSON publicados en public/datos/sismo/: ningún proveedor anonimizado aparece fuera de campos explícitos de entidad contratante", () => {
+    const anonContratos = contratos.filter(
+      (c) => c.proveedor.tipo === "natural",
+    );
+    const idsAnon = new Set(anonContratos.map((c) => c.id));
+    const nitsPublicados = new Set(proveedores.map((p) => p.nit));
+
+    // Todo contrato anonimizado lleva motivoAnonimizacion explícito, id opaco pn-NNNN, nombre null y objeto null
+    for (const c of anonContratos) {
+      const motivo = c.proveedor.motivoAnonimizacion;
+      expect(
+        motivo === "persona_natural" ||
+          motivo === "declaraciones_contradictorias" ||
+          motivo === "sin_declaracion_verificada",
+      ).toBe(true);
+      expect(c.proveedor.id).toMatch(/^pn-\d{4}$/);
+      expect(c.proveedor.nombre).toBeNull();
+      expect(c.objeto).toBeNull();
+    }
+
+    // Ningún nodo de flujo.json puede llevar un id opaco pn-NNNN
+    for (const nodo of flujo.nodos) {
+      expect(nodo.id).not.toMatch(/\bpn-\d{4}\b/);
+    }
+
+    // Ningún archivo JSON publicado fuera de contratos.json puede contener un id opaco pn-NNNN,
+    // y los archivos de ejecución/proveedores/sanciones/agregados nunca mencionan un id de contrato anonimizado.
+    const archivosJson = readdirSync(DIR_SISMO)
+      .filter((f) => f.endsWith(".json"))
+      .sort();
+    expect(archivosJson.length).toBeGreaterThanOrEqual(6);
+
+    const archivosIndiceContratos = new Set([
+      "adiciones.json",
+      "competencia.json",
+      "contratos.json",
+      "inversion.json",
+      "reproduccion.json",
+    ]);
+
+    for (const archivo of archivosJson) {
+      const texto = readFileSync(join(DIR_SISMO, archivo), "utf8");
+      if (archivo !== "contratos.json") {
+        expect(texto).not.toMatch(/\bpn-\d{4}\b/);
+      }
+      if (!archivosIndiceContratos.has(archivo)) {
+        const idsEnArchivo = texto.match(/CO1\.PCCNTR\.\d+/g) ?? [];
+        for (const id of idsEnArchivo) {
+          expect(idsAnon.has(id)).toBe(false);
+        }
+      }
+    }
+
+    // Los NIT en proveedores.json son exactamente los publicados como persona jurídica en contratos.json
+    const nitsEnContratos = new Set(
+      contratos
+        .filter((c) => c.proveedor.tipo === "juridica")
+        .map((c) => c.proveedor.id),
+    );
+    expect(nitsPublicados).toEqual(nitsEnContratos);
+  });
+
+  test("escaneo de privacidad falla si se planta un nombre anonimizado en necesidad.json o en territorio.json (sin exponer el nombre en el error)", () => {
+    const nombrePlantado = "CAMILA PLANTADA SINTETICA";
+    const scratch = mkdtempSync(join(tmpdir(), "control-vivo-privacidad-"));
+    try {
+      const necesidad = JSON.parse(
+        readFileSync(join(DIR_SISMO, "necesidad.json"), "utf8"),
+      ) as Record<string, unknown>;
+      const necesidadPlantada = {
+        ...necesidad,
+        notaPrueba: `Observación de ${nombrePlantado}`,
+      };
+      const territorioPlantado = [
+        ...territorio.slice(0, 1).map((t) => ({
+          ...t,
+          municipio: `${t.municipio} ${nombrePlantado}`,
+        })),
+        ...territorio.slice(1),
+      ];
+      const rutaNec = join(scratch, "necesidad.json");
+      const rutaTer = join(scratch, "territorio.json");
+      writeFileSync(rutaNec, JSON.stringify(necesidadPlantada));
+      writeFileSync(rutaTer, JSON.stringify(territorioPlantado));
+
+      const identidades = [
+        { nombresNormalizados: [nombrePlantado], documentos: [] },
+      ];
+
+      // Caso 1: fuga plantada en necesidad.json (bytes crudos)
+      let errNec: Error | null = null;
+      try {
+        exigirPrivacidadSalida(
+          { "necesidad.json": readFileSync(rutaNec) },
+          identidades,
+        );
+      } catch (e) {
+        errNec = e as Error;
+      }
+      expect(errNec).not.toBeNull();
+      expect(errNec?.message).toBe("ERR_PRIVACIDAD_SALIDA:#1:nombre:1");
+      expect(errNec?.message).not.toContain("notaPrueba");
+      expect(errNec?.message).not.toContain(nombrePlantado);
+
+      // Caso 2: fuga plantada en territorio.json (bytes crudos)
+      let errTer: Error | null = null;
+      try {
+        exigirPrivacidadSalida(
+          { "territorio.json": readFileSync(rutaTer) },
+          identidades,
+        );
+      } catch (e) {
+        errTer = e as Error;
+      }
+      expect(errTer).not.toBeNull();
+      expect(errTer?.message).toBe("ERR_PRIVACIDAD_SALIDA:#1:nombre:1");
+      expect(errTer?.message).not.toContain("municipio");
+      expect(errTer?.message).not.toContain(nombrePlantado);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
     }
   });
 });
