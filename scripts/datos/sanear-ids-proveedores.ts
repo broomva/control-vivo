@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   esProveedorJuridicoVerificado,
@@ -89,58 +89,105 @@ export function sanearContratos<T extends ContratoConProveedor>(
   };
 }
 
-async function ejecutar(directorio: string) {
+function esObjetoPlano(valor: unknown): valor is Record<string, unknown> {
+  if (typeof valor !== "object" || valor === null || Array.isArray(valor)) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(valor);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Lee y valida `contratos.json`, `proveedores.json` y `publicacion.json` antes
+ * de escribir nada, genera ambos archivos en temporales del mismo directorio y
+ * los reemplaza por `rename` (`contratos.json` al final). Cualquier error de
+ * lectura, parseo o escritura deja los originales intactos.
+ */
+export async function sanearDirectorio(directorio: string): Promise<{
+  contratosTotal: number;
+  reemplazados: number;
+  cambiados: number;
+  proveedoresUnicos: number;
+}> {
   const rutaContratos = join(directorio, "contratos.json");
   const rutaProveedores = join(directorio, "proveedores.json");
   const rutaPublicacion = join(directorio, "publicacion.json");
-  const originales = JSON.parse(
-    await readFile(rutaContratos, "utf8"),
-  ) as ContratoConProveedor[];
-  const listaProveedores = JSON.parse(
-    await readFile(rutaProveedores, "utf8"),
-  ) as Array<{ nit?: string }>;
+
+  const [crudoContratos, crudoProveedores, crudoPublicacion] =
+    await Promise.all([
+      readFile(rutaContratos, "utf8"),
+      readFile(rutaProveedores, "utf8"),
+      readFile(rutaPublicacion, "utf8"),
+    ]);
+
+  const originales = JSON.parse(crudoContratos) as unknown;
+  if (!Array.isArray(originales)) {
+    throw new Error("contratos.json no contiene un arreglo válido.");
+  }
+  const listaProveedores = JSON.parse(crudoProveedores) as unknown;
+  if (!Array.isArray(listaProveedores)) {
+    throw new Error("proveedores.json no contiene un arreglo válido.");
+  }
+  const publicacion = JSON.parse(crudoPublicacion) as unknown;
+  if (!esObjetoPlano(publicacion) || !esObjetoPlano(publicacion.archivos)) {
+    throw new Error("publicacion.json no contiene un objeto archivos válido.");
+  }
+
   const nitsVerificados = new Set<string>();
-  for (const p of listaProveedores) {
+  for (const p of listaProveedores as Array<{ nit?: string }>) {
     const nit = normalizarNitPublico(p.nit);
     if (nit) nitsVerificados.add(nit);
   }
+  const contratosEntrada = originales as ContratoConProveedor[];
   const { contratos, reemplazados, proveedoresUnicos } = sanearContratos(
-    originales,
+    contratosEntrada,
     nitsVerificados,
   );
   let cambiados = 0;
-  for (let i = 0; i < originales.length; i++) {
-    if (originales[i].proveedor.id !== contratos[i].proveedor.id) {
+  for (let i = 0; i < contratosEntrada.length; i++) {
+    if (contratosEntrada[i].proveedor.id !== contratos[i].proveedor.id) {
       cambiados += 1;
     }
   }
-  const textoContratos = `${JSON.stringify(contratos, null, 2)}\n`;
-  await writeFile(rutaContratos, textoContratos, "utf8");
 
+  const textoContratos = `${JSON.stringify(contratos, null, 2)}\n`;
   const huella = createHash("sha256").update(textoContratos).digest("hex");
-  const publicacion = JSON.parse(await readFile(rutaPublicacion, "utf8")) as {
-    algoritmo: string;
-    archivos: Record<string, string>;
+  const publicacionActualizada = {
+    ...publicacion,
+    archivos: {
+      ...publicacion.archivos,
+      "contratos.json": huella,
+    },
   };
-  publicacion.archivos["contratos.json"] = huella;
-  await writeFile(
-    rutaPublicacion,
-    `${JSON.stringify(publicacion, null, 2)}\n`,
-    "utf8",
-  );
-  console.log(
-    JSON.stringify({
-      contratosTotal: contratos.length,
-      reemplazados,
-      cambiados,
-      proveedoresUnicos,
-    }),
-  );
+  const textoPublicacion = `${JSON.stringify(publicacionActualizada, null, 2)}\n`;
+
+  const sufijo = `${process.pid}.${randomUUID()}`;
+  const tmpPublicacion = join(directorio, `.publicacion.json.tmp.${sufijo}`);
+  const tmpContratos = join(directorio, `.contratos.json.tmp.${sufijo}`);
+  try {
+    await writeFile(tmpPublicacion, textoPublicacion, "utf8");
+    await writeFile(tmpContratos, textoContratos, "utf8");
+    await rename(tmpPublicacion, rutaPublicacion);
+    await rename(tmpContratos, rutaContratos);
+  } catch (error) {
+    await Promise.all([
+      rm(tmpPublicacion, { force: true }),
+      rm(tmpContratos, { force: true }),
+    ]);
+    throw error;
+  }
+
+  return {
+    contratosTotal: contratos.length,
+    reemplazados,
+    cambiados,
+    proveedoresUnicos,
+  };
 }
 
 if (import.meta.main) {
   const directorio =
     process.argv[2] ??
     join(import.meta.dir, "../../apps/web/public/datos/sismo");
-  await ejecutar(directorio);
+  console.log(JSON.stringify(await sanearDirectorio(directorio)));
 }
