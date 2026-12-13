@@ -1060,7 +1060,8 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       errorPlantado = e as Error;
     }
     expect(errorPlantado).not.toBeNull();
-    expect(errorPlantado?.message).toContain("necesidad.json:nota");
+    expect(errorPlantado?.message).toContain("necesidad.json (nombre: 1)");
+    expect(errorPlantado?.message).not.toContain(":nota");
     expect(errorPlantado?.message).not.toContain(nombrePn);
   });
 });

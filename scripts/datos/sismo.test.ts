@@ -444,7 +444,8 @@ describe("instantánea real del sismo · clasificación de señales y texto al v
         errNec = e as Error;
       }
       expect(errNec).not.toBeNull();
-      expect(errNec?.message).toContain("necesidad.json:notaPrueba");
+      expect(errNec?.message).toContain("necesidad.json (nombre: 1)");
+      expect(errNec?.message).not.toContain("notaPrueba");
       expect(errNec?.message).not.toContain(nombrePlantado);
 
       // Caso 2: fuga plantada en territorio.json
@@ -458,7 +459,8 @@ describe("instantánea real del sismo · clasificación de señales y texto al v
         errTer = e as Error;
       }
       expect(errTer).not.toBeNull();
-      expect(errTer?.message).toContain("territorio.json:[0].municipio");
+      expect(errTer?.message).toContain("territorio.json (nombre: 1)");
+      expect(errTer?.message).not.toContain("municipio");
       expect(errTer?.message).not.toContain(nombrePlantado);
     } finally {
       rmSync(scratch, { recursive: true, force: true });

@@ -100,9 +100,9 @@ export interface IdentidadAnonimizada {
 }
 
 export interface FugaPrivacidad {
-  archivo: string;
-  ruta: string;
+  archivoEtiqueta: string;
   tipo: "nombre" | "documento";
+  conteo: number;
 }
 
 export interface ContratoInstantanea {
@@ -750,7 +750,51 @@ const NOMBRES_GENERICOS_SECOP = new Set<string>([
   "NO APLICA",
 ]);
 
-function esRutaEntidadContratantePermitida(
+/**
+ * Lista cerrada de los 18 archivos de datos conocidos del corte. Solo estos
+ * nombres pueden aparecer en diagnósticos; cualquier otro archivo se reporta
+ * únicamente por su posición en la lista ordenada (`archivo#N`).
+ */
+export const ARCHIVOS_DATOS_CONOCIDOS = new Set<string>([
+  "adiciones.json",
+  "cdp.json",
+  "competencia.json",
+  "contratos.json",
+  "entregas.json",
+  "facturas.json",
+  "flujo.json",
+  "garantias.json",
+  "inversion.json",
+  "meta.json",
+  "necesidad.json",
+  "pagos.json",
+  "proveedores.json",
+  "reproduccion.json",
+  "sanciones.json",
+  "semanas.json",
+  "suspensiones.json",
+  "territorio.json",
+]);
+
+export function etiquetaSeguraArchivo(
+  archivo: string,
+  indiceUno: number,
+): string {
+  return ARCHIVOS_DATOS_CONOCIDOS.has(archivo)
+    ? archivo
+    : `archivo#${indiceUno}`;
+}
+
+const ARCHIVOS_CON_ENTIDAD_CONTRATANTE = new Set<string>([
+  "contratos.json",
+  "flujo.json",
+  "reproduccion.json",
+  "sanciones.json",
+  "inversion.json",
+  "competencia.json",
+]);
+
+function esRutaValorEntidadContratantePermitida(
   archivo: string,
   ruta: string,
   valor: string,
@@ -801,10 +845,93 @@ function esRutaEntidadContratantePermitida(
 }
 
 /**
- * Escanea todos los valores de texto de todos los archivos de salida buscando
- * nombres completos normalizados (dos o más palabras) o documentos de
- * identidades anonimizadas, omitiendo únicamente la lista explícita de rutas de
- * entidad contratante. Nunca devuelve el nombre ni el documento en los hallazgos.
+ * Redacta únicamente los VALORES de cadena en rutas explícitas de entidad
+ * contratante de los 6 archivos conocidos, conservando intactas TODAS las
+ * claves JSON, números y demás valores para el escaneo de texto crudo.
+ */
+function redactarSoloValoresEntidadContratante(
+  archivo: string,
+  valor: unknown,
+  ruta = "",
+  padre?: Record<string, unknown>,
+): unknown {
+  if (typeof valor === "string") {
+    return esRutaValorEntidadContratantePermitida(archivo, ruta, valor, padre)
+      ? ""
+      : valor;
+  }
+  if (Array.isArray(valor)) {
+    return valor.map((item, i) =>
+      redactarSoloValoresEntidadContratante(archivo, item, `${ruta}[${i}]`),
+    );
+  }
+  if (valor && typeof valor === "object") {
+    const obj = valor as Record<string, unknown>;
+    const salida: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(obj)) {
+      salida[k] = redactarSoloValoresEntidadContratante(
+        archivo,
+        v,
+        ruta ? `${ruta}.${k}` : k,
+        obj,
+      );
+    }
+    return salida;
+  }
+  return valor;
+}
+
+function compilarPatronDocumento(digitos: string): RegExp {
+  const cuerpo = digitos.split("").join("[.\\s,\\-]*");
+  return new RegExp(`(?<!\\d)${cuerpo}(?!\\d)`);
+}
+
+function prepararTextosEscaneoArchivo(
+  archivo: string,
+  contenido: unknown,
+): string[] {
+  if (typeof contenido === "string") {
+    if (ARCHIVOS_CON_ENTIDAD_CONTRATANTE.has(archivo)) {
+      try {
+        const parsed = JSON.parse(contenido) as unknown;
+        return [
+          JSON.stringify(
+            redactarSoloValoresEntidadContratante(archivo, parsed),
+          ),
+        ];
+      } catch {
+        return [contenido];
+      }
+    }
+    // Para archivos no exentos, escanear el texto crudo literal Y su forma JSON
+    // decodificada (si es JSON válido) para cubrir escapes \uXXXX, claves y números.
+    const textos = [contenido];
+    try {
+      const decodificado = JSON.stringify(JSON.parse(contenido));
+      if (decodificado !== contenido) textos.push(decodificado);
+    } catch {
+      // No es JSON: el texto crudo ya está incluido.
+    }
+    return textos;
+  }
+
+  if (ARCHIVOS_CON_ENTIDAD_CONTRATANTE.has(archivo)) {
+    return [
+      JSON.stringify(redactarSoloValoresEntidadContratante(archivo, contenido)),
+    ];
+  }
+  return [JSON.stringify(contenido)];
+}
+
+/**
+ * Escanea el TEXTO CRUDO de cada archivo (claves JSON, números, valores de
+ * texto, separadores en documentos) y cada NOMBRE de archivo buscando nombres
+ * normalizados (2+ palabras) o documentos de identidades anonimizadas,
+ * omitiendo únicamente los valores de cadena de rutas explícitas de entidad
+ * contratante en los 6 archivos conocidos.
+ *
+ * Los diagnósticos no incluyen ningún dato de entrada: solo la etiqueta segura
+ * del archivo (nombre conocido o posición `archivo#N`), el tipo y el conteo.
  */
 export function auditarPrivacidadSalida(
   archivos: Readonly<Record<string, unknown>>,
@@ -830,54 +957,59 @@ export function auditarPrivacidadSalida(
   }
   if (nombres.size === 0 && documentos.size === 0) return [];
 
-  const fugas: FugaPrivacidad[] = [];
+  const listaNombres = [...nombres];
+  const patronesDoc = [...documentos].map(compilarPatronDocumento);
 
-  function recorrer(
-    archivo: string,
-    valor: unknown,
-    ruta: string,
-    padre?: Record<string, unknown>,
-  ) {
-    if (typeof valor === "string") {
-      if (esRutaEntidadContratantePermitida(archivo, ruta, valor, padre)) {
-        return;
+  const fugas: FugaPrivacidad[] = [];
+  const nombresOrdenados = Object.keys(archivos).sort();
+
+  for (let i = 0; i < nombresOrdenados.length; i++) {
+    const archivo = nombresOrdenados[i];
+    const etiqueta = etiquetaSeguraArchivo(archivo, i + 1);
+    const textosContenido = prepararTextosEscaneoArchivo(
+      archivo,
+      archivos[archivo],
+    );
+    // Incluir siempre el nombre del archivo en los textos escaneados (sin exenciones).
+    const textos = [archivo, ...textosContenido];
+    const textosNorm = textos.map((t) => normalizarClaveTexto(t));
+
+    let hitsNombre = 0;
+    for (const nombre of listaNombres) {
+      if (textosNorm.some((tn) => tn.includes(nombre))) {
+        hitsNombre += 1;
       }
-      const norm = normalizarClaveTexto(valor);
-      for (const nombre of nombres) {
-        if (norm.includes(nombre)) {
-          fugas.push({ archivo, ruta, tipo: "nombre" });
-          break;
-        }
+    }
+    if (hitsNombre > 0) {
+      fugas.push({
+        archivoEtiqueta: etiqueta,
+        tipo: "nombre",
+        conteo: hitsNombre,
+      });
+    }
+
+    let hitsDoc = 0;
+    for (const patron of patronesDoc) {
+      if (textos.some((t) => patron.test(t))) {
+        hitsDoc += 1;
       }
-      const digitos = valor.replace(/\D/g, " ");
-      for (const doc of documentos) {
-        if (digitos.includes(doc)) {
-          fugas.push({ archivo, ruta, tipo: "documento" });
-          break;
-        }
-      }
-    } else if (Array.isArray(valor)) {
-      for (let i = 0; i < valor.length; i++) {
-        recorrer(archivo, valor[i], `${ruta}[${i}]`);
-      }
-    } else if (valor && typeof valor === "object") {
-      const obj = valor as Record<string, unknown>;
-      for (const [k, v] of Object.entries(obj)) {
-        recorrer(archivo, v, ruta ? `${ruta}.${k}` : k, obj);
-      }
+    }
+    if (hitsDoc > 0) {
+      fugas.push({
+        archivoEtiqueta: etiqueta,
+        tipo: "documento",
+        conteo: hitsDoc,
+      });
     }
   }
 
-  for (const archivo of Object.keys(archivos).sort()) {
-    recorrer(archivo, archivos[archivo], "");
-  }
   return fugas;
 }
 
 /**
  * Exige que la auditoría de privacidad de salida sea vacía; en caso contrario
- * falla nombrando únicamente archivo, ruta y tipo de fuga (nunca el nombre ni
- * el documento).
+ * falla nombrando únicamente etiqueta segura de archivo, tipo y conteo (nunca
+ * rutas JSON, claves, nombres desconocidos ni valores anonimizados).
  */
 export function exigirPrivacidadSalida(
   archivos: Readonly<Record<string, unknown>>,
@@ -887,10 +1019,10 @@ export function exigirPrivacidadSalida(
   if (fugas.length > 0) {
     const detalle = fugas
       .slice(0, 10)
-      .map((f) => `${f.archivo}:${f.ruta || "$"} (${f.tipo})`)
+      .map((f) => `${f.archivoEtiqueta} (${f.tipo}: ${f.conteo})`)
       .join("; ");
     throw new Error(
-      `Fuga de privacidad detectada en ${fugas.length} campo(s) antes de escribir salida: ${detalle}`,
+      `Fuga de privacidad detectada en ${fugas.length} archivo(s)/categoría(s) antes de publicar: ${detalle}`,
     );
   }
 }
