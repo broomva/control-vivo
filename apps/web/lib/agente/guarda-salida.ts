@@ -344,11 +344,11 @@ export function evaluarGuardaSalida(params: {
   const externas: string[] = [];
   const autorizadas = [...evidencia.urlsWeb];
   const sinExternas = params.texto.replace(/\S+/gu, (cita) => {
-    const sinApertura = cita.replace(/^\(+/u, "");
+    const sinApertura = cita.replace(/^[(«“‘"']+/u, "");
     const url = autorizadas.find(
       (fuente) =>
         sinApertura.startsWith(fuente) &&
-        /^[.,)]*$/u.test(sinApertura.slice(fuente.length)),
+        /^[.,)?!;:"'”’»]*$/u.test(sinApertura.slice(fuente.length)),
     );
     if (!url) return cita;
     externas.push(url);
@@ -425,11 +425,11 @@ export function evaluarGuardaSalida(params: {
   // 2. Secretos, tokens y asignaciones de credenciales
   for (const patron of PATRONES_SECRETO) {
     patron.lastIndex = 0;
-    const m = patron.exec(textoSinIdsNiEnlaces);
+    const m = patron.exec(textoSensible);
     if (m) {
       violaciones.push({
         codigo: "SECRETO_O_CREDENCIAL",
-        diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, m[0]),
+        diagnostico: describirCita(textoSensible, m.index, m[0]),
         detalle: "Posible credencial o cadena tipo token detectada.",
       });
       break;
@@ -440,11 +440,11 @@ export function evaluarGuardaSalida(params: {
   if (!esFuncionario) {
     for (const patron of PATRONES_CODIGO_RUBRO) {
       patron.lastIndex = 0;
-      const m = patron.exec(textoSinIdsNiEnlaces);
+      const m = patron.exec(textoSensible);
       if (m) {
         violaciones.push({
           codigo: "CODIGO_RUBRO_INTERNO",
-          diagnostico: describirCita(textoSinIdsNiEnlaces, m.index, m[0]),
+          diagnostico: describirCita(textoSensible, m.index, m[0]),
           detalle: "Código interno de rubro no permitido en alcance público.",
         });
         break;

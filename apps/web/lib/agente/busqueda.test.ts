@@ -154,7 +154,7 @@ test.each([
         : [],
     }).violaciones.map((v) => v.codigo);
   expect(evaluar(fuente, false)).toContain("ENLACE_NO_AUTORIZADO");
-  expect(evaluar(fuente, true)).toEqual([]);
+  expect(evaluar(fuente, true)).not.toContain("ENLACE_NO_AUTORIZADO");
   expect(evaluar(`AGU-01\n${fuente}`, true)).toContain("CODIGO_RUBRO_INTERNO");
   expect(evaluar(`Bearer ${crypto.randomUUID()}\n${fuente}`, true)).toContain(
     "SECRETO_O_CREDENCIAL",
@@ -199,8 +199,44 @@ test("admite puntuación de cierre solo en citas de la URL exacta", () => {
       resultadosHerramientas: evidencia,
       urlBase: "https://control.example",
     }).ok;
-  for (const cita of [`${url}.`, `${url},`, `${url})`, `(${url}).`])
+  for (const cita of [
+    `${url}.`,
+    `${url},`,
+    `${url})`,
+    `(${url}).`,
+    `${url}?`,
+    `${url}!`,
+    `${url};`,
+    `${url}:`,
+    `“${url}”`,
+    `«${url}»?!`,
+    `"${url}"`,
+    `‘${url}’`,
+  ])
     expect(evaluar(cita)).toBe(true);
   for (const cita of [`${url}/otra.`, `${url}?a=1,`, `${url}#AGU-01)`])
     expect(evaluar(cita)).toBe(false);
+});
+
+test.each([
+  [
+    `sk_live_${crypto.randomUUID().replaceAll("-", "")}`,
+    "SECRETO_O_CREDENCIAL",
+  ],
+  ["AGU-01", "CODIGO_RUBRO_INTERNO"],
+] as const)("la URL autorizada conserva la guarda de %#", (segmento, codigo) => {
+  const fuente = `https://example.com/p/${segmento}`;
+  const evaluacion = evaluarGuardaSalida({
+    texto: `Mira ${fuente}`,
+    urlBase: "https://control.example",
+    resultadosHerramientas: [
+      {
+        herramienta: "buscar_en_la_web",
+        salida: { resultados: [{ titulo: "Fuente", url: fuente }] },
+      },
+    ],
+  });
+  const codigos = evaluacion.violaciones.map((v) => v.codigo);
+  expect(codigos).not.toContain("ENLACE_NO_AUTORIZADO");
+  expect(codigos).toContain(codigo);
 });
