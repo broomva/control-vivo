@@ -29,9 +29,11 @@ invoices. Forms matter least.
 |---|---|
 | `packages/ontology` | Declarative contract: rubros, money states, actions, roles, alert levels, profiles. No I/O. |
 | `packages/kernel` | PostgreSQL schema, migrations and the single action executor. All money writes live here. |
-| `app/` | Next.js App Router: Mesa de Control (authenticated) and Vista Ciudadana (public). |
-| `app/api/actions/[actionId]/route.ts` | The only write endpoint. Calls the kernel. |
-| `lib/` | Auth, database pool, analytics and advisor clients. |
+| `apps/agente/` | Vercel eve agent. Build with Node 24. |
+| `scripts/` | Repository-wide data regeneration and demo entry points. |
+| `apps/web/app/` | Next.js App Router: Mesa de Control (authenticated) and Vista Ciudadana (public). |
+| `apps/web/app/api/actions/[actionId]/route.ts` | The only write endpoint. Calls the kernel. |
+| `apps/web/lib/` | Auth, database pool, analytics and advisor clients. |
 
 ## Stack
 
@@ -116,7 +118,7 @@ company or person in seed data; state a number the running system did not comput
 | No destructive git, wide delete or destructive SQL from a shell | nothing local by default. On GitHub, branch protection refuses a force push to `main` and its deletion. The opt-in Claude Code hook, when wired, refuses selected forms only: destructive git (`reset --hard`, `clean -f`, `branch -D`, `worktree remove` or `prune`, `stash drop` or `clear`, `checkout .`, `restore .`), recursive deletes of wide or outside targets, and selected SQL statements sent through `psql`, `clickhouse`, `mysql` or `pg_restore` (`DROP SCHEMA` or `DROP DATABASE` except `test_` schemas, `DROP TABLE`, `TRUNCATE`, `DELETE` or `UPDATE` on `spine_events`) |
 | Deploy, merge and shared-database migration are the orchestrator's | who holds the Vercel and database credentials; a merge also needs a pull request with green `ci` (branch protection). The opt-in hook, when wired, refuses outside the orchestrator session: `vercel` (bare, or with `deploy`, `--prod`, `promote`, `rollback`, `redeploy`, `env`, `link`, `pull`, `alias`, `domains`, `remove`, `rm`), `gh pr merge`, `bun`/`npm`/`pnpm`/`yarn` running `db:migrate` or `db:seed`, and `bun`/`node`/`npx`/`bunx`/`tsx` running `scripts/migrate.ts` or `scripts/seed.ts`; migrate and seed pass when the command itself names a local `DATABASE_URL`. The prices entry points (`db:precios:migrar`, `db:precios`, `packages/kernel/scripts/precios/`) are outside the matcher |
 | Every money write obeys the cap, for people and agents alike | the kernel: `POST /api/actions/:actionId` is the only write endpoint; the executor checks the role and locks the workspace, and `asignacion.crear` refuses an amount above the rubro's cupo (`CUPO_EXCEDIDO`, `RUBRO_CONGELADO`) inside that transaction (`packages/kernel/src/handlers/presupuesto/presupuesto.test.ts`) |
-| The product's own agent cannot move money alone | two separate checks. The kernel's role check: `service_agent` may run only `agente.nota`, `proveedor.inscribir`, `factura.registrar` and `sistema.ping`; every other action, assigning, approving, receiving and paying included, refuses it with `ROL_NO_AUTORIZADO` (pinned for `recibido.registrar` in `packages/kernel/src/handlers/compras/compras.test.ts`). The product agent's confirmation policy, in `agente/`: it commits only an action it simulated first, with a one-use key bound to that payload; in an interactive session each commit needs a person's approval (`user-approval`), and a scheduled round may commit only `agente.nota` (`agente/tests/reglas.test.ts`) |
+| The product's own agent cannot move money alone | two separate checks. The kernel's role check: `service_agent` may run only `agente.nota`, `proveedor.inscribir`, `factura.registrar` and `sistema.ping`; every other action, assigning, approving, receiving and paying included, refuses it with `ROL_NO_AUTORIZADO` (pinned for `recibido.registrar` in `packages/kernel/src/handlers/compras/compras.test.ts`). The product agent's confirmation policy, in `apps/agente/`: it commits only an action it simulated first, with a one-use key bound to that payload; in an interactive session each commit needs a person's approval (`user-approval`), and a scheduled round may commit only `agente.nota` (`apps/agente/tests/reglas.test.ts`) |
 
 What is not enforced by a machine: staying inside your file scope, fictional seed data,
 and "no number the system did not compute". Those are checked when the pull request is
