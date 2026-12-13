@@ -13,6 +13,11 @@ const html = readFileSync(
   join(import.meta.dir, "..", "public", "pizarra.html"),
   "utf8",
 );
+test("la pizarra pública pide no indexar y omite la estrategia del equipo", () => {
+  expect(html).toContain('<meta name="robots" content="noindex">');
+  expect(html).not.toMatch(/jurado|pitch|lo que más pesa|quién graba|en main/i);
+});
+
 const bloque = html.match(
   /\/\* leerGuardado:inicio[^\n]*\n([\s\S]*?)\/\* leerGuardado:fin \*\//,
 );
