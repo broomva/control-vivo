@@ -33,7 +33,14 @@ export async function enviarCodigo(
   env: Record<string, string | undefined> = process.env,
   enviar = fetch,
 ) {
-  const plantilla = env.CONTROL_VIVO_WA_PLANTILLA_CODIGO;
+  const apiKey = env.KAPSO_API_KEY?.trim();
+  const phoneNumberId = env.KAPSO_PHONE_NUMBER_ID?.trim();
+  const plantilla = env.CONTROL_VIVO_WA_PLANTILLA_CODIGO?.trim();
+  const fallo = new APIError("BAD_GATEWAY", {
+    code: "ENVIO_TEMPORAL",
+    message: ERROR_ENVIO,
+  });
+  if (!apiKey || !phoneNumberId) throw fallo;
   const contenido = plantilla
     ? {
         type: "template",
@@ -57,21 +64,16 @@ export async function enviarCodigo(
           body: `Tu código de Control Vivo es ${code}. Vence en 5 minutos.`,
         },
       };
-  const fallo = new APIError("BAD_GATEWAY", {
-    code: "ENVIO_TEMPORAL",
-    message: ERROR_ENVIO,
-  });
-  if (!env.KAPSO_API_KEY || !env.KAPSO_PHONE_NUMBER_ID) throw fallo;
   const base = (env.KAPSO_API_BASE_URL ?? "https://api.kapso.ai").replace(
     /\/+$/,
     "",
   );
   const respuesta = await enviar(
-    `${base}/meta/whatsapp/v24.0/${encodeURIComponent(env.KAPSO_PHONE_NUMBER_ID)}/messages`,
+    `${base}/meta/whatsapp/v24.0/${encodeURIComponent(phoneNumberId)}/messages`,
     {
       method: "POST",
       headers: {
-        "x-api-key": env.KAPSO_API_KEY,
+        "x-api-key": apiKey,
         "content-type": "application/json",
       },
       body: JSON.stringify({

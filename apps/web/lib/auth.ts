@@ -7,7 +7,7 @@
  *
  * Variables: BETTER_AUTH_SECRET y BETTER_AUTH_URL.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
@@ -33,9 +33,15 @@ export interface OpcionesAuth {
 /** Intentos de ingreso con clave por IP y minuto, antes de pedir esperar. */
 export const MAXIMO_INTENTOS_POR_MINUTO = 5;
 
+function idEsperaWhatsapp(telefono: string) {
+  return `wa-espera-${createHash("sha256").update(telefono).digest("hex")}`;
+}
+
 export function crearAuth(opciones: OpcionesAuth = {}) {
   const pool = opciones.pool ?? obtenerPoolAuth();
   const google = googleConfigurado();
+  const enviarOTP = opciones.enviarOTP ?? ((datos) => enviarCodigo(datos));
+  const reservas = new WeakMap<object, string>();
   return betterAuth({
     appName: "Control Vivo",
     database: pool,
@@ -49,20 +55,24 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
         )
           return;
         // Reservar antes de que el complemento reemplace el código todavía válido.
-        const id =
-          "wa-espera-" + createHash("sha256").update(telefono).digest("hex");
-        const reserva = await pool.query(
+        const id = idEsperaWhatsapp(telefono);
+        const reserva = await pool.query<{ value: string }>(
           `insert into auth_verification (id, identifier, value, "expiresAt")
-           values ($1, $1, 'espera', now() + interval '60 seconds')
-           on conflict (id) do update set "expiresAt" = excluded."expiresAt", "updatedAt" = now()
+           values ($1, $1, $2, now() + interval '60 seconds')
+           on conflict (id) do update
+           set value = excluded.value,
+               "expiresAt" = excluded."expiresAt",
+               "updatedAt" = now()
            where auth_verification."expiresAt" <= now()
-           returning id`,
-          [id],
+           returning value`,
+          [id, `espera:${randomUUID()}`],
         );
-        if (!reserva.rowCount)
+        const token = reserva.rows[0]?.value;
+        if (!token)
           throw new APIError("TOO_MANY_REQUESTS", {
             message: "Espera un minuto para pedir otro código.",
           });
+        reservas.set(ctx.context, token);
       }),
     },
     emailAndPassword: { enabled: true, disableSignUp: true },
@@ -106,10 +116,26 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
     verification: { modelName: "auth_verification" },
     plugins: [
       phoneNumber({
-        sendOTP: opciones.enviarOTP ?? ((datos) => enviarCodigo(datos)),
+        sendOTP: async (datos, ctx) => {
+          const token = ctx ? reservas.get(ctx.context) : undefined;
+          if (ctx) reservas.delete(ctx.context);
+          try {
+            await enviarOTP(datos);
+          } catch (error) {
+            if (token) {
+              await pool
+                .query(
+                  "delete from auth_verification where id = $1 and value = $2",
+                  [idEsperaWhatsapp(datos.phoneNumber), token],
+                )
+                .catch(() => {});
+            }
+            throw error;
+          }
+        },
         phoneNumberValidator: (n) => normalizarTelefono(n) === n,
         signUpOnVerification: {
-          getTempEmail: (n) => n.slice(1) + "@telefono.invalid",
+          getTempEmail: (n) => `${n.slice(1)}@telefono.invalid`,
           getTempName: () => "Ciudadano",
         },
         otpLength: 6,

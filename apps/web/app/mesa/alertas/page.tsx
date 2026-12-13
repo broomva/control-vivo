@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import { AlertasPorOrigen } from "@/components/mesa/alertas";
 import { Refrescar } from "@/components/refrescar";
 import { expedientesDeAlertas } from "@/lib/alertas-mesa";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { leerAlertas } from "@/lib/lecturas";
 import { sesionMesa } from "@/lib/mesa";
+
+export const metadata: Metadata = {
+  title: "Alertas abiertas · Mesa de Control · Control Vivo",
+};
 
 export default async function Alertas() {
   const sesion = await sesionMesa();
