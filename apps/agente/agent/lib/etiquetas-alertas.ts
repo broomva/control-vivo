@@ -14,7 +14,7 @@ export const CODIGOS_RUIDO_AGENTE = new Set<string>([
 
 export const ETIQUETA_REGLA_GENERICA = "Regla operativa registrada";
 
-const ETIQUETAS_REGLA: Readonly<Record<string, string>> = {
+export const ETIQUETAS_REGLA: Readonly<Record<string, string>> = {
   // Presupuesto, cupo y topes
   ACTOR_DUPLICADO: "Aportante duplicado con el mismo documento",
   ACTOR_NO_ENCONTRADO: "Aportante no registrado en el espacio",
@@ -68,6 +68,7 @@ const ETIQUETAS_REGLA: Readonly<Record<string, string>> = {
     "Pago sin factura positiva fechada en o antes de la fecha del pago en el mismo contrato",
   PAGADO_SUPERA_FACTURADO:
     "Lo pagado acumulado supera lo facturado fechado hasta ese día en el contrato",
+  PAGO_DUPLICADO: "Ya existía un pago registrado con esa misma clave",
   SIN_RECIBIDO: "Falta el registro de entrega (recibido)",
   SIN_SALDO_PAGABLE: "Sin saldo pagable según las entregas registradas",
   PAGO_SUPERA_ASIGNADO: "Giro superior al saldo pendiente de la compra",
@@ -101,6 +102,12 @@ const ETIQUETAS_REGLA: Readonly<Record<string, string>> = {
   // Necesidades
   NECESIDAD_DUPLICADA: "Necesidad ya reportada para ese municipio y unidad",
   MUNICIPIO_NO_CORRESPONDE: "Municipio no validado contra DIVIPOLA",
+  AGENTE_NOTA: "Nota del agente registrada para revisión humana",
+  AGENTE_MENSAJE: "Traza de mensaje del agente en canal externo",
+  MENSAJE_NO_ENCONTRADO:
+    "No había un mensaje previo recibido para esa transición",
+  TRANSICION_NO_PERMITIDA:
+    "Transición solicitada sobre el estado del mensaje no permitida",
 };
 
 export function traducirCodigoAlerta(codigo: string): string {
