@@ -119,7 +119,7 @@ async function comprobarFragmento(texto: string) {
 }
 test("la limpieza separa los números a ambos lados del salto", async () => {
   const permite = await comprobarFragmento("Precio: 25\n30 unidades");
-  expect(permite("25")).toBe(true);
+  expect(permite("25 30 unidades")).toBe(true);
   expect(permite("30 unidades")).toBe(true);
   expect(permite("2530 unidades")).toBe(false);
 });
@@ -145,7 +145,13 @@ test.each([
   ["12%", "12%", true],
   ["Hay 25 proveedores", "25%", false],
   ["25 kg", "25 metros", false],
-  ["$28.500 y está disponible", "$28.500", true],
+  ["$28.500 y está disponible", "$28.500", false],
+  ["$28.500 y está disponible", "$28.500 y está disponible", true],
+  ["Precio: 25 euros", "25 dólares", false],
+  ["Precio: 25 euros", "25 euros", true],
+  ["Precio: 25 EUROS", "25 ｅｕｒｏｓ", true],
+  ["$ 25", "US$ 25", false],
+  ["25", "25 euros", false],
   ["USD 1,200", "USD １,２００", false],
   ["USD 1,200", "USD\u00a01,200", true],
   ["x".repeat(595) + " $28.500", "$28", false],
@@ -165,4 +171,20 @@ test("ignora por completo las búsquedas malformadas", () => {
         urlBase: "https://control.example",
       }).ok,
     ).toBe(false);
+});
+
+test("cada JSDoc de privacidad describe la función que documenta", async () => {
+  const fuente = await Bun.file(
+    new URL("./guarda-salida.ts", import.meta.url),
+  ).text();
+  const nombres = [
+    ...fuente.matchAll(
+      /(\/\*\*(?:(?!\*\/)[\s\S])*\*\/)\s*export function (contieneDatoPrivado|normalizarTextoGuarda)\(/g,
+    ),
+  ];
+  const comentarios = new Map(nombres.map(([, doc, nombre]) => [nombre, doc]));
+  expect(comentarios.get("normalizarTextoGuarda")).toContain("Normaliza NFKC");
+  expect(comentarios.get("contieneDatoPrivado")).toMatch(
+    /^\/\*\* [^\n]+ \*\/$/,
+  );
 });

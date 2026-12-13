@@ -146,18 +146,23 @@ const PATRON_URL_EXPLICITA =
 const PATRON_DOMINIO_CUALQUIER_TLD =
   /(?<![@/\w.-])\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.[a-z]{2,24}(?:\/[^\s<>()[\]"'`]*)?\b/gi;
 
-/**
- * Normaliza NFKC, elimina caracteres invisibles/de ancho cero y convierte
- * dígitos decimales Unicode a dígitos ASCII `0-9`.
- */
+/** Detecta documentos, teléfonos, secretos y códigos de rubro antes de una consulta externa. */
 export function contieneDatoPrivado(texto: string): boolean {
   const normalizado = normalizarTextoGuarda(texto);
-  return [...PATRONES_DOCUMENTO, ...PATRONES_SECRETO].some((patron) => {
+  return [
+    ...PATRONES_DOCUMENTO,
+    ...PATRONES_SECRETO,
+    ...PATRONES_CODIGO_RUBRO,
+  ].some((patron) => {
     patron.lastIndex = 0;
     return patron.test(normalizado);
   });
 }
 
+/**
+ * Normaliza NFKC, elimina caracteres invisibles/de ancho cero y convierte
+ * dígitos decimales Unicode a dígitos ASCII `0-9`.
+ */
 export function normalizarTextoGuarda(texto: string): string {
   return digitosAscii(texto.normalize("NFKC").replace(PATRON_INVISIBLES, ""));
 }

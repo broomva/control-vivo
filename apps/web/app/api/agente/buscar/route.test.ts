@@ -45,6 +45,8 @@ test("autentica antes de consultar Firecrawl, valida entrada y falla cerrado sin
     expect(red).not.toHaveBeenCalled();
     process.env.FIRECRAWL_API_KEY = randomUUID();
     for (const consulta of [
+      "precio AGU-01",
+      "norma NSR-10 vivienda",
       "precio @municipio",
       "cotización de ana@example.org",
       "https://ejemplo.org",
@@ -64,7 +66,7 @@ test("autentica antes de consultar Firecrawl, valida entrada y falla cerrado sin
     for (const consulta of [
       "precio cemento gris 50 kg",
       "teja de zinc calibre 34",
-      "norma NSR-10 vivienda",
+      "precio cemento gris Bogotá",
     ]) {
       red.mockResolvedValueOnce(
         Response.json({ success: true, data: { web: [] } }),

@@ -169,18 +169,44 @@ export function registrarTexto(e: Evidencia, texto: string) {
   }
 }
 
-// Se compara el lexema completo en ambos textos. Solo el espacio es intercambiable.
+// El número conserva sus dígitos y separadores originales. El contexto textual
+// se compara aparte para no confundir dos unidades con el mismo valor.
 const cifraWeb =
-  /(?<![\p{L}\p{N}_.,+−$€£%/-])(?:[-+−]\s*)?(?:(?:US\$|[$€£]|(?:COP|USD|EUR|GBP)\b)\s*)?\p{Nd}+(?:[.,:/-]\p{Nd}+)*(?:\s+(?:mil\s+millones|millones|mil)\b)?(?:\s*(?:%|(?:pesos|COP|USD|US\$|kg|m2|m²|unidades|metros)(?![\p{L}\p{N}_])))?(?![\p{L}\p{N}_$€£%]|[.,:/-]\p{Nd})/giu;
+  /(?<![\p{L}\p{N}_.,:/-])[-+−]?\p{Nd}+(?:[.,:/-]\p{Nd}+)*(?![.,:/-]\p{Nd})/gu;
+const monedasWeb = new Set<string>(Intl.supportedValuesOf("currency"));
+const tokenSiguiente = /^\s*([\p{L}]*\p{Sc}|[\p{L}\p{M}\p{N}_]+|[^\s])/u;
+
+function claveCitaWeb(texto: string, indice: number, cifra: string) {
+  const antes = texto.slice(0, indice).normalize("NFKC");
+  const prefijo =
+    /([\p{L}]*\p{Sc}|[\p{L}]+)\s*$/u.exec(antes)?.[1].toUpperCase() ?? "";
+  const moneda =
+    /\p{Sc}/u.test(prefijo) || monedasWeb.has(prefijo) ? prefijo : "";
+  const despues = texto
+    .slice(indice + cifra.length)
+    .normalize("NFKC")
+    .toLowerCase();
+  const siguiente = tokenSiguiente.exec(despues);
+  const unidadEscalada =
+    siguiente && /^(?:mil|millones)$/.test(siguiente[1])
+      ? tokenSiguiente.exec(despues.slice(siguiente[0].length))?.[1]
+      : "";
+  return JSON.stringify([
+    moneda,
+    cifra,
+    siguiente?.[1] ?? "",
+    unidadEscalada ?? "",
+  ]);
+}
 
 export function registrarFragmento(citas: Set<string>, fragmento: string) {
-  for (const [cita] of fragmento.matchAll(cifraWeb))
-    citas.add(cita.replace(/\s+/gu, " "));
+  for (const m of fragmento.matchAll(cifraWeb))
+    citas.add(claveCitaWeb(fragmento, m.index, m[0]));
 }
 
 export function omitirCitasWeb(texto: string, citas: ReadonlySet<string>) {
-  return texto.replace(cifraWeb, (cita) =>
-    citas.has(cita.replace(/\s+/gu, " ")) ? " · " : cita,
+  return texto.replace(cifraWeb, (cifra, indice: number) =>
+    citas.has(claveCitaWeb(texto, indice, cifra)) ? " · " : cifra,
   );
 }
 
