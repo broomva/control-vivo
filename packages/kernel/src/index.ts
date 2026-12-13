@@ -18,6 +18,7 @@ export * from "./lecturas/facturado";
 export * from "./lecturas/flujo";
 export * from "./lecturas/necesidades";
 export * from "./lecturas/presupuesto";
+export * from "./lecturas/vista";
 export * from "./precios";
 export { leerTablero } from "./tablero";
 export {
