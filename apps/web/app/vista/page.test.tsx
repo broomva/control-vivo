@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { resolve } from "node:path";
+import { esProveedorJuridicoVerificado } from "@control-vivo/ontology";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,13 +19,17 @@ beforeAll(() => process.chdir(resolve(import.meta.dir, "../..")));
 afterAll(() => process.chdir(cwd));
 
 const calima = contratos.filter((c) =>
-  [c.proveedor.nombre, c.entidad.nombre, c.entidad.municipio, c.id].some(
-    (texto) =>
-      texto
-        ?.normalize("NFD")
-        .replace(/\p{M}/gu, "")
-        .toUpperCase()
-        .includes("CALIMA"),
+  [
+    esProveedorJuridicoVerificado(c.proveedor) ? c.proveedor.nombre : null,
+    c.entidad.nombre,
+    c.entidad.municipio,
+    c.id,
+  ].some((texto) =>
+    texto
+      ?.normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toUpperCase()
+      .includes("CALIMA"),
   ),
 );
 
@@ -60,14 +65,7 @@ for (const q of ["", "   ", "CALIMA", " CALIMA ", ["CALIMA", "PEREIRA"]]) {
 
 test("el tablero ciudadano ordena las preguntas sin enlazar a operaciones privadas", async () => {
   const html = renderToStaticMarkup(await Vista());
-  const ids = [
-    "dinero",
-    "territorio",
-    "actores",
-    "revision",
-    "motor",
-    "expedientes",
-  ];
+  const ids = ["dinero", "concentracion", "actores", "expedientes"];
   let anterior = -1;
   for (const id of ids) {
     expect(html).toContain(`href="#${id}"`);
@@ -76,8 +74,9 @@ test("el tablero ciudadano ordena las preguntas sin enlazar a operaciones privad
     anterior = posicion;
   }
   expect(html).toContain("Seguir el dinero");
-  expect(html).toContain("Sin evaluar");
-  expect(html).toContain("Tope simulado");
+  expect(html).toContain("Contratado menos facturado");
+  expect(html).toContain("Facturado menos pagado");
+  expect(html).toContain("Proveedores jurídicos");
   expect(html).not.toContain("AYUDA_NO_ALIMENTARIA");
   expect(html).not.toContain('href="/mesa');
   expect(html).not.toContain("SIN_MAPEO");
@@ -132,6 +131,20 @@ test("si se inserta un contrato al inicio, mostrar más reinicia la lista sin du
   expect(siguientes.filas.map((c) => c.id)).toEqual(
     nuevo.contratos.slice(0, 40).map((c) => c.id),
   );
+});
+
+test("la búsqueda pública reserva los nombres de personas naturales y el objeto en texto libre", async () => {
+  const datos = await instantanea();
+  if (!datos) throw Error("Falta el corte");
+  const c = datos.contratos.find(
+    (c) => c.proveedor.tipo === "natural" && c.proveedor.nombre && c.objeto,
+  );
+  if (!c?.proveedor.nombre) throw Error("Falta un contrato de persona natural");
+  const corte = { ...datos, contratos: [c] };
+  const pagina = paginaContratos(corte, c.id, 0);
+  expect(pagina.filas[0].proveedor).toBeNull();
+  expect(pagina.filas[0]).not.toHaveProperty("objeto");
+  expect(paginaContratos(corte, c.proveedor.nombre, 0).total).toBe(0);
 });
 
 test("la lista distingue un cero reportado de un importe de compatibilidad", async () => {

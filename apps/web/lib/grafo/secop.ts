@@ -1,4 +1,7 @@
-import { partePublica } from "@control-vivo/ontology";
+import {
+  esProveedorJuridicoVerificado,
+  partePublica,
+} from "@control-vivo/ontology";
 import { validarProveedores } from "@/lib/atlas/opcionales";
 import { esRubroConocido, nombreRubro } from "@/lib/atlas/reproduccion";
 import { type ContratoSecop, conPago, enlacePublico } from "@/lib/atlas/sismo";
@@ -16,7 +19,7 @@ import type { Caso } from "./modelo";
 export const corte = meta.corteDatos;
 
 // La proyección al cliente conserva el expediente, sin los documentos de las partes.
-export function casosSecop(): Caso[] {
+export function casosSecop(reservaPersonas = false): Caso[] {
   const nombres = new Map(
     flujo.nodos
       .filter((n) => n.capa === "fuente")
@@ -81,12 +84,15 @@ export function casosSecop(): Caso[] {
         id: c.id,
         origen: c.plataforma === "secop_i" ? "SECOP I" : "SECOP II",
         entidad: entidad.nombre || "Sin nombre publicado",
-        proveedor: proveedor.nombre,
+        proveedor:
+          reservaPersonas && !esProveedorJuridicoVerificado(c.proveedor)
+            ? ""
+            : proveedor.nombre,
         municipio: c.entidad.municipio,
         departamento: c.entidad.departamento,
         rubro: esRubroConocido(rubro) ? nombreRubro(rubro) : undefined,
         fecha: c.firmadoEn,
-        concepto: c.objeto || c.tipoContrato,
+        concepto: reservaPersonas ? c.tipoContrato : c.objeto || c.tipoContrato,
         valor: c.valorCop,
         url: enlacePublico(c.url),
         fuentes: Object.entries(c.fuentes).flatMap(([clave, valor]) => {
@@ -108,7 +114,7 @@ export function casosSecop(): Caso[] {
           fecha: p.fechaReal,
           valor: p.valorAPagarCop,
         })),
-        senales,
+        senales: reservaPersonas ? [] : senales,
       };
     })
     .sort((a, b) => {

@@ -152,7 +152,7 @@ export const ENLACE_OCDS = "/api/publico/ocds";
 export function DescargaOcds() {
   return (
     <p className="text-[14px] text-tinta-suave">
-      <a href={ENLACE_OCDS} download className={ENLACE}>
+      <a href={`${ENLACE_OCDS}?reserva=personas`} download className={ENLACE}>
         Descargar compras en OCDS 1.1 (JSON)
       </a>{" "}
       · los contratos de la selección de SECOP en el estándar de datos de

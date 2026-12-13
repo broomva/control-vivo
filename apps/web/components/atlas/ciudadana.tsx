@@ -4,12 +4,16 @@ import type { ReactNode } from "react";
 export function Ciudadana({
   children,
   atlas = false,
+  clase = "",
 }: {
   children: ReactNode;
   atlas?: boolean;
+  clase?: string;
 }) {
   return (
-    <main className="riel flex w-full flex-1 flex-col gap-8 px-4 py-5 sm:px-6 sm:py-8">
+    <main
+      className={`riel flex w-full flex-1 flex-col gap-8 px-4 py-5 sm:px-6 sm:py-8 ${clase}`}
+    >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-linea pb-4">
         <Link href="/" className="text-[17px] font-bold tracking-tight">
           Control Vivo

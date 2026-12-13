@@ -142,7 +142,7 @@ export function Contratos({
       )}
       {error && !desde && (
         <button
-          className="mv-accion"
+          className="min-h-11 self-start rounded-full border border-linea px-5 py-2"
           type="button"
           onClick={() => reintentar(intento + 1)}
         >
@@ -197,16 +197,6 @@ export function Contratos({
                     </ul>
                   </details>
                 ) : null}
-                {f.objeto && (
-                  <details className="mt-2 text-sm">
-                    <summary className="min-h-11 cursor-pointer py-3">
-                      Objeto del contrato
-                    </summary>
-                    <p className="mt-2 wrap-anywhere text-tinta-suave">
-                      {f.objeto}
-                    </p>
-                  </details>
-                )}
                 {f.facturas?.length ? (
                   <details className="mt-2 text-sm">
                     <summary className="min-h-11 cursor-pointer py-3">

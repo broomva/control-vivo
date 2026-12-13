@@ -384,7 +384,7 @@ export function Explorador({
         {c.fuentes.length < 3 && (
           <div className="ga-objeto">
             <strong>
-              {local ? "Concepto de la asignación" : "Objeto del contrato"}
+              {local ? "Concepto de la asignación" : "Detalle del contrato"}
             </strong>
             <p>{c.concepto}</p>
           </div>
