@@ -16,6 +16,7 @@
  * GitHub push protection and who holds the deploy and database credentials.
  */
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { basename, isAbsolute, relative, resolve } from "node:path";
 
 export type Veredicto =
@@ -72,11 +73,63 @@ export function esArchivoDeSecretos(ruta: string): boolean {
   return /^\.env(\..+)?$/.test(nombre);
 }
 
-/** The gates themselves. */
-const RUTAS_DE_GUARDIA =
-  /(^|\/)(\.githooks\/|\.claude\/settings\.json$|scripts\/guardia(\.test)?\.ts$|scripts\/instalar-hooks\.ts$|\.github\/workflows\/|\.gitleaks\.toml$)/;
-/** The schema every lane builds on. Closed to everyone. */
-const CONTRATO_BASE = /(^|\/)packages\/kernel\/migrations\/001_base\.sql$/;
+/**
+ * The gates themselves: ONE set, read by the editor check and by the shell
+ * check. Each entry is a normalised path; a path equal to an entry or inside
+ * it is protected, in any spelling (see `normalizarRuta`).
+ */
+export const RUTAS_PROTEGIDAS = [
+  ".githooks",
+  ".github/workflows",
+  ".claude/settings.json",
+  ".claude/settings.local.json",
+  ".gitleaks.toml",
+  "scripts/guardia.ts",
+  "scripts/guardia.test.ts",
+  "scripts/instalar-hooks.ts",
+  "turbo.json",
+] as const;
+/** The schema every lane builds on. Closed to everyone, under its own rule. */
+export const CONTRATO_BASE = "packages/kernel/migrations/001_base.sql";
+
+/**
+ * One spelling per path: quotes removed, `.` segments and repeated or
+ * trailing slashes dropped. `./.githooks/`, `".githooks"` and `.githooks`
+ * are the same path.
+ */
+export function normalizarRuta(ruta: string): string {
+  const limpia = ruta.replace(/["']/g, "").split("\\").join("/");
+  const absoluta = limpia.startsWith("/");
+  const partes = limpia.split("/").filter((p) => p !== "" && p !== ".");
+  const unida = partes.join("/");
+  if (absoluta) return `/${unida}`;
+  return unida === "" ? "." : unida;
+}
+
+/**
+ * True when `ruta` is `entrada`, is inside it, or names its tail as seen
+ * from inside one of its folders (`cd scripts && rm guardia.ts`).
+ */
+function tocaEntrada(ruta: string, entrada: string): boolean {
+  const t = normalizarRuta(ruta)
+    .split("/")
+    .filter((p) => p !== "");
+  const e = entrada.split("/");
+  const empiezaEn = (i: number, de: string[]) =>
+    i + de.length <= t.length && de.every((s, j) => t[i + j] === s);
+  for (let i = 0; i < t.length; i += 1) if (empiezaEn(i, e)) return true;
+  for (let k = 1; k < e.length; k += 1)
+    if (empiezaEn(0, e.slice(k))) return true;
+  return false;
+}
+
+export function esRutaProtegida(ruta: string): boolean {
+  return RUTAS_PROTEGIDAS.some((entrada) => tocaEntrada(ruta, entrada));
+}
+
+function esContratoBase(ruta: string): boolean {
+  return tocaEntrada(ruta, CONTRATO_BASE);
+}
 
 function rutaRelativa(ruta: string, raiz: string): string {
   const absoluta = isAbsolute(ruta) ? ruta : resolve(raiz, ruta);
@@ -97,18 +150,23 @@ export function evaluarEscritura(
   if (esArchivoDeSecretos(ruta)) {
     return negar("sin-escribir-secretos", ARREGLOS.escribir);
   }
-  const rel = rutaRelativa(ruta, raiz);
-  if (CONTRATO_BASE.test(rel)) {
+  const rel = rutaRelativa(normalizarRuta(ruta), raiz);
+  if (esContratoBase(rel)) {
     return negar("contrato-base-intocable", ARREGLOS.contrato);
   }
-  if (!esOrquestador(entorno) && RUTAS_DE_GUARDIA.test(rel)) {
+  if (!esOrquestador(entorno) && esRutaProtegida(rel)) {
     return negar("guardia-no-se-edita-sola", ARREGLOS.guardia);
   }
   return PERMITIDO;
 }
 
 /*
- * Shell commands are read as ONE string. A rule fires when its marker appears
+ * Shell commands are read as ONE string, in two forms: as written, and
+ * through `normalizarComando` (quotes removed, every path-like word in one
+ * spelling). Every rule sees both forms and refuses if either matches, so a
+ * quoted value or a trailing slash is not a new way around a rule.
+ *
+ * Within each form the string is not split into commands. A rule fires when its marker appears
  * anywhere in it: after `cd x &&`, inside `sh -c '...'`, a subshell, `xargs`
  * or a heredoc. Nothing is split into commands and no program name is looked
  * up first, because every way of splitting is also a way of hiding.
@@ -130,7 +188,7 @@ const HOOKS_SALTADOS = [
   /--no-verify\b/,
   new RegExp(String.raw`\bgit\b${T}\bcommit\b${T}\s-(?!-)[A-Za-z]*n`),
   // Writing the hooks path: `k=v`, `k value`, `--unset k`, `unset k`, `k --unset`.
-  /core\.hookspath(?:\s*=|\s+--unset|\s+[^\s;&|)'"-])/i,
+  /core\.hookspath(?:\s*=|\s+--unset|\s+[^\s;&|)'"-]|\s+(?:""|''))/i,
   new RegExp(
     String.raw`(?:--unset(?:-all)?|\bunset|--replace-all|--add|\bset)\b${T}core\.hookspath`,
     "i",
@@ -220,20 +278,72 @@ const CLIENTE_SQL =
 const SQL_DESTRUCTIVO =
   /\bdrop\s+(?:schema|database)\s+(?!(?:if\s+exists\s+)?"?test_)|\bdrop\s+table\b|\btruncate\s+|\b(?:delete\s+from|update)\s+(?:"?\w+"?\.)?"?spine_events/i;
 
-/** Loose on purpose: `cd scripts && rm guardia.ts` names the file without its folder. */
-const NOMBRE_CONTRATO = String.raw`001_base\.sql`;
-const NOMBRE_GUARDIA = String.raw`(?:\.githooks\/|\.claude\/settings\.json|guardia(?:\.test)?\.ts|instalar-hooks\.ts|\.github\/workflows\/|\.gitleaks\.toml)`;
+/** A word of a command, up to a separator, a redirection or a bracket. */
+const PALABRA = /[^\s;&|<>()`]+/g;
 
-/** True when the command writes, moves or deletes a file with that name. */
-function escribePorShell(comando: string, nombre: string): boolean {
-  const resto = String.raw`[^\s"';&|<>]*`;
-  return [
-    String.raw`>>?\s*["']?${resto}${nombre}`,
-    String.raw`\b(?:tee|rm|mv|truncate|dd|patch|chmod|chown|ln|touch|install|unlink|shred)\b${T}${nombre}`,
-    String.raw`\b(?:sed|perl|awk|ruby|python3?)\b${T}\s-(?!-)[A-Za-z]*i${T}${nombre}`,
-    String.raw`${GIT}\b(?:rm|mv|restore|checkout|apply|am)\b${T}${nombre}`,
-    String.raw`\bcp\b${T}${nombre}\S*\s*(?:$|[;&|)\n])`,
-  ].some((patron) => new RegExp(patron).test(comando));
+/**
+ * The one normalisation step: quotes removed, so `"+feat/x"` and `+feat/x`
+ * are the same word, and every path-like word (one holding a `/` or starting
+ * with `.`) in the spelling of `normalizarRuta`. URLs are left alone.
+ */
+export function normalizarComando(comando: string): string {
+  return comando
+    .replace(/["']/g, "")
+    .replace(PALABRA, (palabra) =>
+      !palabra.includes("://") &&
+      (palabra.includes("/") || palabra.startsWith("."))
+        ? normalizarRuta(palabra)
+        : palabra,
+    );
+}
+
+function palabras(texto: string): string[] {
+  return texto.match(PALABRA) ?? [];
+}
+
+/** True when the command writes, moves or deletes a path that `protege` covers. */
+function escribePorShell(
+  comando: string,
+  protege: (ruta: string) => boolean,
+): boolean {
+  const alguna = (args: string[]) =>
+    args.some(
+      (a) => !a.startsWith("-") && protege(a.replace(/^[A-Za-z]+=/, "")),
+    );
+  for (const m of comando.matchAll(/>>?\s*([^\s;&|<>()`]+)/g)) {
+    if (protege(m[1] ?? "")) return true;
+  }
+  const verbos: [RegExp, (args: string[]) => boolean][] = [
+    [
+      /(?<![\w.-])(?:tee|rm|rmdir|mv|truncate|dd|patch|chmod|chown|ln|touch|install|unlink|shred)\b([^\n;&|]*)/g,
+      alguna,
+    ],
+    [
+      /(?<![\w.-])(?:sed|perl|awk|ruby|python3?)\b([^\n;&|]*)/g,
+      (args) => args.some((a) => /^-(?!-)[A-Za-z]*i/.test(a)) && alguna(args),
+    ],
+    [
+      /\bgit\b[^\n;&|]*?\b(?:rm|mv|restore|checkout|apply|am)\b([^\n;&|]*)/g,
+      alguna,
+    ],
+    [
+      // cp writes only its last argument.
+      /(?<![\w.-])cp\b([^\n;&|]*)/g,
+      (args) => {
+        const objetivos = args.filter((a) => !a.startsWith("-"));
+        const destino = objetivos.at(-1);
+        return (
+          objetivos.length >= 2 && destino !== undefined && protege(destino)
+        );
+      },
+    ],
+  ];
+  for (const [patron, decide] of verbos) {
+    for (const m of comando.matchAll(patron)) {
+      if (decide(palabras(m[1] ?? ""))) return true;
+    }
+  }
+  return false;
 }
 
 const DESPLIEGA =
@@ -246,51 +356,99 @@ const MIGRA = new RegExp(
 const BASE_LOCAL =
   /\bDATABASE_URL=["']?postgres(?:ql)?:\/\/[^\s"']*@(?:localhost|127\.0\.0\.1)[:/]/;
 
+type ReglaDeComando = {
+  regla: string;
+  arreglo: string;
+  /** Read by everyone, or only outside the orchestrator session. */
+  soloCarriles?: true;
+  detiene: (texto: string) => boolean;
+};
+
+const alguno = (patrones: RegExp[], texto: string) =>
+  patrones.some((p) => p.test(texto));
+
+/** In order: the first rule that matches either form names the refusal. */
+const REGLAS_DE_COMANDO: ReglaDeComando[] = [
+  {
+    regla: "sin-ejecutar-remoto",
+    arreglo: ARREGLOS.remoto,
+    detiene: (t) =>
+      /\b(curl|wget)\b[^;&]*\|\s*(sudo\s+)?(ba|z|da)?sh\b/.test(t),
+  },
+  {
+    regla: "sin-saltar-hooks",
+    arreglo: ARREGLOS.hooks,
+    detiene: (t) => alguno(HOOKS_SALTADOS, t),
+  },
+  {
+    regla: "sin-force-push",
+    arreglo: ARREGLOS.force,
+    detiene: (t) => EMPUJE_FORZADO.test(t),
+  },
+  {
+    regla: "main-solo-por-pr",
+    arreglo: ARREGLOS.main,
+    detiene: (t) => EMPUJE_A_MAIN.test(t),
+  },
+  {
+    regla: "sin-destruir-trabajo",
+    arreglo: ARREGLOS.destruir,
+    detiene: (t) => {
+      if (alguno(GIT_DESTRUCTIVO, t)) return true;
+      const todo = GIT_TODO_EL_ARBOL.exec(t)?.[0];
+      return (
+        todo !== undefined &&
+        !(SOLO_INDICE.test(todo) && !TOCA_ARBOL.test(todo))
+      );
+    },
+  },
+  {
+    regla: "sin-borrado-amplio",
+    arreglo: ARREGLOS.borrado,
+    detiene: borradoAmplio,
+  },
+  {
+    regla: "sin-mostrar-secretos",
+    arreglo: ARREGLOS.mostrar,
+    detiene: (t) => alguno(SECRETOS_MOSTRADOS, t),
+  },
+  {
+    regla: "sql-destructivo",
+    arreglo: ARREGLOS.sql,
+    detiene: (t) => CLIENTE_SQL.test(t) && SQL_DESTRUCTIVO.test(t),
+  },
+  {
+    regla: "contrato-base-intocable",
+    arreglo: ARREGLOS.contrato,
+    detiene: (t) => escribePorShell(t, esContratoBase),
+  },
+  {
+    regla: "guardia-no-se-edita-sola",
+    arreglo: ARREGLOS.guardia,
+    soloCarriles: true,
+    detiene: (t) => escribePorShell(t, esRutaProtegida),
+  },
+  {
+    regla: "despliegue-solo-orquestador",
+    arreglo: ARREGLOS.despliegue,
+    soloCarriles: true,
+    detiene: (t) =>
+      DESPLIEGA.test(t) ||
+      FUSIONA.test(t) ||
+      (MIGRA.test(t) && !BASE_LOCAL.test(t)),
+  },
+];
+
 export function evaluarComando(
   comando: string,
   entorno: Entorno = process.env,
 ): Veredicto {
-  const alguno = (patrones: RegExp[]) => patrones.some((p) => p.test(comando));
-
-  if (/\b(curl|wget)\b[^;&]*\|\s*(sudo\s+)?(ba|z|da)?sh\b/.test(comando)) {
-    return negar("sin-ejecutar-remoto", ARREGLOS.remoto);
-  }
-  if (alguno(HOOKS_SALTADOS)) return negar("sin-saltar-hooks", ARREGLOS.hooks);
-  if (EMPUJE_FORZADO.test(comando)) {
-    return negar("sin-force-push", ARREGLOS.force);
-  }
-  if (EMPUJE_A_MAIN.test(comando)) {
-    return negar("main-solo-por-pr", ARREGLOS.main);
-  }
-  if (alguno(GIT_DESTRUCTIVO)) {
-    return negar("sin-destruir-trabajo", ARREGLOS.destruir);
-  }
-  const todo = GIT_TODO_EL_ARBOL.exec(comando)?.[0];
-  if (
-    todo !== undefined &&
-    !(SOLO_INDICE.test(todo) && !TOCA_ARBOL.test(todo))
-  ) {
-    return negar("sin-destruir-trabajo", ARREGLOS.destruir);
-  }
-  if (borradoAmplio(comando)) {
-    return negar("sin-borrado-amplio", ARREGLOS.borrado);
-  }
-  if (alguno(SECRETOS_MOSTRADOS)) {
-    return negar("sin-mostrar-secretos", ARREGLOS.mostrar);
-  }
-  if (CLIENTE_SQL.test(comando) && SQL_DESTRUCTIVO.test(comando)) {
-    return negar("sql-destructivo", ARREGLOS.sql);
-  }
-  if (escribePorShell(comando, NOMBRE_CONTRATO)) {
-    return negar("contrato-base-intocable", ARREGLOS.contrato);
-  }
-  if (!esOrquestador(entorno)) {
-    if (escribePorShell(comando, NOMBRE_GUARDIA)) {
-      return negar("guardia-no-se-edita-sola", ARREGLOS.guardia);
-    }
-    const migraLoCompartido = MIGRA.test(comando) && !BASE_LOCAL.test(comando);
-    if (DESPLIEGA.test(comando) || FUSIONA.test(comando) || migraLoCompartido) {
-      return negar("despliegue-solo-orquestador", ARREGLOS.despliegue);
+  const formas = [comando, normalizarComando(comando)];
+  const orquestador = esOrquestador(entorno);
+  for (const r of REGLAS_DE_COMANDO) {
+    if (r.soloCarriles && orquestador) continue;
+    if (formas.some((forma) => r.detiene(forma))) {
+      return negar(r.regla, r.arreglo);
     }
   }
   return PERMITIDO;
@@ -342,6 +500,120 @@ const CARGA_INVALIDA: Negado = {
   arreglo:
     "The hook payload is missing the field this tool needs, so the call is refused. Tell the orchestrator.",
 };
+
+/**
+ * The package.json scripts that define what CI's required check runs: the
+ * root's, and each package's, which turbo calls by these names. A lane may
+ * add dependencies and other scripts, and may add one of these; it may not
+ * change or remove one that exists.
+ */
+export const GUIONES_DE_PUERTA = [
+  "build",
+  "check",
+  "lint",
+  "test",
+  "typecheck",
+] as const;
+
+function guionesDe(contenido: string): Record<string, unknown> | null {
+  try {
+    const datos: unknown = JSON.parse(contenido);
+    if (typeof datos !== "object" || datos === null) return null;
+    const { scripts } = datos as { scripts?: unknown };
+    return typeof scripts === "object" && scripts !== null
+      ? (scripts as Record<string, unknown>)
+      : {};
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Compares a package.json before and after an editor write. `antes` is null
+ * when the file does not exist; `despues` is null when the edit cannot apply
+ * (the tool itself will then fail). Shell writes are not seen here.
+ */
+export function evaluarGuionesDePuerta(
+  antes: string | null,
+  despues: string | null,
+  entorno: Entorno = process.env,
+): Veredicto {
+  if (esOrquestador(entorno) || antes === null || despues === null) {
+    return PERMITIDO;
+  }
+  const previos = guionesDe(antes);
+  if (previos === null) return PERMITIDO;
+  const nuevos = guionesDe(despues);
+  if (nuevos === null) {
+    return negar(
+      "guardia-no-se-edita-sola",
+      "The result would not be valid JSON, so the gate scripts (check, test, build, lint, typecheck) cannot be compared. Write valid JSON.",
+    );
+  }
+  for (const nombre of GUIONES_DE_PUERTA) {
+    if (nombre in previos && nuevos[nombre] !== previos[nombre]) {
+      return negar("guardia-no-se-edita-sola", ARREGLOS.guardia);
+    }
+  }
+  return PERMITIDO;
+}
+
+function reemplazar(
+  contenido: string,
+  viejo: unknown,
+  nuevo: unknown,
+  todos: unknown,
+): string | null {
+  if (typeof viejo !== "string" || typeof nuevo !== "string" || viejo === "") {
+    return null;
+  }
+  if (!contenido.includes(viejo)) return null;
+  return todos === true
+    ? contenido.split(viejo).join(nuevo)
+    : contenido.replace(viejo, () => nuevo);
+}
+
+/** The file as the editor tool would leave it, or null when that cannot be told. */
+function resultadoDeEdicion(
+  herramienta: string,
+  entrada: Record<string, unknown>,
+  antes: string | null,
+): string | null {
+  if (herramienta === "Write") {
+    return typeof entrada.content === "string" ? entrada.content : null;
+  }
+  if (antes === null) return null;
+  if (herramienta === "Edit") {
+    return reemplazar(
+      antes,
+      entrada.old_string,
+      entrada.new_string,
+      entrada.replace_all,
+    );
+  }
+  if (herramienta === "MultiEdit" && Array.isArray(entrada.edits)) {
+    let actual: string | null = antes;
+    for (const edicion of entrada.edits as Record<string, unknown>[]) {
+      if (actual === null) return null;
+      actual = reemplazar(
+        actual,
+        edicion?.old_string,
+        edicion?.new_string,
+        edicion?.replace_all,
+      );
+    }
+    return actual;
+  }
+  return null;
+}
+
+function leerSiExiste(ruta: string): string | null {
+  try {
+    return readFileSync(ruta, "utf8");
+  } catch {
+    return null;
+  }
+}
 
 function texto(valor: unknown): string | null {
   return typeof valor === "string" && valor.trim() !== "" ? valor : null;
@@ -395,9 +667,17 @@ export function evaluarHerramienta(
         herramienta === "NotebookEdit"
           ? (texto(entrada.notebook_path) ?? texto(entrada.file_path))
           : texto(entrada.file_path);
-      return ruta === null
-        ? CARGA_INVALIDA
-        : evaluarEscritura(ruta, raiz, entorno);
+      if (ruta === null) return CARGA_INVALIDA;
+      const porRuta = evaluarEscritura(ruta, raiz, entorno);
+      if (!porRuta.permitido || basename(ruta) !== "package.json") {
+        return porRuta;
+      }
+      const antes = leerSiExiste(isAbsolute(ruta) ? ruta : resolve(raiz, ruta));
+      return evaluarGuionesDePuerta(
+        antes,
+        resultadoDeEdicion(herramienta, entrada, antes),
+        entorno,
+      );
     }
     default:
       return PERMITIDO;

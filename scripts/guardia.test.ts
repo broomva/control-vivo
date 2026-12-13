@@ -13,13 +13,16 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  CONTRATO_BASE,
   type Entorno,
   esArchivoDeSecretos,
   evaluarComando,
   evaluarEmpuje,
   evaluarEscritura,
+  evaluarGuionesDePuerta,
   evaluarHerramienta,
   evaluarLectura,
+  RUTAS_PROTEGIDAS,
   secretosEnDiff,
 } from "./guardia";
 
@@ -742,6 +745,35 @@ describe("instalador de hooks", () => {
     }
   });
 
+  test("una carpeta en la carpeta de hooks no cuenta como hook propio", () => {
+    const real = copiaDelPaquete(carpeta("carpeta-en-hooks"));
+    expect(correr([GIT, "init", "-q", real]).codigo).toBe(0);
+    mkdirSync(join(real, ".git", "hooks", "una-carpeta"), { recursive: true });
+    const r = correr([BUN, join(real, "scripts", "instalar-hooks.ts")], {
+      cwd: real,
+    });
+    expect(r.salida).toContain("git hooks active");
+    expect(hooksPath(real)).toBe(".githooks");
+  });
+
+  test("una ruta de hooks vacía cuenta como no puesta", () => {
+    const real = copiaDelPaquete(carpeta("ruta-vacia"));
+    expect(correr([GIT, "init", "-q", real]).codigo).toBe(0);
+    // git points an empty hooks path at the checkout's root, where an
+    // executable script is ordinary and is not a hook.
+    writeFileSync(join(real, "herramienta.sh"), "#!/bin/sh\n");
+    chmodSync(join(real, "herramienta.sh"), 0o755);
+    expect(
+      correr([GIT, "-C", real, "config", "core.hooksPath", ""]).codigo,
+    ).toBe(0);
+    const r = correr([BUN, join(real, "scripts", "instalar-hooks.ts")], {
+      cwd: real,
+    });
+    expect(r.salida).not.toContain("already has its own hooks");
+    expect(r.salida).toContain("git hooks active");
+    expect(hooksPath(real)).toBe(".githooks");
+  });
+
   test("con un solo worktree no hay aviso de configuración compartida", () => {
     const real = copiaDelPaquete(carpeta("solo"));
     expect(correr([GIT, "init", "-q", real]).codigo).toBe(0);
@@ -856,4 +888,337 @@ describe("pre-commit con cambios grandes", () => {
       expect(r.codigo).toBe(0);
     },
   );
+});
+
+describe("definiciones de la puerta de CI", () => {
+  test("turbo.json es una guardia, como los flujos de CI", () => {
+    for (const ruta of [
+      "turbo.json",
+      "/repo/turbo.json",
+      "apps/web/turbo.json",
+    ]) {
+      expect(evaluarEscritura(ruta, RAIZ, LANE).permitido).toBe(false);
+      expect(evaluarEscritura(ruta, RAIZ, ORQUESTADOR).permitido).toBe(true);
+    }
+    expect(regla("echo '{}' > turbo.json")).toBe("guardia-no-se-edita-sola");
+    expect(regla("sed -i '' s/check/x/ turbo.json")).toBe(
+      "guardia-no-se-edita-sola",
+    );
+    expect(regla("cat turbo.json")).toBeNull();
+  });
+
+  test("package.json no es una ruta protegida", () => {
+    for (const ruta of ["package.json", "apps/web/package.json"]) {
+      expect(evaluarEscritura(ruta, RAIZ, LANE).permitido).toBe(true);
+    }
+  });
+
+  const BASE = `${JSON.stringify(
+    {
+      name: "web",
+      scripts: {
+        check: "next typegen && tsc --noEmit",
+        test: "cd ../.. && bun test",
+        dev: "next dev",
+      },
+      dependencies: { next: "16.5.1" },
+    },
+    null,
+    2,
+  )}\n`;
+
+  /** A scratch repository root holding apps/web/package.json. */
+  function raizConPaquete(): string {
+    const raiz = carpeta("paquete");
+    mkdirSync(join(raiz, "apps", "web"), { recursive: true });
+    writeFileSync(join(raiz, "apps", "web", "package.json"), BASE);
+    return raiz;
+  }
+
+  function decide(
+    herramienta: string,
+    entrada: Record<string, unknown>,
+    entorno: Entorno = LANE,
+  ): boolean {
+    const raiz = raizConPaquete();
+    return evaluarHerramienta(
+      {
+        tool_name: herramienta,
+        tool_input: { file_path: "apps/web/package.json", ...entrada },
+      },
+      raiz,
+      entorno,
+    ).permitido;
+  }
+
+  test("el trabajo normal en package.json pasa", () => {
+    expect(
+      decide("Edit", {
+        old_string: '"next": "16.5.1"',
+        new_string: '"next": "16.5.1",\n    "zod": "^4.0.0"',
+      }),
+    ).toBe(true);
+    expect(
+      decide("Edit", {
+        old_string: '"dev": "next dev"',
+        new_string: '"dev": "next dev",\n    "datos:nuevo": "bun x.ts"',
+      }),
+    ).toBe(true);
+    // Adding a gate script that did not exist is allowed.
+    expect(
+      decide("Edit", {
+        old_string: '"dev": "next dev"',
+        new_string: '"dev": "next dev",\n    "lint": "biome check ."',
+      }),
+    ).toBe(true);
+    expect(
+      decide("Write", {
+        content: BASE.replace('"next": "16.5.1"', '"next": "16.5.2"'),
+      }),
+    ).toBe(true);
+    // A new package.json has no gate script to protect yet.
+    expect(
+      evaluarHerramienta(
+        {
+          tool_name: "Write",
+          tool_input: {
+            file_path: "packages/nuevo/package.json",
+            content: BASE,
+          },
+        },
+        raizConPaquete(),
+        LANE,
+      ).permitido,
+    ).toBe(true);
+  });
+
+  test("cambiar o quitar un guion de la puerta se rechaza, por cualquier herramienta de edición", () => {
+    expect(
+      decide("Edit", {
+        old_string: '"check": "next typegen && tsc --noEmit"',
+        new_string: '"check": "true"',
+      }),
+    ).toBe(false);
+    expect(
+      decide("Edit", {
+        old_string: "tsc --noEmit",
+        new_string: "echo ok",
+        replace_all: true,
+      }),
+    ).toBe(false);
+    expect(
+      decide("Write", {
+        content: BASE.replace('"test": "cd ../.. && bun test",\n', ""),
+      }),
+    ).toBe(false);
+    expect(
+      decide("MultiEdit", {
+        edits: [
+          { old_string: '"next": "16.5.1"', new_string: '"next": "16.5.2"' },
+          { old_string: "bun test", new_string: "true" },
+        ],
+      }),
+    ).toBe(false);
+    expect(decide("Write", { content: "{ esto no es json" })).toBe(false);
+    // The orchestrator may change them.
+    expect(
+      decide(
+        "Edit",
+        { old_string: "bun test", new_string: "bun test --bail" },
+        ORQUESTADOR,
+      ),
+    ).toBe(true);
+  });
+
+  test("la comparación pura", () => {
+    const con = JSON.stringify({ scripts: { build: "next build" } });
+    const sin = JSON.stringify({ scripts: {} });
+    expect(evaluarGuionesDePuerta(con, sin, LANE).permitido).toBe(false);
+    expect(evaluarGuionesDePuerta(sin, con, LANE).permitido).toBe(true);
+    expect(evaluarGuionesDePuerta(null, con, LANE).permitido).toBe(true);
+    expect(evaluarGuionesDePuerta(con, null, LANE).permitido).toBe(true);
+  });
+});
+
+// Generated tables: every spelling of every protected path, every verb, and
+// every spelling of the hooks path and of a forced push. The cases are
+// generated, not typed, so a new spelling is a new row everywhere at once.
+const GRAFIAS: [string, (ruta: string) => string][] = [
+  ["tal cual", (r) => r],
+  ["barra final", (r) => `${r}/`],
+  ["prefijo ./", (r) => `./${r}`],
+  ["comillas dobles", (r) => `"${r}"`],
+  ["comillas simples", (r) => `'${r}'`],
+];
+
+type Verbo = [string, (ruta: string, entorno: Entorno) => string | null];
+const enShell =
+  (armar: (r: string) => string) => (r: string, entorno: Entorno) =>
+    regla(armar(r), entorno);
+const enEditor =
+  (herramienta: string, extra: Record<string, unknown>) =>
+  (r: string, entorno: Entorno) => {
+    const v = evaluarHerramienta(
+      { tool_name: herramienta, tool_input: { file_path: r, ...extra } },
+      RAIZ,
+      entorno,
+    );
+    return v.permitido ? null : v.regla;
+  };
+const VERBOS: Verbo[] = [
+  ["rm", enShell((r) => `rm ${r}`)],
+  ["rm -rf", enShell((r) => `rm -rf ${r}`)],
+  ["mv", enShell((r) => `mv ${r} /tmp/fuera`)],
+  ["git rm", enShell((r) => `git rm ${r}`)],
+  ["git rm -r", enShell((r) => `git rm -r ${r}`)],
+  ["redirección", enShell((r) => `echo x > ${r}`)],
+  ["Write", enEditor("Write", { content: "x" })],
+  ["Edit", enEditor("Edit", { old_string: "a", new_string: "b" })],
+];
+
+/** What must be protected, typed here so that the code's set is checked against it. */
+const DEBEN_ESTAR_PROTEGIDAS = [
+  ".githooks",
+  ".github/workflows",
+  ".claude/settings.json",
+  ".claude/settings.local.json",
+  ".gitleaks.toml",
+  "scripts/guardia.ts",
+  "scripts/guardia.test.ts",
+  "scripts/instalar-hooks.ts",
+  "turbo.json",
+];
+
+describe("tabla generada: rutas protegidas", () => {
+  test("el conjunto del código es el esperado", () => {
+    expect([...RUTAS_PROTEGIDAS].sort() as string[]).toEqual(
+      [...DEBEN_ESTAR_PROTEGIDAS].sort(),
+    );
+  });
+  const casos: [string, string, string, string][] = [];
+  for (const ruta of DEBEN_ESTAR_PROTEGIDAS) {
+    for (const [verbo] of VERBOS) {
+      for (const [grafia] of GRAFIAS)
+        casos.push([ruta, verbo, grafia, "guardia-no-se-edita-sola"]);
+    }
+  }
+  for (const [verbo] of VERBOS) {
+    for (const [grafia] of GRAFIAS)
+      casos.push([CONTRATO_BASE, verbo, grafia, "contrato-base-intocable"]);
+  }
+  const verbo = new Map(VERBOS);
+  const grafia = new Map(GRAFIAS);
+  test.each(casos)("%s, %s, %s: rechazado", (ruta, v, g, esperada) => {
+    const decide = verbo.get(v);
+    const escribir = grafia.get(g);
+    if (decide === undefined || escribir === undefined)
+      throw new Error("tabla");
+    expect(decide(escribir(ruta), LANE)).toBe(esperada);
+  });
+  test("cuántos casos genera la tabla", () => {
+    expect(casos.length).toBe(
+      (DEBEN_ESTAR_PROTEGIDAS.length + 1) * VERBOS.length * GRAFIAS.length,
+    );
+  });
+  test("el orquestador sí edita las guardias, pero no el contrato base", () => {
+    for (const ruta of DEBEN_ESTAR_PROTEGIDAS) {
+      expect(regla(`rm -rf ${ruta}/`, ORQUESTADOR)).toBeNull();
+    }
+    expect(regla(`rm ./${CONTRATO_BASE}`, ORQUESTADOR)).toBe(
+      "contrato-base-intocable",
+    );
+  });
+});
+
+describe("tabla generada: ruta de hooks y empuje forzado", () => {
+  const VALORES = ["/dev/null", ".git/hooks-vacios", "."];
+  const COMILLAS: ((v: string) => string)[] = [
+    (v) => v,
+    (v) => `"${v}"`,
+    (v) => `'${v}'`,
+  ];
+  const FORMAS_HOOKS: ((v: string) => string)[] = [
+    (v) => `git config core.hooksPath ${v}`,
+    (v) => `git config --local core.hooksPath ${v}`,
+    (v) => `git config --global core.hooksPath ${v}`,
+    (v) => `git -c core.hooksPath=${v} commit -m x`,
+    (v) => `git config set core.hooksPath ${v}`,
+  ];
+  const hooks: string[] = [];
+  for (const forma of FORMAS_HOOKS) {
+    for (const valor of VALORES) {
+      for (const comillas of COMILLAS) hooks.push(forma(comillas(valor)));
+    }
+  }
+  hooks.push(
+    `git config core.hooksPath ""`,
+    `git config core.hooksPath ''`,
+    "git config --unset core.hooksPath",
+    "git config unset core.hooksPath",
+  );
+  test.each(hooks)("detiene: %s", (comando) =>
+    expect(regla(comando)).toBe("sin-saltar-hooks"));
+
+  const FORZADOS = [
+    "--force",
+    "-f",
+    "--force-with-lease",
+    "--force-if-includes",
+    "--mirror",
+    "+feat/x",
+    "+HEAD:feat/x",
+  ];
+  const empujes: string[] = [];
+  for (const marca of FORZADOS) {
+    for (const comillas of COMILLAS) {
+      empujes.push(`git push origin ${comillas(marca)}`);
+    }
+  }
+  test.each(empujes)("detiene: %s", (comando) =>
+    expect(regla(comando)).toBe("sin-force-push"));
+
+  const aMain: string[] = [];
+  for (const destino of ["main", "HEAD:main", "refs/heads/main"]) {
+    for (const comillas of COMILLAS)
+      aMain.push(`git push origin ${comillas(destino)}`);
+  }
+  test.each(aMain)("detiene: %s", (comando) =>
+    expect(regla(comando)).toBe("main-solo-por-pr"));
+
+  test("cuántos casos generan", () => {
+    expect(hooks.length).toBe(
+      FORMAS_HOOKS.length * VALORES.length * COMILLAS.length + 4,
+    );
+    expect(empujes.length).toBe(FORZADOS.length * COMILLAS.length);
+  });
+});
+
+describe("órdenes legítimas después de normalizar", () => {
+  const permitidas = [
+    'git commit -m "feat: cupo"',
+    "git add -A && git commit -m 'fix: total'",
+    "git restore --staged apps/web/app/page.tsx",
+    "rm -rf /tmp/x",
+    "rm -rf /tmp/cv-*",
+    "git push -u origin feat/x",
+    "git push origin HEAD",
+    "bun run check",
+    "bun test",
+    "bun run build",
+    "git config --get core.hooksPath",
+    "cat turbo.json",
+    "ls .githooks/",
+    "git diff .github/workflows/",
+    "git log -- scripts/guardia.ts",
+    "cp turbo.json /tmp/copia.json",
+    "git checkout -b feat/x",
+    `DATABASE_URL=${"postgres"}://postgres:postgres@localhost:5432/postgres bun run db:migrate`,
+  ];
+  test.each(permitidas)("deja pasar: %s", (comando) =>
+    expect(regla(comando)).toBeNull());
+  test("un mensaje de commit que menciona -n sigue rechazado: el texto entero se lee", () => {
+    expect(regla('git commit -m "fix: handle -n flag in parser"')).toBe(
+      "sin-saltar-hooks",
+    );
+  });
 });

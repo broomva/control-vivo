@@ -13,7 +13,13 @@
  * folder, are left alone and the reason is printed.
  */
 import { spawnSync } from "node:child_process";
-import { accessSync, constants, readdirSync, realpathSync } from "node:fs";
+import {
+  accessSync,
+  constants,
+  readdirSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 
 /** The folder that holds this package's package.json. */
@@ -36,12 +42,13 @@ function real(ruta: string): string {
   }
 }
 
-/** Executable hooks already in the default folder, ignoring git's samples. */
+/** Executable hook files already in the default folder, ignoring git's samples and folders. */
 function hooksPropios(carpeta: string): string[] {
   try {
     return readdirSync(carpeta).filter((nombre) => {
       if (nombre.endsWith(".sample")) return false;
       try {
+        if (!statSync(join(carpeta, nombre)).isFile()) return false;
         accessSync(join(carpeta, nombre), constants.X_OK);
         return true;
       } catch {
@@ -98,8 +105,10 @@ function instalar(decir: (linea: string) => void): number {
     );
     return 0;
   }
-  const porDefecto = git(["rev-parse", "--git-path", "hooks"]).salida;
-  const propios = hooksPropios(resolve(RAIZ_DEL_PAQUETE, porDefecto));
+  // An empty hooks path counts as unset: look in git's default folder, not
+  // where an empty path would point.
+  const comun = git(["rev-parse", "--git-common-dir"]).salida;
+  const propios = hooksPropios(join(resolve(RAIZ_DEL_PAQUETE, comun), "hooks"));
   if (propios.length > 0) {
     decir(
       `this checkout already has its own hooks (${propios.join(", ")}); left as is.`,
