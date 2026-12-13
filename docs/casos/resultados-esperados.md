@@ -40,7 +40,7 @@ Estado: ✅ cumple · ⚠️ cumple distinto o sin verificar · ❌ falta. Los c
 
 | # | Entrada | Resultado esperado | Estado |
 |---|---|---|---|
-| **T9** | Proveedor con CIIU 3110 (muebles) para ALOJAMIENTO | `revision` · `PROVEEDOR_ACTIVIDAD_AJENA` **en `asignacion.crear`, antes de apartar cupo**. El reto pide validar antes de asignar | ✅ `fe5312f`, en `main` desde el PR #1. Prueba de QA: PR #11 (18/18 en `handlers/presupuesto`) |
+| **T9** | Proveedor con CIIU 3110 (muebles) para ALOJAMIENTO | `revision` · `PROVEEDOR_ACTIVIDAD_AJENA` **en `asignacion.crear`**: la asignación queda en revisión con el cupo apartado mientras una persona decide, y no se aprueba ni se paga antes. El reto pide validar antes de asignar | ✅ `fe5312f`, en `main` desde el PR #1. Prueba de QA: PR #11 (18/18 en `handlers/presupuesto`) |
 | **T10** | Empresa constituida hace 3 semanas | `revision` · `EMPRESA_RECIENTE` | ✅ PR #3 |
 | **T11** | Proveedor marcado en una lista restrictiva (simulada y rotulada) | `bloqueado`: no se le asigna | ⚠️ `lane/compras` agregó la lista en `d31395e` (migración 022); falta la prueba de QA |
 | **T17** | Proveedor inscrito más de 7 días después de creado el espacio pide $60.000.000 | Su monto máximo es $50.000.000 → `bloqueado` | ✅ PR #3 + PR #1 |
@@ -94,7 +94,7 @@ Cada brecha tiene su prueba en rojo antes de corregirse, para que no vuelva «ar
 ### T9 · Actividad del proveedor antes de asignar (Innovación 20)
 - **Dado** un proveedor precalificado con CIIU 3110 (muebles) y el rubro ALOJAMIENTO.
 - **Cuando** se hace `asignacion.crear`.
-- **Entonces** la decisión es `revision` con `PROVEEDOR_ACTIVIDAD_AJENA`, **antes de apartar el cupo**, y espera a una persona. Un proveedor CIIU 4111 (construcción) no recibe la alerta. La alerta es asesora: no bloquea ni descalifica.
+- **Entonces** la decisión es `revision` con `PROVEEDOR_ACTIVIDAD_AJENA` al crear la asignación: el cupo queda apartado (así dos solicitudes no cuentan el mismo dinero) y la asignación espera a una persona antes de aprobarse. Un proveedor CIIU 4111 (construcción) no recibe la alerta. La alerta es asesora: no bloquea ni descalifica.
 - **Fuera de alcance:** el juicio con IA (Jev) sobre texto libre; aquí basta la tabla de afinidades por prefijo CIIU de `verificaciones.ts`.
 - **Prueba:** `packages/kernel/src/handlers/presupuesto/asignaciones.trampas.test.ts` (PR #11). Estado: ✅ verde desde `fe5312f` (la revisión se hace en `asignacion.crear`); estaba en rojo en `7499249`.
 
