@@ -50,15 +50,9 @@ export function Territorio({
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   const conSenal = empresas.filter((p) => p.senales.length);
   const soloNota = empresas.filter((p) => !p.senales.length);
-  const indice = new Set(conSenal.map((p) => p.nit));
-  if (nit) indice.add(nit);
-  const publicos = contratos.filter(
-    (c) =>
-      !senales ||
-      (c.proveedor.tipo === "juridica" &&
-        indice.has(c.proveedor.id) &&
-        (!nit || nit === c.proveedor.id)),
-  );
+  const publicos = senales
+    ? contratosDeProveedores(contratos, conSenal, nit)
+    : contratos;
   const ciudades = new Set(publicos.map((c) => c.entidad.divipola));
   const lista = porMunicipio
     .filter((t) => ciudades.has(t.divipola))
@@ -336,28 +330,21 @@ export function Territorio({
               )}
               {!centro && <p>Ubicación sin coordenadas en DIVIPOLA.</p>}
               {empresasLocales
-                .filter((p) => p.notaRegistro)
+                .filter(
+                  (p) => p.notaRegistro && (!senales || !p.senales.length),
+                )
                 .map((p) => (
                   <div key={p.nit} className="mt-3">
-                    <strong>{p.nombre}</strong>
-                    <p className="nota">
-                      {textoPublico(p.notaRegistro ?? "", meta.fuentes)}
-                    </p>
+                    <NombreProveedor empresa={p} fuentes={meta.fuentes} />
                   </div>
                 ))}
               {senales && (
-                <>
-                  <p className="nota">
-                    El mapa conserva el total municipal. Las señales orientan la
-                    revisión y no establecen responsabilidad.
-                  </p>
-                  <ListaSenales
-                    empresasLocales={empresasLocales}
-                    locales={locales}
-                    simulacion={simulacion}
-                    fuentes={meta.fuentes}
-                  />
-                </>
+                <ListaSenales
+                  empresasLocales={empresasLocales}
+                  locales={locales}
+                  simulacion={simulacion}
+                  fuentes={meta.fuentes}
+                />
               )}
               <Registros
                 key={lugar.divipola + nit}
@@ -457,6 +444,35 @@ function FuentesSenal({
   });
 }
 
+export function contratosDeProveedores(
+  contratos: Sismo["contratos"],
+  conSenal: Empresa[],
+  nit: string,
+) {
+  // Al elegir una ficha con solo nota, sus contratos sustituyen al conjunto con señales.
+  const elegidos = new Set(nit ? [nit] : conSenal.map((p) => p.nit));
+  return contratos.filter(
+    (c) => c.proveedor.tipo === "juridica" && elegidos.has(c.proveedor.id),
+  );
+}
+
+function NombreProveedor({
+  empresa,
+  fuentes,
+}: {
+  empresa: Empresa;
+  fuentes: Fuente[];
+}) {
+  return (
+    <>
+      <strong>{empresa.nombre}</strong>
+      {empresa.notaRegistro && (
+        <p className="nota">{textoPublico(empresa.notaRegistro, fuentes)}</p>
+      )}
+    </>
+  );
+}
+
 export function ListaSenales({
   empresasLocales,
   locales,
@@ -468,14 +484,19 @@ export function ListaSenales({
   simulacion?: Reproduccion;
   fuentes: Fuente[];
 }) {
+  const conSenal = empresasLocales.filter((p) => p.senales.length);
+  if (!conSenal.length) return null;
   const decisiones = new Map(simulacion?.contratos.map((e) => [e.id, e]));
   return (
-    <ul className="lista">
-      {empresasLocales
-        .filter((p) => p.senales.length)
-        .map((p) => (
+    <>
+      <p className="nota">
+        El mapa conserva el total municipal. Las señales orientan la revisión y
+        no establecen responsabilidad.
+      </p>
+      <ul className="lista">
+        {conSenal.map((p) => (
           <li key={p.nit}>
-            <strong>{p.nombre}</strong>
+            <NombreProveedor empresa={p} fuentes={fuentes} />
             {simulacion &&
               locales
                 .filter((c) => c.proveedor.id === p.nit)
@@ -498,6 +519,7 @@ export function ListaSenales({
             ))}
           </li>
         ))}
-    </ul>
+      </ul>
+    </>
   );
 }
