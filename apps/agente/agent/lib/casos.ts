@@ -51,7 +51,7 @@ export async function prepararRespuestaCasoWhatsApp(
     texto:
       caso?.texto ??
       (resultado.status === 404
-        ? "No encontré un aviso reciente para este chat. Indícame la alerta de la Mesa o el contrato SECOP para preparar el caso."
+        ? "No encontré un aviso reciente para este chat. Responde citando el aviso, o indícame la alerta de la Mesa o el contrato SECOP para preparar el caso."
         : "No pude preparar el caso en este momento. Revisa la alerta en la Mesa."),
     resultadosHerramientas: caso
       ? [{ herramienta: "preparar_caso", salida: caso }]

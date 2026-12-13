@@ -1042,6 +1042,26 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
         "No encontré un aviso reciente",
       );
       expect(enviosKapso.at(-1)?.body).not.toContain("Contraloría");
+
+      // Un aviso más reciente sin CASO deja sin caso al CASO sin cita.
+      await conTransaccion(async (tx) => {
+        await tx.query(
+          `insert into agente_mensajes(
+             workspace_id, canal, id_proveedor, destinatario_hash, rol, estado, intencion,
+             marca_proveedor_en, envio_iniciado_en, cuerpo_renderizado
+           ) values ($1, 'whatsapp', $2, $3, 'coordinador', 'respondido', 'alertas',
+                     now(), now() + interval '1 second', 'Aviso sin caso.')`,
+          [
+            workspaceId,
+            `proactivo:${crypto.randomUUID()}:${hashA.slice(0, 16)}`,
+            hashA,
+          ],
+        );
+        return { confirmar: true, valor: null };
+      });
+      await enviarWebhook("wamid.e2e.caso-viejo", TELEFONO_CIUDADANO_A, "CASO");
+      expect(enviosKapso.at(-1)?.body).toContain("Responde citando el aviso");
+      expect(enviosKapso.at(-1)?.body).not.toContain("Contraloría");
     } finally {
       globalThis.fetch = fetchPrevio;
       await base.cerrar();
