@@ -242,7 +242,7 @@
 }
 .atlas input[type="range"] {
   accent-color: var(--tinta);
-  height: 24px;
+  height: 44px;
   min-width: 0;
   width: 100%;
 }
@@ -710,7 +710,7 @@
 @media (max-width: 600px) {
   .atlas .vistas {
     gap: 0;
-    padding-right: 40px;
+    padding-right: 48px;
   }
   .atlas :is(.vistas a, .capas button, .pausa) {
     padding-inline: 8px;
@@ -776,7 +776,7 @@
     width: 100%;
   }
   .atlas .pausa {
-    width: 34px;
+    width: 44px;
   }
   .atlas .senales .lateral {
     grid-row: 1;
