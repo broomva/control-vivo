@@ -1,3 +1,4 @@
+import { esProveedorJuridicoVerificado } from "@control-vivo/ontology";
 import { huellaCorte } from "@/components/mesa/corte";
 import { explicacionDeAlerta } from "@/lib/atlas/reproduccion";
 import { conFactura, conPago, type Sismo } from "@/lib/atlas/sismo";
@@ -11,6 +12,8 @@ const alertasPorCorte = new WeakMap<
   Map<string, { clave: string; codigo: string; hecho: string }[]>
 >();
 const tamano = 20;
+const nombreProveedor = (p: Sismo["contratos"][number]["proveedor"]) =>
+  esProveedorJuridicoVerificado(p) ? p.nombre : null;
 
 function alertasDeCorte(datos: Sismo) {
   const previas = alertasPorCorte.get(datos);
@@ -45,7 +48,7 @@ export function paginaContratos(
     ? contratos.filter((c) =>
         normalizar(
           [
-            c.proveedor.nombre,
+            nombreProveedor(c.proveedor),
             c.entidad.nombre,
             c.entidad.municipio,
             c.id,
@@ -63,12 +66,11 @@ export function paginaContratos(
       url: c.url,
       entidad: c.entidad.nombre || "Sin nombre publicado",
       municipio: c.entidad.municipio,
-      proveedor: c.proveedor.nombre || null,
+      proveedor: nombreProveedor(c.proveedor) || null,
       firmadoEn: c.firmadoEn,
       valor: c.valorCop,
       facturado: conFactura(c) ? c.facturadoCop : null,
       pagado: conPago(c) ? c.pagadoCop : null,
-      objeto: c.objeto,
       alertas: alertas.get(c.id),
       facturas:
         facturas.fuente.corteDatos === meta.corteDatos

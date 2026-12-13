@@ -6,10 +6,10 @@ import { textoSinDocumentos } from "@/lib/rutas-control";
 import { CONDICIONES, codigoConocido } from "@/lib/vista";
 import {
   AlertasInteractivas,
-  MOTIVOS_REPRODUCCION,
   type OrdenAlertasMesa,
   type SolicitudDeMesaProps,
 } from "./alertas-vista";
+import { MOTIVOS_REPRODUCCION } from "./motivos-reproduccion";
 
 const montos = {
   montoCop: "Monto",

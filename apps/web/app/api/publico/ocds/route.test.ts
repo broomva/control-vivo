@@ -96,3 +96,31 @@ test("Next.js devuelve 405 para POST en la ruta de descarga", async () => {
   const respuesta = await POST(new NextRequest(url, { method: "POST" }), {});
   expect(respuesta).toMatchObject({ status: 405 });
 });
+
+test("la descarga de Vista reserva a las personas y omite el objeto de texto libre", async () => {
+  const cwd = process.cwd();
+  try {
+    process.chdir(join(import.meta.dir, "../../../.."));
+    const datos = await instantanea();
+    if (!datos) throw Error("Falta el corte");
+    const c = datos.contratos.find(
+      (fila) => fila.proveedor.tipo === "natural" && fila.proveedor.nombre,
+    );
+    if (!c?.proveedor.nombre)
+      throw Error("Falta un contrato de persona natural");
+    const respuesta = await ruta.GET(new Request(`${url}?reserva=personas`));
+    expect(respuesta.status).toBe(200);
+    const texto = await respuesta.text();
+    expect(texto.includes(c.proveedor.nombre)).toBe(false);
+    const paquete = JSON.parse(texto);
+    expect(paquete.uri).toBe(`${url}?reserva=personas`);
+    expect(paquete.releases).toHaveLength(datos.contratos.length);
+    expect(
+      paquete.releases.find(
+        (r: { contracts: { id: string }[] }) => r.contracts[0].id === c.id,
+      ).contracts[0],
+    ).not.toHaveProperty("description");
+  } finally {
+    process.chdir(cwd);
+  }
+});

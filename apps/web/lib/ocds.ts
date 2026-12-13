@@ -146,6 +146,7 @@ export function parteEntidadOcds(contrato: ContratoOcdsEntrada): {
 export function parteProveedorOcds(
   contrato: ContratoOcdsEntrada,
   nitsVerificados: ReadonlySet<string>,
+  reservaPersonas = false,
 ): {
   referencia: ReferenciaParteOcds;
   identificador?: IdentificadorOcds;
@@ -155,7 +156,7 @@ export function parteProveedorOcds(
   const name = filtrarNombrePublico(
     "proveedor",
     proveedor.id,
-    proveedor.nombre,
+    reservaPersonas && !esJuridica ? null : proveedor.nombre,
     esJuridica ? ETIQUETA_NOMBRE_RESERVADO : ETIQUETA_PERSONA_NATURAL,
   );
 
@@ -242,7 +243,11 @@ function combinarPartes(
  * filtra nombres con `nombrePublicable` y rechaza entradas numéricas o con
  * forma de documento.
  */
-export function construirPaqueteOcdsSecop(datos: CorteOcdsSecop, uri: string) {
+export function construirPaqueteOcdsSecop(
+  datos: CorteOcdsSecop,
+  uri: string,
+  reservaPersonas = false,
+) {
   const publishedDate = datos.meta.extraidoEn;
   const nitsVerificados = new Set<string>();
   for (const p of datos.proveedores) {
@@ -253,7 +258,7 @@ export function construirPaqueteOcdsSecop(datos: CorteOcdsSecop, uri: string) {
   const releases = datos.contratos.map((c) => {
     const ocid = `ocds-provisional-${c.id}`;
     const comprador = parteEntidadOcds(c);
-    const proveedor = parteProveedorOcds(c, nitsVerificados);
+    const proveedor = parteProveedorOcds(c, nitsVerificados, reservaPersonas);
     const value = {
       amount: json.rawJSON(copATexto(copDesdeTexto(c.valorCop))),
       currency: "COP",
@@ -272,7 +277,7 @@ export function construirPaqueteOcdsSecop(datos: CorteOcdsSecop, uri: string) {
         {
           id: c.id,
           awardID: c.id,
-          description: c.objeto ?? undefined,
+          description: reservaPersonas ? undefined : (c.objeto ?? undefined),
           value,
           dateSigned: `${c.firmadoEn}T00:00:00-05:00`,
         },
