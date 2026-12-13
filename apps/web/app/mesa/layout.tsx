@@ -1,5 +1,7 @@
+import { headers } from "next/headers";
 import Link from "next/link";
-import { nombreVisible } from "@/components/mesa/indicadores";
+import { identidadCuenta } from "@/components/mesa/cuenta";
+import { auth } from "@/lib/auth";
 import "@/components/mesa/mesa.css";
 import { redirect } from "next/navigation";
 import { Navegacion } from "@/components/navegacion";
@@ -11,6 +13,10 @@ export default async function LayoutMesa({ children }: LayoutProps<"/mesa">) {
   if (!sesion) {
     redirect("/entrar");
   }
+  const { nombre, etiqueta } = await identidadCuenta(
+    sesion,
+    async () => (await auth.api.getSession({ headers: await headers() }))?.user,
+  );
   return (
     <div className="flex flex-1 flex-col">
       <header className="border-b border-linea bg-superficie">
@@ -30,13 +36,11 @@ export default async function LayoutMesa({ children }: LayoutProps<"/mesa">) {
           </Link>
           <Navegacion />
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex flex-col items-end leading-tight">
-              <span className="text-[14px] font-medium">
-                {nombreVisible(sesion.nombre)}
-              </span>
-              <span className="font-mono text-[12px] text-tinta-suave">
-                {sesion.usuario.rol}
-              </span>
+            <div className="flex max-w-60 flex-col items-end text-right leading-tight wrap-anywhere">
+              {nombre && (
+                <span className="text-[14px] font-medium">{nombre}</span>
+              )}
+              <span className="text-[12px] text-tinta-suave">{etiqueta}</span>
             </div>
             <form action={salir}>
               <button

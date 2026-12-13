@@ -680,7 +680,7 @@
   }
   .mv-barra > div span {
     font-size: 12px;
-    max-width: 27vw;
+    max-width: min(40vw, calc(100vw - 236px));
     overflow-wrap: anywhere;
   }
   .mv-barra form button {
