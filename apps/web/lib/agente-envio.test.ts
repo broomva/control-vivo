@@ -452,4 +452,60 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
       expect(serializadoEspina).not.toContain(fragmento);
     }
   });
+
+  test("NUMERO_NO_RESPALDADO consulta al juez de cifras; las demás reglas no", async () => {
+    const evidencia = [
+      {
+        filtro: "Contratos firmados desde el sismo del 10 de agosto de 2026",
+        totalContratos: 979,
+      },
+    ];
+    for (const [texto, veredicto, estado, llamadasEsperadas] of [
+      [
+        "Desde el sismo del 10 de agosto se firmaron 979 contratos.",
+        true,
+        200,
+        1,
+      ],
+      [
+        "Desde el sismo del 10 de agosto se firmaron 979 contratos.",
+        false,
+        422,
+        1,
+      ],
+      ["Ese contratista es corrupto y firmó 979 contratos.", true, 422, 0],
+    ] as const) {
+      const ws = await base.crearWorkspace();
+      const idProveedor = randomUUID(),
+        tokenReclamo = randomUUID();
+      await admitirYReclamar(ws, idProveedor, tokenReclamo);
+      let llamadas = 0;
+      const res = await prepararEnvioConversacionalAgente(
+        {
+          leerClavesRubro: async () => new Set(),
+          juzgarCifras: async () => {
+            llamadas++;
+            return {
+              respaldado: veredicto,
+              cifrasSinRespaldo: veredicto ? [] : ["10"],
+              motivo: "modelo",
+            };
+          },
+        },
+        {
+          workspaceId: ws,
+          urlBase: "https://control-vivo.vercel.app",
+          solicitud: {
+            idProveedor,
+            tokenReclamo,
+            texto,
+            resultadosHerramientas: evidencia,
+            usoModelo: true,
+          },
+        },
+      );
+      expect(res.ok ? 200 : res.status).toBe(estado);
+      expect(llamadas).toBe(llamadasEsperadas);
+    }
+  });
 });

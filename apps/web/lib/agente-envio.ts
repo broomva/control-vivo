@@ -28,6 +28,7 @@ import {
 import { soloSecop } from "@/lib/agente-publico";
 import { formatearCop } from "@/lib/formato";
 import { describirResultados } from "./agente/diagnostico-guarda";
+import { type JuzgarCifras, juezCifrasDelEntorno } from "./agente/juez-cifras";
 import { LITERALES } from "./agente/plantillas";
 
 const ROLES_CONOCIDOS = new Set<RolMensajeAgente>([
@@ -424,6 +425,8 @@ export async function prepararEnvioConversacionalAgente(
     ) => Promise<MensajeAgenteAdmitido | null>;
     ejecutarAccion?: typeof ejecutar;
     leerClavesRubro?: (workspaceId: string) => Promise<Set<string>>;
+    /** Juez de cifras; por defecto, Anthropic con la clave del servidor. */
+    juzgarCifras?: JuzgarCifras;
   },
   params: {
     workspaceId: string;
@@ -514,13 +517,39 @@ export async function prepararEnvioConversacionalAgente(
         });
 
   const texto = formatearMontosCop(borrador, resultadosHerramientas);
-  const guarda = evaluarGuardaSalida({
+  const entradaGuarda = {
     texto,
     resultadosHerramientas,
     urlBase: params.urlBase,
     clavesRubroValidas,
     rol: fila.rol,
-  });
+  };
+  let guarda = evaluarGuardaSalida(entradaGuarda);
+
+  // La regla de cifras es literal y detiene paráfrasis válidas. Si es la única
+  // regla que falló, un modelo distinto revisa las cifras contra la evidencia.
+  // El juez falla cerrado: sin veredicto afirmativo, el borrador sigue detenido.
+  if (
+    !guarda.ok &&
+    guarda.violaciones.every((v) => v.codigo === "NUMERO_NO_RESPALDADO")
+  ) {
+    const juzgar = deps.juzgarCifras ?? juezCifrasDelEntorno();
+    const veredicto = await juzgar({ texto, resultadosHerramientas });
+    console.warn(
+      JSON.stringify({
+        codigo: "JUEZ_CIFRAS",
+        respaldado: veredicto.respaldado,
+        motivo: veredicto.motivo,
+        cifrasSinRespaldo: veredicto.cifrasSinRespaldo.length,
+      }),
+    );
+    if (veredicto.respaldado) {
+      guarda = evaluarGuardaSalida({
+        ...entradaGuarda,
+        cifrasAprobadasPorJuez: true,
+      });
+    }
+  }
 
   if (!guarda.ok) {
     const herramientas = describirResultados(resultadosHerramientas);

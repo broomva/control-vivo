@@ -313,6 +313,11 @@ export function evaluarGuardaSalida(params: {
   clavesRubroValidas?: ReadonlySet<string>;
   /** Rol de la sesión desde PostgreSQL (`publico` por defecto, fail-closed). */
   rol?: string;
+  /**
+   * Omite solo la regla 6 (`NUMERO_NO_RESPALDADO`). Únicamente para
+   * `agente-envio.ts`, después de que el juez de cifras aprobó el borrador.
+   */
+  cifrasAprobadasPorJuez?: boolean;
 }): ResultadoGuardaSalida {
   const violaciones: ViolacionGuarda[] = [];
   const enlacesValidados: EnlaceAgente[] = [];
@@ -492,6 +497,7 @@ export function evaluarGuardaSalida(params: {
 
   let diagnostico: ReturnType<typeof describirCita> | undefined;
   if (
+    !params.cifrasAprobadasPorJuez &&
     !cifrasRespaldadas(textoParaNumeros, evidencia, (fuente, inicio, cita) => {
       diagnostico = describirCita(fuente, inicio, cita);
     })
