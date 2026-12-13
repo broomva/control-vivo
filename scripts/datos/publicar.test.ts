@@ -418,7 +418,8 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
     const libroReal = verificarLibroMayorPublicacion(
       DIRECTORIO_PUBLICO_DEFECTO,
     );
-    expect(Object.keys(libroReal.archivos).length).toBe(18);
+    expect(Object.keys(libroReal.archivos).length).toBe(19);
+    expect(libroReal.archivos["reglas.json"]).toBeDefined();
     expect(libroReal.archivos[ARCHIVO_LIBRO_MAYOR]).toBeUndefined();
 
     const env = prepararEntornoPrueba();

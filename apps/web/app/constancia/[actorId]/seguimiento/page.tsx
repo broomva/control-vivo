@@ -24,7 +24,7 @@ export default async function PaginaSeguimiento({
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 print:max-w-none print:p-0">
       <nav className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
-          href="/"
+          href="/vista"
           className="text-[14px] font-medium text-tinta-suave hover:text-tinta"
         >
           ← Vista ciudadana
