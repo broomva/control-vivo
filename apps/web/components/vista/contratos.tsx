@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { enlacePublico } from "@/lib/atlas/sismo";
 import { formatearCop } from "@/lib/formato";
 
@@ -26,9 +27,29 @@ const monto = (valor?: string | null) =>
   valor ? formatearCop(valor) : "Sin reporte";
 const tamano = 20;
 
-export function Contratos({ filas }: { filas: Fila[] }) {
-  const [consulta, buscar] = useState("");
+export function Contratos({
+  filas,
+  inicial,
+}: {
+  filas: Fila[];
+  inicial: string;
+}) {
+  const [consulta, buscar] = useState(inicial);
   const [limite, ampliar] = useState(tamano);
+  // Los enlaces y Atrás/Adelante pueden cambiar la URL sin desmontar la lista.
+  const consultaUrl = useSearchParams()?.get("q") ?? "";
+  useEffect(() => {
+    // Next actualiza el hook en una transición. Si ya se escribió otra
+    // letra, esa transición anterior no debe sobrescribir la entrada.
+    if (
+      consultaUrl !==
+      (new URLSearchParams(window.location.search).get("q") ?? "")
+    )
+      return;
+    buscar(consultaUrl);
+    ampliar(tamano);
+  }, [consultaUrl]);
+
   const clave = normalizar(consulta);
   const resultados = clave
     ? filas.filter((f) =>
@@ -51,8 +72,13 @@ export function Contratos({ filas }: { filas: Fila[] }) {
           placeholder="Proveedor, entidad, municipio o contrato"
           value={consulta}
           onChange={(e) => {
-            buscar(e.target.value);
+            const texto = e.currentTarget.value;
+            buscar(texto);
             ampliar(tamano);
+            const url = new URL(window.location.href);
+            if (texto) url.searchParams.set("q", texto);
+            else url.searchParams.delete("q");
+            window.history.replaceState(null, "", url);
           }}
         />
       </header>
