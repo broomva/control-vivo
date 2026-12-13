@@ -12,7 +12,11 @@ export async function exigirAgente(
 ): Promise<{ workspaceId: string } | { respuesta: Response }> {
   const acceso = await exigirSesionLectura(solicitud);
   if ("respuesta" in acceso) return acceso;
-  if (acceso.sesion.usuario.rol !== "service_agent") {
+  // La procedencia, no solo el rol: únicamente el camino del token.
+  if (
+    acceso.sesion.procedencia !== "token" ||
+    acceso.sesion.usuario.rol !== "service_agent"
+  ) {
     return {
       respuesta: respuestaError(
         "SOLO_AGENTE",

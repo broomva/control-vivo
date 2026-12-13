@@ -1,15 +1,22 @@
 /**
  * Las rutas del agente: solo la credencial del agente entra, el espacio sale
- * de su sesión y no de la petición, y nada se guarda en caché. Corre sobre un
- * espacio recién creado y vacío, así las lecturas también se prueban sin
- * registros.
+ * de su sesión y no de la petición, y nada se guarda en caché. Corre sobre dos
+ * espacios recién creados, cada uno con un solo aporte de monto distinto, así
+ * una respuesta del espacio equivocado se nota.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
+import { ejecutar } from "@control-vivo/kernel";
+import { digitoVerificacionNit } from "@control-vivo/ontology";
 import type { Catalogo } from "@/lib/agente";
-import { type LeerSesionReal, sesionDesdeCabeceras } from "@/lib/sesion";
+import {
+  type LeerSesionReal,
+  type Sesion,
+  sesionDesdeCabeceras,
+} from "@/lib/sesion";
 import {
   type BaseDePrueba,
+  llaveDePrueba,
   prepararBaseDePrueba,
 } from "../../../../../packages/kernel/src/pruebas";
 import { usarResolvedorSesionEnPruebas } from "../lecturas/compartido";
@@ -43,19 +50,51 @@ function fijarUrls(
   }
 }
 const bearer = { authorization: `Bearer ${credencial}` };
+const resolvedorDelAgente = (solicitud: Request) =>
+  sesionDesdeCabeceras(solicitud.headers, sinCookieNavegador, {
+    NODE_ENV: "test",
+    CONTROL_VIVO_AGENTE_TOKEN: credencial,
+    CONTROL_VIVO_AGENTE_WORKSPACE: workspaceId,
+  });
+
+/** Un aporte vigente en el espacio, de un actor público inventado. */
+async function aportar(ws: string, documento: string, montoCop: string) {
+  const usuario = { id: "prueba-coordinador", rol: "coordinador" as const };
+  const actor = await ejecutar({
+    workspaceId: ws,
+    actionId: "actor.registrar",
+    payload: {
+      nombre: "Fondo de prueba",
+      tipo: "publico",
+      nit: `${documento}-${digitoVerificacionNit(documento)}`,
+    },
+    mode: "commit",
+    idempotencyKey: llaveDePrueba(crypto.randomUUID()),
+    usuario,
+  });
+  const aporte = await ejecutar({
+    workspaceId: ws,
+    actionId: "presupuesto.comprometer",
+    payload: {
+      actorId: actor.datos.actorId,
+      montoCop,
+      soporte: "Acta de prueba",
+    },
+    mode: "commit",
+    idempotencyKey: llaveDePrueba(crypto.randomUUID()),
+    usuario,
+  });
+  expect([actor.ok, aporte.ok]).toEqual([true, true]);
+}
 
 beforeAll(async () => {
   fijarUrls({ CONTROL_VIVO_URL_PUBLICA: PUBLICA });
   base = await prepararBaseDePrueba();
   workspaceId = await base.crearWorkspace("Espacio del agente");
   otroWorkspaceId = await base.crearWorkspace("Otro espacio");
-  usarResolvedorSesionEnPruebas((solicitud) =>
-    sesionDesdeCabeceras(solicitud.headers, sinCookieNavegador, {
-      NODE_ENV: "test",
-      CONTROL_VIVO_AGENTE_TOKEN: credencial,
-      CONTROL_VIVO_AGENTE_WORKSPACE: workspaceId,
-    }),
-  );
+  await aportar(workspaceId, "800111222", "3000000");
+  await aportar(otroWorkspaceId, "800333444", "7000000");
+  usarResolvedorSesionEnPruebas(resolvedorDelAgente);
 }, 60_000);
 
 afterAll(async () => {
@@ -93,6 +132,8 @@ describe("rutas del agente", () => {
       {},
       { "x-demo-rol": "coordinador" },
       { "x-demo-rol": "auditor", "x-workspace-id": otroWorkspaceId },
+      { "x-demo-rol": "service_agent" },
+      { "x-demo-rol": "service_agent", "x-workspace-id": workspaceId },
       { authorization: `Bearer ${randomBytes(24).toString("hex")}` },
     ];
     for (const cabeceras of sinAgente) {
@@ -139,8 +180,11 @@ describe("rutas del agente", () => {
       cuerpo: string;
     };
     expect(datos.intencionEfectiva).toBe("resumen");
-    // Espacio vacío: nada comprometido, y los enlaces van sobre la URL pública.
-    expect(datos.cuerpo).toContain("$ 0");
+    // El total es el del espacio del token, no el del espacio pedido.
+    expect(datos.cuerpo).toContain(
+      "Total comprometido por los aportantes: $ 3.000.000",
+    );
+    expect(datos.cuerpo).not.toContain("7.000.000");
     expect(datos.cuerpo).toContain(`${PUBLICA}/#vista`);
     const roto = await responder("{no es json", bearer);
     expect(roto.status).toBe(400);
@@ -152,7 +196,7 @@ describe("rutas del agente", () => {
     expect(sinPlan.intencionEfectiva).toBe("ayuda");
   });
 
-  test("un espacio vacío responde todas las intenciones de todos los roles sin lanzar", async () => {
+  test("un espacio casi vacío responde todas las intenciones de todos los roles sin lanzar", async () => {
     for (const rol of [
       "publico",
       "coordinador",
@@ -248,6 +292,45 @@ describe("rutas del agente", () => {
       }
     } finally {
       fijarUrls({ CONTROL_VIVO_URL_PUBLICA: PUBLICA });
+    }
+  });
+  test("B3. la identidad de servicio solo sale del token: ni la cabecera de demostración ni otra procedencia", async () => {
+    // En la sesión: la cabecera de demostración nunca da el rol de servicio.
+    const demo = (rol: string) =>
+      sesionDesdeCabeceras(
+        new Headers({ "x-demo-rol": rol, "x-workspace-id": workspaceId }),
+        sinCookieNavegador,
+        { NODE_ENV: "test" },
+      );
+    expect(await demo("service_agent")).toBeUndefined();
+    expect((await demo("coordinador"))?.procedencia).toBe("demo");
+    expect(
+      (await resolvedorDelAgente(new Request(ORIGEN, { headers: bearer })))
+        ?.procedencia,
+    ).toBe("token");
+    // En la ruta: una sesión de servicio que no vino del token es 401.
+    try {
+      for (const procedencia of ["demo", "navegador"] as const) {
+        const falsa: Sesion = {
+          usuario: { id: "falso", rol: "service_agent" },
+          workspaceId,
+          nombre: "Sesión de servicio falsa",
+          procedencia,
+        };
+        usarResolvedorSesionEnPruebas(async () => falsa);
+        const c = await catalogo("publico", {});
+        const r = await responder(
+          { rol: "publico", plan: { intencion: "resumen", parametros: {} } },
+          {},
+        );
+        expect([procedencia, c.status, r.status]).toEqual([
+          procedencia,
+          401,
+          401,
+        ]);
+      }
+    } finally {
+      usarResolvedorSesionEnPruebas(resolvedorDelAgente);
     }
   });
 });

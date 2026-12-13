@@ -23,6 +23,36 @@ import { GET as getTablero } from "./tablero/route";
 
 const sinCookieNavegador: LeerSesionReal = async () => null;
 
+/**
+ * La identidad de servicio solo sale del token, nunca de `x-demo-rol`. En
+ * estas pruebas el token de servicio de prueba trae su espacio en
+ * `x-workspace-id`, como si el agente estuviera configurado para ese espacio.
+ */
+const credencialServicio = randomBytes(24).toString("hex");
+const resolvedorDePrueba = (solicitud: Request) => {
+  const deServicio =
+    solicitud.headers.get("authorization") === `Bearer ${credencialServicio}`;
+  return sesionDesdeCabeceras(
+    solicitud.headers,
+    sinCookieNavegador,
+    deServicio
+      ? {
+          ...process.env,
+          CONTROL_VIVO_AGENTE_TOKEN: credencialServicio,
+          CONTROL_VIVO_AGENTE_WORKSPACE:
+            solicitud.headers.get("x-workspace-id") ?? undefined,
+        }
+      : process.env,
+  );
+};
+const cabecerasDeSesion = (
+  rol: string,
+  wsId: string,
+): Record<string, string> =>
+  rol === "service_agent"
+    ? { authorization: `Bearer ${credencialServicio}`, "x-workspace-id": wsId }
+    : { "x-demo-rol": rol, "x-workspace-id": wsId };
+
 let base: BaseDePrueba;
 let workspaceId: string;
 let otroWorkspaceId: string;
@@ -34,17 +64,12 @@ function solicitudConSesion(
   wsId = workspaceId,
 ): Request {
   return new Request(`http://localhost${ruta}`, {
-    headers: {
-      "x-demo-rol": rol,
-      "x-workspace-id": wsId,
-    },
+    headers: cabecerasDeSesion(rol, wsId),
   });
 }
 
 beforeAll(async () => {
-  usarResolvedorSesionEnPruebas((solicitud) =>
-    sesionDesdeCabeceras(solicitud.headers, sinCookieNavegador, process.env),
-  );
+  usarResolvedorSesionEnPruebas(resolvedorDePrueba);
   base = await prepararBaseDePrueba();
   workspaceId = await base.crearWorkspace("Emergencia Lecturas Demo");
   otroWorkspaceId = await base.crearWorkspace("Otro Espacio Aislado");
@@ -493,6 +518,7 @@ describe("integración real cliente del agente → sesionDesdeCabeceras (Bearer)
         usuario: { id: "agente", rol: "service_agent" },
         workspaceId: workspaceId.toLowerCase(),
         nombre: "Agente de Control Vivo",
+        procedencia: "token",
       });
 
       // Además, esa misma petición real sirve GET /api/lecturas/tablero con 200
