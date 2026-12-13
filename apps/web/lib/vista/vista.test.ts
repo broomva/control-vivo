@@ -594,6 +594,7 @@ const NO_SON_ALERTAS: Record<string, string> = {
   COMMIT: "SQL",
   ROLLBACK: "SQL",
   POST: "método HTTP",
+  NFKC: "forma de normalización Unicode",
   DIAN: "nombre de una fuente",
   RUES: "nombre de una fuente",
   ACTIVA: "estado de matrícula en RUES",

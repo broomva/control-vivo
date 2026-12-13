@@ -49,6 +49,7 @@ const MONTO_CON_SUFIJO = new RegExp(
   String.raw`${CORRIDA_NUMERICA}[\s\u00a0]*(?:\bCOP\b|\bpesos\b|\bmillones\b)`,
   "gi",
 );
+const REF_CONTRATO_SECOP = /\bCO\d+\.[A-Z]+\.\d+\b/gi;
 const RE_SEPARADOR_ENTRE_DIGITOS = /(\d)[.,\-/\s\u00a0()']+(\d)/g;
 
 /** Normaliza NFKC y convierte cualquier dígito decimal Unicode (`\p{Nd}`) a ASCII 0-9. */
@@ -84,7 +85,10 @@ function normalizarDigitosAscii(texto: string): string {
  */
 export function contieneNumeroDocumento(texto: string): boolean {
   let s = normalizarDigitosAscii(texto);
-  s = s.replace(MONTO_CON_PREFIJO, " ").replace(MONTO_CON_SUFIJO, " ");
+  s = s
+    .replace(MONTO_CON_PREFIJO, " ")
+    .replace(MONTO_CON_SUFIJO, " ")
+    .replace(REF_CONTRATO_SECOP, " ");
   let anterior: string;
   do {
     anterior = s;

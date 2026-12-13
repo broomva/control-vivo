@@ -422,6 +422,8 @@ test("contieneNumeroDocumento y nombrePublicable bloquean documentos en tabla y 
     "Contrato 50.000 COP",
     "Contrato 50.000 pesos",
     "Obra 12.500 millones",
+    "Contrato CO1.PCCNTR.10163039",
+    "Proceso CO1.NTC.11157244",
   ];
   for (const nombre of publicables) {
     expect([nombre, contieneNumeroDocumento(nombre)]).toEqual([nombre, false]);
