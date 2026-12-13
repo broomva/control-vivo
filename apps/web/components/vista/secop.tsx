@@ -3,9 +3,18 @@ import { GrafoSecop } from "@/components/grafo/publico";
 import { fuenteCorte, nombresPublicos } from "@/components/mesa/corte";
 import { recorrido } from "@/components/mesa/recorrido";
 import { instantanea } from "@/lib/atlas/instantanea";
-import facturas from "@/public/datos/sismo/facturas.json";
 import { Contratos } from "./contratos";
+import { paginaContratos } from "./pagina";
 import { DescargaOcds } from "./vista";
+
+async function buscarContratos(consulta: string, desde: number) {
+  "use server";
+  if (typeof consulta !== "string" || !Number.isSafeInteger(desde) || desde < 0)
+    return null;
+  const corte = await instantanea();
+  if (!corte) return null;
+  return paginaContratos(nombresPublicos(corte), consulta, desde);
+}
 
 export async function VistaSecop({
   searchParams,
@@ -18,12 +27,6 @@ export async function VistaSecop({
   if (!corte)
     return <Ciudadana>El corte de SECOP aún no está disponible.</Ciudadana>;
   const datos = nombresPublicos(corte);
-  const { meta, contratos } = datos;
-  const porContrato = Map.groupBy(
-    facturas.fuente.corteDatos === meta.corteDatos ? facturas.registros : [],
-    (f) => f.id,
-  );
-
   const cabecera = (
     <header className="mv-cabecera">
       <div>
@@ -37,19 +40,8 @@ export async function VistaSecop({
       <DescargaOcds />
       <Contratos
         inicial={consulta}
-        filas={contratos.map((c) => ({
-          id: c.id,
-          url: c.url,
-          entidad: c.entidad.nombre,
-          municipio: c.entidad.municipio,
-          proveedor: c.proveedor.nombre || null,
-          firmadoEn: c.firmadoEn,
-          valor: c.valorCop,
-          facturado: c.facturadoCop,
-          pagado: c.pagadoCop,
-          objeto: c.objeto,
-          facturas: porContrato.get(c.id),
-        }))}
+        primera={paginaContratos(datos, consulta, 0)}
+        cargar={buscarContratos}
       />
     </section>
   );

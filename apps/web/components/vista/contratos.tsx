@@ -4,38 +4,26 @@ import { useEffect, useState } from "react";
 import { enlacePublico } from "@/lib/atlas/sismo";
 import { formatearCop } from "@/lib/formato";
 
-type Fila = {
-  id: string;
-  url: string;
-  entidad: string;
-  municipio: string;
-  proveedor: string | null;
-  firmadoEn: string;
-  valor: string;
-  facturado?: string | null;
-  pagado?: string | null;
-  objeto: string | null;
-  facturas?: {
-    estado?: string;
-    valorTotalCop: string | null;
-    pagoConfirmado: boolean | null;
-  }[];
-};
-const normalizar = (texto: string) =>
-  texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+import type { paginaContratos } from "./pagina";
+
+type Pagina = ReturnType<typeof paginaContratos>;
 const monto = (valor?: string | null) =>
   valor ? formatearCop(valor) : "Sin reporte";
-const tamano = 20;
-
 export function Contratos({
-  filas,
+  primera,
   inicial,
+  cargar,
 }: {
-  filas: Fila[];
+  primera: Pagina;
   inicial: string;
+  cargar: (consulta: string, desde: number) => Promise<Pagina | null>;
 }) {
   const [consulta, buscar] = useState(inicial);
-  const [limite, ampliar] = useState(tamano);
+  const [pagina, guardar] = useState(primera);
+  const [desde, cambiarDesde] = useState(0);
+  const [pendiente, esperar] = useState(false);
+  const [error, fallo] = useState(false);
+  const [intento, reintentar] = useState(0);
   // Los enlaces y Atrás/Adelante pueden cambiar la URL sin desmontar la lista.
   const consultaUrl = useSearchParams()?.get("q") ?? "";
   useEffect(() => {
@@ -47,23 +35,59 @@ export function Contratos({
     )
       return;
     buscar(consultaUrl);
-    ampliar(tamano);
+    cambiarDesde(0);
   }, [consultaUrl]);
 
-  const clave = normalizar(consulta);
-  const resultados = clave
-    ? filas.filter((f) =>
-        normalizar(
-          [f.proveedor, f.entidad, f.municipio, f.id].join(" "),
-        ).includes(clave),
-      )
-    : filas;
+  useEffect(() => {
+    fallo(false);
+    if (!desde && consulta === inicial) {
+      guardar(primera);
+      esperar(false);
+      return;
+    }
+    let vigente = true;
+    esperar(true);
+    const reloj = setTimeout(
+      async () => {
+        try {
+          const datos = await cargar(consulta, desde);
+          if (!vigente) return;
+          if (!datos) throw Error();
+          guardar((previa) =>
+            desde
+              ? {
+                  ...datos,
+                  filas: [...previa.filas.slice(0, desde), ...datos.filas],
+                }
+              : datos,
+          );
+        } catch {
+          if (vigente) fallo(true);
+        } finally {
+          if (vigente) esperar(false);
+        }
+      },
+      desde || intento ? 0 : 220,
+    );
+    return () => {
+      vigente = false;
+      clearTimeout(reloj);
+    };
+  }, [consulta, desde, inicial, primera, cargar, intento]);
+  const { total, filas } = pagina;
   return (
     <section className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h2 aria-live="polite" className="text-xl font-semibold tracking-tight">
-          {resultados.length}{" "}
-          {resultados.length === 1 ? "contrato" : "contratos"}
+          {pendiente ? (
+            "Buscando contratos…"
+          ) : error ? (
+            "Consulta no disponible"
+          ) : (
+            <>
+              {total} {total === 1 ? "contrato" : "contratos"}
+            </>
+          )}
         </h2>
         <input
           className="w-full rounded-lg border border-linea bg-superficie px-4 py-2 text-sm sm:max-w-md"
@@ -74,7 +98,8 @@ export function Contratos({
           onChange={(e) => {
             const texto = e.currentTarget.value;
             buscar(texto);
-            ampliar(tamano);
+            reintentar(0);
+            cambiarDesde(0);
             const url = new URL(window.location.href);
             if (texto) url.searchParams.set("q", texto);
             else url.searchParams.delete("q");
@@ -82,11 +107,20 @@ export function Contratos({
           }}
         />
       </header>
-      {!resultados.length && (
+      {error && (
+        <button
+          className="mv-accion"
+          type="button"
+          onClick={() => reintentar(intento + 1)}
+        >
+          Reintentar
+        </button>
+      )}
+      {!pendiente && !error && !total && (
         <p>No hay coincidencias. Prueba con otro nombre o municipio.</p>
       )}
       <ul className="divide-y divide-linea border-y border-linea">
-        {resultados.slice(0, limite).map((f) => {
+        {((pendiente || error) && !desde ? [] : filas).map((f) => {
           const url = enlacePublico(f.url);
           return (
             <li
@@ -117,7 +151,7 @@ export function Contratos({
                 </p>
                 {f.objeto && (
                   <details className="mt-2 text-sm">
-                    <summary className="cursor-pointer">
+                    <summary className="min-h-11 cursor-pointer py-3">
                       Objeto del contrato
                     </summary>
                     <p className="mt-2 wrap-anywhere text-tinta-suave">
@@ -127,7 +161,7 @@ export function Contratos({
                 )}
                 {f.facturas?.length ? (
                   <details className="mt-2 text-sm">
-                    <summary className="cursor-pointer">
+                    <summary className="min-h-11 cursor-pointer py-3">
                       Facturas en SECOP ({f.facturas.length})
                     </summary>
                     <ul className="mt-2 space-y-1">
@@ -167,11 +201,12 @@ export function Contratos({
           );
         })}
       </ul>
-      {limite < resultados.length && (
+      {!error && filas.length < total && (
         <button
           type="button"
-          onClick={() => ampliar(limite + tamano)}
-          className="self-center rounded-full border border-linea px-5 py-2"
+          disabled={pendiente}
+          onClick={() => cambiarDesde(filas.length)}
+          className="min-h-11 self-center rounded-full border border-linea px-5 py-2"
         >
           Mostrar más contratos
         </button>

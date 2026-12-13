@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
+import { paginaContratos } from "@/components/vista/pagina";
+import { instantanea } from "@/lib/atlas/instantanea";
 import contratos from "@/public/datos/sismo/contratos.json";
 import Vista from "./page";
 
@@ -65,4 +67,23 @@ test("el tablero ciudadano ordena las preguntas sin enlazar a operaciones privad
   expect(html).not.toContain('href="/mesa');
   expect(html).not.toContain("SIN_MAPEO");
   expect(html).not.toContain("Ver mi fondo");
+});
+
+test("la lista pagina en el servidor y conserva el orden, las facturas y la búsqueda", async () => {
+  const datos = await instantanea();
+  if (!datos) throw Error("Falta el corte");
+  const primera = paginaContratos(datos, "", 0);
+  expect(primera.total).toBe(contratos.length);
+  expect(primera.filas.length).toBe(20);
+  expect(primera.filas.some((c) => c.facturas?.length)).toBe(true);
+  expect(paginaContratos(datos, "", 20).filas.map((c) => c.id)).toEqual(
+    contratos.slice(20, 40).map((c) => c.id),
+  );
+  expect(paginaContratos(datos, "", contratos.length).filas).toEqual([]);
+  expect(paginaContratos(datos, " cálima ", 0).filas.map((c) => c.id)).toEqual(
+    calima.slice(0, 20).map((c) => c.id),
+  );
+  expect(JSON.stringify(primera)).not.toMatch(
+    /"(nit|rubro|codigo|numero|documento)":/,
+  );
 });
