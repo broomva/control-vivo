@@ -401,5 +401,29 @@ describe("piezas de la compuerta", () => {
     expect(cifrasConContexto("Hubo ⟦12⟧ y 979 contratos.")[1]?.fragmento).toBe(
       "Hubo 12 y ⟦979⟧ contratos.",
     );
+    // Dos cifras marcadas no se funden en «12,979».
+    expect(
+      cifrasConContexto("Contratos por municipio: ⟦12⟧,⟦979⟧.").map(
+        (c) => c.cifra,
+      ),
+    ).toEqual(["12", "979"]);
+  });
+
+  test("los valores públicos salen intactos; un valor privado se reserva completo", () => {
+    expect(
+      evidenciaParaJuez([
+        {
+          filtro: "Valor total: 10⁹ COP",
+          advertencias: ["NIT 900.123.456-7 del proveedor"],
+          totalContratos: 979,
+        },
+      ]),
+    ).toEqual([
+      {
+        filtro: "Valor total: 10⁹ COP",
+        advertencias: ["[reservado]"],
+        totalContratos: 979,
+      },
+    ]);
   });
 });

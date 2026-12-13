@@ -157,8 +157,6 @@ export function contieneDatoPrivado(texto: string): boolean {
   });
 }
 
-const REEMPLAZO_RESERVADO = "[reservado]";
-
 /** Documentos, teléfonos o secretos en un texto normalizado (sin códigos de rubro). */
 export function contieneDocumentoOSecreto(texto: string): boolean {
   const normalizado = normalizarTextoGuarda(texto);
@@ -166,20 +164,6 @@ export function contieneDocumentoOSecreto(texto: string): boolean {
     patron.lastIndex = 0;
     return patron.test(normalizado);
   });
-}
-
-/**
- * Reemplaza documentos, teléfonos y secretos por `[reservado]` en un texto
- * normalizado. Sirve para la evidencia que sale hacia un servicio externo:
- * esos valores nunca respaldan una cifra pública.
- */
-export function redactarDatoPrivado(texto: string): string {
-  let salida = normalizarTextoGuarda(texto);
-  for (const patron of [...PATRONES_DOCUMENTO, ...PATRONES_SECRETO]) {
-    patron.lastIndex = 0;
-    salida = salida.replace(patron, REEMPLAZO_RESERVADO);
-  }
-  return salida;
 }
 
 /**
