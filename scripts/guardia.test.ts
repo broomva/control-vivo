@@ -13,7 +13,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  CLIENTES_SQL,
   CONTRATO_BASE,
+  EJECUTORES_DE_GUIONES,
+  EJECUTORES_DE_PAQUETES,
   type Entorno,
   esArchivoDeSecretos,
   evaluarComando,
@@ -22,7 +25,14 @@ import {
   evaluarGuionesDePuerta,
   evaluarHerramienta,
   evaluarLectura,
+  FORMAS_DE_VERCEL,
+  GIT_DESTRUCTIVO,
+  GIT_SOBRE_TODO_EL_ARBOL,
+  GUIONES_COMPARTIDOS,
+  GUIONES_DE_DATOS,
   RUTAS_PROTEGIDAS,
+  SENTENCIAS_SQL,
+  SUBORDENES_VERCEL,
   secretosEnDiff,
 } from "./guardia";
 
@@ -616,6 +626,22 @@ describe("entradas de la guardia como procesos", () => {
     });
     expect(r.codigo).toBe(0);
     expect(r.error).toContain("gitleaks is not installed");
+  });
+
+  test("un archivo env preparado hace fallar el commit con 2 y nombra solo su ruta", () => {
+    const repo = repositorio("env-preparado");
+    writeFileSync(join(repo, ".env.local"), "CLAVE=valor-de-prueba\n");
+    expect(correr([GIT, "add", "-f", ".env.local"], { cwd: repo }).codigo).toBe(
+      0,
+    );
+    const r = correr([BUN, GUARDIA, "pre-commit"], {
+      cwd: repo,
+      entorno: entornoAislado(pathCon()),
+    });
+    expect(r.codigo).toBe(2);
+    expect(r.error).toContain("sin-commitear-secretos");
+    expect(r.error).toContain("Unstage .env.local");
+    expect(r.error).not.toContain("valor-de-prueba");
   });
 
   test("un gitleaks que no puede arrancar hace fallar el commit con 2", () => {
@@ -1241,6 +1267,21 @@ describe("tabla generada: rutas protegidas", () => {
     expect(regla("echo x > workflows/x.yml")).toBe("guardia-no-se-edita-sola");
   });
 
+  // The shell's rule on a relative word: it holds a protected path as
+  // consecutive segments, wherever the word points. Only an absolute path
+  // outside the checkout is unprotected.
+  const RELATIVAS = [
+    "rm apps/web/turbo.json",
+    "echo x > apps/web/turbo.json",
+    "rm ../otro/turbo.json",
+    "echo x > ../otro/.githooks/pre-commit",
+  ];
+  test.each(
+    RELATIVAS,
+  )("una palabra relativa que contiene una ruta protegida: %s", (comando) =>
+    expect(regla(comando)).toBe("guardia-no-se-edita-sola"));
+  test("cuántas filas relativas", () => expect(RELATIVAS.length).toBe(4));
+
   test("un .. dentro de una ruta relativa no la saca de la guardia", () => {
     expect(regla("rm scripts/datos/../guardia.ts")).toBe(
       "guardia-no-se-edita-sola",
@@ -1466,4 +1507,200 @@ describe("tabla: cada guion de la puerta, por nombre", () => {
   test("sin cambios en la puerta, pasa", () =>
     expect(escribir(paquete({ ...TODOS, dev: "next dev" }))).toBe(true));
   test("cuántos nombres tiene", () => expect(NOMBRES.length).toBe(5));
+});
+
+/*
+ * Every list that AGENTS.md names, typed again here: the code's list must
+ * equal it, its length is a written number, and each alternative is a row.
+ * Deleting any one alternative from the code turns the suite red.
+ */
+describe("tabla: cada alternativa que AGENTS.md nombra", () => {
+  const listas: [string, readonly string[], string[], number][] = [
+    [
+      "git destructivo",
+      GIT_DESTRUCTIVO.map(([nombre]) => nombre),
+      [
+        "reset --hard",
+        "clean -f",
+        "clean --force",
+        "branch -D",
+        "branch --delete --force",
+        "worktree remove",
+        "worktree prune",
+        "stash drop",
+        "stash clear",
+      ],
+      9,
+    ],
+    [
+      "git sobre todo el árbol",
+      GIT_SOBRE_TODO_EL_ARBOL,
+      ["checkout", "restore"],
+      2,
+    ],
+    [
+      "clientes SQL",
+      CLIENTES_SQL,
+      ["psql", "clickhouse", "mysql", "pg_restore"],
+      4,
+    ],
+    [
+      "sentencias SQL",
+      SENTENCIAS_SQL.map(([nombre]) => nombre),
+      [
+        "DROP SCHEMA",
+        "DROP DATABASE",
+        "DROP TABLE",
+        "TRUNCATE",
+        "DELETE spine_events",
+        "UPDATE spine_events",
+      ],
+      6,
+    ],
+    [
+      "subórdenes de vercel",
+      SUBORDENES_VERCEL,
+      [
+        "deploy",
+        "promote",
+        "rollback",
+        "redeploy",
+        "env",
+        "link",
+        "pull",
+        "alias",
+        "domains",
+        "remove",
+        "rm",
+      ],
+      11,
+    ],
+    [
+      "formas de vercel",
+      FORMAS_DE_VERCEL.map(([nombre]) => nombre),
+      ["subcommand directly after", "bare", "--prod anywhere"],
+      3,
+    ],
+    [
+      "ejecutores de paquetes",
+      EJECUTORES_DE_PAQUETES,
+      ["bun", "npm", "pnpm", "yarn"],
+      4,
+    ],
+    ["guiones de datos", GUIONES_DE_DATOS, ["db:migrate", "db:seed"], 2],
+    [
+      "ejecutores de guiones",
+      EJECUTORES_DE_GUIONES,
+      ["bun", "node", "npx", "bunx", "tsx"],
+      5,
+    ],
+    [
+      "guiones compartidos",
+      GUIONES_COMPARTIDOS,
+      ["scripts/migrate.ts", "scripts/seed.ts"],
+      2,
+    ],
+  ];
+  test.each(
+    listas,
+  )("%s: la lista del código es la escrita aquí", (_n, codigo, escrita, largo) => {
+    expect([...codigo]).toEqual(escrita);
+    expect(escrita.length).toBe(largo);
+  });
+  test("cuántas listas", () => expect(listas.length).toBe(10));
+
+  const escrita = (nombre: string) => {
+    const lista = listas.find(([n]) => n === nombre);
+    if (lista === undefined) throw new Error(nombre);
+    return lista[2];
+  };
+  /** The row for one named alternative; a name with no row throws, so a new alternative fails. */
+  const fila = (tabla: Record<string, string>, nombre: string) => {
+    const orden = tabla[nombre];
+    if (orden === undefined) throw new Error(`sin fila: ${nombre}`);
+    return orden;
+  };
+  const ORDEN_VERCEL: Record<string, string> = {
+    "subcommand directly after": "vercel deploy x",
+    bare: "vercel",
+    "--prod anywhere": "vercel --yes --prod",
+  };
+  const ORDEN_GIT: Record<string, string> = {
+    "reset --hard": "git reset --hard HEAD~1",
+    "clean -f": "git clean -fd",
+    "clean --force": "git clean --force",
+    "branch -D": "git branch -D feat/x",
+    "branch --delete --force": "git branch --delete --force feat/x",
+    "worktree remove": "git worktree remove carril",
+    "worktree prune": "git worktree prune",
+    "stash drop": "git stash drop",
+    "stash clear": "git stash clear",
+  };
+  const SENTENCIA: Record<string, string> = {
+    "DROP SCHEMA": "DROP SCHEMA cv CASCADE",
+    "DROP DATABASE": "DROP DATABASE cv",
+    "DROP TABLE": "DROP TABLE rubros",
+    TRUNCATE: "TRUNCATE rubros",
+    "DELETE spine_events": "DELETE FROM spine_events",
+    "UPDATE spine_events": "UPDATE spine_events SET hash = 'x'",
+  };
+  const filas: [string, string][] = [
+    ...escrita("git destructivo").map((n): [string, string] => [
+      fila(ORDEN_GIT, n),
+      "sin-destruir-trabajo",
+    ]),
+    ...escrita("git sobre todo el árbol").map((v): [string, string] => [
+      `git ${v} .`,
+      "sin-destruir-trabajo",
+    ]),
+    ...escrita("clientes SQL").map((c): [string, string] => [
+      `${c} -c 'DROP TABLE rubros'`,
+      "sql-destructivo",
+    ]),
+    ...escrita("sentencias SQL").map((n): [string, string] => [
+      `psql -c "${fila(SENTENCIA, n)}"`,
+      "sql-destructivo",
+    ]),
+    ...escrita("formas de vercel").map((n): [string, string] => [
+      fila(ORDEN_VERCEL, n),
+      "despliegue-solo-orquestador",
+    ]),
+    ...escrita("subórdenes de vercel").map((v): [string, string] => [
+      `vercel ${v} x`,
+      "despliegue-solo-orquestador",
+    ]),
+    ...escrita("ejecutores de paquetes").flatMap((e) =>
+      escrita("guiones de datos").map((g): [string, string] => [
+        `${e} run ${g}`,
+        "despliegue-solo-orquestador",
+      ]),
+    ),
+    ...escrita("ejecutores de guiones").flatMap((e) =>
+      escrita("guiones compartidos").map((g): [string, string] => [
+        `${e} ${g}`,
+        "despliegue-solo-orquestador",
+      ]),
+    ),
+  ];
+  test.each(filas)("detiene: %s", (comando, esperada) =>
+    expect(regla(comando)).toBe(esperada));
+  test("cuántas filas", () => expect(filas.length).toBe(53));
+
+  // The `test_` exception covers schemas and databases alike, both ways.
+  const PRUEBA: [string, string | null][] = [
+    ['psql -c "DROP DATABASE test_x"', null],
+    ['psql -c "DROP DATABASE IF EXISTS test_x"', null],
+    ['psql -c "DROP SCHEMA test_x CASCADE"', null],
+    ['psql -c "DROP DATABASE prod"', "sql-destructivo"],
+    ['psql -c "DROP SCHEMA prod CASCADE"', "sql-destructivo"],
+  ];
+  test.each(PRUEBA)("test_: %s → %p", (comando, esperada) =>
+    expect(regla(comando)).toBe(esperada));
+  test("cuántas filas de test_", () => expect(PRUEBA.length).toBe(5));
+
+  test("un vercel env desnudo lo detiene la regla de secretos, también al orquestador", () => {
+    expect(regla("vercel env", ORQUESTADOR)).toBe("sin-mostrar-secretos");
+    expect(regla("vercel --scope x env")).toBe("sin-mostrar-secretos");
+    expect(regla("vercel --scope x env ls")).toBeNull();
+  });
 });

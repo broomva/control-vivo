@@ -285,19 +285,34 @@ const EMPUJE_A_MAIN = new RegExp(
   String.raw`${EMPUJE}\s(?:--all\b|(?:[^\s:]*:)?(?:refs\/heads\/)?main(?=\s|$|["')]))`,
 );
 
+/*
+ * Every list that AGENTS.md names is exported, one alternative per entry,
+ * and the matcher is built from it. `scripts/guardia.test.ts` types each
+ * list again, pins its length and has one row per alternative, so deleting
+ * any alternative turns the suite red.
+ */
 const GIT = String.raw`\bgit\b${T}`;
-const GIT_DESTRUCTIVO = [
-  new RegExp(String.raw`${GIT}\breset\b${T}\s--hard\b`),
-  new RegExp(String.raw`${GIT}\bclean\b${T}(?:\s--force\b|${corta("f")})`),
-  new RegExp(
-    String.raw`${GIT}\bbranch\b${T}(?:${corta("D")}|\s--delete\b${T}\s--force\b|\s--force\b${T}\s--delete\b)`,
-  ),
-  new RegExp(String.raw`${GIT}\bworktree\s+(?:remove|prune)\b`),
-  new RegExp(String.raw`${GIT}\bstash\s+(?:drop|clear)\b`),
+/** Destructive git, by the name AGENTS.md gives each form. */
+export const GIT_DESTRUCTIVO: readonly (readonly [string, RegExp])[] = [
+  ["reset --hard", new RegExp(String.raw`${GIT}\breset\b${T}\s--hard\b`)],
+  ["clean -f", new RegExp(String.raw`${GIT}\bclean\b${T}${corta("f")}`)],
+  ["clean --force", new RegExp(String.raw`${GIT}\bclean\b${T}\s--force\b`)],
+  ["branch -D", new RegExp(String.raw`${GIT}\bbranch\b${T}${corta("D")}`)],
+  [
+    "branch --delete --force",
+    new RegExp(
+      String.raw`${GIT}\bbranch\b${T}(?:\s--delete\b${T}\s--force\b|\s--force\b${T}\s--delete\b)`,
+    ),
+  ],
+  ["worktree remove", new RegExp(String.raw`${GIT}\bworktree\s+remove\b`)],
+  ["worktree prune", new RegExp(String.raw`${GIT}\bworktree\s+prune\b`)],
+  ["stash drop", new RegExp(String.raw`${GIT}\bstash\s+drop\b`)],
+  ["stash clear", new RegExp(String.raw`${GIT}\bstash\s+clear\b`)],
 ];
 /** `git checkout .`, `git restore .`: every file in the tree. */
+export const GIT_SOBRE_TODO_EL_ARBOL = ["checkout", "restore"] as const;
 const GIT_TODO_EL_ARBOL = new RegExp(
-  String.raw`${GIT}\b(?:checkout|restore)\b${T}\s(?:\.\/?|\*|:\/)(?=\s|$|["')])`,
+  String.raw`${GIT}\b(?:${GIT_SOBRE_TODO_EL_ARBOL.join("|")})\b${T}\s(?:\.\/?|\*|:\/)(?=\s|$|["')])`,
 );
 const SOLO_INDICE = new RegExp(
   String.raw`\brestore\b.*(?:\s--staged\b|${corta("S")})`,
@@ -355,10 +370,31 @@ const SECRETOS_MOSTRADOS = [
   new RegExp(String.raw`<<<\s*["']?${VARIABLE_SECRETA}`),
 ];
 
-const CLIENTE_SQL =
-  /(?<![\w.-])(?:psql|clickhouse(?:-client)?|mysql|pg_restore)\b/;
-const SQL_DESTRUCTIVO =
-  /\bdrop\s+(?:schema|database)\s+(?!(?:if\s+exists\s+)?"?test_)|\bdrop\s+table\b|\btruncate\s+|\b(?:delete\s+from|update)\s+(?:"?\w+"?\.)?"?spine_events/i;
+/** `clickhouse` also matches `clickhouse-client`. */
+export const CLIENTES_SQL = [
+  "psql",
+  "clickhouse",
+  "mysql",
+  "pg_restore",
+] as const;
+const CLIENTE_SQL = new RegExp(
+  String.raw`(?<![\w.-])(?:${CLIENTES_SQL.join("|")})\b`,
+);
+const SALVO_TEST = String.raw`(?!(?:if\s+exists\s+)?"?test_)`;
+const EN_SPINE = String.raw`(?:"?\w+"?\.)?"?spine_events`;
+/** Destructive SQL statements, by the name AGENTS.md gives each. */
+export const SENTENCIAS_SQL: readonly (readonly [string, string])[] = [
+  ["DROP SCHEMA", String.raw`\bdrop\s+schema\s+${SALVO_TEST}`],
+  ["DROP DATABASE", String.raw`\bdrop\s+database\s+${SALVO_TEST}`],
+  ["DROP TABLE", String.raw`\bdrop\s+table\b`],
+  ["TRUNCATE", String.raw`\btruncate\s+`],
+  ["DELETE spine_events", String.raw`\bdelete\s+from\s+${EN_SPINE}`],
+  ["UPDATE spine_events", String.raw`\bupdate\s+${EN_SPINE}`],
+];
+const SQL_DESTRUCTIVO = new RegExp(
+  SENTENCIAS_SQL.map(([, fuente]) => fuente).join("|"),
+  "i",
+);
 
 /** A word of a command, up to a separator, a redirection or a bracket. */
 const PALABRA = /[^\s;&|<>()`]+/g;
@@ -439,12 +475,53 @@ function escribePorShell(
   return false;
 }
 
+/** Written directly after `vercel`; `--prod` is refused anywhere in the command. */
+export const SUBORDENES_VERCEL = [
+  "deploy",
+  "promote",
+  "rollback",
+  "redeploy",
+  "env",
+  "link",
+  "pull",
+  "alias",
+  "domains",
+  "remove",
+  "rm",
+] as const;
+const VERCEL = String.raw`(?<![\w./-])vercel`;
+/** The forms of `vercel` the deploy rule refuses, by the name AGENTS.md gives each. */
+export const FORMAS_DE_VERCEL: readonly (readonly [string, string])[] = [
+  [
+    "subcommand directly after",
+    String.raw`${VERCEL}\s+(?:${SUBORDENES_VERCEL.join("|")})\b`,
+  ],
+  ["bare", String.raw`${VERCEL}\s*(?:$|[;&|)\n'"])`],
+  ["--prod anywhere", String.raw`${VERCEL}\b${T}\s--prod\b`],
+];
 const DESPLIEGA = new RegExp(
-  String.raw`(?<![\w./-])vercel\s+(?:deploy|--prod|promote|rollback|redeploy|env|link|pull|alias|domains|remove|rm)\b|(?<![\w./-])vercel\s*(?:$|[;&|)\n'"])|(?<![\w./-])vercel\b${T}\s--prod\b`,
+  FORMAS_DE_VERCEL.map(([, fuente]) => fuente).join("|"),
 );
 const FUSIONA = new RegExp(String.raw`\bgh\b${T}\bpr\s+merge\b`);
+/** Package runners, and the package scripts that reach the shared database. */
+export const EJECUTORES_DE_PAQUETES = ["bun", "npm", "pnpm", "yarn"] as const;
+export const GUIONES_DE_DATOS = ["db:migrate", "db:seed"] as const;
+/** Script runners, and the scripts that reach the shared database. */
+export const EJECUTORES_DE_GUIONES = [
+  "bun",
+  "node",
+  "npx",
+  "bunx",
+  "tsx",
+] as const;
+export const GUIONES_COMPARTIDOS = [
+  "scripts/migrate.ts",
+  "scripts/seed.ts",
+] as const;
+const escapar = (texto: string) =>
+  texto.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 const MIGRA = new RegExp(
-  String.raw`\b(?:bun|npm|pnpm|yarn)\b${T}\bdb:(?:migrate|seed)\b|\b(?:bun|node|npx|bunx|tsx)\b${T}scripts\/(?:migrate|seed)\.ts\b`,
+  String.raw`\b(?:${EJECUTORES_DE_PAQUETES.join("|")})\b${T}\b(?:${GUIONES_DE_DATOS.map(escapar).join("|")})\b|\b(?:${EJECUTORES_DE_GUIONES.join("|")})\b${T}(?:${GUIONES_COMPARTIDOS.map(escapar).join("|")})\b`,
 );
 /** A database on this machine, named in the command itself, is nobody's shared state. */
 const BASE_LOCAL =
@@ -489,7 +566,7 @@ const REGLAS_DE_COMANDO: ReglaDeComando[] = [
     regla: "sin-destruir-trabajo",
     arreglo: ARREGLOS.destruir,
     detiene: (t) => {
-      if (alguno(GIT_DESTRUCTIVO, t)) return true;
+      if (GIT_DESTRUCTIVO.some(([, patron]) => patron.test(t))) return true;
       const todo = GIT_TODO_EL_ARBOL.exec(t)?.[0];
       return (
         todo !== undefined &&
