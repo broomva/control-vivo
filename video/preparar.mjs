@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { insertos, leerGuion } from "./planos.mjs";
 import { carpetaSalida, carpetaSkills } from "./rutas.mjs";
 
 process.chdir(import.meta.dirname);
@@ -38,57 +39,26 @@ const sistemas = new Set(
 const fuente = sistemas.size === 1 ? [...sistemas][0] : "SECOP";
 const numero = (n) => BigInt(n).toLocaleString("es-CO");
 const contratos = numero(totales.contratos);
-const script = read("GUION.md");
-const cues = script
-  .split("\n")
-  .filter((line) => /^\| \d\d:\d\d /.test(line))
-  .map((line) => {
-    const [, time, id, copy] = line.split("|").map((x) => x.trim());
-    if (/\d/.test(copy)) throw Error(`Cifra fija en la locución de ${time}`);
-    const [m, s] = time.split(":").map(Number);
-    return {
-      time,
-      start: m * 60 + s,
-      id,
-      copy: copy.replace("{contratos}", contratos),
-    };
-  });
+const hoja = read("locucion.txt");
+const cues = leerGuion(hoja);
 const duration = cues.at(-1).start;
-if (
-  cues[0].start !== 0 ||
-  duration <= 0 ||
-  duration > 90 ||
-  cues.at(-1).id !== "fin"
-)
-  throw Error("Revisar duración del guion");
-const shots = {};
-for (const [i, cue] of cues.slice(0, -1).entries()) {
-  const hold = cues[i + 1].start - cue.start;
-  if (hold < 0.5 + 0.3 * cue.copy.split(" ").length || /[{}]/.test(cue.copy))
-    throw Error(`Revisar locución en ${cue.time}`);
-  shots[cue.id] ??= cue.start;
-}
-writeFileSync(
-  join(out, "locucion.txt"),
-  cues.map((c) => [c.time, c.copy].join("  ")).join("\n"),
-);
+const timeline = [
+  ...cues.slice(0, -1).map(({ id, start }) => ({ id, start })),
+  ...Object.entries(insertos).map(([start, id]) => ({
+    id,
+    start: Number(start),
+  })),
+].sort((a, b) => a.start - b.start);
+const shots = Object.fromEntries(timeline.map(({ id, start }) => [id, start]));
+writeFileSync(join(out, "locucion.txt"), hoja);
 const base64 = (path) => readFileSync(path).toString("base64");
 const images = {};
 const missing = [];
-for (const [row, id] of script.matchAll(/^\| (\w+)\.png .*$/gm)) {
-  if (!(id in shots)) throw Error(id);
-  const variants = cues
-    .filter((c) => c.id === id)
-    .map((c) => `${id}-${c.time.replace(":", "")}`);
-  for (const key of [id, ...variants]) {
-    const file = join(inputs, `${key}.png`);
-    if (existsSync(file)) images[key] = `data:image/png;base64,${base64(file)}`;
-  }
-  if (!images[id]) missing.push(id);
-  for (const variant of variants) {
-    if (row.includes(`${variant}.png`) && !images[variant])
-      missing.push(variant);
-  }
+for (const { id } of timeline) {
+  if (["sismo", "cierre"].includes(id)) continue;
+  const file = join(inputs, `${id}.png`);
+  if (existsSync(file)) images[id] = `data:image/png;base64,${base64(file)}`;
+  else missing.push(id);
 }
 console.log("Esquemas pendientes de captura", missing);
 if (process.argv.includes("--final") && missing.length)
@@ -116,7 +86,7 @@ const puntos = coords
   : [];
 const info = {
   cues,
-  shots,
+  timeline,
   images,
   fecha,
   contratos,
@@ -162,11 +132,10 @@ try {
   page.on("pageerror", (err) => console.error(err.message));
   await page.goto(new URL(`file://${entry}`).href);
   await page.waitForFunction(() => window.__ready);
-  for (const [index, cue] of cues.slice(0, -1).entries()) {
-    const t = cues[index + 1].start - 1;
+  for (const [id, t] of samples) {
     await page.evaluate((time) => window.renderAt(time), t);
     await page.screenshot({
-      path: join(out, `previa-${cue.time.replace(":", "")}.png`),
+      path: join(out, `previa-${id}.png`),
     });
   }
 } finally {
