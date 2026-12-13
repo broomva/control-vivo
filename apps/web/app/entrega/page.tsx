@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     "Enlaces clave, criterios del reto y recorrido guiado (5 min sugeridos) para evaluar Control Vivo en el reto Reconstrucción, planteado por el PNUD y SIGOB.",
 };
 
+const whatsapp = new URL(WHATSAPP);
 const REPO_URL = "https://github.com/broomva/control-vivo";
 const CORTE_DATOS = meta.corteDatos;
 const CONTRATOS = meta.totales.contratos;
@@ -48,7 +49,7 @@ const ENLACES: readonly EnlaceJurado[] = [
     nombre: "Portada",
     href: "/",
     rutaVisible: "control-vivo.vercel.app",
-    mirar: `Recorra las escenas con el corte SECOP II al ${CORTE_DATOS} (${CONTRATOS} contratos en ${MUNICIPIOS} municipios), la regla visual del cupo dinámico (Tope = fondo vigente × porcentaje del rubro) y la marca de verificaciones DIAN y RUES simuladas.`,
+    mirar: `Siga la historia de Ema y consulte los datos de SECOP II al ${CORTE_DATOS} (${CONTRATOS} contratos en ${MUNICIPIOS} municipios). Mueva el control de retiro del donante para ver cómo cambia el límite para alojamiento y si alcanza para cubrir los contratos firmados. Las consultas simuladas a DIAN y RUES están identificadas.`,
     criterios: ["Pitch 10 %", "Viabilidad 15 %", "Impacto público 30 %"],
   },
   {
@@ -99,9 +100,9 @@ const ENLACES: readonly EnlaceJurado[] = [
   },
   {
     nombre: "Agente por WhatsApp",
-    href: WHATSAPP ?? "/#agente",
-    rutaVisible: "wa.me/12053515343",
-    externo: Boolean(WHATSAPP),
+    href: WHATSAPP,
+    rutaVisible: `${whatsapp.host}${whatsapp.pathname}`,
+    externo: true,
     mirar:
       "Pregunte «¿Qué han contratado en Calima El Darién por el temblor?» y luego «¿Y ya lo pagaron?». Compruebe la memoria de conversación sobre SECOP II y la guarda de salida en el servidor que controla cifras y enlaces.",
     criterios: ["Innovación 20 %", "Pitch 10 %", "Impacto público 30 %"],

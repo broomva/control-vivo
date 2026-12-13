@@ -226,14 +226,14 @@ export function Grafo({ albergue }: { albergue: Albergue }) {
           icono: "nota",
         },
         {
-          nombre: "Regla de cupo",
-          valor: "Tope del rubro",
+          nombre: "Presupuesto",
+          valor: "Límite de gasto",
           icono: "cupo",
           tono: "ia",
         },
         {
           nombre: "Regla de pago",
-          valor: "Sin recibido no hay pago",
+          valor: "Solo se paga lo recibido",
           icono: "regla",
           tono: "ia",
         },
@@ -275,7 +275,7 @@ export function Ronda({
       izquierda={[
         {
           nombre: "Lee",
-          valor: "Rubros, cupos y alertas",
+          valor: "Gastos, límites y avisos",
           detalle: corte?.senal
             ? `En el corte, ${corte.senal.cantidad} proveedores con registro desde el sismo.`
             : "Compara con la ronda anterior.",
@@ -384,7 +384,7 @@ export function Trazabilidad({ albergue }: { albergue: Albergue }) {
       pasos={[
         {
           nombre: "Asignación",
-          valor: "Rubro y cupo",
+          valor: "Gasto y límite",
           detalle: "Control Vivo · la Mesa registra la decisión.",
           icono: "cupo",
         },

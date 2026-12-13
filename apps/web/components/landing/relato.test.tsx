@@ -8,7 +8,7 @@ import { conFactura, conPago, proveedor, type Sismo } from "@/lib/atlas/sismo";
 import { formatearCop } from "@/lib/formato";
 import { resumirCorte } from "./datos";
 import { leerReglas, ROTULO_REGLAS } from "./reglas";
-import { Relato, WHATSAPP } from "./relato";
+import { enlaceWhatsApp, Relato, WHATSAPP } from "./relato";
 import { Resultados } from "./resultados";
 
 async function publicado() {
@@ -183,7 +183,7 @@ test("el contrato usa la misma publicación de nombres y el mismo flujo que el A
 });
 
 test("el agente ofrece una consulta pública por WhatsApp con y sin corte", async () => {
-  const destino = new URL(WHATSAPP ?? "");
+  const destino = new URL(enlaceWhatsApp());
   expect(destino.origin).toBe("https://wa.me");
   expect(destino.pathname).toBe("/12053515343");
   expect([...destino.searchParams]).toEqual([
@@ -194,9 +194,16 @@ test("el agente ofrece una consulta pública por WhatsApp con y sin corte", asyn
     const enlaces = marcado
       .match(/<a\b[^>]*>/g)
       ?.filter((a) => a.includes(`href="${WHATSAPP}"`));
-    expect(enlaces).toHaveLength(1);
-    expect(enlaces?.[0]).toContain('target="_blank"');
-    expect(enlaces?.[0]).toContain('rel="noopener noreferrer"');
+    expect(enlaces).toHaveLength(2);
+    for (const enlace of enlaces ?? []) {
+      expect(enlace).toContain('target="_blank"');
+      expect(enlace).toContain('rel="noopener noreferrer"');
+    }
+    const inicio = marcado.split("</section>")[0];
+    expect(inicio).toContain("Pregúntale al agente por WhatsApp");
+    for (const url of [WHATSAPP, "/entrar", "/atlas", "/vista"])
+      expect(inicio).toContain(`href="${url}"`);
+
     expect(marcado).toContain(
       'Consultar por WhatsApp <span aria-hidden="true">↗</span>',
     );
@@ -209,16 +216,20 @@ test("sin corte se mantienen la explicación y los controles, sin atribuir cifra
   expect(texto).not.toMatch(/demo|fictici|ejemplo|generada con IA/i);
   expect(cifras(texto)).toEqual([]);
   for (const parte of [
-    "Comprar hoy",
+    "Hola, soy el agente de Control Vivo.",
+    "Antes de que los funcionarios paguen",
+    "sismo de Calima",
+    "el proveedor, el presupuesto y lo que se entregó",
     "Soy Ema.",
     "mis nietos y yo dormimos donde mi hermana",
     "quién revisó",
-    "aportes públicos y privados",
-    "Cambia el cupo",
-    "ontología",
+    "el gobierno y los donantes",
+    "Límite después del retiro",
+    "registros públicos de SECOP y RUES",
     "Factura duplicada",
     "quien aprueba",
-    "registro encadenado",
+    "El historial muestra qué cambió",
+    "Control Vivo. Control previo, a tiempo y para la gente.",
     "Cuándo entregan",
   ])
     expect(texto).toContain(parte);
@@ -364,4 +375,27 @@ test("las marcas, los pesos y las dos fuentes pertenecen al mismo corte", async 
     }),
   ).toEqual([]);
   expect(await leerReglas(null)).toEqual([]);
+});
+
+test("WhatsApp acepta el número configurado con o sin prefijo internacional", () => {
+  expect(enlaceWhatsApp("+57 300 123 4567")).toBe(
+    enlaceWhatsApp("573001234567"),
+  );
+  expect(new URL(enlaceWhatsApp("3001234567")).pathname).toBe("/573001234567");
+  expect(new URL(enlaceWhatsApp("12053515343")).pathname).toBe("/12053515343");
+  expect(new URL(enlaceWhatsApp("12025550123")).pathname).toBe("/12025550123");
+  expect(enlaceWhatsApp("invalido")).toBe(enlaceWhatsApp());
+});
+
+test("la ilustración permite cambiar el retiro sin desplazar la página", () => {
+  const seccion = html(null).split('id="cupo"')[1].split("</section>")[0];
+  expect(seccion).toContain('type="range"');
+  expect(seccion).toContain("Dinero que retira el donante");
+  expect(seccion).toContain(
+    'aria-valuetext="Retira 100 % del aporte. El límite ya no cubre lo contratado."',
+  );
+  expect(seccion).toContain('aria-live="polite">Las rayas rojas');
+  expect(seccion).not.toContain("El límite alcanza para cubrir lo contratado.");
+  expect(seccion).toContain("Valor de los contratos firmados");
+  expect(seccion).not.toContain("data-accion");
 });
