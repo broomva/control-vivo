@@ -861,3 +861,87 @@ test("la guarda de salida respalda las cifras de priorizar_alertas y rechaza nú
     "NUMERO_NO_RESPALDADO",
   );
 });
+
+test("cotaSuperiorAlertasOperativas solo respalda alertas calificadas (también con escala) y rechaza otros sustantivos", () => {
+  const resultadosHerramientas = [
+    {
+      ok: true,
+      status: 200,
+      datos: {
+        totalAlertasOperativas: null,
+        cotaSuperiorAlertasOperativas: 2000,
+        totalConfiable: false,
+      },
+    },
+  ];
+  const evaluar = (texto: string) =>
+    evaluarGuardaSalida({
+      rol: "coordinador",
+      urlBase: URL_BASE,
+      texto,
+      resultadosHerramientas,
+    });
+
+  expect(evaluar("Hasta 2000 alertas abiertas.").ok).toBe(true);
+  expect(evaluar("Hasta 2000 posibles alertas.").ok).toBe(true);
+  expect(evaluar("Hasta 2 mil alertas abiertas.").ok).toBe(true);
+
+  for (const rechazada of [
+    "Hasta 2000 facturas pendientes.",
+    "Hasta 2000 contratos.",
+    "Hasta 2 mil facturas.",
+    "Hay 2000 alertas abiertas.",
+    "Hay 2 mil alertas abiertas.",
+  ]) {
+    const res = evaluar(rechazada);
+    expect(res.ok).toBe(false);
+    expect(res.violaciones.map((v) => v.codigo)).toContain(
+      "NUMERO_NO_RESPALDADO",
+    );
+  }
+});
+
+test("sustantivos de conteo (como alertas) no toman la rama de año (year-branch-bypasses-upper-bound-guard)", () => {
+  const resultadosHerramientas = [
+    {
+      ok: true,
+      status: 200,
+      datos: {
+        totalAlertasOperativas: null,
+        cotaSuperiorAlertasOperativas: 2026,
+        totalConfiable: false,
+        alertas: [
+          {
+            id: "a-1",
+            nivel: "bloqueo",
+            regla: "Factura duplicada",
+            mensaje: "Prueba",
+            creadoEn: "2026-12-13T09:43:00.000Z",
+          },
+        ],
+      },
+    },
+  ];
+  const evaluar = (texto: string) =>
+    evaluarGuardaSalida({
+      rol: "coordinador",
+      urlBase: URL_BASE,
+      texto,
+      resultadosHerramientas,
+    });
+
+  expect(evaluar("Hasta 2026 alertas operativas abiertas.").ok).toBe(true);
+  expect(evaluar("El registro es de 2026.").ok).toBe(true);
+
+  const exactaAlerta = evaluar("Hay 2026 alertas operativas abiertas.");
+  expect(exactaAlerta.ok).toBe(false);
+  expect(exactaAlerta.violaciones.map((v) => v.codigo)).toContain(
+    "NUMERO_NO_RESPALDADO",
+  );
+
+  const exactaFactura = evaluar("Hay 2026 facturas pendientes.");
+  expect(exactaFactura.ok).toBe(false);
+  expect(exactaFactura.violaciones.map((v) => v.codigo)).toContain(
+    "NUMERO_NO_RESPALDADO",
+  );
+});

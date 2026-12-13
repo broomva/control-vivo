@@ -4,6 +4,7 @@ import type {
   MontosPorEtapa,
 } from "@control-vivo/kernel";
 import Link from "next/link";
+import { RutasControl } from "@/components/rutas-control";
 import {
   formatearCop,
   formatearPorcentaje,
@@ -416,6 +417,7 @@ function Alerta({ alerta }: { alerta: AlertaPublica }) {
         )}
       </p>
       <p className="text-[15px]">{alerta.hecho}</p>
+      <RutasControl codigo={alerta.regla} hecho={alerta.hecho} />
       {alerta.compra || alerta.rubro ? (
         <p className="text-[12px] text-tinta-suave">
           {[

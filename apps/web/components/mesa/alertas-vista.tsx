@@ -3,14 +3,19 @@
 import type { AlertaPriorizada } from "@control-vivo/kernel";
 import { useEffect, useState } from "react";
 import { InsigniaNivel } from "@/components/nivel";
+import { RutasControl } from "@/components/rutas-control";
 import { type ContratoSecop, enlacePublico } from "@/lib/atlas/sismo";
 import { formatearCop, formatearFecha } from "@/lib/formato";
 import type { AlertaFila } from "@/lib/lecturas";
+import {
+  type ContratoSolicitud,
+  textoSinDocumentos,
+} from "@/lib/rutas-control";
 import { nombreVisible } from "./indicadores";
 
 // La inscripción se reconstruye con el corte. Un dato ausente en ese corte
 // no permite afirmar que la empresa omitió declararlo o carece de experiencia.
-const motivos = new Map([
+export const MOTIVOS_REPRODUCCION = new Map([
   [
     "PROVEEDOR_ACTIVIDAD_AJENA",
     "La regla no encontró afinidad entre la actividad registrada y el rubro estimado.",
@@ -39,6 +44,12 @@ const motivos = new Map([
 
 export type OrdenAlertasMesa = "origen" | "prioridad";
 
+export interface SolicitudDeMesaProps {
+  codigo: string;
+  hecho: string;
+  contrato?: ContratoSolicitud;
+}
+
 function formatearPuntaje(puntaje: number): string {
   return puntaje.toLocaleString("es-CO", {
     minimumFractionDigits: 0,
@@ -52,16 +63,18 @@ function Fila({
   reproduccion,
   priorizada,
   mostrarPuntaje,
+  solicitud,
 }: {
   alerta: AlertaFila;
   contrato?: ContratoSecop;
   reproduccion: boolean;
   priorizada?: AlertaPriorizada;
   mostrarPuntaje: boolean;
+  solicitud?: SolicitudDeMesaProps;
 }) {
   const url = contrato && enlacePublico(contrato.url);
   const motivo = reproduccion
-    ? (motivos.get(alerta.codigo) ?? alerta.mensaje)
+    ? (MOTIVOS_REPRODUCCION.get(alerta.codigo) ?? alerta.mensaje)
     : alerta.mensaje;
   const nombreProveedor = contrato
     ? nombreVisible(contrato.proveedor.nombre ?? "") ||
@@ -74,6 +87,15 @@ function Fila({
     (mostrarPuntaje ||
       (priorizada?.partes.porRegla.resueltas ?? 0) > 0 ||
       (priorizada?.partes.porProveedor?.resueltas ?? 0) > 0);
+  const solicitudResuelta: SolicitudDeMesaProps = solicitud ?? {
+    codigo: alerta.codigo,
+    hecho: `${reproduccion ? "En la simulación" : "Registro de la Mesa"}: ${textoSinDocumentos(motivo, contrato)}`,
+    contrato: contrato && {
+      id: contrato.id,
+      entidad: contrato.entidad.nombre,
+      url: enlacePublico(contrato.url),
+    },
+  };
 
   return (
     <li className="grid min-w-0 gap-2 py-5 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-6">
@@ -97,12 +119,13 @@ function Fila({
             {nombreProveedor}
           </h3>
         )}
-        <p className="text-[15px]">{motivo}</p>
+        <p className="text-[15px]">{textoSinDocumentos(motivo, contrato)}</p>
         {mostrarExplicacion && priorizada && (
           <p className="text-[13px] font-medium text-tinta-suave">
             {priorizada.explicacion}
           </p>
         )}
+        <RutasControl {...solicitudResuelta} />
         {contrato ? (
           <p className="text-[13px] text-tinta-suave">
             {nombreVisible(contrato.entidad.nombre) ||
@@ -137,12 +160,14 @@ export function AlertasInteractivas({
   alertas,
   priorizadasIniciales,
   expedientesPorAlerta,
+  solicitudesPorAlerta,
   contratos,
   ordenInicial = "origen",
 }: {
   alertas: AlertaFila[];
   priorizadasIniciales?: AlertaPriorizada[];
   expedientesPorAlerta: Record<string, string>;
+  solicitudesPorAlerta: Record<string, SolicitudDeMesaProps>;
   contratos: ContratoSecop[];
   ordenInicial?: OrdenAlertasMesa;
 }) {
@@ -283,7 +308,10 @@ export function AlertasInteractivas({
           ) : (
             <ul className="divide-y divide-linea border-y border-linea">
               {listaPriorizada.map((priorizada) => {
-                const alerta = alertaPorId.get(priorizada.id) ?? priorizada;
+                const alerta = alertaPorId.get(priorizada.id) ?? {
+                  ...priorizada,
+                  datos: priorizada.datos ?? {},
+                };
                 const contratoId = expedientesPorAlerta[priorizada.id];
                 return (
                   <Fila
@@ -293,6 +321,7 @@ export function AlertasInteractivas({
                     mostrarPuntaje={true}
                     reproduccion={contratoId !== undefined}
                     contrato={contratoId ? porId.get(contratoId) : undefined}
+                    solicitud={solicitudesPorAlerta[priorizada.id]}
                   />
                 );
               })}
@@ -325,6 +354,7 @@ export function AlertasInteractivas({
                     mostrarPuntaje={false}
                     reproduccion={contratoId !== undefined}
                     contrato={contratoId ? porId.get(contratoId) : undefined}
+                    solicitud={solicitudesPorAlerta[alerta.id]}
                   />
                 );
               })}
