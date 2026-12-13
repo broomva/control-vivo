@@ -1,5 +1,38 @@
 import "./handlers";
 
+export {
+  type OpcionesSincronizacionSecop,
+  sincronizarCorteSecop,
+} from "./corte/ingestar";
+export {
+  asegurarPerfilRubros,
+  ejecutarAccionReproduccion,
+  type FilaCoberturaContrato,
+  guardarCoberturaContratos,
+  PREFIJO_LLAVE,
+} from "./corte/movimientos";
+export {
+  type EstadoSincronizacion,
+  leerUltimaSincronizacionSecop,
+  type OrigenSincronizacion,
+  type ReciboSincronizacionSecop,
+} from "./corte/recibos";
+export {
+  CONJUNTO_CONTRATOS,
+  CONJUNTO_FACTURAS,
+  CONJUNTO_PAGOS,
+  type ContratoSecopVivo,
+  construirUrlSocrata,
+  construirWhereIncremental,
+  type FacturaSecopViva,
+  FILTRO_EMERGENCIA_SECOP,
+  type MarcasAguaSecop,
+  type OpcionesConsultaSecop,
+  obtenerCorteIncrementalSecop,
+  type PagoSecopVivo,
+  type ResultadoConsultaSecop,
+  type TruncadoSecop,
+} from "./corte/socrata";
 export { conInstantanea, conLectura, conTransaccion, type Tx } from "./db";
 export {
   type ContextoAccion,

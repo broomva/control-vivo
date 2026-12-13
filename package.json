@@ -18,6 +18,7 @@
     "db:seed": "bun packages/kernel/scripts/seed.ts",
     "db:cuentas": "bun packages/kernel/scripts/cuentas.ts",
     "db:reproducir": "bun packages/kernel/scripts/reproducir.ts",
+    "db:actualizar-corte": "bun packages/kernel/scripts/actualizar-corte.ts",
     "db:precios": "bun packages/kernel/scripts/precios/cargar.ts",
     "db:precios:migrar": "bun packages/kernel/scripts/precios/migrar.ts",
     "datos:reproducir": "bun scripts/datos/reproducir.ts",
