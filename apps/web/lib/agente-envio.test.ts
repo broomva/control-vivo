@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash, randomUUID } from "node:crypto";
 import { conLectura, ejecutar } from "@control-vivo/kernel";
-import { cuerpoDeTraza, responderAgente } from "@/lib/agente";
+import { catalogoAgente, cuerpoDeTraza, responderAgente } from "@/lib/agente";
 import {
   type BaseDePrueba,
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../../../packages/kernel/src/pruebas";
+import { validarPlanContraCatalogo } from "../../agente/agent/lib/clasificador";
 import {
   type FuncionResponderAgente,
   prepararEnvioAgente,
@@ -254,6 +255,69 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
     expect(res.ok).toBe(false);
     if (!res.ok) {
       expect(res.status).toBe(400);
+    }
+  });
+
+  test("R49c-1: consulta libre de proveedor queda transitoria y no aparece en ninguna columna de agente_mensajes ni spine_events", async () => {
+    const idProveedor = "wamid.envio.consulta-libre";
+    const tokenReclamo = randomUUID();
+    const consultaLibre = "tel 5550100 192.0.2.1 example dot test";
+    await admitirYReclamar(workspaceId, idProveedor, tokenReclamo, "publico");
+
+    const catalogo = await catalogoAgente(
+      { urlBase: "https://control-vivo.example" },
+      { workspaceId, rol: "publico" },
+    );
+    const planValidado = validarPlanContraCatalogo(
+      { intencion: "proveedor", parametros: { consulta: consultaLibre } },
+      catalogo,
+    );
+    expect(planValidado).toEqual({
+      intencion: "proveedor",
+      parametros: { consulta: consultaLibre },
+    });
+
+    const res = await prepararEnvioAgente(
+      { responderAgente },
+      {
+        workspaceId,
+        urlBase: "https://control-vivo.example",
+        solicitud: {
+          idProveedor,
+          tokenReclamo,
+          plan: planValidado,
+          usoModelo: true,
+        },
+      },
+    );
+    expect(res.ok).toBe(true);
+
+    const [filaMsg, eventosEspina] = await conLectura(async (tx) => {
+      const m = await tx.query<Record<string, unknown>>(
+        `select * from agente_mensajes
+          where workspace_id = $1 and id_proveedor = $2`,
+        [workspaceId, idProveedor],
+      );
+      const s = await tx.query<Record<string, unknown>>(
+        `select payload from spine_events
+          where workspace_id = $1 and action_id = 'agente.mensaje'`,
+        [workspaceId],
+      );
+      return [m.rows[0], s.rows] as const;
+    });
+
+    expect(filaMsg).toBeTruthy();
+    expect(filaMsg.parametros).toEqual({});
+    const serializadoFila = JSON.stringify(filaMsg);
+    const serializadoEspina = JSON.stringify(eventosEspina);
+    for (const fragmento of [
+      consultaLibre,
+      "5550100",
+      "192.0.2.1",
+      "example dot test",
+    ]) {
+      expect(serializadoFila).not.toContain(fragmento);
+      expect(serializadoEspina).not.toContain(fragmento);
     }
   });
 });

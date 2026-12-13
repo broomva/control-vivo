@@ -69,7 +69,19 @@ export interface DependenciasPrepararEnvio {
   ejecutarAccion?: typeof ejecutar;
 }
 
-function extraerParametrosPlan(plan: unknown): Record<string, string> {
+const CLAVE_RUBRO_RE = /^[a-z0-9][a-z0-9-]*$/;
+const CODIGO_DIVIPOLA_RE = /^\d{5}$/;
+
+/**
+ * Extrae únicamente claves cerradas del catálogo confirmadas por la respuesta
+ * del servidor (`rubro` o `municipio`). Los términos de búsqueda libre
+ * (`consulta` en `proveedor`) quedan transitorios y jamás se persisten en
+ * `agente_mensajes.parametros` ni en `spine_events`.
+ */
+function extraerParametrosCatalogo(
+  plan: unknown,
+  respuesta: RespuestaAgente,
+): Record<string, string> {
   if (!plan || typeof plan !== "object" || Array.isArray(plan)) {
     return {};
   }
@@ -77,13 +89,39 @@ function extraerParametrosPlan(plan: unknown): Record<string, string> {
   if (!crudo || typeof crudo !== "object" || Array.isArray(crudo)) {
     return {};
   }
-  const salida: Record<string, string> = {};
-  for (const [k, v] of Object.entries(crudo as Record<string, unknown>)) {
-    if (typeof v === "string" && k.length <= 40 && v.length <= 120) {
-      salida[k] = v;
+  const mapa = crudo as Record<string, unknown>;
+
+  if (
+    respuesta.intencionEfectiva === "rubro" ||
+    respuesta.intencionEfectiva === "rubro_estado"
+  ) {
+    const claveDesdeEnlace = respuesta.enlaces.find(
+      (e) => e.kind === "vista_rubro" && e.key !== null,
+    )?.key;
+    if (claveDesdeEnlace && CLAVE_RUBRO_RE.test(claveDesdeEnlace)) {
+      return { rubro: claveDesdeEnlace };
     }
+    const rubroPlan = mapa.rubro;
+    if (
+      typeof rubroPlan === "string" &&
+      rubroPlan.length <= 120 &&
+      CLAVE_RUBRO_RE.test(rubroPlan)
+    ) {
+      return { rubro: rubroPlan };
+    }
+    return {};
   }
-  return salida;
+
+  if (respuesta.intencionEfectiva === "municipio") {
+    const muniPlan = mapa.municipio;
+    if (typeof muniPlan === "string" && CODIGO_DIVIPOLA_RE.test(muniPlan)) {
+      return { municipio: muniPlan };
+    }
+    return {};
+  }
+
+  // `proveedor` (`consulta` libre) y todas las intenciones sin clave de catálogo: {}
+  return {};
 }
 
 function rolParaAuditoriaKernel(rolGuardado: string): RolMensajeAgente {
@@ -201,7 +239,7 @@ export async function prepararEnvioAgente(
     .update(respuesta.cuerpo, "utf8")
     .digest("hex");
   const longitudTexto = respuesta.cuerpo.length;
-  const parametros = extraerParametrosPlan(plan);
+  const parametros = extraerParametrosCatalogo(plan, respuesta);
   const trazaCompleta: Record<string, unknown> = { ...respuesta };
 
   const transicion = await ejecutarAccion({

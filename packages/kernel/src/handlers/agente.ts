@@ -94,29 +94,17 @@ function mensajeConstruidoAlerta(params: {
 
 /**
  * Cierra en SQL CAS cualquier mensaje expirado del espacio de trabajo:
- * 1. Mensajes no terminales cuya marca del proveedor supera 24 h → `fallido` (`mensaje_antiguo`).
- * 2. Mensajes en `enviando` cuyo arrendamiento venció (caída tras grabar
- *    intención de envío: nunca se reenvía ciegamente) → `entrega_incierta` (`arrendamiento_expirado`).
+ * 1. Mensajes en `enviando` con arrendamiento vencido o marca > 24 h (caída tras
+ *    grabar intención de envío: nunca se reenvía ciegamente ni pasa a `fallido`)
+ *    → `entrega_incierta` (`arrendamiento_expirado`).
+ * 2. Mensajes previos al envío (`recibido`, `en_proceso`) cuya marca del
+ *    proveedor supera 24 h → `fallido` (`mensaje_antiguo`).
  */
 async function cerrarMensajesExpirados(
   tx: Tx,
   workspaceId: string,
   canal: string,
 ): Promise<number> {
-  const porAntiguedad = await tx.query<{ id: string }>(
-    `update agente_mensajes
-        set estado = 'fallido',
-            intencion = 'mensaje_antiguo',
-            arrendamiento_hasta = null,
-            actualizado_en = now()
-      where workspace_id = $1
-        and canal = $2
-        and estado in ('recibido', 'en_proceso', 'enviando')
-        and marca_proveedor_en < now() - interval '24 hours'
-      returning id`,
-    [workspaceId, canal],
-  );
-
   const porEnvioExpirado = await tx.query<{ id: string }>(
     `update agente_mensajes
         set estado = 'entrega_incierta',
@@ -126,13 +114,29 @@ async function cerrarMensajesExpirados(
       where workspace_id = $1
         and canal = $2
         and estado = 'enviando'
-        and arrendamiento_hasta is not null
-        and arrendamiento_hasta <= now()
+        and (
+          (arrendamiento_hasta is not null and arrendamiento_hasta <= now())
+          or marca_proveedor_en < now() - interval '24 hours'
+        )
       returning id`,
     [workspaceId, canal],
   );
 
-  return porAntiguedad.rows.length + porEnvioExpirado.rows.length;
+  const porAntiguedad = await tx.query<{ id: string }>(
+    `update agente_mensajes
+        set estado = 'fallido',
+            intencion = 'mensaje_antiguo',
+            arrendamiento_hasta = null,
+            actualizado_en = now()
+      where workspace_id = $1
+        and canal = $2
+        and estado in ('recibido', 'en_proceso')
+        and marca_proveedor_en < now() - interval '24 hours'
+      returning id`,
+    [workspaceId, canal],
+  );
+
+  return porEnvioExpirado.rows.length + porAntiguedad.rows.length;
 }
 
 /**

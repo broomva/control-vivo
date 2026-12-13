@@ -4,7 +4,8 @@ import {
   CODIGO_ALERTA_MENSAJE_AGENTE,
   TIPOS_ENLACE_AGENTE,
 } from "@control-vivo/ontology";
-import { conLectura, ejecutar } from "../index";
+import { admitirMensajeWhatsApp } from "../../../../apps/agente/agent/lib/whatsapp";
+import { conLectura, conTransaccion, ejecutar } from "../index";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -616,5 +617,205 @@ describe("agente.mensaje (traza sin texto libre, enlaces L3, CAS + entrega_incie
     expect(antiguo.datos.intencion).toBe("mensaje_antiguo");
     expect(antiguo.datos.reclamable).toBe(false);
     expect(antiguo.datos.permitidoPorCuota).toBe(false);
+  });
+
+  test("R49c-2: kernel real — 6 admitidos, 7.º rechazado y 7.º repetido autoriza a lo sumo un aviso de límite", async () => {
+    const hashCuota = createHash("sha256")
+      .update("usuario-r49c-cuota-repetido", "utf8")
+      .digest("hex");
+    const fetchContraKernelReal = (async (
+      _url: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        payload: Record<string, unknown>;
+        mode: "commit" | "simulate";
+        idempotencyKey: string;
+      };
+      const res = await ejecutar({
+        workspaceId,
+        actionId: "agente.mensaje",
+        payload: body.payload,
+        mode: body.mode,
+        idempotencyKey: body.idempotencyKey,
+        usuario: { id: "agente", rol: "service_agent" },
+      });
+      return Response.json(res, { status: res.ok ? 200 : 422 });
+    }) as typeof fetch;
+
+    const http = {
+      env: {
+        CONTROL_VIVO_URL: "https://control-vivo.test",
+        CONTROL_VIVO_AGENTE_TOKEN: "token-prueba-r49c",
+      },
+      fetchImpl: fetchContraKernelReal,
+    };
+
+    for (let i = 1; i <= 6; i++) {
+      const adm = await admitirMensajeWhatsApp({
+        rol: "publico",
+        destinatarioHash: hashCuota,
+        idProveedor: `wamid.r49c.cuota.${i}`,
+        intencion: "consulta_publica",
+        longitudTexto: 10,
+        marcaProveedorMs: Date.now(),
+        http,
+      });
+      expect(adm.ok).toBe(true);
+      expect(adm.permitidoPorCuota).toBe(true);
+      expect(adm.debeEnviarAvisoLimite).toBe(false);
+    }
+
+    // 7.º mensaje: rechazado por cuota y autoriza exactamente 1 aviso
+    const septimo = await admitirMensajeWhatsApp({
+      rol: "publico",
+      destinatarioHash: hashCuota,
+      idProveedor: "wamid.r49c.cuota.7",
+      intencion: "consulta_publica",
+      longitudTexto: 10,
+      marcaProveedorMs: Date.now(),
+      http,
+    });
+    expect(septimo.ok).toBe(true);
+    expect(septimo.duplicado).toBe(false);
+    expect(septimo.permitidoPorCuota).toBe(false);
+    expect(septimo.debeEnviarAvisoLimite).toBe(true);
+
+    // Repetir el mismo 7.º id (`wa:admitir:wamid.r49c.cuota.7` -> `repetido: true` del kernel):
+    // tratado como duplicado, NO vuelve a autorizar el aviso de límite
+    const septimoRepetido = await admitirMensajeWhatsApp({
+      rol: "publico",
+      destinatarioHash: hashCuota,
+      idProveedor: "wamid.r49c.cuota.7",
+      intencion: "consulta_publica",
+      longitudTexto: 10,
+      marcaProveedorMs: Date.now(),
+      http,
+    });
+    expect(septimoRepetido.ok).toBe(true);
+    expect(septimoRepetido.duplicado).toBe(true);
+    expect(septimoRepetido.permitidoPorCuota).toBe(false);
+    expect(septimoRepetido.debeEnviarAvisoLimite).toBe(false);
+
+    const autorizaciones = [septimo, septimoRepetido].filter(
+      (r) => r.debeEnviarAvisoLimite,
+    );
+    expect(autorizaciones).toHaveLength(1);
+  });
+
+  test("R49c-3: fila en `enviando` con marca de hace 25 h y arrendamiento vencido hace 1 h cierra como `entrega_incierta` (nunca `fallido`)", async () => {
+    const idEnvViejo = "wamid.r49c.enviando.25h";
+    const tokenEnvViejo = randomUUID();
+    const hashEnvViejo = createHash("sha256")
+      .update("usuario-r49c-enviando-25h", "utf8")
+      .digest("hex");
+    const hashOtro = createHash("sha256")
+      .update("usuario-r49c-disparador", "utf8")
+      .digest("hex");
+    const hashResp = createHash("sha256")
+      .update("cuerpo", "utf8")
+      .digest("hex");
+
+    await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: hashEnvViejo,
+        idProveedor: idEnvViejo,
+        estadoEntrega: "recibido",
+        intencion: "consulta_publica",
+        longitudTexto: 12,
+        enlaces: [],
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("r49c-3-admitir"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: hashEnvViejo,
+        idProveedor: idEnvViejo,
+        estadoEntrega: "en_proceso",
+        intencion: "consulta_publica",
+        longitudTexto: 12,
+        enlaces: [],
+        tokenReclamo: tokenEnvViejo,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("r49c-3-reclamar"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "saliente",
+        rol: "publico",
+        destinatarioHash: hashEnvViejo,
+        idProveedor: idEnvViejo,
+        estadoEntrega: "enviando",
+        intencion: "resumen",
+        longitudTexto: 20,
+        hashRespuesta: hashResp,
+        enlaces: [{ kind: "vista", key: null }],
+        tokenReclamo: tokenEnvViejo,
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("r49c-3-enviando"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+
+    // Envejecer la fila: marca_proveedor_en hace 25 h y arrendamiento_hasta vencido hace 1 h
+    await conTransaccion(async (tx) => {
+      await tx.query(
+        `update agente_mensajes
+            set marca_proveedor_en = now() - interval '25 hours',
+                arrendamiento_hasta = now() - interval '1 hour'
+          where workspace_id = $1 and id_proveedor = $2`,
+        [workspaceId, idEnvViejo],
+      );
+      return { confirmar: true, valor: undefined };
+    });
+
+    // Admitir otro mensaje dispara `cerrarMensajesExpirados`
+    const otro = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: hashOtro,
+        idProveedor: "wamid.r49c.disparador.1",
+        estadoEntrega: "recibido",
+        intencion: "consulta_publica",
+        longitudTexto: 10,
+        enlaces: [],
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("r49c-3-disparador"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(otro.ok).toBe(true);
+
+    const filaFinal = await conLectura(async (tx) => {
+      const r = await tx.query<{ estado: string; intencion: string }>(
+        `select estado, intencion from agente_mensajes
+          where workspace_id = $1 and id_proveedor = $2`,
+        [workspaceId, idEnvViejo],
+      );
+      return r.rows[0];
+    });
+    expect(filaFinal.estado).toBe("entrega_incierta");
+    expect(filaFinal.intencion).toBe("arrendamiento_expirado");
   });
 });

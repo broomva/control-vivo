@@ -421,6 +421,26 @@ export async function admitirMensajeWhatsApp(params: {
   }
 
   const datos = esRegistro(cuerpo.datos) ? cuerpo.datos : {};
+  const estadoEntrega =
+    typeof datos.estadoEntrega === "string"
+      ? (datos.estadoEntrega as EstadoMensajeWhatsApp)
+      : undefined;
+
+  // Replay de idempotencia del kernel (`wa:admitir:<id>` ya comprometido):
+  // siempre es duplicado y jamás vuelve a autorizar `debeEnviarAvisoLimite`.
+  if (cuerpo.repetido === true) {
+    return {
+      ok: true,
+      duplicado: true,
+      reclamable: false,
+      permitidoPorCuota: false,
+      debeEnviarAvisoLimite: false,
+      presupuestoModeloDisponible: datos.presupuestoModeloDisponible !== false,
+      estadoEntrega,
+      status: respuesta.status,
+    };
+  }
+
   return {
     ok: true,
     duplicado: datos.duplicado === true,
@@ -428,10 +448,7 @@ export async function admitirMensajeWhatsApp(params: {
     permitidoPorCuota: datos.permitidoPorCuota === true,
     debeEnviarAvisoLimite: datos.debeEnviarAvisoLimite === true,
     presupuestoModeloDisponible: datos.presupuestoModeloDisponible !== false,
-    estadoEntrega:
-      typeof datos.estadoEntrega === "string"
-        ? (datos.estadoEntrega as EstadoMensajeWhatsApp)
-        : undefined,
+    estadoEntrega,
     status: respuesta.status,
   };
 }
