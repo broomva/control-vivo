@@ -1,7 +1,8 @@
+import { CRON_RONDA_AGENTE } from "@control-vivo/ontology";
 import { defineSchedule } from "eve/schedules";
 
 export default defineSchedule({
-  cron: "*/10 * * * *",
+  cron: CRON_RONDA_AGENTE,
   timezone: "America/Bogota",
   content: [
     "Ejecuta una ronda de control silenciosa de Control Vivo (sin enviar mensajes a personas):",

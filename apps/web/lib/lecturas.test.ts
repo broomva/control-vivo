@@ -6,7 +6,13 @@ import {
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../../../packages/kernel/src/pruebas";
-import { leerAlertas, leerEspina, leerResumenPublico } from "./lecturas";
+import {
+  leerAlertas,
+  leerEspina,
+  leerNotasAgente,
+  leerResumenPublico,
+  NOTAS_AGENTE_EN_MESA,
+} from "./lecturas";
 import { sesionDesdeCabeceras } from "./sesion";
 
 let base: BaseDePrueba;
@@ -131,4 +137,78 @@ describe("lecturas de la Mesa", () => {
     expect(espina.total).toBe(3);
     expect(espina.integra).toBe(true);
   }, 60_000);
+});
+
+describe("notas del agente en la Mesa", () => {
+  const agente = { id: "agente-ronda", rol: "service_agent" as const };
+  const nota = (
+    espacio: string,
+    n: number,
+    payload: { resumen: string; referencias: string[] },
+  ) =>
+    ejecutar({
+      workspaceId: espacio,
+      actionId: "agente.nota",
+      payload,
+      mode: "commit",
+      idempotencyKey: llaveDePrueba(`nota-mesa-${espacio}-${n}`),
+      usuario: agente,
+    });
+
+  test("sin notas devuelve una lista vacía", async () => {
+    const vacio = await base.crearWorkspace("Sin notas");
+    expect(await leerNotasAgente(vacio)).toEqual([]);
+  });
+
+  test("devuelve las últimas N notas, la más reciente primero, solo del espacio consultado", async () => {
+    const propio = await base.crearWorkspace("Con notas");
+    const ajeno = await base.crearWorkspace("Notas ajenas");
+    for (let n = 1; n <= 7; n++) {
+      const r = await nota(propio, n, {
+        resumen: `Ronda ${n}`,
+        referencias: [
+          "origen:schedule:ronda-control",
+          ...(n === 7 ? ["alerta:X1", "rubro:AGU-01"] : []),
+        ],
+      });
+      expect(r.ok).toBe(true);
+    }
+    await nota(ajeno, 1, { resumen: "No es de este espacio", referencias: [] });
+
+    const ultimas = await leerNotasAgente(propio);
+    expect(NOTAS_AGENTE_EN_MESA).toBe(5);
+    expect(ultimas.map((x) => x.resumen)).toEqual([
+      "Ronda 7",
+      "Ronda 6",
+      "Ronda 5",
+      "Ronda 4",
+      "Ronda 3",
+    ]);
+    expect(ultimas[0].referencias).toEqual([
+      "origen:schedule:ronda-control",
+      "alerta:X1",
+      "rubro:AGU-01",
+    ]);
+    expect(new Date(ultimas[0].creadoEn).toISOString()).toBe(
+      ultimas[0].creadoEn,
+    );
+    expect((await leerNotasAgente(propio, 2)).length).toBe(2);
+    expect((await leerNotasAgente(ajeno)).map((x) => x.resumen)).toEqual([
+      "No es de este espacio",
+    ]);
+  });
+
+  test("un intento bloqueado de otro rol no aparece como nota del agente", async () => {
+    const espacio = await base.crearWorkspace("Intento bloqueado");
+    const intento = await ejecutar({
+      workspaceId: espacio,
+      actionId: "agente.nota",
+      payload: { resumen: "Suplantación", referencias: [] },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("nota-mesa-bloqueada"),
+      usuario: { id: "coord", rol: "coordinador" },
+    });
+    expect(intento.ok).toBe(false);
+    expect(await leerNotasAgente(espacio)).toEqual([]);
+  });
 });

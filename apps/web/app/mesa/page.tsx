@@ -8,6 +8,7 @@ import { Flujo } from "@/components/atlas/flujo";
 import { Fondo } from "@/components/atlas/fondo";
 import { Territorio } from "@/components/atlas/territorio";
 import { GrafoActores } from "@/components/grafo";
+import { AgenteSiempreActivo } from "@/components/mesa/agente-activo";
 import { Control } from "@/components/mesa/control";
 import { Ejecucion } from "@/components/mesa/ejecucion";
 import { Estado } from "@/components/mesa/estado";
@@ -23,7 +24,7 @@ import { cobertura, fondos, pagosInformados } from "@/lib/atlas/fondos";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { enlacePublico, type Sismo } from "@/lib/atlas/sismo";
 import { formatearFecha } from "@/lib/formato";
-import { leerResumenPublico } from "@/lib/lecturas";
+import { leerNotasAgente, leerResumenPublico } from "@/lib/lecturas";
 import { sesionMesa } from "@/lib/mesa";
 import "@/app/atlas/atlas.css";
 
@@ -84,13 +85,15 @@ export default async function TableroMesa({
 }: PageProps<"/mesa">) {
   const { workspaceId: id, usuario } = await sesionMesa();
   const { detalle: ampliar, municipio } = await searchParams;
-  const [pagina, corte, detalle, pagos, recibidos] = await Promise.all([
-    leerPaginaPublica(id),
-    instantanea(),
-    leerDetalle(id),
-    listarPagos(id),
-    listarRecibidos(id),
-  ]);
+  const [pagina, corte, detalle, pagos, recibidos, notasAgente] =
+    await Promise.all([
+      leerPaginaPublica(id),
+      instantanea(),
+      leerDetalle(id),
+      listarPagos(id),
+      listarRecibidos(id),
+      leerNotasAgente(id),
+    ]);
   if (!pagina)
     return <main>El espacio de trabajo de tu usuario no existe.</main>;
   const datos = corte && nombresPublicos(corte);
@@ -151,6 +154,11 @@ export default async function TableroMesa({
         <p className="mv-vacio">No está disponible el corte de SECOP II.</p>
       )}
       {activa && decisiones}
+      <AgenteSiempreActivo
+        notas={notasAgente}
+        fuente={interno}
+        conFondo={estado.conFondo}
+      />
       {resumen && (
         <Panel id="fondo" titulo="Flujo del fondo de la Mesa" fuente={interno}>
           <div className="atlas">
