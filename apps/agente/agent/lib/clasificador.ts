@@ -231,15 +231,23 @@ function construirInstruccionesClasificador(catalogo: Catalogo): string {
   ].join("\n\n");
 }
 
+/** Modelo del clasificador: variable propia, luego la del agente, luego Sonnet 5.5. */
+export function modeloClasificador(
+  entorno: Record<string, string | undefined>,
+): string {
+  return (
+    entorno.CONTROL_VIVO_AGENTE_MODELO_CLASIFICADOR?.trim() ||
+    entorno.CONTROL_VIVO_AGENTE_MODELO?.trim() ||
+    "claude-sonnet-5-5"
+  );
+}
+
 async function invocarModeloPorDefecto(params: {
   textoUsuario: string;
   catalogo: Catalogo;
   timeoutMs: number;
 }): Promise<unknown> {
-  const modelo =
-    process.env.CONTROL_VIVO_AGENTE_MODELO_CLASIFICADOR?.trim() ||
-    process.env.CONTROL_VIVO_AGENTE_MODELO?.trim() ||
-    "claude-haiku-4-5";
+  const modelo = modeloClasificador(process.env);
 
   const { output } = await generateText({
     model: anthropic(modelo),
