@@ -1,10 +1,10 @@
 import { APIError } from "better-auth/api";
 import { AVISO_WHATSAPP, ERROR_ENVIO } from "./acceso-telefono";
-import { WORKSPACE_DEMO } from "./workspace";
+import { WORKSPACE_CIUDADANO } from "./workspace";
 
 export function nuevoCiudadano<T extends object>(usuario: T) {
   return {
-    data: { ...usuario, rol: "ciudadano", workspaceId: WORKSPACE_DEMO },
+    data: { ...usuario, rol: "ciudadano", workspaceId: WORKSPACE_CIUDADANO },
   };
 }
 

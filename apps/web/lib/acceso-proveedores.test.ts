@@ -5,12 +5,12 @@ import {
   nuevoCiudadano,
 } from "./acceso-proveedores";
 import { AVISO_WHATSAPP, normalizarTelefono } from "./acceso-telefono";
-import { WORKSPACE_DEMO } from "./workspace";
+import { WORKSPACE_CIUDADANO } from "./workspace";
 
 test("ignora rol y espacio solicitados", () =>
   expect(nuevoCiudadano({ rol: "auditor", workspaceId: "otro" }).data).toEqual({
     rol: "ciudadano",
-    workspaceId: WORKSPACE_DEMO,
+    workspaceId: WORKSPACE_CIUDADANO,
   }));
 test("normaliza teléfonos nacionales e internacionales", () => {
   expect(normalizarTelefono("300 123 4567")).toBe("+573001234567");

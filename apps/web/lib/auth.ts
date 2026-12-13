@@ -19,7 +19,7 @@ import {
 import { normalizarTelefono } from "./acceso-telefono";
 import { obtenerPoolAuth } from "./db";
 
-import { WORKSPACE_DEMO } from "./workspace";
+import { WORKSPACE_CIUDADANO } from "./workspace";
 
 export interface OpcionesAuth {
   enviarOTP?: (datos: { phoneNumber: string; code: string }) => Promise<void>;
@@ -65,7 +65,7 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
           type: "string",
           required: true,
           input: false,
-          defaultValue: WORKSPACE_DEMO,
+          defaultValue: WORKSPACE_CIUDADANO,
         },
       },
     },

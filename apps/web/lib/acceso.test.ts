@@ -204,5 +204,5 @@ test("verificar WhatsApp crea un ciudadano aunque la petición incluya rol y esp
     headers: new Headers({ cookie: cookieDe(respuesta) }),
   });
   expect(sesion?.user.rol).toBe("ciudadano");
-  expect(sesion?.user.workspaceId).toBe("11111111-1111-4111-8111-111111111111");
+  expect(sesion?.user.workspaceId).toBe("sin-espacio-ciudadano");
 });
