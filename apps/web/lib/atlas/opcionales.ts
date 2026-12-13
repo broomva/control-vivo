@@ -87,6 +87,31 @@ export const esquemaReproduccion = z.object({
       origen: z.enum(["regla", "dato_no_publico"]),
     }),
   ),
+  facturacionSecop: z
+    .object({
+      facturas: z.int().nonnegative(),
+      facturasSinCufe: z.int().nonnegative(),
+      facturasConValor: z.int().nonnegative(),
+      facturadoCop: pesos,
+      contratosConFactura: z.int().nonnegative(),
+      pagos: z.int().nonnegative(),
+      pagosPagados: z.int().nonnegative(),
+      pagadoCop: pesos,
+      pagosPlaneados: z.int().nonnegative(),
+      planeadoCop: pesos,
+      pagosPendientesRegistro: z.int().nonnegative(),
+      pagosRechazados: z.int().nonnegative(),
+      contratosConPago: z.int().nonnegative(),
+      alertas: z.int().nonnegative(),
+      porAlerta: z.array(
+        z.object({
+          codigo: z.string(),
+          nivel: z.enum(["bloqueo", "revision", "aviso"]),
+          n: z.int().nonnegative(),
+        }),
+      ),
+    })
+    .optional(),
   totales: z.object({
     contratos: z.int().nonnegative(),
     valorCop: pesos,

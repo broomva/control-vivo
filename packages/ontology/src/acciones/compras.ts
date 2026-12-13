@@ -135,6 +135,55 @@ export const pagoGirar = definirAccion({
   entrada: z.object({ facturaId: identificador }),
 });
 
+export const facturaSecop = definirAccion({
+  id: "factura.secop",
+  titulo: "Registrar factura SECOP sin CUFE",
+  descripcion:
+    "Evalúa una factura reportada en SECOP II con clave determinística marcada como sin_cufe (sin inventar CUFE).",
+  pieza: 5,
+  roles: ["coordinador", "ordenador"],
+  entrada: z.object({
+    contratoId: texto,
+    asignacionId: identificador.nullable().optional(),
+    claveSecop: texto.refine((valor) => valor.startsWith("sin_cufe:"), {
+      message: "La clave debe comenzar por sin_cufe:",
+    }),
+    sinCufe: z.literal(true),
+    estadoSecop: texto,
+    pagoConfirmado: z.boolean().nullable(),
+    montoCop: montoCop,
+    valorContratoCop: montoCop,
+    fechaFactura: fecha.nullable(),
+    fechaInicioContrato: fecha,
+    fechaFinContrato: fecha.nullable().optional(),
+    claseNumero: z.number().int().positive().nullable().optional(),
+    facturadoClasesDistintasContratoCop: montoCop.nullable().optional(),
+    secuencia: z.number().int().positive(),
+  }),
+});
+
+export const pagoSecop = definirAccion({
+  id: "pago.secop",
+  titulo: "Registrar pago SECOP",
+  descripcion:
+    "Evalúa un pago reportado en SECOP II frente a las facturas registradas del mismo contrato.",
+  pieza: 6,
+  roles: ["coordinador", "ordenador"],
+  entrada: z.object({
+    contratoId: texto,
+    asignacionId: identificador.nullable().optional(),
+    clavePago: texto.refine((valor) => valor.startsWith("pago_secop:"), {
+      message: "La clave debe comenzar por pago_secop:",
+    }),
+    estadoSecop: texto,
+    montoCop: montoCop,
+    fechaReal: fecha.nullable(),
+    fechaMinimaFacturaContrato: fecha.nullable().optional(),
+    facturadoClasesDistintasContratoCop: montoCop.nullable().optional(),
+    secuencia: z.number().int().positive(),
+  }),
+});
+
 export const ACCIONES_COMPRAS = [
   proveedorInscribir,
   proveedorVerificar,
@@ -143,4 +192,6 @@ export const ACCIONES_COMPRAS = [
   facturaResolver,
   recibidoRegistrar,
   pagoGirar,
+  facturaSecop,
+  pagoSecop,
 ];

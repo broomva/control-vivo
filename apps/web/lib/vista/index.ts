@@ -136,11 +136,20 @@ export const CONDICIONES: Readonly<Record<string, string>> = {
   FACTURA_NO_ENCONTRADA_DIAN:
     "el CUFE de la factura no figuraba en la consulta a la DIAN",
   FACTURA_PARECIDA:
-    "había otra factura del mismo emisor por igual valor con hasta siete días de diferencia",
+    "había otra factura por el mismo valor en fechas cercanas; conviene revisar si es la misma",
+  DIFERENCIA_ENTRE_FUENTES:
+    "las facturas de clases distintas reportadas en SECOP II superaban el valor del contrato",
   FACTURA_NO_EN_REVISION: "la factura no estaba pendiente de revisión",
   // Entregas y pagos.
   FACTURA_NO_LIBERADA:
     "no había una factura registrada y sin revisión pendiente que pagar",
+  FACTURA_FUERA_DE_VIGENCIA:
+    "la fecha de la factura quedaba fuera de la vigencia del contrato",
+  PAGADO_SUPERA_FACTURADO:
+    "lo pagado acumulado superaba lo facturado registrado en el contrato",
+  PAGO_SIN_FACTURA:
+    "había un pago registrado sin una factura positiva fechada en o antes de la fecha del pago en el mismo contrato",
+  PAGO_DUPLICADO: "ya existía un pago registrado con esa misma clave",
   SIN_RECIBIDO: "faltaba el registro de la entrega",
   SIN_SALDO_PAGABLE: "no había saldo por pagar con las entregas registradas",
   PAGO_SUPERA_ASIGNADO: "el giro superaba el saldo pendiente de la compra",
@@ -198,8 +207,10 @@ export const OBJETOS: Readonly<Record<string, string>> = {
   "asignacion.crear": "una asignación",
   "factura.registrar": "una factura",
   "factura.resolver": "la resolución de una factura",
+  "factura.secop": "una factura de SECOP sin CUFE",
   "necesidad.registrar": "el registro de una necesidad",
   "pago.girar": "un pago",
+  "pago.secop": "un pago de SECOP",
   "presupuesto.comprometer": "un compromiso de presupuesto",
   "presupuesto.retirar": "un retiro de presupuesto",
   "proveedor.inscribir": "la inscripción de un proveedor",
