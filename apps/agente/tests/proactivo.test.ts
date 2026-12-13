@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { evaluarGuardaSalida } from "../../web/lib/agente/guarda-salida";
@@ -11,8 +17,11 @@ import {
   extraerMontoAlertaCop,
   limpiarVentanasFuncionarios,
   listarFuncionariosConVentanaAbierta,
+  purgarVentanasExpiradas,
   registrarVentanaFuncionario,
+  reiniciarCerrojoEstadoProactivo,
   seleccionarAlertasMateriales,
+  tieneVentanaFuncionarioEnMemoria,
 } from "../agent/lib/proactivo";
 import { construirResumenNotaRonda, ejecutarRonda } from "../agent/lib/ronda";
 import type {
@@ -54,9 +63,15 @@ function crearArchivoEstadoTemporal(): string {
 
 afterEach(() => {
   limpiarVentanasFuncionarios();
+  reiniciarCerrojoEstadoProactivo();
   while (dirsTemporales.length > 0) {
     const dir = dirsTemporales.pop();
-    if (dir) rmSync(dir, { recursive: true, force: true });
+    if (dir) {
+      try {
+        chmodSync(dir, 0o700);
+      } catch {}
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 });
 
@@ -381,26 +396,35 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
     const env = envProactivo();
 
     // Funcionario A: dentro de ventana (hace 2 horas)
-    registrarVentanaFuncionario({
-      destinatarioHash: HASH_FUNCIONARIO_A,
-      rol: "coordinador",
-      destinoCrudo: TEL_FUNCIONARIO_A,
-      ultimoEntranteMs: ahoraMs - 2 * 60 * 60 * 1000,
-    });
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_A,
+        rol: "coordinador",
+        destinoCrudo: TEL_FUNCIONARIO_A,
+        ultimoEntranteMs: ahoraMs - 2 * 60 * 60 * 1000,
+      },
+      ahoraMs,
+    );
     // Funcionario B: fuera de ventana (hace 25 horas)
-    registrarVentanaFuncionario({
-      destinatarioHash: HASH_FUNCIONARIO_B,
-      rol: "auditor",
-      destinoCrudo: TEL_FUNCIONARIO_B,
-      ultimoEntranteMs: ahoraMs - (VENTANA_SERVICIO_WA_MS + 60 * 60 * 1000),
-    });
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_B,
+        rol: "auditor",
+        destinoCrudo: TEL_FUNCIONARIO_B,
+        ultimoEntranteMs: ahoraMs - (VENTANA_SERVICIO_WA_MS + 60 * 60 * 1000),
+      },
+      ahoraMs,
+    );
     // Teléfono no registrado en CONTROL_VIVO_WA_FUNCIONARIOS
-    registrarVentanaFuncionario({
-      destinatarioHash: HASH_NO_REGISTRADO,
-      rol: "coordinador",
-      destinoCrudo: TEL_NO_REGISTRADO,
-      ultimoEntranteMs: ahoraMs - 10 * 60 * 1000,
-    });
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_NO_REGISTRADO,
+        rol: "coordinador",
+        destinoCrudo: TEL_NO_REGISTRADO,
+        ultimoEntranteMs: ahoraMs - 10 * 60 * 1000,
+      },
+      ahoraMs,
+    );
 
     const alcanzables = listarFuncionariosConVentanaAbierta(env, ahoraMs);
     expect(alcanzables).toHaveLength(1);
@@ -479,18 +503,24 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
     });
 
     // A dentro de 24h; B fuera de 24h
-    registrarVentanaFuncionario({
-      destinatarioHash: HASH_FUNCIONARIO_A,
-      rol: "coordinador",
-      destinoCrudo: TEL_FUNCIONARIO_A,
-      ultimoEntranteMs: ahoraMs - 60 * 60 * 1000,
-    });
-    registrarVentanaFuncionario({
-      destinatarioHash: HASH_FUNCIONARIO_B,
-      rol: "auditor",
-      destinoCrudo: TEL_FUNCIONARIO_B,
-      ultimoEntranteMs: ahoraMs - (VENTANA_SERVICIO_WA_MS + 1_000),
-    });
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_A,
+        rol: "coordinador",
+        destinoCrudo: TEL_FUNCIONARIO_A,
+        ultimoEntranteMs: ahoraMs - 60 * 60 * 1000,
+      },
+      ahoraMs,
+    );
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_B,
+        rol: "auditor",
+        destinoCrudo: TEL_FUNCIONARIO_B,
+        ultimoEntranteMs: ahoraMs - (VENTANA_SERVICIO_WA_MS + 1_000),
+      },
+      ahoraMs,
+    );
 
     const enviosKapso: Array<{ to: string; body: string }> = [];
     const llamadasKernel: Array<{
@@ -676,12 +706,15 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
   test("si la guarda de salida rechaza con 422, jamás llama a Kapso y cierra como fallido", async () => {
     const ahoraMs = Date.parse("2026-12-13T20:00:00.000Z");
     const env = envProactivo();
-    registrarVentanaFuncionario({
-      destinatarioHash: HASH_FUNCIONARIO_A,
-      rol: "coordinador",
-      destinoCrudo: TEL_FUNCIONARIO_A,
-      ultimoEntranteMs: ahoraMs - 5 * 60_000,
-    });
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_A,
+        rol: "coordinador",
+        destinoCrudo: TEL_FUNCIONARIO_A,
+        ultimoEntranteMs: ahoraMs - 5 * 60_000,
+      },
+      ahoraMs,
+    );
 
     let llamadasKapso = 0;
     const estadosKernel: string[] = [];
@@ -745,12 +778,15 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
   test("ejecutarRonda dispara el aviso proactivo al confirmar la nota cuando hay cambio material y flag activo", async () => {
     const ahoraMs = Date.now();
     const env = envProactivo();
-    registrarVentanaFuncionario({
-      destinatarioHash: HASH_FUNCIONARIO_A,
-      rol: "coordinador",
-      destinoCrudo: TEL_FUNCIONARIO_A,
-      ultimoEntranteMs: ahoraMs - 30 * 60_000,
-    });
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_A,
+        rol: "coordinador",
+        destinoCrudo: TEL_FUNCIONARIO_A,
+        ultimoEntranteMs: ahoraMs - 30 * 60_000,
+      },
+      ahoraMs,
+    );
 
     const enviosKapso: Array<{ to: string; body: string }> = [];
     const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -927,12 +963,15 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
   test("dedupe durable del kernel (duplicado: true) evita reenvío a Kapso aunque el archivo local esté vacío", async () => {
     const ahoraMs = Date.parse("2026-12-13T20:00:00.000Z");
     const env = envProactivo();
-    registrarVentanaFuncionario({
-      destinatarioHash: HASH_FUNCIONARIO_A,
-      rol: "coordinador",
-      destinoCrudo: TEL_FUNCIONARIO_A,
-      ultimoEntranteMs: ahoraMs - 15 * 60_000,
-    });
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_A,
+        rol: "coordinador",
+        destinoCrudo: TEL_FUNCIONARIO_A,
+        ultimoEntranteMs: ahoraMs - 15 * 60_000,
+      },
+      ahoraMs,
+    );
 
     let llamadasKapso = 0;
     const fetchImpl = (async (input: RequestInfo | URL) => {
@@ -975,5 +1014,322 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
     expect(res.enviados).toBe(0);
     expect(res.omitidosDedupe).toBe(1);
     expect(llamadasKapso).toBe(0);
+  });
+
+  test("fail-closed: archivo de estado corrupto detiene envíos proactivos en la ronda", async () => {
+    const ahoraMs = Date.parse("2026-12-13T20:00:00.000Z");
+    const archivoEstado = crearArchivoEstadoTemporal();
+    writeFileSync(archivoEstado, "{json roto", "utf8");
+    const env = envProactivo({
+      CONTROL_VIVO_PROACTIVO_ESTADO_ARCHIVO: archivoEstado,
+      CONTROL_VIVO_AVISO_MAX_POR_HORA: "1",
+    });
+
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_A,
+        rol: "coordinador",
+        destinoCrudo: TEL_FUNCIONARIO_A,
+        ultimoEntranteMs: ahoraMs - 5 * 60_000,
+      },
+      ahoraMs,
+    );
+
+    let llamadasFetch = 0;
+    const fetchImpl = (async () => {
+      llamadasFetch += 1;
+      return Response.json({ ok: true });
+    }) as unknown as typeof fetch;
+
+    const res = await ejecutarAvisosProactivos({
+      alertasNuevas: [
+        {
+          id: "al-corrupto-1",
+          codigo: "CUPO_EXCEDIDO",
+          nivel: "bloqueo",
+          mensaje: "Tope excedido",
+          creadoEn: "2026-12-13T19:59:00.000Z",
+          datos: { montoCop: "80000000" },
+        },
+      ],
+      env,
+      http: { env, fetchImpl },
+      ahoraMs,
+    });
+
+    expect(res.enviados).toBe(0);
+    expect(res.bloqueadoPorEstado).toBe(true);
+    expect(llamadasFetch).toBe(0);
+  });
+
+  test("fail-closed: archivo de estado ilegible (directorio o sin permiso) detiene envíos proactivos", async () => {
+    const ahoraMs = Date.parse("2026-12-13T20:00:00.000Z");
+    const archivoEstado = crearArchivoEstadoTemporal();
+    mkdirSync(archivoEstado, { recursive: true });
+    const env = envProactivo({
+      CONTROL_VIVO_PROACTIVO_ESTADO_ARCHIVO: archivoEstado,
+      CONTROL_VIVO_AVISO_MAX_POR_HORA: "1",
+    });
+
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_A,
+        rol: "coordinador",
+        destinoCrudo: TEL_FUNCIONARIO_A,
+        ultimoEntranteMs: ahoraMs - 5 * 60_000,
+      },
+      ahoraMs,
+    );
+
+    let llamadasFetch = 0;
+    const fetchImpl = (async () => {
+      llamadasFetch += 1;
+      return Response.json({ ok: true });
+    }) as unknown as typeof fetch;
+
+    const res = await ejecutarAvisosProactivos({
+      alertasNuevas: [
+        {
+          id: "al-ilegible-1",
+          codigo: "CUPO_EXCEDIDO",
+          nivel: "bloqueo",
+          mensaje: "Tope excedido",
+          creadoEn: "2026-12-13T19:59:00.000Z",
+          datos: { montoCop: "80000000" },
+        },
+      ],
+      env,
+      http: { env, fetchImpl },
+      ahoraMs,
+    });
+
+    expect(res.enviados).toBe(0);
+    expect(res.bloqueadoPorEstado).toBe(true);
+    expect(llamadasFetch).toBe(0);
+  });
+
+  test("fail-closed: fallo al escribir el estado activa cerrojo en memoria y detiene más envíos en la misma ronda y rondas futuras", async () => {
+    const ahoraMs = Date.parse("2026-12-13T20:00:00.000Z");
+    const dirSoloLectura = mkdtempSync(join(tmpdir(), "cv-proactivo-ro-"));
+    dirsTemporales.push(dirSoloLectura);
+    const archivoEstado = join(dirSoloLectura, "estado.json");
+    chmodSync(dirSoloLectura, 0o500);
+
+    const env = envProactivo({
+      CONTROL_VIVO_PROACTIVO_ESTADO_ARCHIVO: archivoEstado,
+      CONTROL_VIVO_AVISO_MAX_POR_HORA: "5",
+    });
+
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_A,
+        rol: "coordinador",
+        destinoCrudo: TEL_FUNCIONARIO_A,
+        ultimoEntranteMs: ahoraMs - 5 * 60_000,
+      },
+      ahoraMs,
+    );
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_B,
+        rol: "auditor",
+        destinoCrudo: TEL_FUNCIONARIO_B,
+        ultimoEntranteMs: ahoraMs - 5 * 60_000,
+      },
+      ahoraMs,
+    );
+
+    const enviosKapso: string[] = [];
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/api/actions/agente.mensaje") {
+        const body = JSON.parse(String(init?.body)) as {
+          payload: { estadoEntrega: string };
+        };
+        return Response.json({
+          ok: true,
+          decision: "permitido",
+          datos: {
+            duplicado: false,
+            reclamable: true,
+            reclamado: body.payload.estadoEntrega === "en_proceso",
+            permitidoPorCuota: true,
+            estadoEntrega: body.payload.estadoEntrega,
+          },
+        });
+      }
+      if (url.pathname === "/api/agente/envio-conversacional") {
+        const body = JSON.parse(String(init?.body)) as { texto: string };
+        return Response.json({
+          partes: [body.texto],
+          cuerpo: body.texto,
+          intencionEfectiva: "consulta_mesa",
+          enlaces: [{ kind: "mesa_alertas", key: null }],
+          hashRespuesta: "c".repeat(64),
+          longitudTexto: body.texto.length,
+        });
+      }
+      if (url.origin === "https://kapso.local") {
+        const body = JSON.parse(String(init?.body)) as { to: string };
+        enviosKapso.push(body.to);
+        return Response.json({
+          messages: [{ id: `wamid.w.${enviosKapso.length}` }],
+        });
+      }
+      throw new Error(`Destino inesperado: ${url.toString()}`);
+    }) as typeof fetch;
+
+    // Ronda 1: tras enviar al primer funcionario, falla la escritura en disco -> detiene al segundo funcionario
+    const r1 = await ejecutarAvisosProactivos({
+      alertasNuevas: [
+        {
+          id: "al-write-fail-1",
+          codigo: "CUPO_EXCEDIDO",
+          nivel: "bloqueo",
+          mensaje: "Tope excedido",
+          creadoEn: "2026-12-13T19:59:00.000Z",
+          datos: { montoCop: "80000000" },
+        },
+      ],
+      env,
+      http: { env, fetchImpl },
+      ahoraMs,
+    });
+
+    expect(r1.enviados).toBe(1);
+    expect(r1.bloqueadoPorEstado).toBe(true);
+    expect(enviosKapso).toHaveLength(1);
+
+    // Ronda 2 (incluso con ruta escribible): el cerrojo en memoria impide nuevos envíos en el proceso
+    const envOtraRuta = envProactivo({
+      CONTROL_VIVO_AVISO_MAX_POR_HORA: "5",
+    });
+    const r2 = await ejecutarAvisosProactivos({
+      alertasNuevas: [
+        {
+          id: "al-write-fail-2",
+          codigo: "FACTURA_DUPLICADA",
+          nivel: "bloqueo",
+          mensaje: "Factura duplicada",
+          creadoEn: "2026-12-13T20:05:00.000Z",
+          datos: { montoCop: "90000000" },
+        },
+      ],
+      env: envOtraRuta,
+      http: { env: envOtraRuta, fetchImpl },
+      ahoraMs: ahoraMs + 5 * 60_000,
+    });
+
+    expect(r2.enviados).toBe(0);
+    expect(r2.bloqueadoPorEstado).toBe(true);
+    expect(enviosKapso).toHaveLength(1);
+  });
+
+  test("purga ventanas expiradas en memoria al registrar otro funcionario y en cada ronda sin llamar a listar", async () => {
+    const t0 = Date.parse("2026-12-13T10:00:00.000Z");
+    const tDespues24h = t0 + VENTANA_SERVICIO_WA_MS + 1_000;
+
+    // 1) Registrar funcionario A en t0
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_A,
+        rol: "coordinador",
+        destinoCrudo: TEL_FUNCIONARIO_A,
+        ultimoEntranteMs: t0,
+      },
+      t0,
+    );
+    expect(tieneVentanaFuncionarioEnMemoria(HASH_FUNCIONARIO_A)).toBe(true);
+
+    // 2) Tras pasar > 24h, registrar funcionario B purga a A sin llamar a listarFuncionariosConVentanaAbierta
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_B,
+        rol: "auditor",
+        destinoCrudo: TEL_FUNCIONARIO_B,
+        ultimoEntranteMs: tDespues24h,
+      },
+      tDespues24h,
+    );
+    expect(tieneVentanaFuncionarioEnMemoria(HASH_FUNCIONARIO_A)).toBe(false);
+    expect(tieneVentanaFuncionarioEnMemoria(HASH_FUNCIONARIO_B)).toBe(true);
+
+    // 3) Registrar una entrada ya vencida no la retiene en memoria
+    registrarVentanaFuncionario(
+      {
+        destinatarioHash: HASH_FUNCIONARIO_A,
+        rol: "coordinador",
+        destinoCrudo: TEL_FUNCIONARIO_A,
+        ultimoEntranteMs: t0,
+      },
+      tDespues24h,
+    );
+    expect(tieneVentanaFuncionarioEnMemoria(HASH_FUNCIONARIO_A)).toBe(false);
+
+    // 4) Tras pasar > 24h desde B, ejecutarRonda purga a B aunque no haya cambios ni flag activo
+    const tRonda = tDespues24h + VENTANA_SERVICIO_WA_MS + 1_000;
+    const origDateNow = Date.now;
+    Date.now = () => tRonda;
+    try {
+      const fetchSilencioso = (async (input: RequestInfo | URL) => {
+        const url = new URL(String(input));
+        if (url.pathname === "/api/lecturas/pendientes") {
+          return Response.json({
+            asignacionesAbiertas: [],
+            facturasPendientes: [],
+            totales: { asignacionesAbiertas: 0, facturasPendientes: 0 },
+          });
+        }
+        if (url.pathname === "/api/lecturas/alertas") {
+          return Response.json({ estado: "resuelta", total: 0, alertas: [] });
+        }
+        if (url.pathname === "/api/agente/ronda") {
+          return Response.json({ activo: true, candidatos: [], cupos: {} });
+        }
+        throw new Error(`Destino inesperado: ${url.toString()}`);
+      }) as typeof fetch;
+
+      await ejecutarRonda(
+        {
+          definition: "ronda-control",
+          occurrenceId: new Date(tRonda).toISOString(),
+        },
+        {
+          tablero: {
+            totalComprometidoCop: "0",
+            rubros: [],
+            alertasAbiertas: 0,
+            actualizadoEn: new Date(tRonda).toISOString(),
+          },
+          alertas: {
+            alertas: [],
+            ultimaNotaAgente: null,
+            consultadoEn: new Date(tRonda).toISOString(),
+          },
+          cambio: {
+            cambioDetectado: false,
+            cursorAnterior: null,
+            cursorActual: new Date(tRonda).toISOString(),
+            huellaEstadoAnterior: "h0",
+            huellaEstadoActual: "h0",
+            alertasNuevas: [],
+            rubrosCongelados: [],
+          },
+        },
+        {
+          env: {
+            CONTROL_VIVO_URL: "http://control-vivo.local",
+            CONTROL_VIVO_AGENTE_TOKEN: TOKEN_AGENTE,
+            CONTROL_VIVO_AVISOS_PROACTIVOS: "0",
+          },
+          fetchImpl: fetchSilencioso,
+        },
+      );
+    } finally {
+      Date.now = origDateNow;
+    }
+
+    expect(tieneVentanaFuncionarioEnMemoria(HASH_FUNCIONARIO_B)).toBe(false);
+    expect(purgarVentanasExpiradas(tRonda)).toBe(0);
   });
 });

@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
@@ -103,6 +109,7 @@ export interface ResultadoAvisosProactivos {
   omitidosDedupe: number;
   omitidosLimiteHora: number;
   fallidos: number;
+  bloqueadoPorEstado: boolean;
 }
 
 interface EstadoProactivoPersistido {
@@ -113,23 +120,61 @@ interface EstadoProactivoPersistido {
 }
 
 /**
- * Registro en memoria de ventanas abiertas de 24 horas de funcionarios en WhatsApp.
- * Nunca se vuelca a disco, logs, memoria ni espina porque contiene `destinoCrudo`.
+ * Registro en memoria de ventanas abiertas de 24 horas de funcionarios en WhatsApp,
+ * indexado por el hash del destinatario. Retiene `destinoCrudo` solo mientras la
+ * ventana de 24 horas esté abierta y nunca se vuelca a disco, logs, memoria ni espina.
  */
 const ventanasFuncionarios = new Map<string, VentanaFuncionarioAbierta>();
+
+/**
+ * Cerrojo en memoria: si falla la escritura del estado persistido tras un envío,
+ * se detienen nuevos envíos proactivos en este proceso para no perder dedupe ni topes.
+ */
+let enviosDetenidosPorErrorEstado = false;
 
 /** Limpia las ventanas en memoria (uso en pruebas). */
 export function limpiarVentanasFuncionarios(): void {
   ventanasFuncionarios.clear();
 }
 
+/** Reinicia el cerrojo de error de persistencia (uso en pruebas). */
+export function reiniciarCerrojoEstadoProactivo(): void {
+  enviosDetenidosPorErrorEstado = false;
+}
+
+/** Indica si un funcionario (por hash) conserva ventana en memoria, sin exponer el teléfono. */
+export function tieneVentanaFuncionarioEnMemoria(
+  destinatarioHash: string,
+): boolean {
+  return ventanasFuncionarios.has(destinatarioHash.trim().toLowerCase());
+}
+
+/**
+ * Elimina de memoria toda ventana cuyo último mensaje entrante supere las 24 horas
+ * para no retener números crudos fuera de la ventana de atención de WhatsApp.
+ */
+export function purgarVentanasExpiradas(ahoraMs: number = Date.now()): number {
+  let purgadas = 0;
+  for (const [hash, ventana] of ventanasFuncionarios.entries()) {
+    if (ahoraMs - ventana.ultimoEntranteMs > VENTANA_SERVICIO_WA_MS) {
+      ventanasFuncionarios.delete(hash);
+      purgadas += 1;
+    }
+  }
+  return purgadas;
+}
+
 /**
  * Registra o renueva la ventana de servicio de 24 horas de un funcionario tras
- * un mensaje entrante verificado por el webhook de Kapso.
+ * un mensaje entrante verificado por el webhook de Kapso. Purga primero las
+ * ventanas vencidas y jamás almacena una entrada ya expirada.
  */
 export function registrarVentanaFuncionario(
   entrada: VentanaFuncionarioAbierta,
+  ahoraMs: number = Date.now(),
 ): void {
+  purgarVentanasExpiradas(ahoraMs);
+
   const hash = entrada.destinatarioHash.trim().toLowerCase();
   const destino = entrada.destinoCrudo.trim();
   if (
@@ -138,6 +183,10 @@ export function registrarVentanaFuncionario(
     !Number.isFinite(entrada.ultimoEntranteMs) ||
     entrada.ultimoEntranteMs <= 0
   ) {
+    return;
+  }
+  if (ahoraMs - entrada.ultimoEntranteMs > VENTANA_SERVICIO_WA_MS) {
+    ventanasFuncionarios.delete(hash);
     return;
   }
   const previa = ventanasFuncionarios.get(hash);
@@ -164,6 +213,7 @@ export function listarFuncionariosConVentanaAbierta(
   env: Record<string, string | undefined> = process.env,
   ahoraMs: number = Date.now(),
 ): VentanaFuncionarioAbierta[] {
+  purgarVentanasExpiradas(ahoraMs);
   const registrados = parsearListaFuncionarios(
     env.CONTROL_VIVO_WA_FUNCIONARIOS,
   );
@@ -171,10 +221,6 @@ export function listarFuncionariosConVentanaAbierta(
 
   for (const [hash, ventana] of ventanasFuncionarios.entries()) {
     const edadMs = ahoraMs - ventana.ultimoEntranteMs;
-    if (edadMs > VENTANA_SERVICIO_WA_MS) {
-      ventanasFuncionarios.delete(hash);
-      continue;
-    }
     if (edadMs < -TOLERANCIA_FUTURO_VENTANA_MS) {
       continue;
     }
@@ -543,53 +589,115 @@ function rutaArchivoEstado(env: Record<string, string | undefined>): string {
   return join(tmpdir(), "control-vivo-proactivo-estado.json");
 }
 
+function esObjetoPlano(valor: unknown): valor is Record<string, unknown> {
+  return valor !== null && typeof valor === "object" && !Array.isArray(valor);
+}
+
+type ResultadoLecturaEstado =
+  | { ok: true; estado: EstadoProactivoPersistido }
+  | { ok: false; motivo: string };
+
 function leerEstadoPersistido(
   ruta: string,
   ahoraMs: number,
-): EstadoProactivoPersistido {
+): ResultadoLecturaEstado {
+  let crudo: string;
   try {
-    const crudo = readFileSync(ruta, "utf8");
-    const parsed = JSON.parse(crudo) as Partial<EstadoProactivoPersistido>;
-    const enviados: Record<string, number> = {};
-    if (parsed.enviados && typeof parsed.enviados === "object") {
-      for (const [k, v] of Object.entries(parsed.enviados)) {
-        if (typeof v === "number" && ahoraMs - v <= RETENCION_DEDUPE_MS) {
-          enviados[k] = v;
-        }
-      }
+    crudo = readFileSync(ruta, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException | null)?.code === "ENOENT") {
+      return { ok: true, estado: { enviados: {}, enviosPorHora: {} } };
     }
-    const enviosPorHora: Record<string, number[]> = {};
-    if (parsed.enviosPorHora && typeof parsed.enviosPorHora === "object") {
-      for (const [hash, lista] of Object.entries(parsed.enviosPorHora)) {
-        if (!Array.isArray(lista)) continue;
-        const vigentes = lista.filter(
-          (ts): ts is number =>
-            typeof ts === "number" && ahoraMs - ts < HORA_MS && ts <= ahoraMs,
-        );
-        if (vigentes.length > 0) {
-          enviosPorHora[hash] = vigentes;
-        }
-      }
-    }
-    return { enviados, enviosPorHora };
-  } catch {
-    return { enviados: {}, enviosPorHora: {} };
+    console.warn("agente.proactivo.estado_ilegible", {
+      motivo: err instanceof Error ? err.message : "error_lectura",
+    });
+    return { ok: false, motivo: "error_lectura" };
   }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(crudo);
+  } catch (err) {
+    console.warn("agente.proactivo.estado_corrupto", {
+      motivo: err instanceof Error ? err.message : "json_invalido",
+    });
+    return { ok: false, motivo: "json_invalido" };
+  }
+
+  if (
+    !esObjetoPlano(parsed) ||
+    !esObjetoPlano(parsed.enviados) ||
+    !esObjetoPlano(parsed.enviosPorHora)
+  ) {
+    console.warn("agente.proactivo.estado_corrupto", {
+      motivo: "esquema_invalido",
+    });
+    return { ok: false, motivo: "esquema_invalido" };
+  }
+
+  const enviados: Record<string, number> = {};
+  for (const [k, v] of Object.entries(parsed.enviados)) {
+    if (typeof v !== "number" || !Number.isFinite(v)) {
+      console.warn("agente.proactivo.estado_corrupto", {
+        motivo: "enviados_invalido",
+      });
+      return { ok: false, motivo: "enviados_invalido" };
+    }
+    if (ahoraMs - v <= RETENCION_DEDUPE_MS) {
+      enviados[k] = v;
+    }
+  }
+
+  const enviosPorHora: Record<string, number[]> = {};
+  for (const [hash, lista] of Object.entries(parsed.enviosPorHora)) {
+    if (!Array.isArray(lista)) {
+      console.warn("agente.proactivo.estado_corrupto", {
+        motivo: "envios_por_hora_invalido",
+      });
+      return { ok: false, motivo: "envios_por_hora_invalido" };
+    }
+    const vigentes: number[] = [];
+    for (const ts of lista) {
+      if (typeof ts !== "number" || !Number.isFinite(ts)) {
+        console.warn("agente.proactivo.estado_corrupto", {
+          motivo: "marca_tiempo_invalida",
+        });
+        return { ok: false, motivo: "marca_tiempo_invalida" };
+      }
+      if (ahoraMs - ts < HORA_MS && ts <= ahoraMs) {
+        vigentes.push(ts);
+      }
+    }
+    if (vigentes.length > 0) {
+      enviosPorHora[hash] = vigentes;
+    }
+  }
+
+  return { ok: true, estado: { enviados, enviosPorHora } };
 }
 
 function guardarEstadoPersistido(
   ruta: string,
   estado: EstadoProactivoPersistido,
-): void {
+): boolean {
+  let temporal: string | null = null;
   try {
     mkdirSync(dirname(ruta), { recursive: true });
-    const temporal = `${ruta}.${process.pid}.${Date.now()}.tmp`;
+    temporal = `${ruta}.${process.pid}.${Date.now()}.${randomUUID().slice(0, 8)}.tmp`;
     writeFileSync(temporal, JSON.stringify(estado), "utf8");
     renameSync(temporal, ruta);
+    return true;
   } catch (err) {
+    if (temporal) {
+      try {
+        rmSync(temporal, { force: true });
+      } catch {}
+    }
+    enviosDetenidosPorErrorEstado = true;
     console.warn("agente.proactivo.estado_no_persistido", {
       motivo: err instanceof Error ? err.message : "error_escritura",
     });
+    return false;
   }
 }
 
@@ -847,6 +955,7 @@ export async function ejecutarAvisosProactivos(params: {
 }): Promise<ResultadoAvisosProactivos> {
   const env = params.env ?? params.http?.env ?? process.env;
   const ahoraMs = params.ahoraMs ?? Date.now();
+  purgarVentanasExpiradas(ahoraMs);
 
   if (!avisosProactivosActivos(env)) {
     return {
@@ -857,6 +966,7 @@ export async function ejecutarAvisosProactivos(params: {
       omitidosDedupe: 0,
       omitidosLimiteHora: 0,
       fallidos: 0,
+      bloqueadoPorEstado: false,
     };
   }
 
@@ -874,6 +984,7 @@ export async function ejecutarAvisosProactivos(params: {
       omitidosDedupe: 0,
       omitidosLimiteHora: 0,
       fallidos: 0,
+      bloqueadoPorEstado: false,
     };
   }
 
@@ -887,12 +998,40 @@ export async function ejecutarAvisosProactivos(params: {
       omitidosDedupe: 0,
       omitidosLimiteHora: 0,
       fallidos: 0,
+      bloqueadoPorEstado: false,
+    };
+  }
+
+  if (enviosDetenidosPorErrorEstado) {
+    return {
+      activo: true,
+      alertasMateriales: materiales.length,
+      funcionariosAlcanzables: funcionarios.length,
+      enviados: 0,
+      omitidosDedupe: 0,
+      omitidosLimiteHora: 0,
+      fallidos: 0,
+      bloqueadoPorEstado: true,
     };
   }
 
   const maxPorHora = limiteProactivoPorHora(env);
   const rutaEstado = rutaArchivoEstado(env);
-  const estado = leerEstadoPersistido(rutaEstado, ahoraMs);
+  const lecturaEstado = leerEstadoPersistido(rutaEstado, ahoraMs);
+  if (!lecturaEstado.ok) {
+    return {
+      activo: true,
+      alertasMateriales: materiales.length,
+      funcionariosAlcanzables: funcionarios.length,
+      enviados: 0,
+      omitidosDedupe: 0,
+      omitidosLimiteHora: 0,
+      fallidos: 0,
+      bloqueadoPorEstado: true,
+    };
+  }
+
+  const estado = lecturaEstado.estado;
   const urlBase = resolverUrlBaseProactiva(env);
   const http: OpcionesHttp = params.http ?? { env };
 
@@ -900,7 +1039,7 @@ export async function ejecutarAvisosProactivos(params: {
   let omitidosDedupe = 0;
   let omitidosLimiteHora = 0;
   let fallidos = 0;
-  let estadoModificado = false;
+  let bloqueadoPorEstado = false;
 
   for (const funcionario of funcionarios) {
     const historialHora = (
@@ -943,18 +1082,20 @@ export async function ejecutarAvisosProactivos(params: {
         ...historialHora,
         ahoraMs,
       ];
-      estadoModificado = true;
+      if (!guardarEstadoPersistido(rutaEstado, estado)) {
+        bloqueadoPorEstado = true;
+        break;
+      }
     } else if (resultado === "duplicado") {
       omitidosDedupe += 1;
       estado.enviados[clave] = ahoraMs;
-      estadoModificado = true;
+      if (!guardarEstadoPersistido(rutaEstado, estado)) {
+        bloqueadoPorEstado = true;
+        break;
+      }
     } else {
       fallidos += 1;
     }
-  }
-
-  if (estadoModificado) {
-    guardarEstadoPersistido(rutaEstado, estado);
   }
 
   return {
@@ -965,5 +1106,6 @@ export async function ejecutarAvisosProactivos(params: {
     omitidosDedupe,
     omitidosLimiteHora,
     fallidos,
+    bloqueadoPorEstado,
   };
 }

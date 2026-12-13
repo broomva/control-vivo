@@ -221,13 +221,16 @@ export default defineChannel({
         }
 
         if (alcance === "funcionario" && msg.marcaProveedorMs !== null) {
-          registrarVentanaFuncionario({
-            destinatarioHash,
-            rol,
-            destinoCrudo: msg.remitenteCrudo,
-            phoneNumberId: msg.phoneNumberId,
-            ultimoEntranteMs: msg.marcaProveedorMs,
-          });
+          registrarVentanaFuncionario(
+            {
+              destinatarioHash,
+              rol,
+              destinoCrudo: msg.remitenteCrudo,
+              phoneNumberId: msg.phoneNumberId,
+              ultimoEntranteMs: msg.marcaProveedorMs,
+            },
+            ahoraMs,
+          );
         }
 
         // 1. Admisión durable en `agente_mensajes` vía kernel.
