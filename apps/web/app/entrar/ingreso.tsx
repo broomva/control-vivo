@@ -90,6 +90,7 @@ export function IngresoConCorreo() {
 }
 
 export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp: boolean }) {
+  const [errorGoogle, avisarGoogle] = useState("");
   const [telefono, cambiar] = useState("");
   const [codigo, escribir] = useState("");
   const [destino, enviado] = useState("");
@@ -199,23 +200,24 @@ export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp:
         </form>
       </section>}
       {google && (
-        <button
+        <section><button
           type="button"
           className={`${BOTON} border border-linea`}
           onClick={async () => {
+            avisarGoogle("");
             try {
               const res = await authCliente.signIn.social({
                 provider: "google",
                 callbackURL: "/entrar?ingreso=1",
               });
-              if (res.error) avisar("No se pudo entrar con Google.");
+              if (res.error) avisarGoogle("No se pudo entrar con Google.");
             } catch {
-              avisar("No se pudo entrar con Google.");
+              avisarGoogle("No se pudo entrar con Google.");
             }
           }}
         >
           Entrar con Google
-        </button>
+        </button>{errorGoogle && <p role="alert">{errorGoogle}</p>}</section>
       )}
     </>
   );
