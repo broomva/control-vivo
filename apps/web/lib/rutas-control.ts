@@ -137,7 +137,7 @@ export function textoSinDocumentos(
   ];
   const protegidos = [
     String.raw`\bCO1\.[A-Z]{2,12}\.\d+\b`,
-    String.raw`\b(?:\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})\b`,
+    String.raw`\b(?:\d{4}-\d{2}-\d{2}|\d{2}(?:/\d{2}/|-\d{2}-|\.\d{2}\.)\d{4})\b`,
   ];
   for (const referencia of referencias) {
     if (referencia)

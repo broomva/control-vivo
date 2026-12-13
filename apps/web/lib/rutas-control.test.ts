@@ -66,6 +66,9 @@ test.each([
     "La factura del expediente CO1.PCCNTR.1234567 está pendiente.",
     "La factura del expediente CO1.PCCNTR.1234567 está pendiente.",
   ],
+  ["15-09-2026", "15-09-2026"],
+  ["15.09.2026", "15.09.2026"],
+  ["2026-09-15", "2026-09-15"],
   ["2026-12-13 y 13/12/2026", "2026-12-13 y 13/12/2026"],
 ])("protege el hecho completo: %s", (hecho, esperado) => {
   expect(redactarSolicitud({ hecho })).toContain(
