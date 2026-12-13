@@ -3,22 +3,14 @@
  * conversacional de WhatsApp.
  *
  * - Solo lee datos públicos reales (corte SECOP/RUES en `public/datos/sismo/`,
- *   `reglas.json` de #60 y, si hay espacio operativo real, la vista pública del
- *   espacio respetando la guarda `soloSecop` de L10).
+ *   `reglas.json`).
  * - Todo nombre de proveedor/aportante pasa por `partePublica` (`@control-vivo/ontology`).
  * - Nunca expone números de documento (NIT o cédula) ni códigos internos de rubro.
  * - Todos los enlaces se arman exclusivamente con `urlDeEnlace` y los tipos cerrados.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  clavesDeRubros,
-  conInstantanea,
-  leerPaginaPublicaEn,
-  leerPartes,
-} from "@control-vivo/kernel";
 import { partePublica } from "@control-vivo/ontology";
-import { soloSecop } from "@/lib/agente-publico";
 import { instantanea } from "@/lib/atlas/instantanea";
 import type { Sismo } from "@/lib/atlas/sismo";
 import { type EnlaceAgente, urlDeEnlace } from "./enlaces";
@@ -148,7 +140,7 @@ async function leerArchivoSismo(nombre: string): Promise<string> {
   }
 }
 
-function cargarInstantaneaDefault(): Promise<Sismo | null> {
+export function cargarInstantaneaDefault(): Promise<Sismo | null> {
   return instantanea((archivo) => leerArchivoSismo(`${archivo}.json`));
 }
 
@@ -161,51 +153,11 @@ async function leerReglasArchivo(): Promise<unknown> {
   }
 }
 
-export async function leerResumenPublicoAgente(
-  ctx: ContextoDatosPublicos,
-  workspaceId: string,
-) {
+export async function leerResumenPublicoAgente(ctx: ContextoDatosPublicos) {
   const atlas = await (ctx.atlas ?? cargarInstantaneaDefault)();
-  const esSoloSecop = await soloSecop(workspaceId);
-
-  let espacioPublico: Record<string, unknown> | null = null;
-  if (!esSoloSecop) {
-    espacioPublico = await conInstantanea(async (tx) => {
-      const pagina = await leerPaginaPublicaEn(tx, workspaceId);
-      if (!pagina) return null;
-      const claves = clavesDeRubros(
-        pagina.tablero.rubros.map((r) => ({
-          id: r.rubroId,
-          nombre: r.nombre,
-        })),
-      );
-      return {
-        nombre: pagina.tablero.nombre,
-        totalComprometidoCop: pagina.tablero.totalComprometidoCop,
-        rubros: pagina.tablero.rubros.map((r) => {
-          const clave = claves.get(r.rubroId) ?? null;
-          return {
-            nombre: r.nombre,
-            topeBps: r.topeBps,
-            topeCop: r.topeCop,
-            pagadaCop: r.pagadaCop,
-            contratadaCop: r.contratadaCop,
-            apartadaCop: r.apartadaCop,
-            disponibleCop: r.disponibleCop,
-            congelado: r.congelado,
-            enlace: clave
-              ? urlDeEnlace(ctx.urlBase, { kind: "vista_rubro", key: clave })
-              : urlDeEnlace(ctx.urlBase, { kind: "vista", key: null }),
-          };
-        }),
-        alertasAbiertas: pagina.tablero.alertasAbiertas,
-      };
-    });
-  }
-
   return {
     seccion: "resumen" as const,
-    soloSecop: esSoloSecop,
+    soloSecop: true,
     secop: atlas
       ? {
           corteDatos: atlas.meta.corteDatos.slice(0, 10),
@@ -214,7 +166,7 @@ export async function leerResumenPublicoAgente(
           advertencias: atlas.meta.advertencias,
         }
       : null,
-    espacio: espacioPublico,
+    espacio: null,
     enlaces: enlacesCerrados(ctx.urlBase, [
       { kind: "vista", key: null },
       { kind: "atlas", key: null },
@@ -346,11 +298,9 @@ export async function leerContratosPublicosAgente(
 
 export async function leerProveedoresPublicosAgente(
   ctx: ContextoDatosPublicos,
-  workspaceId: string,
   filtros: { consulta?: string; limite?: number } = {},
 ) {
   const atlas = await (ctx.atlas ?? cargarInstantaneaDefault)();
-  const esSoloSecop = await soloSecop(workspaceId);
   const fConsulta = filtros.consulta ? normalizar(filtros.consulta) : null;
   const limite = acotarLimite(filtros.limite, 8, 15);
   const enlaces = enlacesCerrados(ctx.urlBase, [{ kind: "atlas", key: null }]);
@@ -385,31 +335,12 @@ export async function leerProveedoresPublicosAgente(
       valorCop: p.valorCop.toString(),
     }));
 
-  // 2. Si existe espacio operativo real (no DEMO), incluye también proveedores inscritos vía partePublica (sin NIT)
-  let proveedoresPlataforma: Array<{ nombre: string; estado: string }> = [];
-  if (!esSoloSecop) {
-    proveedoresPlataforma = await conInstantanea(async (tx) => {
-      const partes = await leerPartes(tx, workspaceId);
-      const { rows } = await tx.query<{ id: string; estado: string }>(
-        "select id, estado from proveedores where workspace_id = $1",
-        [workspaceId],
-      );
-      return rows
-        .map((r) => ({
-          nombre: partes("proveedor", r.id).name ?? "Personas naturales",
-          estado: r.estado,
-        }))
-        .filter((p) => !fConsulta || normalizar(p.nombre).includes(fConsulta))
-        .slice(0, limite);
-    });
-  }
-
   return {
     seccion: "proveedores" as const,
     corteDatos: atlas?.meta.corteDatos.slice(0, 10) ?? null,
     totalSecopCoincidencias: agrupados.size,
     proveedoresSecop,
-    proveedoresPlataforma,
+    proveedoresPlataforma: [],
     enlaces,
   };
 }

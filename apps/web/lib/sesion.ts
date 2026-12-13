@@ -115,10 +115,10 @@ function tokenCoincide(recibido: string, esperado: string): boolean {
  *   undefined → la petición no trae Authorization; se sigue al paso 3.
  *   null      → trae Authorization y no vale; no hay sesión.
  */
-function sesionDeAgente(
+function credencialAgente(
   cabeceras: Headers,
   entorno: Entorno,
-): Sesion | null | undefined {
+): true | null | undefined {
   const autorizacion = cabeceras.get("authorization");
   if (autorizacion === null) {
     return undefined;
@@ -132,12 +132,29 @@ function sesionDeAgente(
   ) {
     return null;
   }
-  return {
-    usuario: { id: "agente", rol: "service_agent" },
-    workspaceId: entorno.CONTROL_VIVO_AGENTE_WORKSPACE ?? WORKSPACE_DEMO,
-    nombre: "Agente de Control Vivo",
-    procedencia: "token",
-  };
+  return true;
+}
+
+function espacioAgente(entorno: Entorno) {
+  const id = normalizarWorkspace(entorno.CONTROL_VIVO_AGENTE_WORKSPACE);
+  return id === WORKSPACE_DEMO ? undefined : id;
+}
+
+export function errorConfiguracionAgente(
+  cabeceras: Headers,
+  entorno: Entorno = process.env,
+) {
+  if (!credencialAgente(cabeceras, entorno) || espacioAgente(entorno)) return;
+  return Response.json(
+    {
+      error: {
+        codigo: "WORKSPACE_AGENTE_NO_CONFIGURADO",
+        mensaje:
+          "Configure CONTROL_VIVO_AGENTE_WORKSPACE con el UUID del espacio operativo.",
+      },
+    },
+    { status: 503, headers: { "cache-control": "no-store" } },
+  );
 }
 
 async function sesionSinNormalizar(
@@ -163,9 +180,16 @@ async function sesionSinNormalizar(
     }
     return undefined;
   }
-  const agente = sesionDeAgente(cabeceras, entorno);
+  const agente = credencialAgente(cabeceras, entorno);
   if (agente !== undefined) {
-    return agente ?? undefined;
+    const workspaceId = espacioAgente(entorno);
+    if (!agente || !workspaceId) return undefined;
+    return {
+      usuario: { id: "agente", rol: "service_agent" },
+      workspaceId,
+      nombre: "Agente de Control Vivo",
+      procedencia: "token",
+    };
   }
   if (!cabecerasDemoPermitidas(entorno)) {
     return undefined;

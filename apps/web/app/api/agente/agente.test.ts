@@ -178,7 +178,7 @@ describe("rutas del agente", () => {
   test("responder: el espacio sale de la sesión; un cuerpo inválido es la ayuda", async () => {
     const r = await responder(
       {
-        rol: "publico",
+        rol: "coordinador",
         plan: { intencion: "resumen", parametros: {} },
         workspaceId: otroWorkspaceId,
       },

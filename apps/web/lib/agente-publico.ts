@@ -2,9 +2,11 @@ import { conLectura } from "@control-vivo/kernel";
 import {
   armarCatalogo,
   DEFINICIONES,
+  esRolOficial,
   type Intencion,
   validarPlan,
 } from "./agente/catalogo";
+import { cargarInstantaneaDefault } from "./agente/datos-publicos";
 import {
   type Composicion,
   cop,
@@ -15,7 +17,6 @@ import {
   renderizar,
 } from "./agente/render";
 import * as agente from "./agente/responder";
-import { instantanea } from "./atlas/instantanea";
 import type { Sismo } from "./atlas/sismo";
 import { normalizarWorkspace, WORKSPACE_DEMO } from "./sesion";
 
@@ -48,7 +49,7 @@ const disponibles = new Set<Intencion>([
   "fuera_de_alcance",
 ]);
 
-function catalogoSecop(atlas: Sismo | null) {
+function catalogoSecop(atlas: Sismo | null, ciudadano: boolean) {
   return armarCatalogo(
     "publico",
     {
@@ -58,7 +59,7 @@ function catalogoSecop(atlas: Sismo | null) {
         etiqueta: `${t.municipio}, ${t.departamento}`,
       })),
     },
-    disponibles,
+    ciudadano ? new Set<Intencion>([...disponibles, "resumen"]) : disponibles,
   );
 }
 
@@ -66,9 +67,12 @@ export async function catalogoAgente(
   ...args: Parameters<typeof agente.catalogoAgente>
 ) {
   const [ctx, entrada] = args;
-  if (!(await soloSecop(entrada.workspaceId)))
+  if (esRolOficial(entrada.rol) && !(await soloSecop(entrada.workspaceId)))
     return agente.catalogoAgente(...args);
-  return catalogoSecop(await (ctx.atlas ?? instantanea)());
+  return catalogoSecop(
+    await (ctx.atlas ?? cargarInstantaneaDefault)(),
+    !esRolOficial(entrada.rol),
+  );
 }
 
 const normalizar = (s: string) =>
@@ -122,13 +126,14 @@ export async function responderAgente(
   ...args: Parameters<typeof agente.responderAgente>
 ): Promise<agente.RespuestaAgente> {
   const [ctx, entrada] = args;
-  if (!(await soloSecop(entrada.workspaceId)))
+  if (esRolOficial(entrada.rol) && !(await soloSecop(entrada.workspaceId)))
     return agente.responderAgente(...args);
-  const atlas = await (ctx.atlas ?? instantanea)();
-  const catalogo = catalogoSecop(atlas);
+  const atlas = await (ctx.atlas ?? cargarInstantaneaDefault)();
+  const catalogo = catalogoSecop(atlas, !esRolOficial(entrada.rol));
   const plan = validarPlan(entrada.plan, catalogo);
   let salida: Composicion | null = null;
   switch (plan?.intencion) {
+    case "resumen":
     case "contratos_sismo":
       salida = agente.contratosSismo(atlas);
       break;

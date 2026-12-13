@@ -1,6 +1,6 @@
 import { ejecutar } from "@control-vivo/kernel";
 import { solicitudAccion } from "@control-vivo/ontology";
-import { resolverSesion } from "@/lib/sesion";
+import { errorConfiguracionAgente, resolverSesion } from "@/lib/sesion";
 
 export const maxDuration = 30;
 
@@ -12,14 +12,17 @@ export async function POST(
   const { actionId } = await contexto.params;
   const sesion = await resolverSesion(solicitud);
   if (!sesion) {
-    return Response.json(
-      {
-        error: {
-          codigo: "SIN_SESION",
-          mensaje: "Inicia sesión para ejecutar acciones.",
+    return (
+      errorConfiguracionAgente(solicitud.headers) ??
+      Response.json(
+        {
+          error: {
+            codigo: "SIN_SESION",
+            mensaje: "Inicia sesión para ejecutar acciones.",
+          },
         },
-      },
-      { status: 401 },
+        { status: 401 },
+      )
     );
   }
   const cuerpo = solicitudAccion.safeParse(
