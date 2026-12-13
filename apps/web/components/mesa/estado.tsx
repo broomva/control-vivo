@@ -5,16 +5,20 @@ import {
   formatearPorcentaje as pct,
   proporcionBps,
 } from "@/lib/formato";
-import semanas from "@/public/datos/sismo/semanas.json";
+
 import { embudo } from "./indicadores";
 import { Pie, Tabla } from "./panel";
 
 export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
+  const { semanas } = datos;
   const etapas = embudo(datos.contratos);
   const pago = etapas[2];
   const maximo = semanas.reduce(
     (m, s) =>
-      mayorCop(m, mayorCop(s.valorCop, mayorCop(s.facturadoCop, s.pagadoCop))),
+      mayorCop(
+        m,
+        mayorCop(s.valorCop, mayorCop(s.facturadoCop ?? "0", s.pagadoCop)),
+      ),
     "0",
   );
   const inicio = datos.meta.filtro.match(/\d{4}-\d{2}-\d{2}/)?.[0];
@@ -51,7 +55,7 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
                     }}
                   />
                 </span>
-                <b>{porcentaje === null ? "—" : pct(porcentaje)}</b>
+                <b>{porcentaje === null ? "Sin dato" : pct(porcentaje)}</b>
               </div>
               {cantidad < datos.contratos.length && (
                 <small>{cantidad} contratos con reporte</small>
@@ -76,9 +80,13 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
           {semanas.map((s) => (
             <div
               key={s.semana}
-              title={`${s.inicio} · Firmado ${cop(s.valorCop)} · Facturado ${cop(s.facturadoCop)} · Pagado ${cop(s.pagadoCop)}`}
+              title={`${s.inicio ?? s.semana} · Firmado ${cop(s.valorCop)} · Facturado ${s.facturadoCop ? cop(s.facturadoCop) : "Sin dato"} · Pagado ${cop(s.pagadoCop)}`}
               className={
-                inicio && s.inicio <= inicio && inicio <= s.fin
+                inicio &&
+                s.inicio &&
+                s.fin &&
+                s.inicio <= inicio &&
+                inicio <= s.fin
                   ? "mv-sismo"
                   : ""
               }
@@ -86,7 +94,9 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
               {[s.valorCop, s.facturadoCop, s.pagadoCop].map((v, i) => (
                 <i
                   key={etapas[i].nombre}
-                  style={{ height: `${proporcionBps(v, maximo) / 100}%` }}
+                  style={{
+                    height: `${proporcionBps(v ?? "0", maximo) / 100}%`,
+                  }}
                 />
               ))}
             </div>
@@ -94,15 +104,15 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
         </div>
         <div className="mv-eje">
           <span>Sismo · {inicio}</span>
-          <span>{semanas.at(-1)?.fin}</span>
+          <span>{semanas.at(-1)?.fin ?? semanas.at(-1)?.semana}</span>
         </div>
         <Tabla
           titulo="Ver montos semanales"
           campos={["Desde", "Firmado", "Facturado", "Pagado"]}
           filas={semanas.map((s) => [
-            s.inicio,
+            s.inicio ?? s.semana,
             cop(s.valorCop),
-            cop(s.facturadoCop),
+            s.facturadoCop ? cop(s.facturadoCop) : "Sin dato",
             cop(s.pagadoCop),
           ])}
         />

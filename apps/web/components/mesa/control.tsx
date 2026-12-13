@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   leerReglas,
@@ -7,10 +8,10 @@ import {
 import type { Sismo } from "@/lib/atlas/sismo";
 import { formatearPorcentaje, proporcionBps } from "@/lib/formato";
 import informe from "@/public/datos/sismo/reproduccion.json";
-import { PERFIL } from "../../../../scripts/datos/rubros";
 import { basesSemanales, senalesProveedores } from "./corte";
 import { CupoSimulado } from "./cupo-simulado";
 import { Monto, Panel, Tabla } from "./panel";
+import { perfilVerificado } from "./perfil";
 
 const motivos = {
   PERSONA_NATURAL: "Persona natural, sin registro empresarial aplicable",
@@ -221,6 +222,10 @@ export async function Control({
   const simulacion =
     datos.reproduccion?.corteDatos === informe.corteDatos &&
     datos.reproduccion.motorCommit === informe.motorCommit;
+  const rubros =
+    simulacion && bases.length > 0
+      ? await perfilVerificado(informe.rubrosHuella)
+      : [];
   return (
     <>
       <header id="revision" className="mv-pregunta">
@@ -235,7 +240,7 @@ export async function Control({
         )}
       </header>
       {decisiones}
-      {simulacion && bases.length > 0 && (
+      {rubros.length > 0 && (
         <Panel
           id="cupo-simulado"
           titulo="¿Cómo cambia el cupo?"
@@ -247,10 +252,7 @@ export async function Control({
             simulación al valor firmado hasta esa semana. No representa un
             presupuesto aprobado.
           </p>
-          <CupoSimulado
-            bases={bases}
-            rubros={PERFIL.map(([, nombre, , , , bps]) => ({ nombre, bps }))}
-          />
+          <CupoSimulado bases={bases} rubros={rubros} />
         </Panel>
       )}
       <Panel
@@ -290,9 +292,13 @@ export async function Control({
                 </span>
               </div>
             ))}
-            <a className="mv-accion" href="/atlas?vista=proveedores">
+            <Link
+              prefetch={false}
+              className="mv-accion"
+              href="/atlas?vista=proveedores"
+            >
               Consultar proveedores y fuentes ↗
-            </a>
+            </Link>
           </>
         ) : (
           <p>Sin registros de proveedores disponibles.</p>
@@ -308,7 +314,9 @@ export async function Control({
             En la simulación,{" "}
             {datos.reproduccion.totales.revision.soloPorDatoNoPublico.n}{" "}
             contratos pasarían a revisión solo por falta de datos públicos.{" "}
-            <a href="/atlas">Ver parámetros en el Atlas ↗</a>
+            <Link prefetch={false} href="/atlas">
+              Ver parámetros en el Atlas ↗
+            </Link>
           </p>
         ) : (
           <p>No hay una reproducción verificada para este corte.</p>
