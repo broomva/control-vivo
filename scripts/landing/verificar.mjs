@@ -66,6 +66,7 @@ async function verificar(width, height) {
   );
   assert.equal(escenas.length, 10);
   const textos = await pagina.locator("section").allInnerTexts();
+  assert.doesNotMatch(textos.join(" "), /demo|fictici|ejemplo|Ladera Nueva/i);
   for (const [i, { id, y, recorrido }] of escenas.entries()) {
     for (const p of [0, 0.5, 1]) {
       await pagina.evaluate(
@@ -83,7 +84,7 @@ async function verificar(width, height) {
           ) < 0.003,
         { id, p },
       );
-      if (id === "ema" || id === "cierre")
+      if (id === "emergencia" || id === "cierre")
         await pagina.waitForLoadState("networkidle");
       await pagina.evaluate(
         () =>

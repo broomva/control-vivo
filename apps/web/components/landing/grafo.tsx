@@ -1,23 +1,41 @@
 import type { CSSProperties } from "react";
 
-const nodos = [
-  [
-    "Rubro",
-    "Alojamiento temporal",
-    "M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4",
-  ],
-  ["Proveedor", "En revisión", "M3 21h18M6 21V4h12v17M10 8h4m-4 4h4m-4 4h4"],
-  ["Aporte", "Fondo público", "M12 2v20m4-15h-6a3 3 0 000 6h4a3 3 0 010 6H8"],
-  ["Regla de cupo", "Respetar el tope", "M4 17a9 9 0 1116 0M12 13l4-5"],
-  [
-    "Regla de asignación",
-    "Verificar al proveedor",
-    "M4 5l8-3 8 3v7q0 6-8 10-8-4-8-10zM8 11l3 3 5-5",
-  ],
-  ["Regla de pago", "Exigir el recibido", "M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3"],
-] as const;
+import type { Albergue } from "./datos";
 
-export function Grafo() {
+export function Grafo({ albergue }: { albergue: Albergue }) {
+  const nodos = [
+    [
+      "Entidad",
+      albergue?.entidad ?? "Entidad contratante",
+      "M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4",
+    ],
+    [
+      "Proveedor",
+      albergue?.proveedor ?? "Registro público",
+      "M3 21h18M6 21V4h12v17M10 8h4m-4 4h4m-4 4h4",
+    ],
+    [
+      "Valor contratado",
+      albergue?.monto ?? "Consultar contrato",
+      "M12 2v20m4-15h-6a3 3 0 000 6h4a3 3 0 010 6H8",
+    ],
+    [
+      "Regla de cupo",
+      "Verificar el rubro y su tope",
+      "M4 17a9 9 0 1116 0M12 13l4-5",
+    ],
+    [
+      "Regla de asignación",
+      "Verificar al proveedor",
+      "M4 5l8-3 8 3v7q0 6-8 10-8-4-8-10zM8 11l3 3 5-5",
+    ],
+    [
+      "Regla de pago",
+      "Exigir el recibido",
+      "M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3",
+    ],
+  ] as const;
+
   return (
     <div className="cv-grafo">
       <svg
@@ -41,10 +59,16 @@ export function Grafo() {
         })}
       </svg>
       <div className="cv-cristal cv-compra">
-        <small>Compra</small>
-        <strong>Alojamiento temporal</strong>
+        <small>{albergue ? "Contrato" : "Compra"}</small>
+        <strong>
+          {albergue ? "Albergue temporal" : "Gasto de emergencia"}
+        </strong>
         <div className="cv-carga" />
-        <span>Asignación en revisión</span>
+        {albergue && (
+          <a href={albergue.enlace} target="_blank" rel="noreferrer">
+            Ver en SECOP II ↗
+          </a>
+        )}
         <i data-guia="" />
       </div>
       {nodos.map(([titulo, texto, trazo], i) => (

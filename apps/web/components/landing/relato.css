@@ -28,7 +28,7 @@
   display: block;
   height: 72svh;
 }
-.cv-relato :is(#inicio, #ontologia, #ema, #cierre)::after {
+.cv-relato :is(#inicio, #ontologia, #emergencia, #cierre)::after {
   height: 125svh;
 }
 .cv-relato #controles::after {
@@ -396,6 +396,8 @@
 .cv-plan > div:first-child {
   display: flex;
   justify-content: space-around;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 .cv-plan span,
 .cv-fondo,
@@ -403,8 +405,14 @@
   font-size: clamp(18px, 1.8vw, 38px);
   font-weight: 590;
 }
+.cv-plan span b {
+  display: block;
+  margin-top: 0.4em;
+}
 .cv-plan span {
-  padding: 0.55em 1em;
+  text-align: center;
+  font-size: clamp(13px, 1.22vw, 20px);
+  padding: 0.8em;
   border: 1px solid var(--linea);
   border-radius: 50px;
 }
@@ -451,10 +459,7 @@
   gap: 8px;
   margin: 1.25em 0 0.45em;
 }
-.cv-renglon b {
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
+
 .cv-barra {
   height: clamp(13px, 2svh, 28px);
   background: #d7d2cc;
@@ -463,7 +468,7 @@
 }
 .cv-menor {
   background: #59544f;
-  width: calc(100% - (1 - var(--nuevo, 0.6)) * var(--p) * 100%);
+  width: calc(100% - (1 - 0.6) * var(--p) * 100%);
 }
 .cv-menor i {
   position: absolute;
@@ -472,12 +477,11 @@
   translate: 50% -50%;
 }
 .cv-usado {
-  width: calc(var(--uso, 0.85) * 100%);
+  width: calc(0.85 * 100%);
   background:
     linear-gradient(
       90deg,
-      var(--tinta)
-        calc(100% * (1 - (1 - var(--nuevo, 0.6)) * var(--p)) / var(--uso, 0.85)),
+      var(--tinta) calc(100% * (1 - (1 - 0.6) * var(--p)) / 0.85),
       transparent 0
     ),
     repeating-linear-gradient(-45deg, #b92525 0 4px, #fce4e4 4px 7px);
@@ -534,9 +538,7 @@
   stroke-dasharray: 1 1;
   stroke-dashoffset: clamp(0, 1 - var(--p) * 2.5 + var(--i) * 0.27, 1);
 }
-.cv-hilos path:nth-child(2) {
-  stroke: #b45309;
-}
+
 .cv-nodo,
 .cv-compra {
   display: flex;
@@ -558,9 +560,17 @@
   height: 5px;
   background: linear-gradient(90deg, #09090b calc(var(--p) * 100%), #e8e4e0 0);
 }
-.cv-compra span,
-.cv-nodo:nth-child(4) strong {
-  color: #9b4008;
+.cv-compra a,
+.cv-voz p a,
+.cv-relato blockquote a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.cv-nodo:nth-child(3) strong {
+  font-size: clamp(14px, 1.3vw, 25px);
+}
+.cv-nodo strong {
+  overflow-wrap: anywhere;
 }
 .cv-nodo {
   align-items: center;
@@ -875,6 +885,13 @@
   }
   .cv-renglon {
     margin-top: 1em;
+  }
+  .cv-plan span {
+    font-size: 12px;
+    padding: 10px 6px;
+  }
+  .cv-plan li {
+    font-size: 14px;
   }
   .cv-plan svg {
     height: 7svh;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import type { Corte, consultarAlojamiento, Retiro } from "./datos";
+import type { Albergue, Corte } from "./datos";
 import { Controles, Grafo } from "./grafo";
 import { Movimiento } from "./movimiento";
 
@@ -10,7 +10,7 @@ export const WHATSAPP: string | null = null;
 function Escena({
   id,
   titulo,
-  fuente = "Demostración · datos ficticios",
+  fuente = "Reglas de Control Vivo",
   pie,
   siguiente,
   children,
@@ -107,45 +107,67 @@ function Cifras({ corte }: { corte: Corte }) {
   );
 }
 
-function Cupo({ retiro: r }: { retiro: Retiro }) {
+function Plan({ albergue }: { albergue: Albergue }) {
+  if (!albergue)
+    return (
+      <div className="cv-fondo">
+        Consultar fuentes en el Atlas
+        <i data-guia="" />
+      </div>
+    );
   return (
-    <div
-      className="cv-cupo cv-cristal"
-      style={{ "--nuevo": r?.proporcion, "--uso": r?.uso } as CSSProperties}
-    >
-      <small>Simulación de retiro</small>
-      <h3>
-        {r
-          ? `${r.rubro} · ${r.porcentaje} del fondo`
-          : "El porcentaje del rubro se mantiene"}
-      </h3>
-      {r && (
-        <p>
-          Si se retiran {r.retiro}, el fondo pasa de {r.total} a {r.nuevoTotal}.
-        </p>
-      )}
-      <div className="cv-renglon">
-        <span>Tope inicial</span>
-        <b>{r?.tope}</b>
+    <div className="cv-plan">
+      <div>
+        {albergue.fuentes.map((f) => (
+          <span key={f.nombre}>
+            {f.nombre}
+            <b>{f.monto}</b>
+          </span>
+        ))}
       </div>
+      <svg viewBox="0 0 400 78" preserveAspectRatio="none" aria-hidden="true">
+        {albergue.fuentes.map((f, i) => {
+          const x = (400 * (i + 0.5)) / albergue.fuentes.length;
+          return (
+            <path
+              key={f.nombre}
+              d={`M${x} 0C${x} 50 200 18 200 78`}
+              pathLength="1"
+            />
+          );
+        })}
+      </svg>
+      <div className="cv-fondo">
+        Albergue temporal
+        <i data-guia="" />
+      </div>
+      <ul>
+        {[albergue.entidad, albergue.monto].map((r, i) => (
+          <li key={r} style={{ "--i": i } as CSSProperties}>
+            {r}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// El corte no publica topes aprobados ni retiros del fondo. La animación
+// explica la relación entre las variables, sin atribuirle saldos a una entidad.
+function Cupo() {
+  return (
+    <div className="cv-cupo cv-cristal">
+      <small>Regla de cálculo · sin escala</small>
+      <h3>Tope = fondo vigente × porcentaje del rubro</h3>
+      <div className="cv-renglon">Tope antes del retiro</div>
       <div className="cv-barra" />
-      <div className="cv-renglon">
-        <span>Tope tras el retiro</span>
-        <b>{r?.nuevoTope}</b>
-      </div>
+      <div className="cv-renglon">Tope si se retira un aporte</div>
       <div className="cv-barra cv-menor">
         <i data-guia="" />
       </div>
-      <div className="cv-renglon">
-        <span>Ya usado</span>
-        <b>{r?.usado}</b>
-      </div>
+      <div className="cv-renglon">Lo ya usado se conserva</div>
       <div className="cv-barra cv-usado" />
-      <div className="cv-renglon cv-falta">
-        <strong>Sin respaldo</strong>
-        <b>{r?.faltante}</b>
-      </div>
-      {!r && <small>Ejemplo ilustrativo sin cifras</small>}
+      <div className="cv-renglon cv-falta">El exceso queda sin respaldo.</div>
     </div>
   );
 }
@@ -157,7 +179,7 @@ function Telefono({ corte }: { corte: Corte }) {
         <i data-guia="" />
         Control Vivo
       </strong>
-      <small>WhatsApp · ejemplo ilustrativo</small>
+      <small>WhatsApp · vista previa</small>
       <p>Contratos del sismo en SECOP</p>
       <div className="cv-respuesta">
         {corte ? (
@@ -185,15 +207,8 @@ function Casa({ escena }: { escena: "techo" | "umbral" }) {
   );
 }
 
-export function Relato({
-  corte,
-  retiro,
-  alojamiento,
-}: {
-  corte: Corte;
-  retiro: Retiro;
-  alojamiento: ReturnType<typeof consultarAlojamiento>;
-}) {
+export function Relato({ corte }: { corte: Corte }) {
+  const albergue = corte?.albergue ?? null;
   const fuente = <Fuente corte={corte} />;
   return (
     <main className="cv-relato">
@@ -202,7 +217,7 @@ export function Relato({
         id="inicio"
         titulo="Atlas / Colombia"
         fuente={fuente}
-        siguiente="ema"
+        siguiente="emergencia"
         pie="Soy el agente de IA. Te acompaño desde el aporte hasta el pago."
       >
         <div className="cv-mundo">
@@ -226,18 +241,16 @@ export function Relato({
         </div>
       </Escena>
       <Escena
-        id="ema"
-        titulo="La emergencia / Doña Ema"
-        fuente="Personaje ilustrativo"
+        id="emergencia"
+        titulo="La emergencia / Alojamiento"
+        fuente={fuente}
         siguiente="problema"
         pie="Busco alojamiento temporal. La ayuda tiene que llegar hoy."
       >
         <Casa escena="umbral" />
         <div className="cv-voz">
-          <small>Doña Ema · personaje ilustrativo</small>
-          <h2>
-            «Desde el temblor, mis nietos y yo dormimos donde mi hermana».
-          </h2>
+          <small>Después del sismo</small>
+          <h2>¿Dónde duerme esta noche una familia que perdió su casa?</h2>
           <p>En una emergencia hay que comprar de inmediato.</p>
           <small>Imagen ilustrativa generada con IA</small>
           <i data-guia="" />
@@ -264,9 +277,10 @@ export function Relato({
       </Escena>
       <Escena
         id="plan"
-        titulo="Plan / Aportes"
+        titulo="Plan / Fuentes de financiación"
+        fuente={fuente}
         siguiente="cupo"
-        pie="Leo los aportes y señalo qué falta por cubrir."
+        pie="Sigo las fuentes de financiación hasta el contrato."
       >
         <div className="cv-texto">
           <h2>Un solo tablero para la ayuda.</h2>
@@ -274,36 +288,13 @@ export function Relato({
             Los aportes públicos y privados se reúnen en el mismo plan. Cada
             rubro muestra cuánto hay, quién aporta y qué falta.
           </p>
+          {albergue && (
+            <a href={albergue.enlace} target="_blank" rel="noreferrer">
+              Consultar el contrato del albergue ↗
+            </a>
+          )}
         </div>
-        <div className="cv-plan">
-          <div>
-            <span>Municipio</span>
-            <span>Donantes</span>
-          </div>
-          <svg
-            viewBox="0 0 400 78"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M100 0C100 50 200 18 200 78M300 0C300 50 200 18 200 78"
-              pathLength="1"
-            />
-          </svg>
-          <div className="cv-fondo">
-            Fondo de emergencia
-            <i data-guia="" />
-          </div>
-          <ul>
-            {["Alojamiento temporal", "Agua y saneamiento", "Educación"].map(
-              (r, i) => (
-                <li key={r} style={{ "--i": i } as CSSProperties}>
-                  {r}
-                </li>
-              ),
-            )}
-          </ul>
-        </div>
+        <Plan albergue={albergue} />
       </Escena>
       <Escena
         id="cupo"
@@ -322,26 +313,23 @@ export function Relato({
             usado supera el nuevo tope, el rubro se congela para nuevas
             asignaciones. Lo contratado se conserva.
           </p>
-          {retiro && (
-            <Link href="/vista" prefetch={false}>
-              Vista Ciudadana · Corte {retiro.corte} ↗
-            </Link>
-          )}
         </div>
-        <Cupo retiro={retiro} />
+        <Cupo />
       </Escena>
       <Escena
         id="ontologia"
         titulo="Ontología / Modelo de la compra"
+        fuente={fuente}
         siguiente="controles"
         pie="La ontología conecta la compra con su rubro, su proveedor y sus reglas."
       >
         <h2>Una compra, todos sus vínculos.</h2>
-        <Grafo />
+        <Grafo albergue={albergue} />
       </Escena>
       <Escena
         id="controles"
         titulo="Controles / Factura y entrega"
+        fuente={fuente}
         siguiente="agente"
         pie="El pago se limita a lo que otra persona confirma que recibió."
       >
@@ -351,9 +339,19 @@ export function Relato({
             La IA señala qué revisar. Las reglas de Control Vivo deciden si la
             operación puede continuar.
           </p>
-          <blockquote>
-            «Una asignación quedó en revisión: el proveedor seguía en revisión».
-          </blockquote>
+          {corte?.senal && (
+            <blockquote>
+              En todo el corte,{" "}
+              <a href={corte.senal.fuente} target="_blank" rel="noreferrer">
+                {corte.senal.cantidad}{" "}
+                {corte.senal.cantidad === 1
+                  ? "proveedor se registró"
+                  : "proveedores se registraron"}{" "}
+                en SECOP II el día del sismo o después ↗
+              </a>
+              . La fecha por sí sola no indica una irregularidad.
+            </blockquote>
+          )}
           <small>Consultas DIAN y RUES simuladas</small>
         </div>
         <Controles />
@@ -380,8 +378,8 @@ export function Relato({
           <div className="cv-nota cv-cristal">
             <i data-guia="" />
             <div>
-              <small>Nota de la IA · ejemplo ficticio</small>
-              <strong>El rubro quedó sin cupo disponible.</strong>
+              <small>Agente de IA · ronda de control</small>
+              <strong>Revisar alertas y registrar cambios.</strong>
             </div>
           </div>
         </div>
@@ -411,7 +409,7 @@ export function Relato({
               <li key={paso} style={{ "--i": i } as CSSProperties}>
                 <i data-guia="" />
                 <strong>{paso}</strong>
-                <small>Registro enlazado</small>
+                <small>Etapa del control</small>
               </li>
             ),
           )}
@@ -420,16 +418,30 @@ export function Relato({
       <Escena
         id="cierre"
         titulo="Control Vivo / J&C"
+        fuente={fuente}
         siguiente="inicio"
         pie="Imagen ilustrativa generada con IA. No acredita una entrega."
       >
         <Casa escena="techo" />
         <div className="cv-voz">
-          <p>Doña Ema pregunta «¿Cuándo entregan el alojamiento?»</p>
-          <p>{alojamiento.respuesta}</p>
+          <p>¿Cuándo entregan el alojamiento?</p>
+          <p>
+            {albergue ? (
+              <>
+                El{" "}
+                <a href={albergue.enlace} target="_blank" rel="noreferrer">
+                  contrato del albergue ↗
+                </a>{" "}
+                se firmó el {albergue.fecha}. La firma no confirma la fecha de
+                entrega a cada familia.
+              </>
+            ) : (
+              "La fecha del contrato no confirma la entrega a cada familia."
+            )}
+          </p>
           <h2>Control previo, a tiempo y para la gente.</h2>
           <nav aria-label="Entrar al producto">
-            <Link href={alojamiento.enlace} prefetch={false}>
+            <Link href="/vista" prefetch={false}>
               Vista Ciudadana ↗
             </Link>
             <Link href="/entrar" prefetch={false}>
