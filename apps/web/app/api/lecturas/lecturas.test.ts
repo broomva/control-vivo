@@ -9,6 +9,7 @@ import {
 import { ROLES } from "@control-vivo/ontology";
 import { leerNotasAgente } from "@/lib/lecturas";
 import { type LeerSesionReal, sesionDesdeCabeceras } from "@/lib/sesion";
+import { usarPausaDeInstantaneaEnPruebas } from "../../../../../packages/kernel/src/db";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -639,6 +640,36 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     expect(cuerpo.alertas.map((a: { codigo: string }) => a.codigo)).toEqual([
       "FACTURA_DUPLICADA",
     ]);
+    expect(cuerpo.total).toBe(1);
+    expect(cuerpo.devueltas).toBe(1);
+    expect(cuerpo.truncado).toBe(false);
+
+    const paginada = await getAlertas(
+      solicitudConSesion(
+        "/api/lecturas/alertas?excluirCodigo=AGENTE_NOTA&limite=1",
+      ),
+    );
+    expect(paginada.status).toBe(200);
+    const cuerpoPaginada = await paginada.json();
+    expect(cuerpoPaginada.alertas).toHaveLength(1);
+    expect(cuerpoPaginada.devueltas).toBe(1);
+    expect(cuerpoPaginada.limite).toBe(1);
+    expect(cuerpoPaginada.total).toBe(2);
+    expect(cuerpoPaginada.truncado).toBe(true);
+    expect(cuerpoPaginada.ultimaNotaAgente).toBeDefined();
+
+    const completa = await getAlertas(
+      solicitudConSesion(
+        "/api/lecturas/alertas?excluirCodigo=AGENTE_NOTA&limite=10",
+      ),
+    );
+    expect(completa.status).toBe(200);
+    const cuerpoCompleta = await completa.json();
+    expect(cuerpoCompleta.alertas).toHaveLength(2);
+    expect(cuerpoCompleta.devueltas).toBe(2);
+    expect(cuerpoCompleta.limite).toBe(10);
+    expect(cuerpoCompleta.total).toBe(2);
+    expect(cuerpoCompleta.truncado).toBe(false);
 
     const invalida = await getAlertas(
       solicitudConSesion("/api/lecturas/alertas?desde=no-es-fecha"),
@@ -658,6 +689,46 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
       ),
     );
     expect(wsInexistente.status).toBe(404);
+  });
+
+  test("GET /api/lecturas/alertas cuenta el total en la misma instantánea que las filas", async () => {
+    // Otra conexión confirma una alerta nueva justo después de la consulta de
+    // filas. Con una lectura en instantánea, el conteo no la ve y la respuesta
+    // queda coherente: devueltas = total y truncado = false.
+    let insertada: string | undefined;
+    usarPausaDeInstantaneaEnPruebas(async (consultas) => {
+      if (consultas !== 1 || insertada) return;
+      insertada = await conTransaccion(async (tx) => {
+        const fila = await tx.query<{ id: string }>(
+          `insert into alertas (workspace_id, nivel, codigo, mensaje, datos, estado, creado_en)
+           values ($1, 'aviso', 'ALERTA_CONCURRENTE', 'Alerta escrita a mitad de la lectura', '{}'::jsonb, 'abierta', '2026-12-12T13:00:00Z')
+           returning id`,
+          [workspaceId],
+        );
+        return { confirmar: true, valor: fila.rows[0].id };
+      });
+    });
+    try {
+      const respuesta = await getAlertas(
+        solicitudConSesion(
+          "/api/lecturas/alertas?excluirCodigo=AGENTE_NOTA&limite=10",
+        ),
+      );
+      expect(respuesta.status).toBe(200);
+      const cuerpo = await respuesta.json();
+      expect(insertada).toBeDefined();
+      expect(cuerpo.devueltas).toBe(cuerpo.alertas.length);
+      expect(cuerpo.total).toBe(cuerpo.devueltas);
+      expect(cuerpo.truncado).toBe(false);
+    } finally {
+      usarPausaDeInstantaneaEnPruebas(undefined);
+      if (insertada) {
+        await conTransaccion(async (tx) => {
+          await tx.query("delete from alertas where id = $1", [insertada]);
+          return { confirmar: true, valor: undefined };
+        });
+      }
+    }
   });
 
   test("agente.nota rechaza campos extra y referencias fuera de límite", async () => {

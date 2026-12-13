@@ -1,5 +1,6 @@
 import { leerTablero, seleccionarVerificador } from "@control-vivo/kernel";
 import { ACCIONES } from "@control-vivo/ontology";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Ejecutor } from "@/components/ejecutor";
 import { Etiqueta } from "@/components/nivel";
@@ -11,6 +12,10 @@ import {
 } from "@/lib/acciones";
 import { leerOpciones } from "@/lib/lecturas";
 import { sesionMesa } from "@/lib/mesa";
+
+export const metadata: Metadata = {
+  title: "Acciones · Mesa de Control · Control Vivo",
+};
 
 export default async function Acciones() {
   const sesion = await sesionMesa();
