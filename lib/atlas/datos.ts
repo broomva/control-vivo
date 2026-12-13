@@ -1,38 +1,42 @@
 import * as kernel from "@control-vivo/kernel";
+import { partePublica } from "@control-vivo/ontology";
 import { leerAlertas } from "@/lib/lecturas";
 
-// Mismo criterio conservador de identificación que la lectura del fondo.
-// Los identificadores internos se conservan para asociar alertas a su compra.
+// Toda parte sale de aquí por `partePublica` (ontología): el nombre llega ya
+// anonimizado, por omisión, salvo una declaración explícita de persona
+// jurídica. Los identificadores internos se conservan para asociar alertas.
 export function proveedorMesa({
-  nit,
   proveedorId,
   razonSocial,
+  verificacion,
 }: {
-  nit: string;
   proveedorId: string;
   razonSocial: string;
+  verificacion: unknown;
 }) {
-  const natural = !kernel.esPersonaJuridica(nit);
-  return {
-    proveedorId,
-    natural,
-    nombre: natural ? "Personas naturales" : razonSocial,
-  };
+  const parte = partePublica({
+    clase: "proveedor",
+    id: proveedorId,
+    nombre: razonSocial,
+    verificacion,
+  });
+  return { proveedorId, natural: !parte.publica, nombre: parte.nombre };
 }
+
+/** Un aportante: con nombre solo si su tipo persistido es de persona jurídica. */
 export function actorMesa({
   actorId,
   nombre,
-  nit,
+  tipo,
 }: {
   actorId: string;
   nombre: string;
-  nit: string;
+  tipo: unknown;
 }) {
-  return {
-    actorId,
-    nombre: kernel.esPersonaJuridica(nit) ? nombre : "Personas naturales",
-  };
+  const parte = partePublica({ clase: "aportante", id: actorId, nombre, tipo });
+  return { actorId, nombre: parte.nombre };
 }
+
 export async function leerDetalle(id: string, territorio = false) {
   const [
     entidades,
@@ -52,7 +56,6 @@ export async function leerDetalle(id: string, territorio = false) {
     territorio ? kernel.coberturaPorMunicipio(id) : undefined,
   ]);
   const actores = entidades.map(actorMesa);
-  const nombres = new Map(actores.map((a) => [a.actorId, a.nombre]));
   const proveedores = empresas.map(proveedorMesa);
   const compromisos = aportes
     .filter((c) => c.estado === "vigente")
@@ -120,11 +123,20 @@ export async function leerDetalle(id: string, territorio = false) {
     asignaciones,
     facturas,
     alertas,
+    // Los actores anidados en la cobertura salen con el mismo nombre ya
+    // anonimizado que la lista principal, nunca con el nombre crudo.
     necesidades: necesidades?.necesidades.map((n) => ({
       ...n,
       actores: n.actores.map((a) => ({
         ...a,
-        nombre: nombres.get(a.actorId) ?? "Actor",
+        nombre:
+          actores.find((x) => x.actorId === a.actorId)?.nombre ??
+          partePublica({
+            clase: "aportante",
+            id: a.actorId,
+            nombre: a.nombre,
+            tipo: undefined,
+          }).nombre,
       })),
     })),
   };

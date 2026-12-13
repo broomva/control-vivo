@@ -126,9 +126,13 @@ test("la consulta del fondo rechaza respuestas incompletas y montos no enteros",
     expect(esLectura(d)).toBe(false);
 });
 test("la Mesa descarta nombres antes de enviar las compras y consolida las personas naturales", () => {
-  const proveedores = ["1234", "5678", "900123456-0"].map((nit, i) =>
+  const proveedores = [
+    {},
+    { tipoPersona: "natural" },
+    { tipoPersona: "juridica" },
+  ].map((verificacion, i) =>
     proveedorMesa({
-      nit,
+      verificacion,
       proveedorId: String(i),
       razonSocial: "Nombre de prueba",
     }),
@@ -139,7 +143,7 @@ test("la Mesa descarta nombres antes de enviar las compras y consolida las perso
     nombre: "Personas naturales",
   });
   expect(
-    actorMesa({ actorId: "A", nombre: "Nombre privado", nit: "1234" }),
+    actorMesa({ actorId: "A", nombre: "Nombre privado", tipo: "privado" }),
   ).toEqual({ actorId: "A", nombre: "Personas naturales" });
   expect(proveedores[2].nombre).toBe("Nombre de prueba");
   const grupos = agruparProveedores({

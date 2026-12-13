@@ -7,7 +7,7 @@ import {
 } from "./opcionales";
 import type { Sismo } from "./sismo";
 
-async function leer<K extends keyof Sismo>(archivo: K): Promise<Sismo[K]> {
+function leerArchivo(archivo: keyof Sismo) {
   const ruta = join(
     process.cwd(),
     "public",
@@ -15,19 +15,23 @@ async function leer<K extends keyof Sismo>(archivo: K): Promise<Sismo[K]> {
     "sismo",
     `${archivo}.json`,
   );
-  return JSON.parse(await readFile(ruta, "utf8"));
+  return readFile(ruta, "utf8");
 }
-// Un archivo opcional ausente o dañado no impide consultar el corte de SECOP.
-async function opcional(
-  archivo: "reproduccion" | "necesidad",
-): Promise<unknown> {
-  try {
-    return await leer(archivo);
-  } catch {
-    return undefined;
+
+export async function instantanea(cargar = leerArchivo): Promise<Sismo | null> {
+  async function leer<K extends keyof Sismo>(archivo: K): Promise<Sismo[K]> {
+    return JSON.parse(await cargar(archivo));
   }
-}
-export async function instantanea(): Promise<Sismo | null> {
+  // Un archivo opcional ausente o dañado no impide consultar el corte de SECOP.
+  async function opcional(
+    archivo: "reproduccion" | "necesidad",
+  ): Promise<unknown> {
+    try {
+      return await leer(archivo);
+    } catch {
+      return undefined;
+    }
+  }
   try {
     const meta = await leer("meta");
     const [
