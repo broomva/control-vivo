@@ -1,18 +1,150 @@
 @import "tailwindcss";
 
+/* Control Vivo · Croma, claro y oscuro. Véase DESIGN.md. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+  --croma-bg: light-dark(#fdfcfc, #09090b);
+  --croma-bg-subtle: light-dark(#faf8f8, #0d0d10);
+  --croma-bg-raised: light-dark(#f5f3f1, #18181b);
+  --croma-card: light-dark(#ffffff, #131316);
+  --croma-panel: light-dark(#ffffff, #111114);
+
+  --croma-fg: light-dark(#09090b, #fafafa);
+  --croma-muted: light-dark(#59544f, #a1a1aa);
+  --croma-muted-2: light-dark(#a59f97, #71717a);
+
+  --croma-line: light-dark(#ebe8e4, #27272a);
+  --croma-line-soft: light-dark(#f0edea, #1f1f23);
+  --croma-border-strong: light-dark(#d7d2cc, #3f3f46);
+  --croma-lp-line: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
+  --croma-dot: light-dark(rgba(11, 18, 38, 0.1), rgba(255, 255, 255, 0.1));
+
+  /* Monochrome inverted primary controls */
+  --croma-accent: light-dark(#09090b, #fafafa);
+  --croma-accent-dim: light-dark(#292524, #d4d4d8);
+  --croma-accent-fg: light-dark(#fdfcfc, #09090b);
+
+  /* Surgical semantic signals (used as 6px dots / micro-labels, never heavy borders) */
+  --croma-agent: light-dark(#5967e8, #8b95f5);
+  --croma-code-key: light-dark(#1c5bd8, #7cb2ff);
+  --croma-danger: light-dark(#dc2626, #f87171);
+  --croma-warning: light-dark(#b45309, #fbbf24);
+  --croma-success: light-dark(#15803d, #4ade80);
+
+  /* Croma optical bevels & elevation */
+  --croma-bevel: light-dark(
+    rgba(255, 255, 255, 0.7),
+    rgba(255, 255, 255, 0.043)
+  );
+  --croma-ring-sm:
+    0 0 0 1px light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.145)),
+    0 2px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.16));
+  --croma-elevation-card:
+    0 0 1px light-dark(rgba(0, 0, 0, 0.14), rgba(255, 255, 255, 0.18)),
+    0 2px 4px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.22));
+  --croma-shadow-sm:
+    0 4px 16px -4px light-dark(rgba(9, 9, 11, 0.08), rgba(0, 0, 0, 0.5)),
+    0 1px 2px light-dark(rgba(9, 9, 11, 0.04), rgba(0, 0, 0, 0.35));
+
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-card: 14px;
+  --r-panel: 16px;
+  --r-glass: 24px;
+  --r-pill: 9999px;
+
+  --fondo: var(--croma-bg);
+  --superficie: var(--croma-card);
+  --tenue: var(--croma-bg-raised);
+  --linea: var(--croma-line);
+  --tinta: var(--croma-fg);
+  --tinta-suave: var(--croma-muted);
+  --tinta-tenue: var(--croma-muted-2);
+  --pagada: var(--croma-accent-dim);
+  --contratada: var(--croma-muted);
+  --apartada: var(--croma-muted-2);
+  --libre: color-mix(
+    in oklab,
+    var(--croma-border-strong) 80%,
+    var(--tinta-suave)
+  );
+  --bloqueo: var(--croma-danger);
+  --revision: var(--croma-warning);
+  --aviso: var(--croma-code-key);
+  --ok: var(--croma-success);
+  --bloqueo-tenue: color-mix(in oklab, var(--bloqueo) 7%, var(--superficie));
+  --revision-tenue: color-mix(in oklab, var(--revision) 7%, var(--superficie));
+  --aviso-tenue: color-mix(in oklab, var(--aviso) 7%, var(--superficie));
+  --ok-tenue: color-mix(in oklab, var(--ok) 7%, var(--superficie));
+}
+
+.riel {
+  margin-inline: auto;
+  max-width: 1240px;
+  border-inline: 1px solid var(--croma-lp-line);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-tenue: var(--tenue);
+  --color-linea: var(--linea);
+  --color-tinta: var(--tinta);
+  --color-tinta-suave: var(--tinta-suave);
+  --color-tinta-tenue: var(--tinta-tenue);
+  --color-pagada: var(--pagada);
+  --color-contratada: var(--contratada);
+  --color-apartada: var(--apartada);
+  --color-libre: var(--libre);
+  --color-bloqueo: var(--bloqueo);
+  --color-bloqueo-tenue: var(--bloqueo-tenue);
+  --color-revision: var(--revision);
+  --color-revision-tenue: var(--revision-tenue);
+  --color-aviso: var(--aviso);
+  --color-aviso-tenue: var(--aviso-tenue);
+  --color-ok: var(--ok);
+  --color-ok-tenue: var(--ok-tenue);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --radius-ficha: var(--r-card);
+  --radius-hoja: var(--r-panel);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+.bg-tinta.text-white,
+.bg-bloqueo.text-white {
+  color: var(--croma-accent-fg);
+}
+
+.cifra {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+/* Rayado para lo apartado y para lo que quedó sin respaldo. */
+.rayado-apartada {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--apartada) 0 4px,
+    color-mix(in oklab, var(--apartada) 55%, var(--superficie)) 4px 8px
+  );
+}
+
+.rayado-bloqueo {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--bloqueo) 0 4px,
+    color-mix(in oklab, var(--bloqueo) 45%, var(--superficie)) 4px 8px
+  );
 }

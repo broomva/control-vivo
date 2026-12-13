@@ -29,7 +29,13 @@ export interface Tablero {
   /** Total comprometido por todos los actores: la base de todos los topes. */
   totalComprometidoCop: string;
   rubros: TableroRubro[];
+  /**
+   * Facturado con soporte validado sobre asignaciones vivas: nunca incluye una
+   * factura en revisión, rechazada o de una asignación anulada.
+   */
   facturadoCop: string;
+  /** Facturas retenidas en revisión por un control: aún no son facturado. */
+  facturadoEnRevisionCop: string;
   alertasAbiertas: number;
   actualizadoEn: string;
 }

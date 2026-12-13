@@ -1,13 +1,18 @@
 /**
  * Carga el espacio de demostración: una emergencia ficticia con sus rubros.
  * Todos los nombres, NIT y montos son inventados. Es idempotente.
+ *
+ * Exporta sus datos (`WORKSPACE_DEMO`, `NOMBRE_DEMO`, `RUBROS`) para que el
+ * escenario de demostración verifique el punto de partida contra la misma
+ * fuente. Solo escribe cuando se corre directamente (`bun run db:seed`).
  */
 import { repartoValido } from "@control-vivo/ontology";
 import { cerrarPool, conTransaccion } from "../src/db";
 
 export const WORKSPACE_DEMO = "11111111-1111-4111-8111-111111111111";
+export const NOMBRE_DEMO = "Emergencia de demostración";
 
-interface RubroSemilla {
+export interface RubroSemilla {
   codigo: string;
   nombre: string;
   frente: string;
@@ -17,7 +22,7 @@ interface RubroSemilla {
   esReserva?: boolean;
 }
 
-const RUBROS: RubroSemilla[] = [
+export const RUBROS: readonly RubroSemilla[] = [
   {
     codigo: "AGUA",
     nombre: "Agua y saneamiento",
@@ -113,36 +118,38 @@ if (!repartoValido(RUBROS.map((rubro) => rubro.topeBps))) {
   throw new Error("Los topes de la semilla no suman 100 %");
 }
 
-const creados = await conTransaccion(async (tx) => {
-  await tx.query(
-    `insert into workspaces (id, nombre, perfil)
-     values ($1, 'Emergencia de demostración', 'fondo_milagro')
-     on conflict (id) do nothing`,
-    [WORKSPACE_DEMO],
-  );
-  let nuevos = 0;
-  for (const rubro of RUBROS) {
-    const fila = await tx.query(
-      `insert into rubros (workspace_id, codigo, nombre, frente, urgencia, es_reserva, tope_bps, piso_bps)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)
-       on conflict (workspace_id, codigo) do nothing`,
-      [
-        WORKSPACE_DEMO,
-        rubro.codigo,
-        rubro.nombre,
-        rubro.frente,
-        rubro.urgencia,
-        rubro.esReserva ?? false,
-        rubro.topeBps,
-        rubro.pisoBps,
-      ],
+if (import.meta.main) {
+  const creados = await conTransaccion(async (tx) => {
+    await tx.query(
+      `insert into workspaces (id, nombre, perfil)
+       values ($1, $2, 'fondo_milagro')
+       on conflict (id) do nothing`,
+      [WORKSPACE_DEMO, NOMBRE_DEMO],
     );
-    nuevos += fila.rowCount ?? 0;
-  }
-  return { confirmar: true, valor: nuevos };
-});
+    let nuevos = 0;
+    for (const rubro of RUBROS) {
+      const fila = await tx.query(
+        `insert into rubros (workspace_id, codigo, nombre, frente, urgencia, es_reserva, tope_bps, piso_bps)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)
+         on conflict (workspace_id, codigo) do nothing`,
+        [
+          WORKSPACE_DEMO,
+          rubro.codigo,
+          rubro.nombre,
+          rubro.frente,
+          rubro.urgencia,
+          rubro.esReserva ?? false,
+          rubro.topeBps,
+          rubro.pisoBps,
+        ],
+      );
+      nuevos += fila.rowCount ?? 0;
+    }
+    return { confirmar: true, valor: nuevos };
+  });
 
-await cerrarPool();
-console.log(
-  `Espacio de demostración ${WORKSPACE_DEMO}: ${creados} rubros nuevos.`,
-);
+  await cerrarPool();
+  console.log(
+    `Espacio de demostración ${WORKSPACE_DEMO}: ${creados} rubros nuevos.`,
+  );
+}
