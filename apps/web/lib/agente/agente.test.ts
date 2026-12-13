@@ -34,7 +34,12 @@ import {
   responderAgente,
   TIPOS_ENLACE_AGENTE,
 } from ".";
-import { type PlanValido, validarPlan } from "./catalogo";
+import {
+  definicionesParaRol,
+  type PlanValido,
+  rolEfectivo,
+  validarPlan,
+} from "./catalogo";
 import { type TipoEnlaceAgente, urlDeEnlace } from "./enlaces";
 import { LITERALES } from "./plantillas";
 import { renderizar, renderizarHecho } from "./render";
@@ -746,14 +751,23 @@ describe("agente: lado del servidor", () => {
       .flatMap((p) =>
         p.tipo === "clave" && p.nombre === "rubro" ? p.valores : [],
       )[0].clave;
-    for (const rol of [
+    const DESCONOCIDOS = [
       "root",
       "",
       undefined,
       null,
       "service_agent",
       "Aprobador",
-    ]) {
+    ];
+    // Cada capa por separado: la normalización y la lista permitida.
+    for (const rol of DESCONOCIDOS) {
+      expect([rol, rolEfectivo(rol)]).toEqual([rol, "publico"]);
+      expect([
+        rol,
+        definicionesParaRol(rol).filter((d) => d.oficial).length,
+      ]).toEqual([rol, 0]);
+    }
+    for (const rol of DESCONOCIDOS) {
       const catalogo = await catalogoAgente(ctx, {
         workspaceId: WORKSPACE_DEMO,
         rol: rol as RolWa,
@@ -941,6 +955,43 @@ describe("agente: lado del servidor", () => {
         "update proveedores set estado = $3 where workspace_id = $1 and id = $2",
         [WORKSPACE_DEMO, proveedor, antes.estado],
       );
+    }
+    expect(await comparar()).toBe(conProveedorValido);
+    // Los topes del giro: lo pendiente de la asignación y lo contratado del
+    // rubro. Con cada uno en cero el manejador bloquea; el agente también.
+    const {
+      rows: [compra],
+    } = await conLectura((tx) =>
+      tx.query<{ pagado: string; contratada: string }>(
+        `select a.pagado_cop::text as pagado, r.contratada_cop::text as contratada
+           from asignaciones a join rubros r on r.id = a.rubro_id
+          where a.workspace_id = $1 and a.id = $2`,
+        [WORKSPACE_DEMO, asignacion],
+      ),
+    );
+    const delRubro =
+      "id = (select rubro_id from asignaciones where workspace_id = $1 and id = $2)";
+    for (const [cambio, restaurar, valor] of [
+      [
+        "update asignaciones set pagado_cop = monto_cop where workspace_id = $1 and id = $2",
+        "update asignaciones set pagado_cop = $3::bigint where workspace_id = $1 and id = $2",
+        compra.pagado,
+      ],
+      [
+        `update rubros set contratada_cop = 0 where workspace_id = $1 and ${delRubro}`,
+        `update rubros set contratada_cop = $3::bigint where workspace_id = $1 and ${delRubro}`,
+        compra.contratada,
+      ],
+    ]) {
+      await sql(cambio, [WORKSPACE_DEMO, asignacion]);
+      try {
+        expect([cambio, (await comparar()) < conProveedorValido]).toEqual([
+          cambio,
+          true,
+        ]);
+      } finally {
+        await sql(restaurar, [WORKSPACE_DEMO, asignacion, valor]);
+      }
     }
   }, 120_000);
 
