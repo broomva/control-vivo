@@ -8,7 +8,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "Entrega para el jurado · Control Vivo",
   description:
-    "Enlaces clave, criterios del reto y recorrido guiado de 5 minutos para evaluar Control Vivo en el reto Reconstrucción, planteado por el PNUD y SIGOB.",
+    "Enlaces clave, criterios del reto y recorrido guiado (5 min sugeridos) para evaluar Control Vivo en el reto Reconstrucción, planteado por el PNUD y SIGOB.",
 };
 
 const REPO_URL = "https://github.com/broomva/control-vivo";
@@ -60,13 +60,21 @@ const ENLACES: readonly EnlaceJurado[] = [
     criterios: ["Impacto público 30 %", "Solución técnica 25 %"],
   },
   {
+    nombre: "Ingreso ciudadano (WhatsApp y Google)",
+    href: "/entrar",
+    rutaVisible: "/entrar",
+    mirar:
+      "Compruebe el ingreso ciudadano con código por WhatsApp o con cuenta de Google, que redirige a la Vista Ciudadana (/vista) y permanece separado de las cuentas oficiales de la Mesa de Control.",
+    criterios: ["Viabilidad 15 %", "Innovación 20 %"],
+  },
+  {
     nombre: "Mesa de Control",
     href: "/mesa",
     rutaVisible: "/mesa (vía /entrar)",
-    nota: "Requiere iniciar sesión con la cuenta de evaluación entregada por separado.",
+    nota: "Cuenta de evaluación de solo lectura entregada por separado. Las escrituras por rol (403 en solo lectura) requieren cuentas separadas bajo solicitud.",
     secundario: { texto: "Ir a /entrar", href: "/entrar" },
     mirar:
-      "Revise el saldo por rubro (tope, usado, disponible y sin respaldo), simule acciones antes de confirmar en Acciones, revise los bloqueos en Alertas y verifique la integridad de la cadena en Espina.",
+      "Lea todas las vistas de la Mesa: saldos por rubro, flujo del fondo y grafo de actores (/mesa), alertas abiertas (/mesa/alertas), vistas internas (/mesa/atlas) y la cadena de eventos con ✓ Cadena íntegra (/mesa/espina).",
     criterios: [
       "Impacto público 30 %",
       "Solución técnica 25 %",
@@ -98,7 +106,7 @@ const ENLACES: readonly EnlaceJurado[] = [
     rutaVisible: "github.com/broomva/control-vivo",
     externo: true,
     mirar:
-      "Revise la fórmula pura de cupo dinámico (packages/ontology/src/cupo.ts), los controles de facturas y recibidos (packages/kernel/src/handlers/compras/), la cadena encadenada (espina.ts) y la guía de pruebas (docs/entrega/criterios.md).",
+      "Revise la fórmula pura de cupo dinámico (packages/ontology/src/cupo.ts), los controles de facturas y recibidos (packages/kernel/src/handlers/compras/), la cadena de eventos (espina.ts) y la guía de pruebas (docs/entrega/criterios.md).",
     criterios: ["Solución técnica 25 %", "Innovación 20 %", "Viabilidad 15 %"],
   },
 ];
@@ -106,8 +114,8 @@ const ENLACES: readonly EnlaceJurado[] = [
 interface PasoRecorrido {
   numero: string;
   titulo: string;
-  rolAccion: string;
-  detalle: string;
+  lectura: string;
+  escritura: string;
   alerta?: boolean;
   pantallas: readonly { etiqueta: string; href: string }[];
 }
@@ -116,78 +124,96 @@ const PASOS: readonly PasoRecorrido[] = [
   {
     numero: "Paso 01",
     titulo: "Proveedor validado",
-    rolAccion:
-      "Coordinador u ordenador · Inscribir proveedor y Verificar proveedor por fuente",
-    detalle:
-      "Valida el dígito de verificación del NIT (módulo 11 de la DIAN, sin que esto acredite el RUT) y la lista restrictiva simulada, y revisa antigüedad (menor a 12 meses), beneficiarios finales declarados y contratos previos. Sin experiencia o beneficiarios queda en revisión hasta que un aprobador ejecute Resolver revisión del proveedor. La verificación por fuente declara explícitamente si fue simulada o real.",
-    pantallas: [{ etiqueta: "/mesa/acciones", href: "/mesa/acciones" }],
+    lectura:
+      "Solo lectura (cuenta de evaluación): en /mesa (Actores y recorrido del dinero) y /mesa/atlas (Ontología) revise actores y proveedores registrados; en /mesa/alertas y /mesa/espina verifique los eventos proveedor.inscribir y proveedor.verificar con su origen declarado (simulado o real).",
+    escritura:
+      "Escritura (cuentas coordinador, ordenador y aprobador bajo solicitud): en /mesa/acciones ejecute Inscribir proveedor, Verificar proveedor por fuente y Resolver revisión del proveedor. Un dígito de verificación inválido del NIT (módulo 11 de la DIAN, sin que esto acredite el RUT) o una lista restrictiva simulada se rechazan; falta de experiencia (menor a 12 meses) o de beneficiarios deja el caso en revisión.",
+    pantallas: [
+      { etiqueta: "/mesa", href: "/mesa" },
+      { etiqueta: "/mesa/atlas", href: "/mesa/atlas" },
+      { etiqueta: "/mesa/espina", href: "/mesa/espina" },
+      { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
+    ],
   },
   {
     numero: "Paso 02",
     titulo: "Rubro con tope",
-    rolAccion:
-      "Coordinador · Crear rubro, Definir topes y Reasignar porcentaje",
-    detalle:
-      "Cada rubro define un porcentaje entero en puntos básicos (suman 10 000, es decir 100 %) con piso protegido. Al trasladar porcentaje con Reasignar porcentaje se exige motivo, se respeta lo ya usado y quedan registrados en la espina los porcentajes anterior y nuevo junto con quién confirmó.",
+    lectura:
+      "Solo lectura (cuenta de evaluación): en /mesa consulte el tope vigente, lo usado, lo disponible y el eventual saldo sin respaldo por rubro; en /mesa/espina revise los eventos rubro.crear, rubro.definir_topes y rubro.reasignar_porcentaje con motivo y autor.",
+    escritura:
+      "Escritura (cuenta coordinador bajo solicitud): en /mesa/acciones ejecute Registrar actor, Comprometer presupuesto, Crear rubro, Definir topes (puntos básicos que suman 10 000, es decir 100 %) y Reasignar porcentaje con motivo obligatorio respetando piso y gasto usado.",
     pantallas: [
-      { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
       { etiqueta: "/mesa", href: "/mesa" },
       { etiqueta: "/mesa/espina", href: "/mesa/espina" },
+      { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
     ],
   },
   {
     numero: "Paso 03",
     titulo: "Asignación respetando el cupo dinámico",
-    rolAccion:
-      "Ordenador: Apartar cupo · Aprobador: Aprobar asignación · Coordinador: Retirar compromiso",
-    detalle:
-      "Primero simule y luego confirme Apartar cupo comparando con el Cuadre en vivo. Apruebe con otra persona en Aprobar asignación. Para ver el cupo dinámico en acción, simule Retirar compromiso sobre un aporte vigente: el tope de cada rubro baja a floor(total × bps / 10 000), el exceso figura sin respaldo, lo ya contratado se conserva y se congelan nuevas asignaciones.",
+    lectura:
+      "Solo lectura (cuenta de evaluación): en /mesa (Flujo del fondo de la Mesa) y /mesa/atlas (Fondo) compruebe el recálculo del tope al peso entero floor(total × bps / 10 000) y el bloqueo de nuevas asignaciones cuando un retiro deja exceso sin respaldo; en /mesa/espina confirme usuarios distintos en asignacion.apartar y asignacion.aprobar.",
+    escritura:
+      "Escritura (cuentas ordenador, aprobador y coordinador bajo solicitud): en /mesa/acciones simule y confirme Apartar cupo, apruebe con otra persona en Aprobar asignación y simule Retirar compromiso sobre un aporte vigente para ver el recálculo inmediato del cupo.",
     pantallas: [
-      { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
       { etiqueta: "/mesa", href: "/mesa" },
+      { etiqueta: "/mesa/atlas", href: "/mesa/atlas" },
+      { etiqueta: "/mesa/espina", href: "/mesa/espina" },
+      { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
     ],
   },
   {
     numero: "Paso 04",
     titulo: "Factura",
-    rolAccion: "Ordenador · Registrar factura",
-    detalle:
-      "Vincule la factura a la asignación aprobada. El motor exige que el emisor coincida con el proveedor contratado, revisa el formato del CUFE en modo simulado (o ante la DIAN si hay verificación real autorizada), comprueba unicidad y valida que el acumulado no supere lo asignado.",
-    pantallas: [{ etiqueta: "/mesa/acciones", href: "/mesa/acciones" }],
+    lectura:
+      "Solo lectura (cuenta de evaluación): en /mesa/espina recorra los eventos factura.registrar (aceptados o bloqueados) y en /mesa contraste lo contratado y facturado del corte.",
+    escritura:
+      "Escritura (cuenta ordenador bajo solicitud): en /mesa/acciones ejecute Registrar factura sobre la asignación aprobada. Exige coincidencia de emisor con el proveedor contratado, formato de CUFE en simulación (o verificación real ante la DIAN si está autorizada), unicidad y acumulado dentro de lo asignado.",
+    pantallas: [
+      { etiqueta: "/mesa/espina", href: "/mesa/espina" },
+      { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
+    ],
   },
   {
     numero: "Paso 05",
     titulo: "Recibido y pago proporcional",
-    rolAccion: "Receptor: Registrar recibido · Aprobador: Girar pago",
-    detalle:
-      "Quien solicitó o aprobó la asignación no puede registrar el recibido. Sin recibido, el pago se bloquea. Con una entrega parcial (recibido menor a lo esperado), Girar pago habilita solo la proporción entregada y retiene el saldo pendiente, visible al instante en el tablero.",
+    lectura:
+      "Solo lectura (cuenta de evaluación): en /mesa/espina verifique que recibido.registrar proviene de una persona distinta de quien solicitó y aprobó la compra, y revise los eventos pago.registrar y el grafo de actores en /mesa.",
+    escritura:
+      "Escritura (cuentas receptor y aprobador bajo solicitud): en /mesa/acciones ejecute Registrar recibido con entrega parcial y luego Girar pago. Sin recibido el pago se bloquea. Ningún tablero muestra el saldo retenido: el monto retenido aparece directamente en el resultado de la acción Girar pago en el campo retenidoCop.",
     pantallas: [
-      { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
       { etiqueta: "/mesa", href: "/mesa" },
+      { etiqueta: "/mesa/espina", href: "/mesa/espina" },
+      { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
     ],
   },
   {
     numero: "Paso 06",
     titulo: "La alerta cuando no cuadra",
-    rolAccion:
-      "Ordenador · Reintentar Registrar factura duplicada o excedida, o Apartar cupo sobre tope",
-    detalle:
-      "Intente registrar de nuevo la misma factura (mismo CUFE o mismo emisor, número normalizado y tipo) o exceder el saldo disponible o el precio de referencia. Al confirmar, el motor bloquea el gasto antes de mover dinero, guarda la alerta abierta en Alertas, mantiene intacto el saldo en el Tablero y registra el intento en la Espina con ✓ Cadena íntegra.",
+    lectura:
+      "Solo lectura (cuenta de evaluación): abra /mesa/alertas para revisar las alertas abiertas agrupadas por origen con el motivo exacto; en /mesa confirme que los intentos bloqueados no descuentan saldo; y en /mesa/espina verifique el evento bloqueado y la marca ✓ Cadena íntegra sobre la cadena de eventos.",
+    escritura:
+      "Escritura (cuenta ordenador bajo solicitud): en /mesa/acciones reintente Registrar factura duplicada o excedida, o ejecute Apartar cupo sobre el disponible o al superar el umbral de bloqueo de un artículo comparable (packages/ontology/src/precios.ts distingue umbral de revisión p75 + 10 % frente a umbral de bloqueo 2× mediana).",
     alerta: true,
     pantallas: [
-      { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
       { etiqueta: "/mesa/alertas", href: "/mesa/alertas" },
+      { etiqueta: "/mesa", href: "/mesa" },
       { etiqueta: "/mesa/espina", href: "/mesa/espina" },
+      { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
     ],
   },
 ];
 
+const PIEZAS_OFICIALES = [
+  { pieza: "1. Actores registrados", pasos: "Paso 02 (y /mesa)" },
+  { pieza: "2. Rubros y topes", pasos: "Paso 02" },
+  { pieza: "3. Proveedores validados", pasos: "Paso 01" },
+  { pieza: "4. Asignación con cupo", pasos: "Pasos 03 y 06" },
+  { pieza: "5. Factura y recibido", pasos: "Pasos 04, 05 y 06" },
+  { pieza: "6. Balance permanente", pasos: "Pasos 02, 03 y 06" },
+] as const;
+
 const EN_CURSO = [
-  {
-    titulo: "Inicio de sesión con WhatsApp y Google",
-    detalle:
-      "Acceso ciudadano mediante código por WhatsApp y Google OAuth en /entrar, separado de las cuentas oficiales de la Mesa de Control.",
-  },
   {
     titulo: "Panel «Agente siempre activo» en la Mesa",
     detalle:
@@ -266,9 +292,8 @@ export default function Entrega() {
             Control Vivo comprueba el <strong>cupo dinámico por rubro</strong>{" "}
             antes de apartar recursos y dispara{" "}
             <strong>alertas y bloqueos de facturación</strong> antes de girar un
-            pago. Aquí están todos los enlaces en vivo, el recorrido guiado de 5
-            minutos sobre el ciclo completo del reto y el estado honesto de lo
-            que sigue en curso.
+            pago. Aquí están todos los enlaces en vivo, seis pasos del recorrido
+            (5 min sugeridos) y el estado honesto de lo que sigue en curso.
           </p>
           <ul
             className="ev-criterios"
@@ -286,7 +311,7 @@ export default function Entrega() {
               Tabla de enlaces
             </a>
             <a href="#recorrido" className="ev-pildora ev-pildora-secundaria">
-              Recorrido de 5 minutos
+              Seis pasos (5 min sugeridos)
             </a>
             <a href="#en-curso" className="ev-pildora ev-pildora-secundaria">
               Elementos en curso
@@ -303,13 +328,15 @@ export default function Entrega() {
         <div className="ev-interior">
           <div className="ev-cabecera-seccion">
             <p className="ev-etiqueta">
-              Acceso directo · 30 segundos por vista
+              Acceso directo · 30 s sugeridos por vista
             </p>
             <h2 id="titulo-enlaces">Enlaces para el jurado</h2>
             <p>
               Las consultas públicas sobre el corte real de SECOP II (corte
-              2026-12-12) no requieren sesión. La Mesa de Control usa la cuenta
-              de evaluación entregada por separado.
+              2026-12-12) no requieren sesión. El acceso ciudadano con código
+              por WhatsApp y Google está en vivo en /entrar. La Mesa de Control
+              usa la cuenta de evaluación de solo lectura entregada por
+              separado.
             </p>
           </div>
           <div className="ev-hoja">
@@ -317,7 +344,7 @@ export default function Entrega() {
               <thead>
                 <tr>
                   <th scope="col">Destino</th>
-                  <th scope="col">Qué mirar en 30 segundos</th>
+                  <th scope="col">Qué mirar (30 s sugeridos)</th>
                   <th scope="col">Criterio del reto</th>
                   <th scope="col">Estado</th>
                 </tr>
@@ -382,19 +409,25 @@ export default function Entrega() {
       >
         <div className="ev-interior">
           <div className="ev-cabecera-seccion">
-            <p className="ev-etiqueta">Ciclo completo · 5 minutos</p>
+            <p className="ev-etiqueta">
+              Seis pasos del recorrido · 5 min sugeridos
+            </p>
             <h2 id="titulo-recorrido">Recorrido guiado en la Mesa</h2>
             <p>
-              Cada acción permite <strong>Simular</strong> (ejecuta las reglas y
-              revierte la transacción sin guardar) antes de{" "}
-              <strong>Confirmar</strong>. Siga los seis pasos para comprobar el
-              cupo dinámico, la separación de roles y el bloqueo ante
-              descuadres.
+              La cuenta de evaluación entregada por separado es de{" "}
+              <strong>solo lectura</strong>: permite revisar todas las vistas de
+              la Mesa (saldos, alertas, actores, atlas interno y cadena de
+              eventos). En <strong>Acciones</strong>, el sistema filtra por{" "}
+              <code>sesion.usuario.rol</code> y exige separación de funciones
+              (las escrituras devuelven 403 en solo lectura). Para ejecutar
+              escrituras (comprometer, asignar, facturar, recibir y pagar), el
+              equipo entrega las cuentas separadas por rol bajo solicitud.
             </p>
           </div>
           <div className="ev-acceso">
             <p>
-              <strong>Antes de empezar:</strong> inicie sesión en{" "}
+              <strong>Acceso de evaluación (solo lectura):</strong> inicie
+              sesión en{" "}
               <Link
                 href="/entrar"
                 prefetch={false}
@@ -402,22 +435,44 @@ export default function Entrega() {
               >
                 /entrar
               </Link>{" "}
-              con la cuenta de evaluación entregada por separado. Si el tablero
-              en{" "}
+              para abrir{" "}
               <Link href="/mesa" prefetch={false} className="ev-enlace-titulo">
                 /mesa
+              </Link>
+              ,{" "}
+              <Link
+                href="/mesa/alertas"
+                prefetch={false}
+                className="ev-enlace-titulo"
+              >
+                /mesa/alertas
+              </Link>
+              ,{" "}
+              <Link
+                href="/mesa/atlas"
+                prefetch={false}
+                className="ev-enlace-titulo"
+              >
+                /mesa/atlas
               </Link>{" "}
-              aún no tiene aportes vigentes, ejecute{" "}
-              <strong>Registrar actor</strong> y{" "}
-              <strong>Comprometer presupuesto</strong> como coordinador en{" "}
+              y{" "}
+              <Link
+                href="/mesa/espina"
+                prefetch={false}
+                className="ev-enlace-titulo"
+              >
+                /mesa/espina
+              </Link>
+              . Si desea ejecutar las acciones de escritura en{" "}
               <Link
                 href="/mesa/acciones"
                 prefetch={false}
                 className="ev-enlace-titulo"
               >
                 /mesa/acciones
-              </Link>
-              .
+              </Link>{" "}
+              (con <strong>Simular</strong> antes de <strong>Confirmar</strong>
+              ), solicite al equipo las cuentas separadas por rol.
             </p>
           </div>
           <ol className="ev-pasos">
@@ -436,8 +491,8 @@ export default function Entrega() {
                   ) : null}
                 </div>
                 <h3>{paso.titulo}</h3>
-                <p className="ev-paso-rol">{paso.rolAccion}</p>
-                <p>{paso.detalle}</p>
+                <p>{paso.lectura}</p>
+                <p>{paso.escritura}</p>
                 <div className="ev-pantallas">
                   {paso.pantallas.map((pantalla) => (
                     <Link
@@ -453,6 +508,24 @@ export default function Entrega() {
               </li>
             ))}
           </ol>
+          <div
+            className="ev-acceso"
+            style={{ marginTop: "18px", marginBottom: 0 }}
+          >
+            <p>
+              <strong>
+                Correspondencia con las seis piezas oficiales del reto
+              </strong>{" "}
+              (<code>docs/entrega/criterios.md</code>):{" "}
+              {PIEZAS_OFICIALES.map((item, idx) => (
+                <span key={item.pieza}>
+                  {idx > 0 ? " · " : ""}
+                  <strong>{item.pieza}</strong> ({item.pasos})
+                </span>
+              ))}
+              .
+            </p>
+          </div>
         </div>
       </section>
 
@@ -466,9 +539,9 @@ export default function Entrega() {
             <p className="ev-etiqueta">Transparencia de entrega</p>
             <h2 id="titulo-en-curso">Elementos «en curso»</h2>
             <p>
-              Estos frentes están en PRs abiertos o en integración y no se
-              declaran en vivo en esta versión. Quedan separados para
-              actualizarse al momento de su fusión.
+              El ingreso ciudadano con código por WhatsApp y Google ya está en
+              vivo en la tabla de enlaces. Estos tres frentes siguen en PRs
+              abiertos o en integración y no se declaran en vivo todavía.
             </p>
           </div>
           <ul className="ev-curso-grid">
