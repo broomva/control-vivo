@@ -5,7 +5,7 @@ import {
   type BaseDePrueba,
   llaveDePrueba,
   prepararBaseDePrueba,
-} from "../packages/kernel/src/pruebas";
+} from "../../../packages/kernel/src/pruebas";
 import { leerAlertas, leerEspina } from "./lecturas";
 import { sesionDesdeCabeceras } from "./sesion";
 

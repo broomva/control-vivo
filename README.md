@@ -24,7 +24,7 @@ La [guía del jurado](docs/entrega/criterios.md) enlaza cada criterio del reto c
 
 ## Datos públicos y verificaciones
 
-El Atlas usa contratos públicos de SECOP II firmados desde el sismo del 10 de agosto de 2026 cuyo objeto o descripción contiene «sismo» o «terremoto». El filtro textual admite falsos positivos. La fecha de corte, el filtro exacto y los totales se pueden consultar en los campos `corteDatos`, `filtro` y `totales` de [meta.json](public/datos/sismo/meta.json). Las señales describen hechos de registros públicos y por sí solas no prueban una irregularidad.
+El Atlas usa contratos públicos de SECOP II firmados desde el sismo del 10 de agosto de 2026 cuyo objeto o descripción contiene «sismo» o «terremoto». El filtro textual admite falsos positivos. La fecha de corte, el filtro exacto y los totales se pueden consultar en los campos `corteDatos`, `filtro` y `totales` de [meta.json](apps/web/public/datos/sismo/meta.json). Las señales describen hechos de registros públicos y por sí solas no prueban una irregularidad.
 
 El censo y la pobreza multidimensional del DANE aportan contexto por municipio. El municipio corresponde a la entidad contratante y puede diferir del lugar de entrega. El corte usa identificadores opacos para proveedores personas naturales y omite su nombre, documento y objeto contractual como medida de protección de datos personales (Ley 1581). [Fuentes, cruces y límites](docs/fuentes-de-datos.md).
 
@@ -51,7 +51,7 @@ Abre [localhost](http://localhost:3000). Para verificar la instalación, ejecuta
 
 ## Arquitectura
 
-Next.js sirve las pantallas y Better Auth resuelve la sesión. Las acciones de gasto pasan por una sola ruta. La ontología define roles, entradas y reglas de cupo. El motor bloquea la fila de la emergencia en PostgreSQL mientras decide, para que dos solicitudes concurrentes no consuman el mismo saldo. Los importes se manejan en pesos enteros. [Ruta de escritura](app/api/actions/%5BactionId%5D/route.ts) · [Ontología](packages/ontology/src/acciones/contrato.ts) · [Motor](packages/kernel/src/ejecutor.ts).
+Next.js sirve las pantallas y Better Auth resuelve la sesión. Las acciones de gasto pasan por una sola ruta. La ontología define roles, entradas y reglas de cupo. El motor bloquea la fila de la emergencia en PostgreSQL mientras decide, para que dos solicitudes concurrentes no consuman el mismo saldo. Los importes se manejan en pesos enteros. [Ruta de escritura](apps/web/app/api/actions/%5BactionId%5D/route.ts) · [Ontología](packages/ontology/src/acciones/contrato.ts) · [Motor](packages/kernel/src/ejecutor.ts).
 
 ## Equipo J&C
 
