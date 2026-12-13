@@ -45,13 +45,15 @@ export default async function VistaCiudadana({ searchParams }: PageProps<"/">) {
   const rubrosEnVista = new Set(
     datos
       ? [
-          ...datos.vista.porRubro.map((r) => r.codigo),
-          ...(datos.seleccion.rubro ? [datos.seleccion.rubro] : []),
+          ...datos.vista.porRubro.map((r) => r.rubroId),
+          ...(datos.vista.filtro.rubro
+            ? [datos.vista.filtro.rubro.rubroId]
+            : []),
         ]
       : [],
   );
   const rubrosCupo =
-    tablero?.rubros.filter((r) => !filtrado || rubrosEnVista.has(r.codigo)) ??
+    tablero?.rubros.filter((r) => !filtrado || rubrosEnVista.has(r.rubroId)) ??
     [];
   return (
     <Ciudadana>

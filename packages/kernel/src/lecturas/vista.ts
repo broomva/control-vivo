@@ -14,6 +14,9 @@
  *   - Las facturas no llevan número, NIT ni CUFE: solo monto, fecha y estado.
  *   - Las alertas no llevan su mensaje ni sus datos: solo nivel, regla
  *     (código), fecha y a qué compra, rubro o aportante tocan.
+ *   - El código de un rubro no sale de aquí: lo define el coordinador y puede
+ *     llevar cualquier texto. Un rubro se elige y se enlaza por su `clave`,
+ *     derivada solo de su nombre público (ver `clavesDeRubros`).
  *
  * Atribución: el aporte entra a un fondo común. Lo único que liga una compra
  * a un aportante es la columna `asignaciones.actor_id`, que registra a nombre
@@ -38,6 +41,7 @@ import {
   asignacionesConEtapas,
   ETAPAS_FLUJO,
   type Etapa,
+  slugFlujo,
 } from "./flujo";
 
 /** Etapas que se pueden elegir: todas las del flujo menos «disponible». */
@@ -49,7 +53,7 @@ export type EtapaVista = (typeof ETAPAS_VISTA)[number];
 export interface FiltroVista {
   /** Id del aportante; solo cuenta si es un aportante publicable del espacio. */
   aportante?: string | null;
-  /** Código del rubro. */
+  /** Clave pública del rubro (`clavesDeRubros`), nunca su código. */
   rubro?: string | null;
   estado?: string | null;
 }
@@ -71,7 +75,7 @@ export interface CompraVista {
   /** Id de la asignación: opaco, no deriva de ningún texto. */
   compraId: string;
   creadaEn: string;
-  rubroCodigo: string;
+  rubroClave: string;
   rubroNombre: string;
   /** Texto registrado; quien publique lo pasa por el vocabulario DIVIPOLA. */
   municipioRegistrado: string;
@@ -98,11 +102,13 @@ export interface AlertaVista {
   decision: "permitido" | "revision" | "bloqueado" | null;
   fecha: string;
   compraId: string | null;
-  rubroCodigo: string | null;
+  rubroClave: string | null;
 }
 
 export interface GrupoRubro {
-  codigo: string;
+  /** Id persistido: solo para cruzar con el tablero en el servidor. */
+  rubroId: string;
+  clave: string;
   nombre: string;
   frente: string;
   compras: number;
@@ -128,7 +134,7 @@ export interface VistaPublica {
       /** Si hoy tiene compromiso vigente positivo (hay constancia de aporte). */
       hayConstancia: boolean;
     }[];
-    rubros: { codigo: string; nombre: string; frente: string }[];
+    rubros: { clave: string; nombre: string; frente: string }[];
     estados: EtapaVista[];
   };
   /** El filtro que de verdad se aplicó; lo no reconocido va en `ignorados`. */
@@ -138,7 +144,7 @@ export interface VistaPublica {
       nombre: string;
       comprometidoCop: string;
     } | null;
-    rubro: { codigo: string; nombre: string } | null;
+    rubro: { rubroId: string; clave: string; nombre: string } | null;
     estado: EtapaVista | null;
     ignorados: DimensionFiltro[];
   };
@@ -174,6 +180,66 @@ function sumarEtapas(
   compra: AsignacionConEtapas,
 ) {
   for (const e of ETAPAS_VISTA) destino[e] += compra.etapas.get(e) ?? 0n;
+}
+
+/**
+ * De qué es cada acción que puede dejar una alerta ligada a una compra: la
+ * compra misma (`asignacion.*`) o una factura, un recibido o un pago, que se
+ * resuelven por su factura. Una acción que no está aquí se resuelve solo por
+ * los datos de la propia alerta, nunca por su pedido.
+ */
+export const SUJETO_DE_ACCION: Readonly<Record<string, "compra" | "factura">> =
+  {
+    "asignacion.crear": "compra",
+    "asignacion.aprobar": "compra",
+    "asignacion.anular": "compra",
+    "factura.registrar": "factura",
+    "factura.resolver": "factura",
+    "recibido.registrar": "factura",
+    "pago.girar": "factura",
+  };
+
+function accionesDe(sujeto: "compra" | "factura"): string[] {
+  return Object.entries(SUJETO_DE_ACCION)
+    .filter(([, s]) => s === sujeto)
+    .map(([accion]) => accion);
+}
+
+/**
+ * La clave pública de cada rubro: el slug de su nombre (lo único que ya se
+ * publica), y si dos nombres dan el mismo slug, un sufijo `-2`, `-3`… en el
+ * orden de su id (opaco). Nunca deriva del código.
+ */
+export function clavesDeRubros(
+  rubros: readonly { id: string; nombre: string }[],
+): Map<string, string> {
+  const claves = new Map<string, string>();
+  const ocupadas = new Set<string>();
+  const porId = [...rubros].sort((a, b) =>
+    a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+  );
+  // Primero los slugs sin sufijo, para que un nombre que ya termina en «-2»
+  // no le quite la suya a nadie.
+  const base = new Map(porId.map((r) => [r.id, slugFlujo(r.nombre)]));
+  const cuenta = new Map<string, number>();
+  for (const slug of base.values())
+    cuenta.set(slug, (cuenta.get(slug) ?? 0) + 1);
+  for (const r of porId) {
+    const slug = base.get(r.id) as string;
+    if (cuenta.get(slug) === 1) {
+      claves.set(r.id, slug);
+      ocupadas.add(slug);
+    }
+  }
+  for (const r of porId) {
+    if (claves.has(r.id)) continue;
+    const slug = base.get(r.id) as string;
+    let clave = slug;
+    for (let n = 2; ocupadas.has(clave); n++) clave = `${slug}-${n}`;
+    ocupadas.add(clave);
+    claves.set(r.id, clave);
+  }
+  return claves;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -220,14 +286,14 @@ async function leer(
       order by ac.nombre, ac.id`,
     [workspaceId],
   );
+  // El código no se lee: lo que no sale de la base no puede filtrarse.
   const rubros = await tx.query<{
     id: string;
-    codigo: string;
     nombre: string;
     frente: string;
   }>(
-    `select id, codigo, nombre, frente from rubros where workspace_id = $1
-      order by es_reserva, urgencia, codigo`,
+    `select id, nombre, frente from rubros where workspace_id = $1
+      order by es_reserva, urgencia, nombre, id`,
     [workspaceId],
   );
   const asignaciones = await asignacionesConEtapas(tx, workspaceId);
@@ -249,11 +315,15 @@ async function leer(
       order by f.creado_en, f.id`,
     [workspaceId],
   );
-  // A qué compra, rubro y aportante toca cada alerta abierta. Primero por la
-  // factura que nombra (en sus datos o en el pedido: un pago se resuelve por
-  // su factura), luego por la compra que nombra, luego por los ids del pedido
-  // que la produjo (un bloqueo sin datos). Los ids se comparan como uuid
-  // validados, nunca como texto: un id en mayúsculas es el mismo id.
+  // A qué compra, rubro y aportante toca cada alerta abierta: por el sujeto
+  // de la acción que la registró (`SUJETO_DE_ACCION`). Los ids se comparan
+  // como uuid validados, nunca como texto: un id en mayúsculas es el mismo id.
+  //   - compra: la compra que nombran los datos de la alerta, luego la del
+  //     pedido. Una factura que el pedido mencione de paso no cuenta.
+  //   - factura: la compra de la factura que nombran los datos, luego la del
+  //     pedido, luego la compra que nombren (un pago se resuelve por su
+  //     factura aunque el pedido traiga otro `asignacionId`).
+  //   - otra acción, o sin evento: solo los datos de la propia alerta.
   const alertas = await tx.query<{
     id: string;
     nivel: AlertaVista["nivel"];
@@ -268,12 +338,17 @@ async function leer(
     `with base as (
        select al.id, al.nivel, al.codigo, al.creado_en,
               e.action_id as accion, e.decision,
-              coalesce(fd.asignacion_id, fp.asignacion_id,
-                       ${comoUuid("al.datos->>'asignacionId'")},
-                       ${comoUuid("e.payload->>'asignacionId'")}) as asignacion,
-              coalesce(${comoUuid("al.datos->>'rubroId'")},
-                       ${comoUuid("e.payload->>'rubroId'")}) as rubro,
-              ${comoUuid("e.payload->>'actorId'")} as actor
+              case when e.action_id = any($2::text[]) then 'compra'
+                   when e.action_id = any($3::text[]) then 'factura'
+              end as sujeto,
+              ${comoUuid("al.datos->>'asignacionId'")} as datos_compra,
+              ${comoUuid("e.payload->>'asignacionId'")} as pedido_compra,
+              fd.asignacion_id as datos_factura,
+              fp.asignacion_id as pedido_factura,
+              ${comoUuid("al.datos->>'rubroId'")} as datos_rubro,
+              ${comoUuid("e.payload->>'rubroId'")} as pedido_rubro,
+              ${comoUuid("al.datos->>'actorId'")} as datos_actor,
+              ${comoUuid("e.payload->>'actorId'")} as pedido_actor
          from alertas al
          left join spine_events e on e.id = al.evento_id and e.workspace_id = al.workspace_id
          left join facturas fd on fd.workspace_id = al.workspace_id
@@ -281,17 +356,31 @@ async function leer(
          left join facturas fp on fp.workspace_id = al.workspace_id
                and fp.id = ${comoUuid("e.payload->>'facturaId'")}
         where al.workspace_id = $1 and al.estado = 'abierta'
+     ),
+     sujetos as (
+       select b.*,
+              case b.sujeto
+                when 'compra' then coalesce(b.datos_compra, b.pedido_compra)
+                when 'factura' then coalesce(b.datos_factura, b.pedido_factura,
+                                             b.datos_compra, b.pedido_compra)
+                else coalesce(b.datos_factura, b.datos_compra)
+              end as asignacion,
+              case when b.sujeto is null then b.datos_rubro
+                   else coalesce(b.datos_rubro, b.pedido_rubro) end as rubro,
+              case when b.sujeto = 'compra' then coalesce(b.datos_actor, b.pedido_actor)
+                   else b.datos_actor end as actor
+         from base b
      )
      select b.id, b.nivel, b.codigo, b.creado_en, b.accion, b.decision,
             s.id as asignacion_id,
             coalesce(s.rubro_id, r.id) as rubro_id,
             coalesce(s.actor_id, ac.id) as actor_id
-       from base b
+       from sujetos b
        left join asignaciones s on s.workspace_id = $1 and s.id = b.asignacion
        left join rubros r on r.workspace_id = $1 and r.id = b.rubro
        left join actores ac on ac.workspace_id = $1 and ac.id = b.actor
       order by b.creado_en, b.id`,
-    [workspaceId],
+    [workspaceId, accionesDe("compra"), accionesDe("factura")],
   );
   const {
     rows: [ultimo],
@@ -322,9 +411,11 @@ async function leer(
       )
     : undefined;
   if (pedidoAportante && !aportante) ignorados.push("aportante");
-  const pedidoRubro = pedido.rubro?.trim() || null;
+  const claves = clavesDeRubros(rubros.rows);
+  const claveDe = (rubroId: string) => claves.get(rubroId) as string;
+  const pedidoRubro = pedido.rubro?.trim().toLowerCase() || null;
   const rubro = pedidoRubro
-    ? rubros.rows.find((r) => r.codigo === pedidoRubro)
+    ? rubros.rows.find((r) => claveDe(r.id) === pedidoRubro)
     : undefined;
   if (pedidoRubro && !rubro) ignorados.push("rubro");
   const pedidoEstado = pedido.estado?.trim() || null;
@@ -405,7 +496,7 @@ async function leer(
     return {
       compraId: a.id,
       creadaEn: a.creado_en.toISOString(),
-      rubroCodigo: r?.codigo ?? "",
+      rubroClave: r ? claveDe(r.id) : "",
       rubroNombre: r?.nombre ?? "Rubro",
       municipioRegistrado: a.municipio,
       proveedor: { nombre: proveedor.nombre, publico: proveedor.publica },
@@ -444,9 +535,10 @@ async function leer(
       decision: al.decision,
       fecha: al.creado_en.toISOString(),
       compraId: al.asignacion_id,
-      rubroCodigo: al.rubro_id
-        ? (rubroPorId.get(al.rubro_id)?.codigo ?? null)
-        : null,
+      rubroClave:
+        al.rubro_id && rubroPorId.has(al.rubro_id)
+          ? claveDe(al.rubro_id)
+          : null,
     }));
 
   const total = BigInt(ws.total_comprometido_cop);
@@ -468,7 +560,7 @@ async function leer(
         hayConstancia: BigInt(a.comprometido) > 0n,
       })),
       rubros: rubros.rows.map((r) => ({
-        codigo: r.codigo,
+        clave: claveDe(r.id),
         nombre: r.nombre,
         frente: r.frente,
       })),
@@ -482,7 +574,9 @@ async function leer(
             comprometidoCop: aportante.comprometido,
           }
         : null,
-      rubro: rubro ? { codigo: rubro.codigo, nombre: rubro.nombre } : null,
+      rubro: rubro
+        ? { rubroId: rubro.id, clave: claveDe(rubro.id), nombre: rubro.nombre }
+        : null,
       estado,
       ignorados,
     },
@@ -504,7 +598,8 @@ async function leer(
           ReturnType<typeof grupos.get>
         >;
         return {
-          codigo: r.codigo,
+          rubroId: r.id,
+          clave: claveDe(r.id),
           nombre: r.nombre,
           frente: r.frente,
           compras: g.compras,

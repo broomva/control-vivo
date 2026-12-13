@@ -6,7 +6,8 @@
  *
  * Parámetros de la dirección (todos opcionales, combinables):
  *   - `aportante`: id de un aportante publicable.
- *   - `rubro`: código del rubro (por ejemplo `SALUD`).
+ *   - `rubro`: clave pública del rubro: el slug de su nombre (por ejemplo
+ *     `salud`), con sufijo `-2` si dos nombres coinciden. Nunca su código.
  *   - `estado`: etapa del dinero (`ESTADOS`).
  *   - `compra`: id de una compra de la selección, abierta en detalle.
  */
@@ -83,34 +84,74 @@ export const ESTADOS: Record<
  * código fuera de él no se publica (ver `REGLA_NO_CATALOGADA`).
  */
 export const CONDICIONES: Readonly<Record<string, string>> = {
+  // Presupuesto, cupo y topes.
+  ACTOR_DUPLICADO: "ya había un actor registrado con ese documento",
+  ACTOR_NO_ENCONTRADO:
+    "el aportante indicado no estaba registrado en el espacio",
+  COMPROMISO_NO_VIGENTE: "no había un compromiso vigente con ese identificador",
+  TOTAL_FUERA_DE_RANGO: "el total comprometido superaba el máximo admitido",
+  RUBRO_DUPLICADO: "ya había un rubro con el mismo código interno",
+  RUBRO_NO_ENCONTRADO: "el rubro indicado no pertenecía al espacio",
+  REPARTO_INVALIDO: "el reparto de porcentajes entre rubros no era válido",
+  TRASLADO_INVALIDO: "el traslado de porcentaje entre rubros no era válido",
+  PISO_PROTEGIDO:
+    "el nuevo tope quedaba por debajo del piso protegido del rubro",
+  TOPE_BAJO_LO_USADO: "el nuevo tope no cubría lo ya asignado en el rubro",
   CUPO_EXCEDIDO: "el monto superaba el cupo disponible del rubro",
   RUBRO_CONGELADO: "el rubro estaba sobre su tope y no admitía gasto nuevo",
   RUBRO_SOBRE_TOPE: "el rubro quedó sobre su tope",
   RUBRO_DESCONGELADO: "el rubro recuperó el respaldo de sus asignaciones",
   ASIGNADO_SUPERA_TOPE: "lo asignado al rubro superaba su tope",
+  SALDO_RUBRO_NO_COINCIDE:
+    "el saldo del rubro no coincidía con la suma de sus compras",
+  // Compras.
+  ASIGNACION_A_RESERVA:
+    "el rubro elegido era la reserva, que no admite asignaciones directas",
+  ASIGNACION_NO_APARTADA:
+    "no había una compra pendiente de aprobación con ese identificador",
+  ASIGNACION_NO_VIGENTE: "no había una compra vigente con ese identificador",
+  ASIGNACION_NO_CONTRATADA: "no había una compra contratada para esa operación",
+  ASIGNACION_CON_PAGOS: "la compra ya tenía pagos",
+  MONTO_NO_CUADRA:
+    "la cantidad por el precio unitario no coincidía con el monto",
+  SEGREGACION_DE_FUNCIONES:
+    "la misma persona ya había intervenido en otra etapa de la compra",
+  // Precio frente a la referencia.
+  PRECIO_SOBRE_REFERENCIA:
+    "el precio unitario superaba la referencia de precios",
+  SOBRECOSTO:
+    "el precio unitario superaba el umbral de sobrecosto sobre la mediana de referencia",
+  PRECIO_SIN_COMPARAR: "no se pudo comparar el precio con la referencia",
+  // Facturas.
   FACTURA_DUPLICADA:
     "ya existía una factura con el mismo emisor, número y tipo, o con el mismo CUFE",
   EMISOR_NO_COINCIDE:
     "el emisor de la factura no corresponde al proveedor contratado",
+  CUFE_INVALIDO: "el CUFE de la factura no tenía un formato válido",
   FACTURADO_SUPERA_ASIGNADO:
     "el total facturado superaba el monto de la compra",
   FACTURA_NO_COINCIDE_DIAN:
-    "el emisor o el monto de la factura no coincidía con la DIAN (consulta simulada)",
+    "el emisor o el monto de la factura no coincidía con la consulta a la DIAN",
   FACTURA_NO_ENCONTRADA_DIAN:
-    "el CUFE de la factura no figuraba en la DIAN (consulta simulada)",
+    "el CUFE de la factura no figuraba en la consulta a la DIAN",
   FACTURA_PARECIDA:
     "había otra factura del mismo emisor por igual valor con hasta siete días de diferencia",
+  FACTURA_NO_EN_REVISION: "la factura no estaba pendiente de revisión",
+  // Entregas y pagos.
   FACTURA_NO_LIBERADA:
-    "la factura no estaba registrada o tenía una revisión pendiente",
+    "no había una factura registrada y sin revisión pendiente que pagar",
   SIN_RECIBIDO: "faltaba el registro de la entrega",
   SIN_SALDO_PAGABLE: "no había saldo por pagar con las entregas registradas",
   PAGO_SUPERA_ASIGNADO: "el giro superaba el saldo pendiente de la compra",
   PAGO_SUPERA_CONTRATADO: "el giro superaba el saldo contratado del rubro",
-  ENTREGA_PARCIAL: "la entrega registrada es menor que la esperada",
+  ENTREGA_PARCIAL: "la entrega registrada era menor que la esperada",
+  CANTIDAD_ESPERADA_NO_COINCIDE:
+    "la cantidad esperada no coincidía con la ya registrada para la compra",
   RECIBIDO_SUPERA_ESPERADO:
     "la suma de las entregas superaba la cantidad esperada",
-  SEGREGACION_DE_FUNCIONES:
-    "una misma persona no puede intervenir en dos etapas de la misma compra",
+  // Proveedores.
+  PROVEEDOR_DUPLICADO: "ya había un proveedor inscrito con ese documento",
+  PROVEEDOR_NO_EN_REVISION: "el proveedor no estaba pendiente de revisión",
   PROVEEDOR_ACTIVIDAD_AJENA:
     "la actividad registrada del proveedor no corresponde al rubro",
   PROVEEDOR_EN_REVISION: "el proveedor seguía en revisión",
@@ -118,22 +159,23 @@ export const CONDICIONES: Readonly<Record<string, string>> = {
   PROVEEDOR_NO_HABILITADO:
     "el proveedor no estaba habilitado para esta operación",
   PROVEEDOR_LISTA_RESTRICTIVA:
-    "el proveedor figura en una lista restrictiva (consulta simulada)",
+    "el proveedor figura en una lista restrictiva (control simulado)",
   PROVEEDOR_CON_ANTECEDENTES:
-    "la fuente reporta antecedentes del proveedor (consulta simulada)",
-  PROVEEDOR_SOBRE_MAXIMO: "el monto superaba el máximo del proveedor",
-  EMPRESA_RECIENTE: "la empresa del proveedor es de constitución reciente",
-  SIN_EXPERIENCIA: "el proveedor no registra contratos previos",
+    "una fuente consultada reporta antecedentes o sanciones del proveedor",
+  PROVEEDOR_SOBRE_MAXIMO: "la suma asignada al proveedor superaba su máximo",
+  NIT_INVALIDO: "el NIT o su dígito de verificación era inválido",
+  EMPRESA_RECIENTE:
+    "la empresa del proveedor tenía menos de doce meses de constituida",
+  SIN_EXPERIENCIA: "el proveedor no reportó contratos previos",
   SIN_BENEFICIARIOS_FINALES: "el proveedor no declaró beneficiarios finales",
   CAPACIDAD_FINANCIERA:
-    "el monto superaba la última cifra financiera reportada del proveedor (consulta simulada)",
-  PRECIO_SOBRE_REFERENCIA:
-    "el precio unitario superaba la referencia de precios",
-  SOBRECOSTO:
-    "el precio unitario superaba varias veces la mediana de referencia",
-  PRECIO_SIN_COMPARAR: "no había precio de referencia para comparar",
-  VERIFICACION_NO_DISPONIBLE:
-    "una verificación externa (simulada) no pudo completarse",
+    "el monto superaba la última cifra financiera reportada del proveedor",
+  VERIFICACION_NO_DISPONIBLE: "una verificación externa no pudo completarse",
+  // Necesidades y agente.
+  NECESIDAD_DUPLICADA:
+    "ya se había reportado ese bien en el municipio con la misma unidad",
+  MUNICIPIO_NO_CORRESPONDE:
+    "el municipio indicado no se pudo validar contra DIVIPOLA",
   AGENTE_NOTA: "el agente dejó una nota para revisión humana",
 };
 
@@ -183,21 +225,28 @@ function resultado(alerta: Pick<AlertaVista, "accion" | "decision" | "nivel">) {
     : `${mayuscula(objeto)} se registró con una alerta de revisión`;
 }
 
+/**
+ * El código canónico de una regla conocida (sin espacios alrededor, en
+ * mayúsculas), o null si el texto guardado no es ninguna.
+ */
+export function codigoConocido(codigo: string): string | null {
+  const canonico = codigo.trim().toUpperCase();
+  return Object.hasOwn(CONDICIONES, canonico) ? canonico : null;
+}
+
 /** El hecho de una alerta: el resultado registrado y la condición de su regla. */
 export function hechoDe(
   alerta: Pick<AlertaVista, "accion" | "decision" | "nivel" | "codigo">,
 ): string {
-  const condicion = Object.hasOwn(CONDICIONES, alerta.codigo)
-    ? CONDICIONES[alerta.codigo]
-    : null;
-  return condicion
-    ? `${resultado(alerta)}: ${condicion}.`
+  const codigo = codigoConocido(alerta.codigo);
+  return codigo
+    ? `${resultado(alerta)}: ${CONDICIONES[codigo]}.`
     : `${resultado(alerta)} por una regla.`;
 }
 
-/** La regla que se publica: el código si es conocido; si no, una etiqueta. */
+/** La regla que se publica: el código canónico si es conocido; si no, una etiqueta. */
 export function reglaDe(codigo: string): string {
-  return Object.hasOwn(CONDICIONES, codigo) ? codigo : REGLA_NO_CATALOGADA;
+  return codigoConocido(codigo) ?? REGLA_NO_CATALOGADA;
 }
 
 const NIVELES: Record<AlertaVista["nivel"], { nombre: string; punto: string }> =
@@ -311,7 +360,7 @@ function alertaPublica(
     fecha: formatearDia(alerta.fecha),
     compra: alerta.compraId ? referenciaCompra(alerta.compraId) : null,
     compraId: alerta.compraId,
-    rubro: alerta.rubroCodigo ? (rubros.get(alerta.rubroCodigo) ?? null) : null,
+    rubro: alerta.rubroClave ? (rubros.get(alerta.rubroClave) ?? null) : null,
   };
 }
 
@@ -367,7 +416,7 @@ export async function leerVistaCiudadana(
   const { vista } = pagina;
 
   const nombresRubro = new Map(
-    vista.opciones.rubros.map((r) => [r.codigo, r.nombre]),
+    vista.opciones.rubros.map((r) => [r.clave, r.nombre]),
   );
   const alertas = vista.alertas.map((a) => alertaPublica(a, nombresRubro));
   const compras: CompraPublica[] = vista.compras.map(
@@ -419,7 +468,7 @@ export async function leerVistaCiudadana(
     vista,
     seleccion: {
       aportante: filtro.aportante?.actorId ?? null,
-      rubro: filtro.rubro?.codigo ?? null,
+      rubro: filtro.rubro?.clave ?? null,
       estado: filtro.estado,
       compra,
     },

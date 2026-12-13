@@ -7,6 +7,7 @@ import {
   ESTADOS,
   enlaceVista,
   formatearDia,
+  REGLA_NO_CATALOGADA,
   type VistaCiudadana,
 } from "@/lib/vista";
 
@@ -63,7 +64,7 @@ export function Filtros({ datos }: { datos: VistaCiudadana }) {
         >
           <option value="">Todos los rubros</option>
           {vista.opciones.rubros.map((r) => (
-            <option key={r.codigo} value={r.codigo}>
+            <option key={r.clave} value={r.clave}>
               {r.nombre}
             </option>
           ))}
@@ -215,12 +216,12 @@ export function PorRubro({ datos }: { datos: VistaCiudadana }) {
   return (
     <ul className="flex flex-col divide-y divide-linea border-y border-linea">
       {vista.porRubro.map((r) => (
-        <li key={r.codigo} className="flex flex-col gap-2 py-3">
+        <li key={r.clave} className="flex flex-col gap-2 py-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <Link
               href={enlaceVista({
                 aportante: seleccion.aportante ?? undefined,
-                rubro: seleccion.rubro === r.codigo ? undefined : r.codigo,
+                rubro: seleccion.rubro === r.clave ? undefined : r.clave,
                 estado: seleccion.estado ?? undefined,
               })}
               className={`text-[15px] ${ENLACE}`}
@@ -285,9 +286,13 @@ function Alerta({ alerta }: { alerta: AlertaPublica }) {
           {alerta.nivelNombre}
         </span>
         <span className="font-mono">{alerta.fecha}</span>
-        <span>
-          Regla <span className="font-mono">{alerta.regla}</span>
-        </span>
+        {alerta.regla === REGLA_NO_CATALOGADA ? (
+          <span>{REGLA_NO_CATALOGADA}</span>
+        ) : (
+          <span>
+            Regla <span className="font-mono">{alerta.regla}</span>
+          </span>
+        )}
       </p>
       <p className="text-[15px]">{alerta.hecho}</p>
       {alerta.compra || alerta.rubro ? (

@@ -5,7 +5,11 @@
  * tablero y con el flujo, y que nada nombra a una persona natural.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
+import {
+  ACCIONES,
+  digitoVerificacionNit,
+  type Rol,
+} from "@control-vivo/ontology";
 import { usarPausaDeInstantaneaEnPruebas } from "../db";
 import { conTransaccion, ejecutar } from "../index";
 import {
@@ -16,9 +20,11 @@ import {
 import { totalesFacturados } from "./facturado";
 import { flujoDelFondo } from "./flujo";
 import {
+  clavesDeRubros,
   ETAPAS_VISTA,
   leerPaginaPublica,
   leerVistaPublica,
+  SUJETO_DE_ACCION,
   type VistaPublica,
 } from "./vista";
 
@@ -56,6 +62,19 @@ async function accion(
 }
 
 let ws: string;
+/**
+ * Códigos de rubro con forma de documento (el caso del revisor): un nombre
+ * neutro y un número de cédula o de NIT en el código. Ninguno sale.
+ */
+const CODIGOS = {
+  agua: "CC7766554433",
+  // Código estatutario: la regla de actividad del proveedor lo lee.
+  alojamiento: "ALOJAMIENTO",
+  aguaBis: "TI 99887766",
+};
+const rubroIds = { agua: "", alojamiento: "", aguaBis: "" };
+/** Clave pública de cada rubro, leída de vuelta por la vista. */
+const claves = { agua: "", alojamiento: "", aguaBis: "" };
 let gobernacion: string;
 let donante: string;
 const ids = { a1: "", a2: "", a3: "" };
@@ -110,8 +129,12 @@ beforeAll(async () => {
         "coordinador",
       )
     ).rubroId;
-  const agua = await rubro("AGUA", "Agua y saneamiento", 1);
-  const alojamiento = await rubro("ALOJAMIENTO", "Alojamiento temporal", 2);
+  const agua = await rubro(CODIGOS.agua, "Agua y saneamiento", 1);
+  const alojamiento = await rubro(
+    CODIGOS.alojamiento,
+    "Alojamiento temporal",
+    2,
+  );
   await accion(
     ws,
     "topes.definir",
@@ -124,6 +147,9 @@ beforeAll(async () => {
     },
     "coordinador",
   );
+  // Un tercer rubro, sin cupo, cuyo nombre da el mismo slug que el primero.
+  const aguaBis = await rubro(CODIGOS.aguaBis, "Agua y Saneamiento", 3);
+  Object.assign(rubroIds, { agua, alojamiento, aguaBis });
   const inscribir = async (
     razonSocial: string,
     numero: string,
@@ -247,6 +273,14 @@ beforeAll(async () => {
     "ordenador",
   );
   expect(bloqueado.decision).toBe("bloqueado");
+  // Ida y vuelta: cada clave publicada elige un rubro; se guarda cuál.
+  for (const opcion of (await leer()).opciones.rubros) {
+    const elegido = (await leer({ rubro: opcion.clave })).filtro.rubro;
+    const nombre = Object.entries(rubroIds).find(
+      ([, id]) => id === elegido?.rubroId,
+    )?.[0] as keyof typeof claves;
+    claves[nombre] = opcion.clave;
+  }
 }, espera);
 
 afterAll(async () => {
@@ -395,9 +429,11 @@ describe("leerVistaPublica", () => {
   });
 
   test("rubro y estado recortan compras, cifras y alertas", async () => {
-    const alojamiento = await leer({ rubro: "ALOJAMIENTO" });
+    const alojamiento = await leer({ rubro: claves.alojamiento });
     expect(compras(alojamiento)).toEqual([ids.a2]);
-    expect(alojamiento.porRubro.map((r) => r.codigo)).toEqual(["ALOJAMIENTO"]);
+    expect(alojamiento.porRubro.map((r) => r.clave)).toEqual([
+      "alojamiento-temporal",
+    ]);
     expect(codigos(alojamiento)).toEqual([
       "CUPO_EXCEDIDO",
       "PROVEEDOR_ACTIVIDAD_AJENA",
@@ -428,14 +464,14 @@ describe("leerVistaPublica", () => {
   });
 
   test("combinación: aportante y rubro sin compras sigue mostrando el bloqueo que los toca", async () => {
-    const v = await leer({ aportante: gobernacion, rubro: "ALOJAMIENTO" });
+    const v = await leer({ aportante: gobernacion, rubro: claves.alojamiento });
     expect(v.filtro.ignorados).toEqual([]);
     expect(v.seleccion.compras).toBe(0);
     expect(v.porRubro).toEqual([]);
     expect(codigos(v)).toEqual(["CUPO_EXCEDIDO"]);
     const tres = await leer({
       aportante: gobernacion,
-      rubro: "AGUA",
+      rubro: claves.agua,
       estado: "facturado",
     });
     expect(compras(tres)).toEqual([ids.a1]);
@@ -446,15 +482,75 @@ describe("leerVistaPublica", () => {
     const v = await leer();
     const pagos = v.alertas.filter((a) => a.codigo === "FACTURA_NO_LIBERADA");
     expect(
-      pagos.map((a) => [a.compraId, a.rubroCodigo, a.accion, a.decision]),
+      pagos.map((a) => [a.compraId, a.rubroClave, a.accion, a.decision]),
     ).toEqual([
-      [ids.a3, "AGUA", "pago.girar", "bloqueado"],
-      [ids.a3, "AGUA", "pago.girar", "bloqueado"],
+      [ids.a3, claves.agua, "pago.girar", "bloqueado"],
+      [ids.a3, claves.agua, "pago.girar", "bloqueado"],
     ]);
     // La compra ajena (A2, sin facturas) no las muestra; su rubro tampoco.
-    const alojamiento = await leer({ rubro: "ALOJAMIENTO" });
+    const alojamiento = await leer({ rubro: claves.alojamiento });
     expect(codigos(alojamiento)).not.toContain("FACTURA_NO_LIBERADA");
     expect(v.compras.find((c) => c.compraId === ids.a2)?.facturas).toEqual([]);
+  });
+
+  test("la clave pública de un rubro sale de su nombre y vuelve al mismo rubro", async () => {
+    // Las tres claves son distintas; las dos «Agua» se distinguen con «-2».
+    expect(Object.values(claves).sort()).toEqual([
+      "agua-y-saneamiento",
+      "agua-y-saneamiento-2",
+      "alojamiento-temporal",
+    ]);
+    for (const [nombre, clave] of Object.entries(claves)) {
+      const v = await leer({ rubro: clave });
+      expect([nombre, v.filtro.rubro?.rubroId, v.filtro.ignorados]).toEqual([
+        nombre,
+        rubroIds[nombre as keyof typeof rubroIds],
+        [],
+      ]);
+      // Sin distinguir mayúsculas ni espacios alrededor.
+      const mayusculas = await leer({ rubro: ` ${clave.toUpperCase()} ` });
+      expect(mayusculas.filtro.rubro?.rubroId).toBe(v.filtro.rubro?.rubroId);
+    }
+    // El código ya no elige nada: se ignora como cualquier texto.
+    for (const codigo of Object.values(CODIGOS)) {
+      expect((await leer({ rubro: codigo })).filtro.ignorados).toEqual([
+        "rubro",
+      ]);
+    }
+  });
+
+  test("el código de un rubro no sale en ninguna selección", async () => {
+    const selecciones = [
+      {},
+      ...Object.values(claves).map((rubro) => ({ rubro })),
+      ...ETAPAS_VISTA.map((estado) => ({ estado })),
+      ...Object.values(claves).flatMap((rubro) =>
+        ETAPAS_VISTA.map((estado) => ({ rubro, estado })),
+      ),
+      { aportante: gobernacion, rubro: claves.alojamiento },
+      ...Object.values(CODIGOS).map((rubro) => ({ rubro })),
+    ];
+    for (const filtro of selecciones) {
+      const pagina = JSON.stringify(
+        (await leerPaginaPublica(ws, filtro))?.vista,
+      );
+      for (const codigo of Object.values(CODIGOS)) {
+        expect([filtro, pagina.includes(codigo)]).toEqual([filtro, false]);
+      }
+    }
+  });
+
+  test("clavesDeRubros: un nombre que ya termina en «-2» conserva su clave", () => {
+    const c = clavesDeRubros([
+      { id: "c", nombre: "Salud 2" },
+      { id: "a", nombre: "Salud" },
+      { id: "b", nombre: "SALUD" },
+    ]);
+    expect([c.get("a"), c.get("b"), c.get("c")]).toEqual([
+      "salud",
+      "salud-3",
+      "salud-2",
+    ]);
   });
 
   test("una sola instantánea: el total del encabezado y el de la vista no se separan con una escritura a mitad", async () => {
@@ -505,5 +601,163 @@ describe("leerVistaPublica", () => {
     const v = await leer({ rubro: "NO-EXISTE", estado: "disponible" });
     expect(v.filtro.ignorados).toEqual(["rubro", "estado"]);
     expect(v.seleccion.compras).toBe(3);
+  });
+});
+
+describe("a qué compra toca una alerta: por el sujeto de su acción", () => {
+  test("la tabla cubre las acciones de compra, factura, recibido y pago, y nada más", () => {
+    const esperado = Object.fromEntries(
+      ACCIONES.map((a) => a.id)
+        .filter((id) => /^(asignacion|factura|recibido|pago)\./.test(id))
+        .map((id) => [id, id.startsWith("asignacion.") ? "compra" : "factura"]),
+    );
+    expect({ ...SUJETO_DE_ACCION } as Record<string, string>).toEqual(esperado);
+  });
+
+  test("una aprobación detenida toca su compra aunque el pedido traiga la factura de otra", async () => {
+    const otro = await base.crearWorkspace("Fondo del sujeto");
+    const actor = async (nombre: string, numero: string) =>
+      (
+        await accion(
+          otro,
+          "actor.registrar",
+          { nombre, tipo: "publico", nit: nit(numero) },
+          "coordinador",
+        )
+      ).actorId;
+    const alcaldia = await actor("Alcaldía del Sujeto", "800300400");
+    const gobierno = await actor("Gobierno del Sujeto", "800500600");
+    for (const actorId of [alcaldia, gobierno]) {
+      await accion(
+        otro,
+        "presupuesto.comprometer",
+        { actorId, montoCop: "50000000", soporte: "Soporte de prueba" },
+        "coordinador",
+      );
+    }
+    const { rubroId } = await accion(
+      otro,
+      "rubro.crear",
+      {
+        codigo: "R1",
+        nombre: "Abrigo",
+        frente: "Atención",
+        urgencia: 1,
+        pisoBps: 0,
+      },
+      "coordinador",
+    );
+    await accion(
+      otro,
+      "topes.definir",
+      { reparto: [{ rubroId, bps: 10000 }], motivo: "Reparto inicial" },
+      "coordinador",
+    );
+    const proveedor = async (
+      razonSocial: string,
+      numero: string,
+      previos: number,
+    ) =>
+      (
+        await accion(
+          otro,
+          "proveedor.inscribir",
+          {
+            nit: nit(numero),
+            tipoPersona: "juridica",
+            razonSocial,
+            actividadCiiu: "3600",
+            fechaConstitucion: "2015-05-02",
+            representanteLegal: "Representante de prueba",
+            beneficiariosFinales: ["Beneficiario de prueba"],
+            contratosPrevios: previos,
+          },
+          "ordenador",
+        )
+      ).proveedorId;
+    const habilitado = await proveedor(
+      "Mantas del Valle S.A.S.",
+      "901666777",
+      3,
+    );
+    // Sin contratos previos: queda en revisión y no se puede aprobar.
+    const enRevision = await proveedor("Abrigos Nuevos S.A.S.", "901888999", 0);
+    const crear = (actorId: string, proveedorId: string) =>
+      accion(
+        otro,
+        "asignacion.crear",
+        {
+          rubroId,
+          actorId,
+          proveedorId,
+          concepto: "Objeto contractual secreto",
+          municipio: "La Colina",
+          montoCop: "10000000",
+          cantidad: "10",
+          unidad: "Unidad",
+        },
+        "ordenador",
+      );
+    // B: del Gobierno, aprobada y facturada.
+    const b = (await crear(gobierno, habilitado)).asignacionId;
+    await accion(otro, "asignacion.aprobar", { asignacionId: b }, "aprobador");
+    const facturaB = await ejecutarAccion(
+      otro,
+      "factura.registrar",
+      {
+        asignacionId: b,
+        nitEmisor: nit("901666777"),
+        numero: "FS-1",
+        cufe: "c".repeat(96),
+        montoCop: "10000000",
+        fecha: "2026-03-01",
+      },
+      "ordenador",
+    );
+    const idFacturaB = (facturaB.datos as { facturaId: string }).facturaId;
+    // A: de la Alcaldía, con el proveedor en revisión.
+    const a = (await crear(alcaldia, enRevision)).asignacionId;
+    // La aprobación de A lleva de paso la factura de B en el pedido.
+    const aprobacion = await ejecutarAccion(
+      otro,
+      "asignacion.aprobar",
+      { asignacionId: a, facturaId: idFacturaB },
+      "aprobador",
+    );
+    expect([
+      aprobacion.decision,
+      aprobacion.alertas.map((x) => x.codigo),
+    ]).toEqual(["bloqueado", ["PROVEEDOR_SIN_PRECALIFICAR"]]);
+    // Y un pago de la factura de B que nombra la compra A en el pedido: la
+    // dirección contraria, resuelta por la factura.
+    await ejecutarAccion(
+      otro,
+      "pago.girar",
+      { facturaId: idFacturaB, asignacionId: a },
+      "aprobador",
+    );
+
+    const v = await leerVistaPublica(otro);
+    const porCodigo = (codigo: string) =>
+      v?.alertas
+        .filter((x) => x.codigo === codigo)
+        .map((x) => [x.accion, x.compraId]);
+    expect(porCodigo("PROVEEDOR_SIN_PRECALIFICAR")).toEqual([
+      ["asignacion.aprobar", a],
+    ]);
+    const pagoDetenido = v?.alertas.filter((x) => x.accion === "pago.girar");
+    expect(pagoDetenido?.length).toBeGreaterThan(0);
+    for (const x of pagoDetenido ?? []) expect(x.compraId).toBe(b);
+    // Bajo el Gobierno (dueño de B) no aparece la aprobación de A.
+    const soloGobierno = await leerVistaPublica(otro, { aportante: gobierno });
+    expect(soloGobierno?.alertas.map((x) => x.accion)).not.toContain(
+      "asignacion.aprobar",
+    );
+    const soloAlcaldia = await leerVistaPublica(otro, { aportante: alcaldia });
+    expect(
+      soloAlcaldia?.alertas
+        .filter((x) => x.accion === "asignacion.aprobar")
+        .map((x) => x.compraId),
+    ).toEqual([a]);
   });
 });
