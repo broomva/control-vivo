@@ -82,7 +82,7 @@ function Cobertura({ fuente }: { fuente: string }) {
         ))}
       </dl>
       <p>
-        La simulación usa topes de prueba y rubros estimados. Los resultados
+        El motor usa topes de simulación y rubros estimados. Los resultados
         describen cómo habría decidido el motor. SECOP no informa estos
         bloqueos.
       </p>

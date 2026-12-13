@@ -102,6 +102,13 @@ function Ofertas({ fuente, ids }: { fuente: string; ids: Set<string> }) {
     n: grupos.get(i)?.length ?? 0,
   }));
   const modalidades = Map.groupBy(procesos, (p) => p.modalidad);
+  const sinOfertas = grupos.get(0) ?? [];
+  const directas = sinOfertas.filter(
+    (p) => p.modalidad === "Contratación directa",
+  ).length;
+  const especiales = sinOfertas.filter(
+    (p) => p.modalidad === "Contratación régimen especial",
+  ).length;
   const sinDato = grupos.get(null)?.length ?? 0;
   return (
     <Panel
@@ -113,8 +120,10 @@ function Ofertas({ fuente, ids }: { fuente: string; ids: Set<string> }) {
     >
       <div className="mv-grande">{procesos.length} procesos</div>
       <p>
-        {cantidades[0].n} con cero ofertas registradas · {sinDato} sin dato.
-        Varios contratos pueden compartir proceso.
+        De los {sinOfertas.length} procesos con cero ofertas registradas,{" "}
+        {directas} son de contratación directa y {especiales} de régimen
+        especial, modalidades en las que aquí no se esperan ofertas. Hay{" "}
+        {sinDato} procesos sin dato. Varios contratos pueden compartir proceso.
       </p>
       <div className="mv-histograma mv-ofertas" aria-hidden="true">
         {cantidades.map(({ n, ofertas: i }) => (

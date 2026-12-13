@@ -151,8 +151,10 @@ export function Geografia({
             })}
           </svg>
           <p>
-            El IPM describe las condiciones previas al sismo. El valor por hogar
-            no mide transferencias a las familias.
+            El valor se atribuye al municipio de la entidad contratante. La
+            entrega puede ocurrir en otro lugar. El IPM describe las condiciones
+            previas al sismo. El valor por hogar no mide transferencias a las
+            familias.
           </p>
           <Tabla
             titulo="Ver municipios"
