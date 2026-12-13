@@ -190,10 +190,16 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
     clave = "",
     padre = "",
     grupo?: (typeof evidencia.grupos)[number],
-  ) {
+    columnas?: Map<string, bigint[]>,
+  ): bigint | undefined {
     if (Array.isArray(valor)) {
-      if (!campoExcluido.test(clave) || clave === "rubros")
-        for (const item of valor) visitar(item, clave, padre);
+      if (campoExcluido.test(clave)) return;
+      const porClave = new Map<string, bigint[]>();
+      for (const item of valor)
+        visitar(item, clave, padre, undefined, porClave);
+      for (const columna of porClave.values()) {
+        if (columna.length > 1) evidencia.montosPorColumna.push(columna);
+      }
     } else if (valor && typeof valor === "object") {
       if (
         campoExcluido.test(clave) &&
@@ -216,8 +222,23 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
         evidencia.numeros.conteo.add(String(totalCoincidencias - mostrados));
       }
       const medidas: (typeof evidencia.grupos)[number] = [];
-      for (const [campo, dato] of Object.entries(valor))
-        visitar(dato, campo, clave, medidas);
+      const totales: bigint[] = [];
+      const detalles: bigint[] = [];
+      for (const [campo, dato] of Object.entries(valor)) {
+        // Solo una hoja COP devuelve monto. Los objetos y listas anidados
+        // registran sus propios pares sin aportar montos al nivel superior.
+        const monto = visitar(dato, campo, clave, medidas);
+        if (monto === undefined) continue;
+        const fila = /total/i.test(campo) ? totales : detalles;
+        fila.push(monto);
+        if (columnas) {
+          const columna = columnas.get(campo) ?? [];
+          columna.push(monto);
+          columnas.set(campo, columna);
+        }
+      }
+      if (totales.length > 1) evidencia.montosPorObjeto.push(totales);
+      if (detalles.length > 1) evidencia.montosPorObjeto.push(detalles);
       if (medidas.length > 1) evidencia.grupos.push(medidas);
     } else if (
       typeof valor === "number" ||
@@ -237,7 +258,7 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
           registrarTexto(evidencia, texto);
         else if (/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(texto))
           evidencia.fechasExactas.add(texto.slice(0, 10));
-        else registrarMedida(evidencia, texto, clave, padre, grupo);
+        else return registrarMedida(evidencia, texto, clave, padre, grupo);
       }
     }
   }

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { identidadCuenta } from "@/components/mesa/cuenta";
@@ -7,6 +8,10 @@ import { redirect } from "next/navigation";
 import { Navegacion } from "@/components/navegacion";
 import { sesionActual } from "@/lib/sesion";
 import { salir } from "../entrar/acciones";
+
+export const metadata: Metadata = {
+  title: "Mesa de Control · Control Vivo",
+};
 
 export default async function LayoutMesa({ children }: LayoutProps<"/mesa">) {
   const sesion = await sesionActual();
