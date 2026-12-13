@@ -158,7 +158,7 @@ export async function construirNecesidad(
 if (import.meta.main) {
   const clave = process.env.CROMA_API_KEY;
   if (!clave) throw new Error("Falta la credencial de Croma.");
-  const directorio = join(import.meta.dir, "../../public/datos/sismo");
+  const directorio = join(import.meta.dir, "../../apps/web/public/datos/sismo");
   const cliente = limitarLlamadas(async (ruta, filtros) => {
     const respuesta = await fetch(`https://api.croma.run${ruta}`, {
       method: "POST",

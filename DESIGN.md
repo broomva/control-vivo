@@ -1,6 +1,6 @@
 # Control Vivo
 
-La interfaz de gasto de emergencia usa los temas de Croma según la preferencia del sistema, con el tema claro por defecto. El atributo `data-theme` en la raíz permite fijar `light` o `dark`. La Vista ciudadana y la Mesa de Control comparten Geist Sans y Geist Mono del layout raíz, el vocabulario de la ontología y los tokens de [app/globals.css](app/globals.css). Los nombres de utilidad de Tailwind traducen esos tokens al dominio. El Atlas se integra en ambas navegaciones. Sus lienzos y mapas leen las mismas variables que los textos.
+La interfaz de gasto de emergencia usa los temas de Croma según la preferencia del sistema, con el tema claro por defecto. El atributo `data-theme` en la raíz permite fijar `light` o `dark`. La Vista ciudadana y la Mesa de Control comparten Geist Sans y Geist Mono del layout raíz, el vocabulario de la ontología y los tokens de [apps/web/app/globals.css](apps/web/app/globals.css). Los nombres de utilidad de Tailwind traducen esos tokens al dominio. El Atlas se integra en ambas navegaciones. Sus lienzos y mapas leen las mismas variables que los textos.
 
 ## Estructura
 

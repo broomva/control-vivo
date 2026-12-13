@@ -4,7 +4,7 @@
  * El agente nunca toca la base de datos: solo lee por `/api/lecturas/*` y
  * escribe por `/api/actions/:actionId`. Envía únicamente
  * `Authorization: Bearer <CONTROL_VIVO_AGENTE_TOKEN>` y ninguna cabecera de
- * rol ni de workspace. El servidor (`lib/sesion.ts`) valida ese token en
+ * rol ni de workspace. El servidor (`apps/web/lib/sesion.ts`) valida ese token en
  * tiempo constante contra `CONTROL_VIVO_AGENTE_TOKEN` (mínimo 32 caracteres,
  * sin espacios) y asigna el rol `service_agent` y el espacio configurado en
  * `CONTROL_VIVO_AGENTE_WORKSPACE`.

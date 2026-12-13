@@ -12,7 +12,11 @@
  * declarada persona jurídica aparece con nombre (`partePublica`, ontología);
  * las demás van juntas en el nodo «Personas naturales», sin nombre ni documento.
  */
-import { partePublica, type RegistroParte } from "@control-vivo/ontology";
+import {
+  bloqueoPorEstadoProveedor,
+  partePublica,
+  type RegistroParte,
+} from "@control-vivo/ontology";
 import type { Tx } from "../db";
 import { conInstantanea } from "../db";
 import { facturaCuentaComoFacturada, facturaEnRevision } from "./facturado";
@@ -169,7 +173,8 @@ interface FilaAsignacion {
   proveedor_id: string;
   razon_social: string;
   verificacion: unknown;
-  proveedor_bloqueado: boolean;
+  estado_proveedor: string;
+  en_lista_restrictiva: boolean;
   esperada: string | null;
   recibida: string | null;
   facturado_cop: string;
@@ -282,7 +287,7 @@ async function leerFlujo(
   const asignaciones = await tx.query<FilaAsignacion>(
     `select a.id, a.rubro_id, a.estado, a.monto_cop::text, a.pagado_cop::text,
             p.id as proveedor_id, p.razon_social, p.verificacion,
-            (p.estado = 'rechazado' or coalesce(p.en_lista_restrictiva, false)) as proveedor_bloqueado,
+            p.estado as estado_proveedor, p.en_lista_restrictiva,
             rec.esperada, rec.recibida,
             coalesce(fac.facturado, 0)::text as facturado_cop,
             coalesce(fac.en_revision, 0)::text as factura_en_revision_cop,
@@ -415,7 +420,12 @@ async function leerFlujo(
       facturadoCop: BigInt(fila.facturado_cop),
       facturaEnRevisionCop: BigInt(fila.factura_en_revision_cop),
       apartadaEnRevision: fila.estado === "apartada" && fila.alerta_revision,
-      proveedorBloqueado: fila.proveedor_bloqueado,
+      proveedorBloqueado:
+        bloqueoPorEstadoProveedor(
+          fila.estado_proveedor,
+          fila.en_lista_restrictiva,
+          "habilitado",
+        ) !== null,
     });
     for (const [etapa, etiquetaEtapa] of ETAPAS_FLUJO) {
       const valor = etapas.get(etapa) ?? 0n;

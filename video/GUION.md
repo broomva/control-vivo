@@ -32,7 +32,7 @@ Usar capturas aprobadas de https://control-vivo.vercel.app en la ventana previst
 
 Recortar u ocultar personas, empresas, identificadores, correos y cifras ajenas a la instantánea. Conservar avisos de simulación. El mapa muestra la sede de quien contrata. La constancia documenta el aporte sin atribuirle un pago particular.
 
-Antes de exportar, actualizar la copia de trabajo con la instantánea publicada de `public/datos/sismo/`. Verificar la fecha de corte y los totales del Atlas contra la instantánea y las previas. El filtro textual puede incluir coincidencias incidentales. Ninguna señal implica una conclusión sobre un proveedor.
+Antes de exportar, actualizar la copia de trabajo con la instantánea publicada de `apps/web/public/datos/sismo/`. Verificar la fecha de corte y los totales del Atlas contra la instantánea y las previas. El filtro textual puede incluir coincidencias incidentales. Ninguna señal implica una conclusión sobre un proveedor.
 
 ## Preparar, revisar y exportar
 

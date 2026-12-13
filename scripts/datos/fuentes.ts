@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { consultarPorLista } from "./socrata";
 import { type ContratoInstantanea, pesosDesdeDecimal } from "./transformar";
 
-const dir = join(import.meta.dir, "../../public/datos/sismo");
+const dir = join(import.meta.dir, "../../apps/web/public/datos/sismo");
 
 export async function corte() {
   const contratos: (ContratoInstantanea & { plataforma?: string })[] =
