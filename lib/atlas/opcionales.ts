@@ -26,6 +26,14 @@ export const esquemaEmpresa = z.object({
   senales: z.array(esquemaSenal),
 });
 
+// Códigos retirados por revisión independiente: la página no los muestra aunque
+// la instantánea publicada todavía los traiga.
+const CODIGOS_RETIRADOS = new Set([
+  "ACTIVIDAD_DISTINTA",
+  "MATRICULA_NO_ACTIVA",
+  "SIN_RENOVAR",
+]);
+
 // Una señal dañada no debe descartar las demás ni al proveedor.
 const ficha = esquemaEmpresa.extend({ senales: z.unknown().optional() });
 export function validarProveedores(valor: unknown, fuentes: Fuente[]) {
@@ -50,6 +58,7 @@ export function validarProveedores(valor: unknown, fuentes: Fuente[]) {
         return [];
       }
       const senal = resultado.data;
+      if (CODIGOS_RETIRADOS.has(senal.codigo)) return [];
       if (senal.fuente !== undefined && !ids.has(senal.fuente))
         delete senal.fuente;
       return [senal];
