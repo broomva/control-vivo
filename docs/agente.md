@@ -1,6 +1,6 @@
 # Agente siempre activo de Control Vivo (Vercel eve)
 
-El agente de Control Vivo vive como un proyecto independiente de **Vercel `eve`** en `apps/agente/` (fuera del workspace raíz de Bun para aislar sus dependencias y su versión de TypeScript). Opera 24/7 como cuenta de servicio bajo el rol `service_agent`.
+El agente de Control Vivo vive como un proyecto independiente de **Vercel `eve`** en `apps/agente/` (miembro del workspace de Bun, con su propia versión de TypeScript). Opera 24/7 como cuenta de servicio bajo el rol `service_agent`.
 
 ## Principios de arquitectura
 
@@ -60,9 +60,9 @@ Todos usan `resolverSesion` (responden `401 SIN_SESION` sin sesión), exigen `wo
 
 Requisitos: **Node >= 24** (`nvm use 24`) y **Bun**.
 
-1. Instalar dependencias del agente (aislado de la raíz):
+1. Instalar las dependencias desde la raíz del repositorio:
    ```sh
-   cd apps/agente && bun install
+   bun install
    ```
 2. Verificar composición, tipos y compilación:
    ```sh
@@ -83,7 +83,7 @@ Requisitos: **Node >= 24** (`nvm use 24`) y **Bun**.
 
 El agente se despliega como un **proyecto de Vercel separado** apuntando al subdirectorio `apps/agente/` (`eve` no se autodetecta como framework en Vercel; usa `"build": "eve build"`).
 
-1. Crear o vincular un proyecto Vercel dedicado (`control-vivo-agente`) con Root Directory `apps/agente` y Node.js `24.x`.
+1. Crear o vincular un proyecto Vercel dedicado (`control-vivo-agente`) con Root Directory `apps/agente`, acceso a archivos externos a ese directorio y Node.js `24.x`.
 2. Configurar las variables de entorno en Vercel:
    - `ANTHROPIC_API_KEY`
    - `CONTROL_VIVO_URL`
