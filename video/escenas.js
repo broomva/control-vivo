@@ -1,5 +1,9 @@
 // Cada cuadro se reconstruye desde el tiempo absoluto. Coordenadas en píxeles de salida.
-const ctx = document.querySelector("canvas").getContext("2d");
+// Mantener el mismo rasterizado de las letras grandes al saltar al cierre
+// y al recorrer todos los cuadros. El lienzo también se relee para el vidrio.
+const ctx = document.querySelector("canvas").getContext("2d", {
+  willReadFrequently: true,
+});
 const paper = "#fdfcfc",
   ink = "#09090b",
   muted = "#59544f",
