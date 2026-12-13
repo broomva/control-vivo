@@ -8,6 +8,12 @@ import inversion from "@/public/datos/sismo/inversion.json";
 import proveedores from "@/public/datos/sismo/proveedores.json";
 import informe from "@/public/datos/sismo/reproduccion.json";
 import { Control } from "./control";
+import {
+  fuenteCorte,
+  nombresPublicos,
+  sedes,
+  senalesProveedores,
+} from "./corte";
 import { Ejecucion } from "./ejecucion";
 import { Participantes } from "./participantes";
 
@@ -83,4 +89,47 @@ test("los indicadores publicados de concentración, cobertura, ofertas y BPIN co
   expect(textos("#competencia > p")[0]).toContain(
     `${ceros.length} procesos con cero ofertas registradas, ${directas} son de contratación directa y ${especiales} de régimen especial`,
   );
+});
+
+test("el recorrido conserva las sedes, los importes y las señales únicas por proveedor", async () => {
+  const datos = await instantanea((archivo) =>
+    readFile(
+      join(import.meta.dir, "../../public/datos/sismo", `${archivo}.json`),
+      "utf8",
+    ),
+  );
+  if (!datos) throw new Error("Falta el corte público");
+  const limpio = nombresPublicos(datos);
+  const lugares = sedes(limpio);
+  expect(lugares.length).toBe(datos.meta.totales.municipios);
+  expect(lugares.reduce((a, s) => a + BigInt(s.valorCop), 0n)).toBe(
+    BigInt(datos.meta.totales.valorCop),
+  );
+  const { cantidad, grupos } = senalesProveedores(limpio);
+  const marcados = limpio.proveedores.filter((p) => p.senales.length);
+  expect(cantidad).toBe(marcados.length);
+  for (const [codigo, n] of grupos) {
+    expect(n).toBe(
+      marcados.filter((p) => p.senales.some((s) => s.codigo === codigo)).length,
+    );
+  }
+  const primero = marcados[0];
+  const repetido = {
+    ...primero,
+    senales: [primero.senales[0], primero.senales[0]],
+  };
+  expect(
+    senalesProveedores({ ...datos, proveedores: [repetido] }).grupos.get(
+      primero.senales[0].codigo,
+    ),
+  ).toBe(1);
+  expect(
+    fuenteCorte({
+      ...datos,
+      contratos: [
+        ...datos.contratos,
+        { ...datos.contratos[0], plataforma: "secop_i" },
+      ],
+    }),
+  ).toContain("SECOP I y II");
 });

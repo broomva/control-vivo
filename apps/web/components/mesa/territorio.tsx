@@ -14,11 +14,13 @@ export function Geografia({
   fuente,
   censo,
   ampliado,
+  publico = false,
 }: {
   sedes: Sede[];
   fuente: string;
   censo?: string;
   ampliado: boolean;
+  publico?: boolean;
 }) {
   const [codigo, elegir] = useState("");
   const lugar = sedes.find((s) => s.divipola === codigo) ?? sedes[0];
@@ -44,9 +46,9 @@ export function Geografia({
       <Panel
         id="territorio"
         clase="mv-siete"
-        titulo="Territorio"
+        titulo="¿Dónde se contrató?"
         fuente={`${fuente} · Natural Earth · DANE DIVIPOLA (CC BY-SA 4.0)`}
-        vista="cobertura"
+        vista={publico ? null : "cobertura"}
       >
         <div className="mv-linea">
           <strong>{sedes.length} municipios</strong>
@@ -80,7 +82,7 @@ export function Geografia({
           clase="mv-cinco"
           titulo="Pobreza y contratación"
           fuente={`${fuente} · ${censo}`}
-          vista="cobertura"
+          vista={publico ? null : "cobertura"}
         >
           <div className="mv-linea">
             <strong>{puntos.length} cruces</strong>
@@ -170,15 +172,19 @@ export function Geografia({
       <div className="mv-ampliar">
         <Link
           href={
-            ampliado
-              ? "/mesa#territorio"
-              : `/mesa?detalle=territorio&municipio=${lugar.divipola}#municipios`
+            publico
+              ? `/atlas?vista=territorio&municipio=${lugar.divipola}`
+              : ampliado
+                ? "/mesa#territorio"
+                : `/mesa?detalle=territorio&municipio=${lugar.divipola}#municipios`
           }
           prefetch={false}
         >
-          {ampliado
-            ? "Cerrar detalle municipal ↑"
-            : `Explorar los contratos de ${lugar.municipio} ↓`}
+          {publico
+            ? `Ver contratos de ${lugar.municipio} en el Atlas ↗`
+            : ampliado
+              ? "Cerrar detalle municipal ↑"
+              : `Explorar los contratos de ${lugar.municipio} ↓`}
         </Link>
       </div>
     </>

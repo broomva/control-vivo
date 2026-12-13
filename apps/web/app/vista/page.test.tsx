@@ -40,3 +40,27 @@ for (const q of ["", "CALIMA", ["CALIMA", "PEREIRA"]]) {
     ).toEqual(esperados.slice(0, 20).map((c) => c.id));
   });
 }
+
+test("el tablero ciudadano ordena las preguntas sin enlazar a operaciones privadas", async () => {
+  const html = renderToStaticMarkup(await Vista());
+  const ids = [
+    "dinero",
+    "territorio",
+    "actores",
+    "revision",
+    "motor",
+    "expedientes",
+  ];
+  let anterior = -1;
+  for (const id of ids) {
+    expect(html).toContain(`href="#${id}"`);
+    const posicion = html.indexOf(`id="${id}"`);
+    expect(posicion).toBeGreaterThan(anterior);
+    anterior = posicion;
+  }
+  expect(html).toContain("Seguir el dinero");
+  expect(html).toContain("Sin evaluar");
+  expect(html).not.toContain('href="/mesa');
+  expect(html).not.toContain("SIN_MAPEO");
+  expect(html).not.toContain("Ver mi fondo");
+});

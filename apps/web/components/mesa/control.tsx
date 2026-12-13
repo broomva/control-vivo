@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   leerReglas,
   type Resultado,
@@ -6,6 +7,7 @@ import {
 import type { Sismo } from "@/lib/atlas/sismo";
 import { formatearPorcentaje, proporcionBps } from "@/lib/formato";
 import informe from "@/public/datos/sismo/reproduccion.json";
+import { senalesProveedores } from "./corte";
 import { Monto, Panel, Tabla } from "./panel";
 
 const motivos = {
@@ -149,6 +151,7 @@ function Semanas({ fuente }: { fuente: string }) {
   return (
     <Panel
       id="semanas"
+      clase="mv-siete"
       titulo="Decisiones simuladas por semana de firma"
       fuente={fuente}
       vista={null}
@@ -196,21 +199,98 @@ function Semanas({ fuente }: { fuente: string }) {
 export async function Control({
   datos,
   fuente,
+  decisiones,
 }: {
+  decisiones?: ReactNode;
   datos: Sismo;
   fuente: string;
 }) {
   const reglas = await leerReglas(datos);
+  const { cantidad, grupos } = senalesProveedores(datos);
   const simulacion =
     datos.reproduccion?.corteDatos === informe.corteDatos &&
     datos.reproduccion.motorCommit === informe.motorCommit;
   return (
     <>
-      {simulacion && <Cobertura fuente={fuente} />}
+      <header id="revision" className="mv-pregunta">
+        <h2>¿Qué requiere revisión?</h2>
+        <p>
+          El tope de cada rubro cambia con los aportes al fondo. Si el nuevo
+          tope queda por debajo de lo usado, se congelan las nuevas
+          asignaciones.
+        </p>
+        {!decisiones && (
+          <p>SECOP no publica los cupos ni las alertas internas de la Mesa.</p>
+        )}
+      </header>
+      {decisiones}
+      <Panel
+        id="senales"
+        clase={reglas.length ? "mv-cinco" : ""}
+        titulo="Señales en registros públicos"
+        fuente={`${fuente} · RUES`}
+        vista={null}
+      >
+        {datos.proveedores.length ? (
+          <>
+            <div className="mv-grande">
+              {cantidad} de {datos.proveedores.length}
+            </div>
+            <p>
+              Proveedores jurídicos con al menos una señal. Una misma empresa
+              puede aparecer en varias categorías.
+            </p>
+            {Array.from(grupos, ([codigo, n]) => (
+              <div key={codigo} className="mv-senal">
+                <div className="mv-linea">
+                  <span>
+                    {codigo === "EMPRESA_RECIENTE"
+                      ? "Matrícula reciente en el RUES"
+                      : codigo === "REGISTRO_SECOP_POSTERIOR"
+                        ? "Registro en SECOP desde el sismo"
+                        : "Otra señal publicada"}
+                  </span>
+                  <b>{n}</b>
+                </div>
+                <span className="mv-medida">
+                  <i
+                    style={{
+                      width: `${(100 * n) / datos.proveedores.length}%`,
+                    }}
+                  />
+                </span>
+              </div>
+            ))}
+            <a className="mv-accion" href="/atlas?vista=proveedores">
+              Consultar proveedores y fuentes ↗
+            </a>
+          </>
+        ) : (
+          <p>Sin registros de proveedores disponibles.</p>
+        )}
+      </Panel>
       {reglas.length > 0 && (
         <Reglas reglas={reglas} fuente={`${fuente} · RUES`} />
       )}
-      {simulacion && <Semanas fuente={fuente} />}
+      <header id="motor" className="mv-pregunta">
+        <h2>¿Qué habría decidido el motor?</h2>
+        {simulacion && datos.reproduccion ? (
+          <p>
+            En la simulación,{" "}
+            {datos.reproduccion.totales.revision.soloPorDatoNoPublico.n}{" "}
+            contratos pasarían a revisión solo por falta de datos públicos.{" "}
+            <a href="/atlas">Ver parámetros en el Atlas ↗</a>
+          </p>
+        ) : (
+          <p>No hay una reproducción verificada para este corte.</p>
+        )}
+      </header>
+      {simulacion && (
+        <>
+          <Cobertura fuente={`Motor de Control Vivo · ${fuente}`} />
+          <Semanas fuente={`Motor de Control Vivo · ${fuente}`} />
+        </>
+      )}
     </>
   );
 }
