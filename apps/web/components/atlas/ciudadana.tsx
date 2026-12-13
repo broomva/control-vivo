@@ -28,7 +28,7 @@ export function Ciudadana({
                 key={href}
                 href={href}
                 aria-current={activo ? "page" : undefined}
-                className={`inline-flex h-9 items-center rounded-full px-4 text-[14px] font-medium ${activo ? "bg-tinta text-white" : "text-tinta-suave hover:bg-tenue"}`}
+                className={`inline-flex min-h-11 items-center rounded-full px-4 text-[14px] font-medium ${activo ? "bg-tinta text-white" : "text-tinta-suave hover:bg-tenue"}`}
               >
                 {texto}
               </Link>
@@ -37,7 +37,7 @@ export function Ciudadana({
         </nav>
         <Link
           href="/entrar"
-          className="inline-flex h-9 items-center rounded-full border border-linea bg-superficie px-4 text-[14px] font-medium hover:bg-tenue"
+          className="inline-flex min-h-11 items-center rounded-full border border-linea bg-superficie px-4 text-[14px] font-medium hover:bg-tenue"
         >
           Mesa de Control →
         </Link>

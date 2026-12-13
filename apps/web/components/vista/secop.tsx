@@ -1,93 +1,78 @@
 import { Ciudadana } from "@/components/atlas/ciudadana";
+import { GrafoSecop } from "@/components/grafo/publico";
+import { fuenteCorte, nombresPublicos } from "@/components/mesa/corte";
+import { recorrido } from "@/components/mesa/recorrido";
 import { instantanea } from "@/lib/atlas/instantanea";
-import { explicacionDeAlerta } from "@/lib/atlas/reproduccion";
-import { formatearCop } from "@/lib/formato";
-import facturas from "@/public/datos/sismo/facturas.json";
 import { Contratos } from "./contratos";
+import { paginaContratos } from "./pagina";
 import { DescargaOcds } from "./vista";
+
+export async function buscarContratos(
+  consulta: string,
+  desde: number,
+  huella?: string,
+) {
+  "use server";
+  if (typeof consulta !== "string" || !Number.isSafeInteger(desde) || desde < 0)
+    return null;
+  const corte = await instantanea();
+  if (!corte) return null;
+  return paginaContratos(nombresPublicos(corte), consulta, desde, huella);
+}
 
 export async function VistaSecop({
   searchParams,
 }: {
   searchParams?: PageProps<"/vista">["searchParams"];
 } = {}) {
-  const q = (await searchParams)?.q;
-  const consulta = (Array.isArray(q) ? q[0] : q) ?? "";
-  const datos = await instantanea();
-  if (!datos)
+  const { q, entidad } = (await searchParams) ?? {};
+  const consulta = (Array.isArray(q) ? q[0] : q)?.trim() ?? "";
+  const corte = await instantanea();
+  if (!corte)
     return <Ciudadana>El corte de SECOP aún no está disponible.</Ciudadana>;
-  const { meta, contratos } = datos;
-  const motor = datos.reproduccion;
-  const alertas = new Map(
-    motor?.contratos.map((e) => [
-      e.id,
-      e.alertas.map((codigo, indice) => ({
-        clave: `${codigo}-${indice}`,
-        codigo,
-        hecho: `En la simulación: ${explicacionDeAlerta(codigo, motor)}`,
-      })),
-    ]),
+  const datos = nombresPublicos(corte);
+  const cabecera = (
+    <header className="mv-cabecera">
+      <div>
+        <p>{fuenteCorte(datos)}</p>
+        <h1>Contratos publicados en SECOP</h1>
+        <p className="mv-intro">
+          Consulta quién contrató, con quién y cuánto se ha pagado. La búsqueda
+          de «sismo» o «terremoto» en el texto puede incluir contratos ajenos a
+          la emergencia.
+        </p>
+      </div>
+    </header>
   );
-  const porContrato = Map.groupBy(
-    facturas.fuente.corteDatos === meta.corteDatos ? facturas.registros : [],
-    (f) => f.id,
+  const primera = paginaContratos(datos, consulta, 0);
+  const expedientes = (
+    <section id="expedientes" className="flex flex-col gap-5">
+      <DescargaOcds />
+      <Contratos
+        key={primera.huella}
+        inicial={consulta}
+        primera={primera}
+        cargar={buscarContratos}
+      />
+    </section>
   );
-
-  const { valorCop, facturadoCop, pagadoCop } = meta.totales;
   return (
     <Ciudadana>
-      <section id="vista" className="flex flex-col gap-5">
-        <div>
-          <p className="text-sm text-tinta-suave">
-            SECOP II · Corte del {meta.corteDatos}
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-            Contratos publicados en SECOP
-          </h1>
-          <p className="mt-3 text-tinta-suave">
-            Consulta quién contrató, con quién y cuánto se ha pagado. La
-            búsqueda de «sismo» o «terremoto» en el texto puede incluir
-            contratos ajenos a la emergencia.
-          </p>
-        </div>
-        <p className="text-sm font-semibold">
-          Totales del corte completo · {meta.totales.contratos} contratos
-        </p>
-        <dl className="grid gap-4 border-y border-linea py-5 md:grid-cols-3">
-          {(
-            [
-              ["Contratado", valorCop],
-              ["Facturado", facturadoCop],
-              ["Pagado", pagadoCop],
-            ] as const
-          ).map(([titulo, monto]) => (
-            <div key={titulo}>
-              <dt className="text-sm text-tinta-suave">{titulo}</dt>
-              <dd className="cifra mt-1 text-2xl font-semibold tracking-tight lg:text-3xl">
-                {formatearCop(monto)}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <DescargaOcds />
-      </section>
-      <Contratos
-        inicial={consulta}
-        filas={contratos.map((c) => ({
-          id: c.id,
-          url: c.url,
-          entidad: c.entidad.nombre,
-          municipio: c.entidad.municipio,
-          proveedor: c.proveedor.nombre,
-          firmadoEn: c.firmadoEn,
-          valor: c.valorCop,
-          facturado: c.facturadoCop,
-          pagado: c.pagadoCop,
-          objeto: c.objeto,
-          alertas: alertas.get(c.id),
-          facturas: porContrato.get(c.id),
-        }))}
-      />
+      <div id="vista" className="mv">
+        {cabecera}
+        {consulta && expedientes}
+        {
+          await recorrido({
+            datos,
+            grafo: (
+              <GrafoSecop
+                entidad={typeof entidad === "string" ? entidad : undefined}
+              />
+            ),
+          })
+        }
+        {!consulta && expedientes}
+      </div>
     </Ciudadana>
   );
 }

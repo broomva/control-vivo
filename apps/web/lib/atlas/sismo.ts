@@ -116,6 +116,9 @@ export interface RedFondos {
   enlaces: Enlace[];
 }
 export interface Semana extends Cobertura {
+  inicio?: string;
+  fin?: string;
+  facturadoCop?: string;
   semana: string;
   valorCop: string;
   pagadoCop: string;

@@ -1,9 +1,17 @@
 "use client";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ComponentProps, useEffect, useState } from "react";
-import { Mapa } from "@/components/atlas/mapa";
+import { AlAcercarse } from "@/components/al-acercarse";
 import { formatearCop as cop, mayorCop, proporcionBps } from "@/lib/formato";
 import { Panel, Tabla } from "./panel";
+
+const Mapa = dynamic(
+  () => import("@/components/atlas/mapa").then((m) => m.Mapa),
+  {
+    loading: () => <p>Cargando mapa…</p>,
+  },
+);
 
 type Sede = ComponentProps<typeof Mapa>["lista"][number] & {
   ipm: number | null;
@@ -14,11 +22,13 @@ export function Geografia({
   fuente,
   censo,
   ampliado,
+  publico = false,
 }: {
   sedes: Sede[];
   fuente: string;
   censo?: string;
   ampliado: boolean;
+  publico?: boolean;
 }) {
   const [codigo, elegir] = useState("");
   const lugar = sedes.find((s) => s.divipola === codigo) ?? sedes[0];
@@ -44,9 +54,9 @@ export function Geografia({
       <Panel
         id="territorio"
         clase="mv-siete"
-        titulo="Territorio"
+        titulo="¿Dónde se contrató?"
         fuente={`${fuente} · Natural Earth · DANE DIVIPOLA (CC BY-SA 4.0)`}
-        vista="cobertura"
+        vista={publico ? null : "cobertura"}
       >
         <div className="mv-linea">
           <strong>{sedes.length} municipios</strong>
@@ -63,7 +73,9 @@ export function Geografia({
           </select>
         </div>
         <div className="atlas mv-mapa">
-          <Mapa lista={sedes} seleccion={codigo} elegir={elegir} />
+          <AlAcercarse altura={340} aviso="Mapa de sedes de las entidades">
+            <Mapa lista={sedes} seleccion={codigo} elegir={elegir} />
+          </AlAcercarse>
         </div>
         <p aria-live="polite">
           {lugar.municipio} · {cop(lugar.valorCop)} contratados ·{" "}
@@ -79,12 +91,14 @@ export function Geografia({
           id="necesidad"
           clase="mv-cinco"
           titulo="Pobreza y contratación"
-          fuente={`${fuente} · ${censo}`}
-          vista="cobertura"
+          fuente={censo ? `${fuente} · ${censo}` : fuente}
+          vista={publico ? null : "cobertura"}
         >
           <div className="mv-linea">
-            <strong>{puntos.length} cruces</strong>
-            <span>Valor por hogar ↑</span>
+            <strong>
+              {lugar.porHogar !== null ? cop(lugar.porHogar) : "Sin dato"}
+            </strong>
+            <span>por hogar · {lugar.municipio}</span>
           </div>
           <svg
             className="mv-dispersion"
@@ -151,10 +165,9 @@ export function Geografia({
             })}
           </svg>
           <p>
-            El valor se atribuye al municipio de la entidad contratante. La
-            entrega puede ocurrir en otro lugar. El IPM describe las condiciones
-            previas al sismo. El valor por hogar no mide transferencias a las
-            familias.
+            Cada punto compara el valor contratado por hogar con el índice de
+            pobreza multidimensional (IPM) previo al sismo. El valor por hogar
+            no mide transferencias a las familias.
           </p>
           <Tabla
             titulo="Ver municipios"
@@ -170,15 +183,19 @@ export function Geografia({
       <div className="mv-ampliar">
         <Link
           href={
-            ampliado
-              ? "/mesa#territorio"
-              : `/mesa?detalle=territorio&municipio=${lugar.divipola}#municipios`
+            publico
+              ? `/atlas?vista=territorio&municipio=${lugar.divipola}`
+              : ampliado
+                ? "/mesa#territorio"
+                : `/mesa?detalle=territorio&municipio=${lugar.divipola}#municipios`
           }
           prefetch={false}
         >
-          {ampliado
-            ? "Cerrar detalle municipal ↑"
-            : `Explorar los contratos de ${lugar.municipio} ↓`}
+          {publico
+            ? `Ver contratos de ${lugar.municipio} en el Atlas ↗`
+            : ampliado
+              ? "Cerrar detalle municipal ↑"
+              : `Explorar los contratos de ${lugar.municipio} ↓`}
         </Link>
       </div>
     </>
