@@ -56,6 +56,7 @@ export * from "./lecturas/ocds";
 export * from "./lecturas/presupuesto";
 export * from "./lecturas/vista";
 export * from "./precios";
+export * from "./riesgo";
 export { leerTablero } from "./tablero";
 export {
   INSCRIPCION_SECOP_PROVEEDOR,

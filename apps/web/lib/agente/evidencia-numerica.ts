@@ -95,6 +95,16 @@ const camposConteo = new Set([
   "aviso",
   "urgencia",
   "prioridad",
+  "puntaje",
+  "severidadBase",
+  "pesoAprendido",
+  "factorMonto",
+  "confirmadas",
+  "descartadas",
+  "resueltas",
+  "totalDesenlaces",
+  "peso",
+  "precisionSuavizada",
 ]);
 const contextoNecesidad = new Set([
   "poblacion",
