@@ -49,7 +49,7 @@ function Nota({ nota, conFondo }: { nota: NotaAgente; conFondo: boolean }) {
         {formatearFecha(nota.creadoEn)} · hora de Colombia
       </time>
       <p className="text-[15px] wrap-anywhere">
-        {nota.resumen || "Nota sin resumen."}
+        {nota.resumen.trim() || "Nota sin resumen."}
       </p>
       {enlaces.length > 0 && (
         <p className="flex flex-wrap gap-2">

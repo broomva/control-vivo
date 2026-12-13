@@ -55,7 +55,7 @@ beforeAll(async () => {
   workspaceId = await base.crearWorkspace("Sismo 2026 · contratos reales");
   primera = await reproducirEnEspacio(workspaceId, entrada);
 }, 60_000);
-afterAll(async () => await base.cerrar());
+afterAll(async () => await base.cerrar(), 60_000);
 
 describe("reproducción de contratos reales por el ejecutor", () => {
   test("cada contrato recibe la decisión de reproduccion.json", () => {

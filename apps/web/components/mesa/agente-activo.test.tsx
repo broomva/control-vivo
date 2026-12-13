@@ -82,9 +82,11 @@ test("las referencias repetidas se muestran una sola vez", () => {
 });
 
 test("sin resumen no queda un renglón vacío", () => {
-  expect(html([nota({ resumen: "", referencias: [] })])).toContain(
-    "Nota sin resumen.",
-  );
+  for (const resumen of ["", "  \n  "]) {
+    expect(html([nota({ resumen, referencias: [] })])).toContain(
+      "Nota sin resumen.",
+    );
+  }
 });
 
 test("sin fondo enlaza al grafo de la Mesa porque no hay panel de cupos", () => {
