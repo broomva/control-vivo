@@ -8,12 +8,12 @@ import {
 } from "@control-vivo/kernel";
 import { ROLES } from "@control-vivo/ontology";
 import { type LeerSesionReal, sesionDesdeCabeceras } from "@/lib/sesion";
-import { construirCabeceras } from "../../../agente/agent/lib/cliente";
 import {
   type BaseDePrueba,
   llaveDePrueba,
   prepararBaseDePrueba,
-} from "../../../packages/kernel/src/pruebas";
+} from "../../../../../packages/kernel/src/pruebas";
+import { construirCabeceras } from "../../../../agente/agent/lib/cliente";
 import { GET as getAcciones } from "./acciones/route";
 import { GET as getAlertas } from "./alertas/route";
 import { usarResolvedorSesionEnPruebas } from "./compartido";

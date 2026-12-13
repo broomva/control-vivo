@@ -35,7 +35,7 @@ import {
   listarCompromisos,
 } from "@control-vivo/kernel";
 import { DIVIPOLA, type TipoActor } from "@control-vivo/ontology";
-import { RUBROS } from "../../packages/kernel/scripts/seed";
+import { RUBROS } from "../../../../packages/kernel/scripts/seed";
 
 export const TITULO_CONSTANCIA = "Constancia de aporte";
 export const TITULO_SEGUIMIENTO = "Seguimiento del aporte";
