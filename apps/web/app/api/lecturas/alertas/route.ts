@@ -6,6 +6,7 @@ import {
   respuestaError,
   respuestaJson,
 } from "../compartido";
+import { resumirPaginacionAlertas } from "./paginacion";
 
 const ESTADOS_VALIDOS = new Set(["abierta", "resuelta", "todas"]);
 const CODIGO_RE = /^[A-Z0-9_]{1,64}$/;
@@ -13,7 +14,8 @@ const CODIGO_RE = /^[A-Z0-9_]{1,64}$/;
 /**
  * Alertas del espacio de trabajo. Por defecto devuelve las alertas abiertas;
  * acepta `?desde=<iso>`, `?excluirCodigo=<CODIGO>` (por ejemplo `AGENTE_NOTA`)
- * y devuelve además `ultimaNotaAgente` (cursor de la última ronda registrada).
+ * y devuelve además `ultimaNotaAgente` (cursor de la última ronda registrada),
+ * el `total` real que cumple los filtros, `devueltas`, `limite` y `truncado`.
  */
 export async function GET(solicitud: Request) {
   const acceso = await exigirSesionLectura(solicitud);
@@ -80,26 +82,31 @@ export async function GET(solicitud: Request) {
 
   const { workspaceId } = acceso.sesion;
 
-  const { alertas, ultimaNotaAgente } = await conLectura(async (tx) => {
+  const { alertas, total, ultimaNotaAgente } = await conLectura(async (tx) => {
     const condiciones: string[] = ["a.workspace_id = $1"];
-    const parametros: unknown[] = [workspaceId];
+    const parametrosFiltro: unknown[] = [workspaceId];
 
     if (estadoParam !== "todas") {
-      parametros.push(estadoParam);
-      condiciones.push(`a.estado = $${parametros.length}`);
+      parametrosFiltro.push(estadoParam);
+      condiciones.push(`a.estado = $${parametrosFiltro.length}`);
     }
 
     if (excluirCodigos.length > 0) {
-      parametros.push(excluirCodigos);
-      condiciones.push(`not (a.codigo = any($${parametros.length}::text[]))`);
+      parametrosFiltro.push(excluirCodigos);
+      condiciones.push(
+        `not (a.codigo = any($${parametrosFiltro.length}::text[]))`,
+      );
     }
 
     if (desdeIso !== null) {
-      parametros.push(desdeIso);
-      condiciones.push(`a.creado_en > $${parametros.length}::timestamptz`);
+      parametrosFiltro.push(desdeIso);
+      condiciones.push(
+        `a.creado_en > $${parametrosFiltro.length}::timestamptz`,
+      );
     }
 
-    parametros.push(limite);
+    const whereSql = condiciones.join(" and ");
+    const parametrosFilas = [...parametrosFiltro, limite];
     const filas = await tx.query<{
       id: string;
       evento_id: string | null;
@@ -118,11 +125,19 @@ export async function GET(solicitud: Request) {
          from alertas a
          left join spine_events e
            on e.id = a.evento_id and e.workspace_id = a.workspace_id
-        where ${condiciones.join(" and ")}
+        where ${whereSql}
         order by a.creado_en desc, a.id desc
-        limit $${parametros.length}`,
-      parametros,
+        limit $${parametrosFilas.length}`,
+      parametrosFilas,
     );
+
+    const conteoFila = await tx.query<{ total: string }>(
+      `select count(*)::text as total
+         from alertas a
+        where ${whereSql}`,
+      parametrosFiltro,
+    );
+    const totalReal = Number(conteoFila.rows[0]?.total ?? 0);
 
     const notaFila = await tx.query<{
       id: string;
@@ -170,6 +185,7 @@ export async function GET(solicitud: Request) {
         estado: fila.estado,
         creadoEn: fechaIso(fila.creado_en),
       })),
+      total: totalReal,
       ultimaNotaAgente: ultimaNota,
     };
   });
@@ -179,7 +195,7 @@ export async function GET(solicitud: Request) {
     estado: estadoParam,
     desde: desdeIso,
     excluirCodigo: excluirCodigos.length > 0 ? excluirCodigos.join(",") : null,
-    total: alertas.length,
+    ...resumirPaginacionAlertas(total, alertas.length, limite),
     alertas,
     ultimaNotaAgente,
     consultadoEn: new Date().toISOString(),

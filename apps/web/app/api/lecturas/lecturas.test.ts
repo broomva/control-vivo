@@ -636,6 +636,36 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     expect(cuerpo.alertas.map((a: { codigo: string }) => a.codigo)).toEqual([
       "FACTURA_DUPLICADA",
     ]);
+    expect(cuerpo.total).toBe(1);
+    expect(cuerpo.devueltas).toBe(1);
+    expect(cuerpo.truncado).toBe(false);
+
+    const paginada = await getAlertas(
+      solicitudConSesion(
+        "/api/lecturas/alertas?excluirCodigo=AGENTE_NOTA&limite=1",
+      ),
+    );
+    expect(paginada.status).toBe(200);
+    const cuerpoPaginada = await paginada.json();
+    expect(cuerpoPaginada.alertas).toHaveLength(1);
+    expect(cuerpoPaginada.devueltas).toBe(1);
+    expect(cuerpoPaginada.limite).toBe(1);
+    expect(cuerpoPaginada.total).toBe(2);
+    expect(cuerpoPaginada.truncado).toBe(true);
+    expect(cuerpoPaginada.ultimaNotaAgente).toBeDefined();
+
+    const completa = await getAlertas(
+      solicitudConSesion(
+        "/api/lecturas/alertas?excluirCodigo=AGENTE_NOTA&limite=10",
+      ),
+    );
+    expect(completa.status).toBe(200);
+    const cuerpoCompleta = await completa.json();
+    expect(cuerpoCompleta.alertas).toHaveLength(2);
+    expect(cuerpoCompleta.devueltas).toBe(2);
+    expect(cuerpoCompleta.limite).toBe(10);
+    expect(cuerpoCompleta.total).toBe(2);
+    expect(cuerpoCompleta.truncado).toBe(false);
 
     const invalida = await getAlertas(
       solicitudConSesion("/api/lecturas/alertas?desde=no-es-fecha"),
