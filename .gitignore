@@ -12,3 +12,5 @@ dist/
 next-env.d.ts
 .claude/settings.local.json
 .turbo/
+.staging-sismo/
+.identidades-anonimizadas.json

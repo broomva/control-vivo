@@ -1,0 +1,23 @@
+{
+  "algoritmo": "sha256",
+  "archivos": {
+    "adiciones.json": "7752eeecbd0bb2661ea68bf6ce312a9dce28485566cee4f9d50b79336640a308",
+    "cdp.json": "5900d7a8318891b63c972d9899dfa7cf23e889bae02200316080e51beeb484bf",
+    "competencia.json": "199c21ab4db063cfd4ee8bdf4e9c4bd30c9291ac7e34ecc11a542b2865a0c538",
+    "contratos.json": "dc992055fc83d06418e5031fe18065f1f8cf1c302dc1c77045f004123f4b6522",
+    "entregas.json": "747630922982d1af0cfdbb3ba763fd6a571c9f5ed6193c8ebd30a821d3ab6988",
+    "facturas.json": "c0d318ccacb2f1bc02de3172ba12dfa7550abf6ae3009d1aedb668a6539311de",
+    "flujo.json": "c1e3981d7193803e68189f15fc07c95cae9a6fb46011c6b6be13dc7e446b204d",
+    "garantias.json": "99a0ce76e7915fb6fe6bd14d0b90a38410baeb0dc8d04cf5ade6bb3e6a511f59",
+    "inversion.json": "589b592fc7e69ac29d36fdabb13afa3fd14973b01a2f46c641441b4ce10311a1",
+    "meta.json": "c2be9f90f8e0d0870dc4519aef7f7f0682958e814d2e59de5d7286e2028d9fe3",
+    "necesidad.json": "f1b69f07a2b7ea3827ad6753d5bf14b8b2e18e0d09cb9eeea7fa39ce54f5d9fa",
+    "pagos.json": "b6503d6ab4abcd58998573adf59e7e05357029eab9c00294313357103b0264a4",
+    "proveedores.json": "ed4120d8d1b56a60a4be0f903d06a75c7761d009d20024e9866b7fb1989023fb",
+    "reproduccion.json": "0ae1f83f342134be892b72cb119ceea85d37e9d8e51e76ca9a90c5a440da347d",
+    "sanciones.json": "045a9b91518a61d429792f17555649d43d9c669e3bcf93c866f41330e6369bd1",
+    "semanas.json": "6bab508519ed2c42122447560eacdc358c4a23f6dd98da354aa0f857ba254be0",
+    "suspensiones.json": "a43dccb8d231807e417206ae511fc4505b15e7f1220a5bcf29b600e6490f0a73",
+    "territorio.json": "ecb33912dda572bfd40a345da901eca06e774202b354652f1b7b15e55cfff5d7"
+  }
+}

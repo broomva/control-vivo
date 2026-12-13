@@ -1,7 +1,7 @@
 {
   "fuente": {
     "corteDatos": "2026-12-12",
-    "extraidoEn": "2026-12-12T22:59:32.371Z",
+    "extraidoEn": "2026-12-13T01:11:53.318Z",
     "plataforma": "SECOP II",
     "conjuntos": [
       {
@@ -12,34 +12,22 @@
     ]
   },
   "limites": [
-    "Solo se publica detalle de personas jurídicas. Para personas naturales se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+    "Solo se publica detalle de personas jurídicas verificadas. Para proveedores anonimizados se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
     "No se suman facturas, plan de pagos y valor contratado entre sí. Pueden representar la misma obligación en etapas distintas.",
     "El valor a pagar pertenece al plan. La fecha real se conserva cuando está registrada. Las facturas pueden corresponder a los mismos pagos."
   ],
   "total": { "filas": 590, "contratos": 354 },
-  "personasNaturales": {
-    "filas": 467,
-    "contratos": 290,
-    "sumaFilasCop": "4989879914"
+  "proveedoresAnonimizados": {
+    "filas": 492,
+    "contratos": 298,
+    "sumaFilasCop": "5492014001"
   },
-  "contratosConRegistro": 64,
+  "contratosConRegistro": 56,
   "registros": [
     {
       "id": "CO1.PCCNTR.10000738",
       "estado": "Enviado Por Proveedor",
       "valorAPagarCop": "10000000",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10015891",
-      "estado": "Aprobado",
-      "valorAPagarCop": "20000000",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10029603",
-      "estado": "Aprobado",
-      "valorAPagarCop": "50066000",
       "fechaReal": null
     },
     {
@@ -55,12 +43,6 @@
       "fechaReal": null
     },
     {
-      "id": "CO1.PCCNTR.10079630",
-      "estado": "Aprobado",
-      "valorAPagarCop": "27500000",
-      "fechaReal": null
-    },
-    {
       "id": "CO1.PCCNTR.10083932",
       "estado": "Pagado",
       "valorAPagarCop": "1654013333",
@@ -73,100 +55,10 @@
       "fechaReal": "2026-11-27"
     },
     {
-      "id": "CO1.PCCNTR.10112550",
-      "estado": "Pagado",
-      "valorAPagarCop": "85193853",
-      "fechaReal": "2026-11-26"
-    },
-    {
       "id": "CO1.PCCNTR.10118901",
       "estado": "Pagado",
       "valorAPagarCop": "30000000",
       "fechaReal": "2026-12-01"
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "1282800",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "187466",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "231953",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "337438",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "4059041",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "4199701",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "461918",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "505674",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "562397",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "5659480",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "702986",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "7595743",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "7781250",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.10119273",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "9762697",
-      "fechaReal": null
     },
     {
       "id": "CO1.PCCNTR.10122240",
@@ -493,30 +385,6 @@
       "fechaReal": "2026-11-17"
     },
     {
-      "id": "CO1.PCCNTR.9904983",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "16916667",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.9904983",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "17500000",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.9904983",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "17500000",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.9904983",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "17500000",
-      "fechaReal": null
-    },
-    {
       "id": "CO1.PCCNTR.9920118",
       "estado": "Enviado Por Proveedor",
       "valorAPagarCop": "39000470",
@@ -533,18 +401,6 @@
       "estado": "Pagado",
       "valorAPagarCop": "40162769",
       "fechaReal": "2026-10-14"
-    },
-    {
-      "id": "CO1.PCCNTR.9934380",
-      "estado": "Aprobado",
-      "valorAPagarCop": "14981916",
-      "fechaReal": null
-    },
-    {
-      "id": "CO1.PCCNTR.9934380",
-      "estado": "Aprobado",
-      "valorAPagarCop": "94080727",
-      "fechaReal": null
     },
     {
       "id": "CO1.PCCNTR.9936711",
@@ -599,12 +455,6 @@
       "estado": "Pagado",
       "valorAPagarCop": "276000000",
       "fechaReal": "2026-10-16"
-    },
-    {
-      "id": "CO1.PCCNTR.9960774",
-      "estado": "Enviado Por Proveedor",
-      "valorAPagarCop": "97564380",
-      "fechaReal": null
     },
     {
       "id": "CO1.PCCNTR.9965953",
