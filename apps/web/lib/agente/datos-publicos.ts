@@ -52,6 +52,52 @@ function acotarLimite(
   return Math.min(Math.max(Math.trunc(valor), 1), max);
 }
 
+const PALABRAS_VACIAS_MUNI = new Set(["el", "la", "los", "las", "de", "del"]);
+
+/**
+ * Empareja nombres compuestos como «Calima El Darién» con el rótulo DIVIPOLA
+ * «CALIMA» y con nombres de entidad («MUNICIPIO DE CALIMA EL DARIEN VALLE»).
+ */
+function coincideMunicipio(
+  consulta: string,
+  candidato: {
+    divipola: string;
+    municipio: string;
+    departamento: string;
+    entidadNombre?: string;
+  },
+): boolean {
+  const crudo = consulta.trim();
+  if (!crudo) return true;
+  if (candidato.divipola === crudo) return true;
+
+  const q = normalizar(crudo);
+  const muni = normalizar(candidato.municipio);
+  const depto = normalizar(candidato.departamento);
+  const ent = candidato.entidadNombre
+    ? normalizar(candidato.entidadNombre)
+    : "";
+
+  if (muni.includes(q) || depto.includes(q) || ent.includes(q)) {
+    return true;
+  }
+  if (muni.length >= 4 && q.includes(muni)) {
+    return true;
+  }
+  const tokens = q
+    .split(/\s+/)
+    .filter((t) => t.length >= 4 && !PALABRAS_VACIAS_MUNI.has(t));
+  if (
+    tokens.length > 0 &&
+    tokens.every(
+      (t) => muni.includes(t) || depto.includes(t) || ent.includes(t),
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
 function enlacesCerrados(
   urlBase: string,
   pares: readonly EnlaceAgente[],
@@ -83,10 +129,32 @@ function nombreProveedorPublico(proveedor: {
   return res.nombre;
 }
 
-async function leerReglasArchivo(): Promise<unknown> {
-  const ruta = join(process.cwd(), "public", "datos", "sismo", "reglas.json");
+async function leerArchivoSismo(nombre: string): Promise<string> {
+  const primaria = join(process.cwd(), "public", "datos", "sismo", nombre);
   try {
-    return JSON.parse(await readFile(ruta, "utf8")) as unknown;
+    return await readFile(primaria, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    const alternativa = join(
+      process.cwd(),
+      "apps",
+      "web",
+      "public",
+      "datos",
+      "sismo",
+      nombre,
+    );
+    return readFile(alternativa, "utf8");
+  }
+}
+
+function cargarInstantaneaDefault(): Promise<Sismo | null> {
+  return instantanea((archivo) => leerArchivoSismo(`${archivo}.json`));
+}
+
+async function leerReglasArchivo(): Promise<unknown> {
+  try {
+    return JSON.parse(await leerArchivoSismo("reglas.json")) as unknown;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
@@ -97,7 +165,7 @@ export async function leerResumenPublicoAgente(
   ctx: ContextoDatosPublicos,
   workspaceId: string,
 ) {
-  const atlas = await (ctx.atlas ?? instantanea)();
+  const atlas = await (ctx.atlas ?? cargarInstantaneaDefault)();
   const esSoloSecop = await soloSecop(workspaceId);
 
   let espacioPublico: Record<string, unknown> | null = null;
@@ -158,6 +226,7 @@ export async function leerResumenPublicoAgente(
 export async function leerContratosPublicosAgente(
   ctx: ContextoDatosPublicos,
   filtros: {
+    id?: string;
     municipio?: string;
     entidad?: string;
     proveedor?: string;
@@ -165,7 +234,7 @@ export async function leerContratosPublicosAgente(
     limite?: number;
   } = {},
 ) {
-  const atlas = await (ctx.atlas ?? instantanea)();
+  const atlas = await (ctx.atlas ?? cargarInstantaneaDefault)();
   const enlaces = enlacesCerrados(ctx.urlBase, [
     { kind: "atlas", key: null },
     { kind: "atlas_territorio", key: null },
@@ -175,24 +244,34 @@ export async function leerContratosPublicosAgente(
       seccion: "contratos" as const,
       corteDatos: null,
       totalCoincidencias: 0,
+      valorTotalCoincidenciasCop: "0",
+      facturadoTotalCoincidenciasCop: "0",
+      pagadoTotalCoincidenciasCop: "0",
       mostrados: 0,
       contratos: [],
       enlaces,
     };
   }
 
-  const fMuni = filtros.municipio ? normalizar(filtros.municipio) : null;
+  const fId = filtros.id ? filtros.id.trim().toLowerCase() : null;
+  const fMuni = filtros.municipio?.trim() || null;
   const fEnt = filtros.entidad ? normalizar(filtros.entidad) : null;
   const fProv = filtros.proveedor ? normalizar(filtros.proveedor) : null;
   const fMod = filtros.modalidad ? normalizar(filtros.modalidad) : null;
   const limite = acotarLimite(filtros.limite, 8, 15);
 
   const coincidencias = atlas.contratos.filter((c) => {
+    if (fId && c.id.toLowerCase() !== fId) {
+      return false;
+    }
     if (
       fMuni &&
-      !normalizar(c.entidad.municipio).includes(fMuni) &&
-      !normalizar(c.entidad.departamento).includes(fMuni) &&
-      c.entidad.divipola !== filtros.municipio?.trim()
+      !coincideMunicipio(fMuni, {
+        divipola: c.entidad.divipola,
+        municipio: c.entidad.municipio,
+        departamento: c.entidad.departamento,
+        entidadNombre: c.entidad.nombre,
+      })
     ) {
       return false;
     }
@@ -217,27 +296,49 @@ export async function leerContratosPublicosAgente(
   const totalValorCop = coincidencias
     .reduce((acc, c) => acc + BigInt(c.valorCop), 0n)
     .toString();
+  const totalFacturadoCop = coincidencias
+    .reduce(
+      (acc, c) =>
+        acc +
+        (c.facturacionDisponible === false || !c.facturadoCop
+          ? 0n
+          : BigInt(c.facturadoCop)),
+      0n,
+    )
+    .toString();
+  const totalPagadoCop = coincidencias
+    .reduce(
+      (acc, c) =>
+        acc +
+        (c.pagoDisponible === false || !c.pagadoCop ? 0n : BigInt(c.pagadoCop)),
+      0n,
+    )
+    .toString();
 
   return {
     seccion: "contratos" as const,
     corteDatos: atlas.meta.corteDatos.slice(0, 10),
     totalCoincidencias: coincidencias.length,
     valorTotalCoincidenciasCop: totalValorCop,
+    facturadoTotalCoincidenciasCop: totalFacturadoCop,
+    pagadoTotalCoincidenciasCop: totalPagadoCop,
     mostrados: Math.min(ordenados.length, limite),
     contratos: ordenados.slice(0, limite).map((c) => ({
       id: c.id,
       firmadoEn: c.firmadoEn.slice(0, 10),
       entidad: c.entidad.nombre,
+      divipola: c.entidad.divipola,
       municipio: c.entidad.municipio,
       departamento: c.entidad.departamento,
       proveedor: nombreProveedorPublico(c.proveedor),
       modalidad: c.modalidad,
+      justificacion: c.justificacion ?? null,
       tipoContrato: c.tipoContrato,
-      objeto: c.objeto ? c.objeto.slice(0, 160) : null,
+      objeto: c.objeto ? c.objeto.slice(0, 220) : null,
       valorCop: c.valorCop,
-      pagadoCop: c.pagoDisponible === false ? null : (c.pagadoCop ?? null),
       facturadoCop:
         c.facturacionDisponible === false ? null : (c.facturadoCop ?? null),
+      pagadoCop: c.pagoDisponible === false ? null : (c.pagadoCop ?? null),
     })),
     enlaces,
   };
@@ -248,7 +349,7 @@ export async function leerProveedoresPublicosAgente(
   workspaceId: string,
   filtros: { consulta?: string; limite?: number } = {},
 ) {
-  const atlas = await (ctx.atlas ?? instantanea)();
+  const atlas = await (ctx.atlas ?? cargarInstantaneaDefault)();
   const esSoloSecop = await soloSecop(workspaceId);
   const fConsulta = filtros.consulta ? normalizar(filtros.consulta) : null;
   const limite = acotarLimite(filtros.limite, 8, 15);
@@ -317,7 +418,7 @@ export async function leerMunicipiosPublicosAgente(
   ctx: ContextoDatosPublicos,
   filtros: { consulta?: string; divipola?: string; limite?: number } = {},
 ) {
-  const atlas = await (ctx.atlas ?? instantanea)();
+  const atlas = await (ctx.atlas ?? cargarInstantaneaDefault)();
   const enlaces = enlacesCerrados(ctx.urlBase, [
     { kind: "atlas_territorio", key: null },
     { kind: "atlas", key: null },
@@ -332,17 +433,39 @@ export async function leerMunicipiosPublicosAgente(
     };
   }
 
-  const fConsulta = filtros.consulta ? normalizar(filtros.consulta) : null;
+  const fConsulta = filtros.consulta?.trim() || null;
   const fDivipola = filtros.divipola?.trim() || null;
   const limite = acotarLimite(filtros.limite, 8, 15);
+
+  const entidadesPorDivipola = new Map<string, string>();
+  const facturadoPorDivipola = new Map<string, bigint>();
+  for (const c of atlas.contratos) {
+    const prevEnt = entidadesPorDivipola.get(c.entidad.divipola) ?? "";
+    if (!prevEnt.includes(c.entidad.nombre)) {
+      entidadesPorDivipola.set(
+        c.entidad.divipola,
+        prevEnt ? `${prevEnt} ${c.entidad.nombre}` : c.entidad.nombre,
+      );
+    }
+    if (c.facturacionDisponible !== false && c.facturadoCop) {
+      facturadoPorDivipola.set(
+        c.entidad.divipola,
+        (facturadoPorDivipola.get(c.entidad.divipola) ?? 0n) +
+          BigInt(c.facturadoCop),
+      );
+    }
+  }
 
   const coincidencias = atlas.territorio.filter((t) => {
     if (fDivipola && t.divipola !== fDivipola) return false;
     if (
       fConsulta &&
-      !normalizar(t.municipio).includes(fConsulta) &&
-      !normalizar(t.departamento).includes(fConsulta) &&
-      t.divipola !== fConsulta
+      !coincideMunicipio(fConsulta, {
+        divipola: t.divipola,
+        municipio: t.municipio,
+        departamento: t.departamento,
+        entidadNombre: entidadesPorDivipola.get(t.divipola),
+      })
     ) {
       return false;
     }
@@ -370,6 +493,7 @@ export async function leerMunicipiosPublicosAgente(
         departamento: t.departamento,
         contratos: t.contratos,
         valorCop: t.valorCop,
+        facturadoCop: (facturadoPorDivipola.get(t.divipola) ?? 0n).toString(),
         pagadoCop: t.pagadoCop,
         entidades: t.entidades,
         proveedores: t.proveedores,

@@ -838,4 +838,280 @@ describe("rondas programadas e idempotencia de admisión", () => {
     expect(avisoUsted).not.toContain("Alcanzaste");
     expect(avisoUsted).not.toContain("Espera ");
   });
+
+  test("escenario de aceptación (2 turnos, datos reales de contratos.json): Calima El Darién → '¿Y ya lo pagaron?' mantiene contexto de sesión y pasa guarda de salida", async () => {
+    const { readFileSync } = await import("node:fs");
+    const contratosReales = JSON.parse(
+      readFileSync(
+        join(
+          dirname(fileURLToPath(import.meta.url)),
+          "../../web/public/datos/sismo/contratos.json",
+        ),
+        "utf8",
+      ),
+    ) as Array<{
+      id: string;
+      firmadoEn: string;
+      objeto: string;
+      valorCop: string;
+      facturadoCop: string;
+      pagadoCop: string;
+      entidad: { divipola: string; municipio: string; nombre: string };
+      proveedor: { nombre: string };
+    }>;
+
+    const deCalima = contratosReales
+      .filter((c) => c.entidad.divipola === "76126")
+      .sort((a, b) =>
+        BigInt(b.valorCop) > BigInt(a.valorCop)
+          ? 1
+          : BigInt(b.valorCop) < BigInt(a.valorCop)
+            ? -1
+            : 0,
+      );
+    expect(deCalima.length).toBeGreaterThan(0);
+    const principal = deCalima[0];
+    const valorTotal = deCalima
+      .reduce((acc, c) => acc + BigInt(c.valorCop), 0n)
+      .toString();
+    const facturadoTotal = deCalima
+      .reduce((acc, c) => acc + BigInt(c.facturadoCop), 0n)
+      .toString();
+
+    const { default: canal } = await import("../agent/channels/whatsapp");
+    const ruta = canal.routes[0];
+
+    const envPrevio = { ...process.env };
+    const fetchPrevio = globalThis.fetch;
+    limpiarCacheCatalogoWhatsApp();
+
+    const hashCiudadano = hashObligatorio(
+      TELEFONO_CIUDADANO_A,
+      CLAVE_HASH_PRUEBA,
+    );
+    process.env.KAPSO_WEBHOOK_SECRET = SECRETO_KAPSO_PRUEBA;
+    process.env.CONTROL_VIVO_WA_HASH_KEY = CLAVE_HASH_PRUEBA;
+    process.env.CONTROL_VIVO_URL = "https://control-vivo.test";
+    process.env.CONTROL_VIVO_AGENTE_TOKEN = TOKEN_AGENTE_PRUEBA;
+    process.env.CONTROL_VIVO_AGENTE_WORKSPACE = WORKSPACE_PRUEBA;
+    process.env.KAPSO_API_KEY = randomBytes(8).toString("hex");
+    process.env.KAPSO_PHONE_NUMBER_ID = "pnid_calima";
+    process.env.KAPSO_API_BASE_URL = "https://kapso.test";
+
+    // Memoria de conversación por clave de sesión (`destinatarioHash`):
+    // en el turno 2 el modelo resuelve "lo" usando el contrato recordado en esta sesión.
+    const historialPorSesion = new Map<
+      string,
+      Array<{ rol: "user" | "assistant"; texto: string; contratoId?: string }>
+    >();
+    const enviosKapso: Array<{ to: string; body: string }> = [];
+    const resultadosVerificados: unknown[][] = [];
+
+    const fromMock = (sessionKey: string) => ({
+      send: async (
+        textoUsuario: string,
+        opts: { auth: Record<string, unknown> },
+      ) => {
+        const attrs = opts.auth.attributes as Record<string, unknown>;
+        const turnoId = String(attrs.turnoId);
+        const hist = historialPorSesion.get(sessionKey) ?? [];
+        hist.push({ rol: "user", texto: textoUsuario });
+
+        let reply: string;
+        if (textoUsuario.toLowerCase().includes("calima")) {
+          // Turno 1: invoca GET /api/agente/datos?seccion=contratos&municipio=Calima El Darién
+          const r = await fetch(
+            "https://control-vivo.test/api/agente/datos?seccion=contratos&municipio=Calima%20El%20Dari%C3%A9n",
+          );
+          const datos = (await r.json()) as {
+            totalCoincidencias: number;
+            valorTotalCoincidenciasCop: string;
+            contratos: Array<{
+              id: string;
+              proveedor: string;
+              valorCop: string;
+            }>;
+            enlaces: { atlas: string };
+          };
+          registrarResultadoHerramienta(turnoId, datos);
+          const c0 = datos.contratos[0];
+          reply = `En Calima El Darién hay ${datos.totalCoincidencias} contratos registrados por el sismo por un total de $${Number(datos.valorTotalCoincidenciasCop).toLocaleString("es-CO")} COP. El principal es ${c0.id} con ${c0.proveedor} por $${Number(c0.valorCop).toLocaleString("es-CO")} COP. Puede consultar el listado completo en ${datos.enlaces.atlas}`;
+          hist.push({ rol: "assistant", texto: reply, contratoId: c0.id });
+        } else {
+          // Turno 2 ("¿Y ya lo pagaron?"): resuelve "lo" con el contrato del turno 1 en la misma sesión
+          const ultimoContratoId = [...hist]
+            .reverse()
+            .find((h) => h.contratoId)?.contratoId;
+          expect(ultimoContratoId).toBe(principal.id);
+          const r = await fetch(
+            `https://control-vivo.test/api/agente/datos?seccion=contratos&id=${encodeURIComponent(ultimoContratoId ?? "")}`,
+          );
+          const datos = (await r.json()) as {
+            contratos: Array<{
+              id: string;
+              valorCop: string;
+              facturadoCop: string;
+              pagadoCop: string;
+            }>;
+            enlaces: { atlas: string };
+          };
+          registrarResultadoHerramienta(turnoId, datos);
+          const c0 = datos.contratos[0];
+          reply = `Para ese contrato (${c0.id}), en SECOP figuran $${Number(c0.facturadoCop).toLocaleString("es-CO")} COP facturados y $${Number(c0.pagadoCop).toLocaleString("es-CO")} COP pagados hasta el corte. Puede verificarlo en ${datos.enlaces.atlas}`;
+          hist.push({ rol: "assistant", texto: reply, contratoId: c0.id });
+        }
+        historialPorSesion.set(sessionKey, hist);
+        return { result: async () => ({ reply }) };
+      },
+    });
+
+    globalThis.fetch = (async (
+      url: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const u = String(url);
+      const body = init?.body
+        ? (JSON.parse(String(init.body)) as Record<string, unknown>)
+        : {};
+
+      if (u.includes("/api/agente/datos?seccion=contratos&municipio=")) {
+        return Response.json({
+          seccion: "contratos",
+          totalCoincidencias: deCalima.length,
+          valorTotalCoincidenciasCop: valorTotal,
+          facturadoTotalCoincidenciasCop: facturadoTotal,
+          pagadoTotalCoincidenciasCop: "0",
+          contratos: deCalima.slice(0, 5).map((c) => ({
+            id: c.id,
+            municipio: c.entidad.municipio,
+            proveedor: c.proveedor.nombre,
+            valorCop: c.valorCop,
+            facturadoCop: c.facturadoCop,
+            pagadoCop: c.pagadoCop,
+          })),
+          enlaces: { atlas: "https://control-vivo.test/atlas" },
+        });
+      }
+
+      if (u.includes("/api/agente/datos?seccion=contratos&id=")) {
+        return Response.json({
+          seccion: "contratos",
+          totalCoincidencias: 1,
+          contratos: [
+            {
+              id: principal.id,
+              municipio: principal.entidad.municipio,
+              proveedor: principal.proveedor.nombre,
+              valorCop: principal.valorCop,
+              facturadoCop: principal.facturadoCop,
+              pagadoCop: principal.pagadoCop,
+            },
+          ],
+          enlaces: { atlas: "https://control-vivo.test/atlas" },
+        });
+      }
+
+      if (u.includes("/api/agente/envio-conversacional")) {
+        const texto = String(body.texto ?? "");
+        const resHer = (body.resultadosHerramientas as unknown[]) ?? [];
+        resultadosVerificados.push(resHer);
+        return Response.json({
+          partes: [texto],
+          cuerpo: texto,
+          intencionEfectiva: "consulta_publica",
+          enlaces: [{ kind: "atlas", key: null }],
+          hashRespuesta: createHash("sha256").update(texto).digest("hex"),
+          longitudTexto: texto.length,
+        });
+      }
+
+      if (u.includes("/api/actions/agente.mensaje")) {
+        const payload = body.payload as Record<string, unknown>;
+        const est = String(payload.estadoEntrega);
+        if (est === "recibido") {
+          return Response.json({
+            ok: true,
+            datos: {
+              duplicado: false,
+              reclamable: true,
+              permitidoPorCuota: true,
+              debeEnviarAvisoLimite: false,
+              presupuestoModeloDisponible: true,
+            },
+          });
+        }
+        return Response.json({
+          ok: true,
+          datos: { reclamado: est === "en_proceso", estadoEntrega: est },
+        });
+      }
+
+      if (u.startsWith("https://kapso.test/")) {
+        const t = body.text as { body: string };
+        enviosKapso.push({ to: String(body.to), body: t.body });
+        return Response.json({
+          messages: [{ id: `wamid.calima.out.${enviosKapso.length}` }],
+        });
+      }
+
+      throw new Error(`Fetch inesperado en escenario Calima: ${u}`);
+    }) as typeof fetch;
+
+    const pendientes: Array<Promise<unknown>> = [];
+    const ctx = {
+      from: fromMock,
+      waitUntil: (p: Promise<unknown>) => pendientes.push(p),
+    };
+
+    const enviar = async (id: string, texto: string) => {
+      const bytes = new TextEncoder().encode(
+        JSON.stringify(
+          sobreKapsoTexto({ id, from: TELEFONO_CIUDADANO_A, body: texto }),
+        ),
+      );
+      const r = await ruta.handler(
+        new Request("http://localhost/eve/v1/whatsapp/webhook", {
+          method: "POST",
+          headers: {
+            "x-webhook-event": "whatsapp.message.received",
+            "x-webhook-signature": firmarBytes(bytes),
+          },
+          body: bytes,
+        }),
+        ctx as never,
+      );
+      await Promise.all(pendientes.splice(0));
+      return r;
+    };
+
+    try {
+      const r1 = await enviar(
+        "wamid.calima.1",
+        "¿Qué han contratado en Calima El Darién por el temblor?",
+      );
+      const r2 = await enviar("wamid.calima.2", "¿Y ya lo pagaron?");
+
+      expect(r1.status).toBe(202);
+      expect(r2.status).toBe(202);
+      expect(historialPorSesion.size).toBe(1);
+      expect(historialPorSesion.has(hashCiudadano)).toBe(true);
+      expect(enviosKapso).toHaveLength(2);
+      expect(enviosKapso[0]?.body).toContain(principal.id);
+      expect(enviosKapso[0]?.body).toContain(principal.proveedor.nombre);
+      expect(enviosKapso[1]?.body).toContain(principal.id);
+      expect(enviosKapso[1]?.body).toContain(
+        Number(principal.facturadoCop).toLocaleString("es-CO"),
+      );
+      expect(enviosKapso[1]?.body).toContain("$0 COP pagados");
+      expect(resultadosVerificados[0]).toHaveLength(1);
+      expect(resultadosVerificados[1]).toHaveLength(1);
+      expect(cantidadTurnosHerramientasActivos()).toBe(0);
+    } finally {
+      globalThis.fetch = fetchPrevio;
+      for (const k of Object.keys(process.env)) {
+        if (!(k in envPrevio)) delete process.env[k];
+      }
+      Object.assign(process.env, envPrevio);
+    }
+  });
 });

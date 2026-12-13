@@ -47,6 +47,7 @@ export async function GET(solicitud: Request) {
     case "contratos":
       return respuestaJson(
         await leerContratosPublicosAgente(ctx, {
+          id: searchParams.get("id") ?? undefined,
           municipio: searchParams.get("municipio") ?? undefined,
           entidad: searchParams.get("entidad") ?? undefined,
           proveedor: searchParams.get("proveedor") ?? undefined,

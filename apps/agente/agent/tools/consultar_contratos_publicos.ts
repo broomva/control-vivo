@@ -11,15 +11,26 @@ import { registrarResultadoHerramienta } from "../lib/turno-herramientas";
 function crearHerramienta(turnoId?: string) {
   return defineTool({
     description:
-      "Consulta contratos reales publicados en SECOP del corte del sismo (GET /api/agente/datos?seccion=contratos), filtrables por municipio/departamento, entidad, proveedor o modalidad. Devuelve nombres saneados por partePublica (sin NIT ni cédulas) y enlaces cerrados.",
+      "Consulta contratos reales publicados en SECOP del corte del sismo (GET /api/agente/datos?seccion=contratos), filtrables por id de contrato, municipio/departamento (incluye nombres compuestos como «Calima El Darién»), entidad, proveedor o modalidad. Devuelve valorCop, facturadoCop, pagadoCop, nombres saneados por partePublica (sin NIT ni cédulas) y enlaces cerrados.",
     inputSchema: z.object({
+      id: z
+        .string()
+        .trim()
+        .min(3)
+        .max(60)
+        .optional()
+        .describe(
+          "Identificador exacto de un contrato SECOP (ej. CO1.PCCNTR.9826578).",
+        ),
       municipio: z
         .string()
         .trim()
         .min(2)
         .max(80)
         .optional()
-        .describe("Nombre de municipio, departamento o código DIVIPOLA."),
+        .describe(
+          "Nombre de municipio (ej. Calima El Darién), departamento o código DIVIPOLA.",
+        ),
       entidad: z
         .string()
         .trim()
@@ -52,6 +63,7 @@ function crearHerramienta(turnoId?: string) {
     async execute(input) {
       const resp = await leerLectura("/api/agente/datos", {
         seccion: "contratos",
+        id: input.id,
         municipio: input.municipio,
         entidad: input.entidad,
         proveedor: input.proveedor,

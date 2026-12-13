@@ -386,4 +386,102 @@ describe("rutas HTTP /api/agente/datos y /api/agente/envio-conversacional (Postg
     );
     expect(r409.status).toBe(409);
   });
+
+  test("escenario Calima El Darién (datos reales de contratos.json): busca el municipio, expone facturado/pagado y permite consulta puntual por id", async () => {
+    const rContratos = await getDatos(
+      new Request(
+        "http://localhost/api/agente/datos?seccion=contratos&municipio=Calima%20El%20Dari%C3%A9n",
+        { headers: bearer },
+      ),
+    );
+    expect(rContratos.status).toBe(200);
+    const contratosData = (await rContratos.json()) as {
+      totalCoincidencias: number;
+      valorTotalCoincidenciasCop: string;
+      facturadoTotalCoincidenciasCop: string;
+      pagadoTotalCoincidenciasCop: string;
+      contratos: Array<{
+        id: string;
+        municipio: string;
+        proveedor: string;
+        valorCop: string;
+        facturadoCop: string | null;
+        pagadoCop: string | null;
+      }>;
+      enlaces: Record<string, string>;
+    };
+    expect(contratosData.totalCoincidencias).toBeGreaterThan(0);
+    expect(BigInt(contratosData.valorTotalCoincidenciasCop)).toBeGreaterThan(
+      0n,
+    );
+    expect(
+      BigInt(contratosData.facturadoTotalCoincidenciasCop),
+    ).toBeGreaterThan(0n);
+    const principal = contratosData.contratos[0];
+    expect(principal).toBeDefined();
+    expect(principal.municipio).toBe("CALIMA");
+    expect(principal.facturadoCop).not.toBeNull();
+    expect(principal.pagadoCop).not.toBeNull();
+
+    // Búsqueda por id exacto del contrato citado (para turno 2: "¿Y ya lo pagaron?")
+    const rPorId = await getDatos(
+      new Request(
+        `http://localhost/api/agente/datos?seccion=contratos&id=${encodeURIComponent(principal.id)}`,
+        { headers: bearer },
+      ),
+    );
+    expect(rPorId.status).toBe(200);
+    const porId = (await rPorId.json()) as {
+      totalCoincidencias: number;
+      contratos: Array<{
+        id: string;
+        valorCop: string;
+        facturadoCop: string | null;
+        pagadoCop: string | null;
+      }>;
+    };
+    expect(porId.totalCoincidencias).toBe(1);
+    expect(porId.contratos[0]?.id).toBe(principal.id);
+    expect(porId.contratos[0]?.facturadoCop).toBe(principal.facturadoCop);
+    expect(porId.contratos[0]?.pagadoCop).toBe(principal.pagadoCop);
+
+    // También debe encontrarse vía seccion=municipios con el nombre compuesto "Calima El Darién"
+    const rMuni = await getDatos(
+      new Request(
+        "http://localhost/api/agente/datos?seccion=municipios&consulta=Calima%20El%20Dari%C3%A9n",
+        { headers: bearer },
+      ),
+    );
+    expect(rMuni.status).toBe(200);
+    const muniData = (await rMuni.json()) as {
+      totalCoincidencias: number;
+      municipios: Array<{
+        divipola: string;
+        municipio: string;
+        valorCop: string;
+        facturadoCop: string;
+        pagadoCop: string;
+      }>;
+    };
+    expect(muniData.totalCoincidencias).toBe(1);
+    expect(muniData.municipios[0]?.divipola).toBe("76126");
+    expect(BigInt(muniData.municipios[0]?.facturadoCop ?? "0")).toBeGreaterThan(
+      0n,
+    );
+
+    // Ambas respuestas conversacionales con cifras reales de Calima aprueban la guarda de salida
+    const turno1 = evaluarGuardaSalida({
+      texto: `En Calima El Darién hay ${contratosData.totalCoincidencias} contratos públicos por el sismo que suman $${Number(contratosData.valorTotalCoincidenciasCop).toLocaleString("es-CO")} COP. El de mayor monto es ${principal.id} con ${principal.proveedor} por $${Number(principal.valorCop).toLocaleString("es-CO")} COP. Puede ver el detalle en ${contratosData.enlaces.atlas}`,
+      resultadosHerramientas: [contratosData],
+      urlBase: URL_BASE,
+    });
+    expect(turno1.ok).toBe(true);
+
+    const turno2 = evaluarGuardaSalida({
+      texto: `Sobre ese contrato (${principal.id}), en SECOP figuran $${Number(principal.facturadoCop ?? "0").toLocaleString("es-CO")} COP facturados y $${Number(principal.pagadoCop ?? "0").toLocaleString("es-CO")} COP pagados hasta el corte. Puede verificarlo en ${contratosData.enlaces.atlas}`,
+      resultadosHerramientas: [porId],
+      urlBase: URL_BASE,
+    });
+    expect(turno2.ok).toBe(true);
+  });
 });
