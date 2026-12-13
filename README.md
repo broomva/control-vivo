@@ -1,6 +1,6 @@
 # Control Vivo
 
-Control Vivo comprueba si una compra de emergencia cabe en el presupuesto antes de asignarle recursos. Antes de registrar un pago, exige una factura que cuadre con la asignación y una constancia de lo recibido. La ciudadanía puede consultar contratos, facturas y pagos publicados en SECOP II.
+Control Vivo es una fuente única para seguir el dinero público y privado de una emergencia: comprueba si una compra cabe en el presupuesto antes de asignar recursos y exige factura y constancia de recibido antes de registrar un pago. Con entidades públicas emite la alerta para que actúe el órgano competente (Contraloría, Procuraduría, acción popular o medida cautelar, según el caso), sin bloquear sus pagos; las organizaciones privadas adheridas (fundaciones y empresas) se comprometen con los mismos parámetros (priorizar, respetar topes, pagar solo lo recibido y no pagar con alertas abiertas) para que sus donantes puedan seguir cada peso.
 
 **Entrega para el jurado:** todos los enlaces y los seis pasos del recorrido guiado (5 min sugeridos) en una sola URL en [control-vivo.vercel.app/entrega](https://control-vivo.vercel.app/entrega) ([tabla y guía en el repositorio](docs/entrega/enlaces.md)).
 
@@ -27,17 +27,17 @@ flowchart LR
 
   ING["scripts/datos/<br/>extracción y saneamiento"]
   CORTE["apps/web/public/datos/sismo/<br/>corte JSON sin documentos personales"]
-  CH["ClickHouse Cloud<br/>control_vivo.compras_items y bandas_precio"]
+  CH["ClickHouse Cloud<br/>compras_items (ReplacingMergeTree)<br/>y vista bandas_precio"]
 
-  PG["PostgreSQL + packages/kernel<br/>precios_referencia, cupos, controles,<br/>alertas, Mesa y spine_events"]
+  PG["PostgreSQL + packages/kernel<br/>libro mayor, cupos, controles,<br/>alertas, precios_referencia y spine_events"]
   ONT["packages/ontology<br/>reglas puras sin I/O"]
 
-  WEB["Web en Vercel (apps/web)<br/>/, /atlas, /vista, /mesa,<br/>/entrega, /api/publico/ocds"]
-  AG["Agente eve (apps/agente)<br/>consulta, simula y pasa por guarda"]
+  WEB["Vercel serverless: apps/web (Next.js 16)<br/>/, /atlas, /vista, /mesa,<br/>/entrega, /api/publico/ocds"]
+  AG["Vercel serverless: apps/agente (eve)<br/>consulta, simula y pasa por guarda"]
   WA["WhatsApp vía Kapso"]
 
   SECOP --> ING --> CORTE --> WEB
-  TVEC -->|"bun run db:precios"| CH -->|"copia de bandas"| PG
+  TVEC -->|"bun run db:precios"| CH -->|"copia transaccional"| PG
   EXT -->|"puerto.ts"| PG
   ONT --> PG
   ONT --> WEB
@@ -47,20 +47,23 @@ flowchart LR
   AG <-->|"webhook y envío"| WA
 ```
 
-1. **Fuentes e ingestión abierta.** Los scripts en `scripts/datos/` descargan contratos, facturas, pagos y registros del RUES desde SECOP II en datos.gov.co, omiten documentos de identificación de personas y publican el corte en `apps/web/public/datos/sismo/` para la consulta abierta y la descarga OCDS.
-2. **Por qué ClickHouse calcula las bandas de precio.** ClickHouse Cloud procesa el histórico de compras por ítem de la Tienda Virtual del Estado Colombiano (`3hdv-smhz` y `rgxm-mmea`) en `packages/kernel/scripts/precios/cargar.ts` y calcula percentiles por artículo y unidad (`p25`, mediana y `p75`) sin recargar la base transaccional.
-3. **Por qué PostgreSQL decide cada control.** Todo movimiento de dinero entra por una sola ruta (`apps/web/app/api/actions/[actionId]/route.ts`) al ejecutor de `packages/kernel/src/ejecutor.ts`, que usa las reglas puras de `packages/ontology` dentro de una transacción con bloqueo `SELECT ... FOR UPDATE` en PostgreSQL: así se recalculan cupos en pesos enteros, se aplican controles de sobrecosto, factura y recibido, y se encadena cada decisión en `spine_events` sin carreras entre solicitudes concurrentes.
-4. **Qué pasa si ClickHouse no responde.** El control de sobrecosto en `packages/kernel/src/handlers/presupuesto/asignaciones.ts` nunca llama a ClickHouse ni a datos.gov.co durante una compra: solo lee la tabla `precios_referencia` en PostgreSQL (`packages/kernel/src/precios/lecturas.ts`), por lo que si ClickHouse cae las últimas bandas copiadas siguen vigentes y, si un artículo del catálogo no tiene banda suficiente en esa tabla, la asignación abre una alerta `PRECIO_SIN_COMPARAR` de revisión en lugar de detener el sistema.
-5. **Verificaciones externas y web en Vercel.** Las consultas de RUES, Procuraduría y DIAN pasan por `packages/kernel/src/verificaciones/puerto.ts` (vía Croma si existe `CROMA_API_KEY` o con el adaptador simulado explícito), mientras `apps/web` sirve en Vercel las rutas públicas (`/`, `/atlas`, `/vista`, `/entrega`, `/api/publico/ocds`) y la Mesa autenticada (`/mesa`) con Better Auth.
-6. **Agente de WhatsApp sobre la misma API.** El agente en `apps/agente` recibe mensajes de WhatsApp por Kapso, nunca se conecta a PostgreSQL, consulta `/api/lecturas/*` y `/api/agente/datos`, solo puede simular acciones en chat (la confirmación ocurre en `/mesa/acciones`) y pasa cada respuesta por la guarda de salida del servidor (`apps/web/lib/agente/guarda-salida.ts`) antes de enviarla.
+- **Vercel serverless (web y agente):** `apps/web` (Next.js 16) sirve las rutas públicas (`/`, `/atlas`, `/vista`, `/entrega`, `/api/publico/ocds`) y la Mesa autenticada (`/mesa` con Better Auth). `apps/agente` (Vercel `eve`) atiende WhatsApp vía Kapso sin conexión directa a la base: consulta `/api/lecturas/*` y `/api/agente/datos`, solo simula acciones en chat (se confirman en `/mesa/acciones`) y envía cada borrador por la guarda de salida del servidor (`apps/web/lib/agente/guarda-salida.ts`).
+- **PostgreSQL como libro mayor del kernel (`packages/kernel`):** toda escritura entra por `apps/web/app/api/actions/[actionId]/route.ts` hacia `packages/kernel/src/ejecutor.ts` con las reglas puras de `packages/ontology`. Dentro de una transacción con bloqueo `SELECT ... FOR UPDATE`, PostgreSQL recalcula los cupos dinámicos en pesos enteros, valida sobrecosto, facturas y recibidos, y encadena cada decisión en `spine_events` con SHA-256.
+- **Fuentes abiertas y verificaciones externas:** `scripts/datos/` extrae contratos, facturas, pagos y RUES desde SECOP II en datos.gov.co, omite documentos personales y publica el corte en `apps/web/public/datos/sismo/`. Las consultas puntuales de RUES, Procuraduría y DIAN pasan por `packages/kernel/src/verificaciones/puerto.ts` (vía Croma cuando existe `CROMA_API_KEY` o con verificador simulado explícito).
+
+**Qué vive en ClickHouse Cloud y por qué (`packages/kernel/src/precios/clickhouse.ts`)**
+
+- **Tabla `control_vivo.compras_items`** (`ENGINE = ReplacingMergeTree(cargado_en)`, `ORDER BY (dataset_id, fila_id, item_clave)`): almacena las filas históricas por ítem de la Tienda Virtual del Estado Colombiano (`3hdv-smhz`, enriquecidas con entidad y departamento de `rgxm-mmea` en datos.gov.co) con `precio_unitario_cop Int64` en pesos enteros y dimensiones `LowCardinality(String)`. La recarga (`packages/kernel/scripts/precios/cargar.ts`, comando `bun run db:precios`) corre por HTTPS con borrado síncrono por conjunto (`DELETE WHERE dataset_id = {dataset:String} SETTINGS mutations_sync = 2`), carga `INSERT ... FORMAT JSONEachRow` y compactación `OPTIMIZE TABLE ... FINAL`.
+- **Vista `control_vivo.bandas_precio`:** calcula las bandas de referencia sobre `control_vivo.compras_items FINAL` agrupadas por `(dataset_id, item_clave, unidad)`. Una CTE inicial (`cercas`) calcula `quantileExact(0.25)` (`q1`) y `quantileExact(0.75)` (`q3`); la consulta principal descarta atípicos fuera de `[q1 - intDiv(3 * (q3 - q1), 2), q3 + intDiv(3 * (q3 - q1), 2)]` en aritmética entera y calcula cuantiles exactos sin interpolación (`quantileExact(0.25)` para `p25_cop`, `quantileExact(0.5)` para `mediana_cop`, `quantileExact(0.75)` para `p75_cop`), junto con `n`, `descartadas`, `desde` y `hasta`.
+- **Separación analítica y resiliencia:** calcular percentiles exactos sobre el histórico columnar en ClickHouse evita recargar el libro mayor transaccional. `packages/kernel/src/precios/cargar.ts` lee `control_vivo.bandas_precio` (`SETTINGS output_format_json_quote_64bit_integers = 1`) y reemplaza `precios_referencia` en PostgreSQL dentro de una sola transacción. Durante una compra (`packages/kernel/src/handlers/presupuesto/asignaciones.ts`), el control nunca llama a ClickHouse ni a datos.gov.co: solo consulta `precios_referencia` (`packages/kernel/src/precios/lecturas.ts`), así que si ClickHouse no responde siguen vigentes las últimas bandas copiadas y cualquier artículo del catálogo sin banda suficiente abre la alerta `PRECIO_SIN_COMPARAR` de revisión.
 
 **Stack técnico**
 
 - **Monorepo y herramientas:** Bun (`bunfig.toml`, workspaces y pruebas), Turborepo (`turbo.json`), TypeScript y Biome (`biome.json`).
-- **Web y autenticación:** Next.js 16 (`apps/web`), React 19, Tailwind CSS 4, D3 (`d3-force`), Zod 4 y Better Auth (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`) en Vercel.
-- **Base transaccional y analítica:** PostgreSQL con el driver `pg` (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `CONTROL_VIVO_SCHEMA`) en `packages/kernel` y ClickHouse Cloud por HTTPS (`CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`) en `packages/kernel/src/precios/clickhouse.ts`.
-- **Agente y canal WhatsApp:** `eve` (`apps/agente`, Node 24) con Vercel AI SDK (`ai`), integración de WhatsApp por Kapso (`KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WEBHOOK_SECRET`, `CONTROL_VIVO_WA_HASH_KEY`) y token de servicio hacia la web (`CONTROL_VIVO_AGENTE_TOKEN`, `CONTROL_VIVO_AGENTE_WORKSPACE`, `CONTROL_VIVO_URL`).
-- **Verificaciones externas:** adaptador unificado en `packages/kernel/src/verificaciones/puerto.ts` (Croma con `CROMA_API_KEY` o modo simulado controlado por `CONTROL_VIVO_VERIFICADOR`).
+- **Web y autenticación (Vercel serverless):** Next.js 16 (`apps/web`), React 19, Tailwind CSS 4, D3 (`d3-force`), Zod 4 y Better Auth (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`).
+- **Libro mayor y analítica:** PostgreSQL con `pg` (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `CONTROL_VIVO_SCHEMA`) en `packages/kernel` y ClickHouse Cloud por HTTPS (`CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`) en `packages/kernel/src/precios/clickhouse.ts`.
+- **Agente y canal WhatsApp (Vercel serverless):** `eve` (`apps/agente`, Node 24) con Vercel AI SDK (`ai`), Kapso (`KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WEBHOOK_SECRET`, `CONTROL_VIVO_WA_HASH_KEY`) y credencial de servicio hacia la web (`CONTROL_VIVO_AGENTE_TOKEN`, `CONTROL_VIVO_AGENTE_WORKSPACE`, `CONTROL_VIVO_URL`).
+- **Verificaciones externas:** adaptador unificado en `packages/kernel/src/verificaciones/puerto.ts` (Croma con `CROMA_API_KEY` o modo simulado con `CONTROL_VIVO_VERIFICADOR`).
 
 Para revisar invariantes, puntos de entrada y cobertura de pruebas sin puntos ciegos, consulte el [índice para revisores y agentes](docs/INDICE-AGENTES.md) (`docs/INDICE-AGENTES.md`).
 
