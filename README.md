@@ -103,6 +103,12 @@ El [escenario de pruebas](scripts/demo/escenario.ts) usa datos ficticios y queda
 
 Abre la dirección local que indica el servidor. Para verificar la instalación, ejecuta `bun run check`, `bun test` y `bun run build`. Las pruebas del motor crean esquemas temporales en PostgreSQL. [Comandos del proyecto](package.json) · [Verificación en CI](.github/workflows/ci.yml) · [Índice para agentes](docs/INDICE-AGENTES.md).
 
+## Cómo trabajaron los agentes
+
+[![Linaje de los agentes que construyeron Control Vivo](docs/media/linaje-agentes.png)](docs/media/linaje-agentes.mp4)
+
+[Video de 56 segundos](docs/media/linaje-agentes.mp4). Un orquestador lanzó carriles de agentes (Codex, Claude y Gemini) en un equipo local, en varias máquinas en la nube y en un delegado en la nube. Cada carril trabajó en su propia rama y entregó pull requests. Otro proveedor revisó cada cambio antes de fusionarlo. El video muestra quién lanzó a quién, la línea de tiempo de los pull requests fusionados del sábado 14:00 al domingo 13:00 y el camino hasta el agente proactivo. Las cifras salen de GitHub (pull requests y comentarios de revisión) y se regeneran con [docs/linaje/datos.js](docs/linaje/datos.js). [Versión interactiva](docs/linaje/index.html): ábrala en el navegador desde una copia local del repositorio.
+
 ## Equipo J&C
 
 Control Vivo se presentó al [reto Reconstrucción, planteado por el PNUD y SIGOB](https://hack.usecroma.com/retos/gasto-de-la-emergencia).

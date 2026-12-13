@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control Vivo · Así trabajaron los agentes</title>
+<style>@font-face{font-family:G;src:url(g.woff2);font-weight:100 900}@font-face{font-family:M;src:url(m.woff2);font-weight:100 900}
+:root{--fondo:#fdfcfc;--tinta:#09090b;--suave:#59544f;--linea:#ebe8e4;--elevado:#f5f3f1}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--tinta);font-family:G,system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 48px}h1{font-size:28px;font-weight:600;margin:0 0 6px}
+p{color:var(--suave);margin:0 0 18px;line-height:1.5}canvas{display:block;width:100%;height:auto;border:1px solid var(--linea);border-radius:14px}
+.ctl{display:flex;gap:12px;align-items:center;margin-top:14px;font-family:M,ui-monospace,monospace;font-size:14px;color:var(--suave)}
+button{font:inherit;background:var(--tinta);color:var(--fondo);border:0;border-radius:10px;padding:8px 14px;cursor:pointer}
+input[type=range]{flex:1;accent-color:var(--tinta)}</style>
+<main><h1>Así trabajaron los agentes</h1>
+<p>Linaje de los carriles de agentes que construyeron Control Vivo durante la hackatón, la línea de tiempo de los pull requests fusionados y el camino hacia el agente proactivo. Las cifras salen de GitHub (pull requests y comentarios de revisión) y del registro del orquestador.</p>
+<canvas id="film" width="1920" height="1080" role="img" aria-label="Animación del linaje de agentes de Control Vivo"></canvas>
+<div class="ctl"><button id="play" type="button">Pausa</button><input id="t" type="range" min="0" max="56" step="0.04" value="0" aria-label="Tiempo"><span id="lbl">0,0 s</span></div>
+</main>
+<script src="datos.js"></script><script src="escena.js"></script>
+<script>
+const r=document.getElementById('t'),b=document.getElementById('play'),l=document.getElementById('lbl');
+let t=0,on=!matchMedia('(prefers-reduced-motion: reduce)').matches,prev=null;
+if(!on){t=54;b.textContent='Reproducir'}
+const pinta=()=>{window.renderAt(t);r.value=t;l.textContent=`${t.toFixed(1).replace('.',',')} s`};
+function paso(ms){if(prev!==null&&on){t+=(ms-prev)/1000;if(t>=window.DURACION)t=0}prev=ms;pinta();requestAnimationFrame(paso)}
+window.addEventListener('linaje-listo',()=>requestAnimationFrame(paso),{once:true});
+b.onclick=()=>{on=!on;b.textContent=on?'Pausa':'Reproducir'};
+r.oninput=()=>{t=Number(r.value);on=false;b.textContent='Reproducir';pinta()};
+</script></html>
