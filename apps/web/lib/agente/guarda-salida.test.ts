@@ -4,6 +4,7 @@ import { conLectura, ejecutar } from "@control-vivo/kernel";
 import { GET as getDatos } from "@/app/api/agente/datos/route";
 import { POST as postEnvioConversacional } from "@/app/api/agente/envio-conversacional/route";
 import { usarResolvedorSesionEnPruebas } from "@/app/api/lecturas/compartido";
+import { formatearMontosCop } from "@/lib/agente-envio";
 import { type LeerSesionReal, sesionDesdeCabeceras } from "@/lib/sesion";
 import {
   type BaseDePrueba,
@@ -620,7 +621,7 @@ describe("rutas HTTP /api/agente/datos y /api/agente/envio-conversacional (Postg
   test("escenario Calima El Darién (datos reales de contratos.json): busca el municipio, expone facturado/pagado y permite consulta puntual por id", async () => {
     const rContratos = await getDatos(
       new Request(
-        "http://localhost/api/agente/datos?seccion=contratos&municipio=Calima%20El%20Dari%C3%A9n",
+        "http://localhost/api/agente/datos?seccion=contratos&municipio=Calima%20El%20Dari%C3%A9n&limite=5",
         { headers: bearer },
       ),
     );
@@ -698,6 +699,34 @@ describe("rutas HTTP /api/agente/datos y /api/agente/envio-conversacional (Postg
     expect(BigInt(muniData.municipios[0]?.facturadoCop ?? "0")).toBeGreaterThan(
       0n,
     );
+
+    const titulos = [
+      "Albergue temporal",
+      "Vías rurales y urbanas",
+      "Demolición de viviendas",
+      "Salón de clase temporal",
+      "Kits alimentarios",
+    ];
+    expect(contratosData.contratos).toHaveLength(5);
+    const lista = contratosData.contratos
+      .map((c, i) => `${i + 1}. **${titulos[i]}**: ${c.valorCop} COP`)
+      .join("\n");
+    const evidencia = [contratosData, muniData];
+    const texto = formatearMontosCop(
+      lista + "\nLos otros 6 contratos.",
+      evidencia,
+    );
+    for (const c of contratosData.contratos)
+      expect(texto).toContain(
+        BigInt(c.valorCop).toLocaleString("es-CO") + " COP",
+      );
+    expect(
+      evaluarGuardaSalida({
+        texto,
+        resultadosHerramientas: evidencia,
+        urlBase: URL_BASE,
+      }).violaciones,
+    ).toEqual([]);
 
     // Ambas respuestas conversacionales con cifras reales de Calima aprueban la guarda de salida
     const turno1 = evaluarGuardaSalida({

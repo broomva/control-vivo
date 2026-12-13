@@ -209,3 +209,36 @@ test("las hojas especiales requieren el contenedor publicado y los campos sensib
   expect(permite("15", { tokenAcceso: { contratos: 15 } })).toBe(false);
   expect(permite("15", { resumen: { asignacionesAbiertas: 15 } })).toBe(true);
 });
+
+test("solo omite marcadores de lista al comienzo de una línea", () => {
+  const permite = (texto: string) =>
+    evaluarGuardaSalida({ texto, resultadosHerramientas: [], urlBase }).ok;
+  expect(permite("Compras:\n  2. Albergue\n12) Vías")).toBe(true);
+  for (const texto of [
+    "2. Llame al 3046774881",
+    "2 contratos nuevos",
+    "Hay 2. Albergue",
+    "100. Albergue",
+    "2.Albergue",
+    "2)Albergue",
+    urlBase + "/atlas 2. Albergue",
+    "2. Hay 7 contratos",
+  ])
+    expect(permite(texto)).toBe(false);
+});
+
+test("respalda únicamente la diferencia de conteos válidos del mismo objeto", () => {
+  const permite = (texto: string, datos: unknown[]) =>
+    evaluarGuardaSalida({ texto, resultadosHerramientas: datos, urlBase }).ok;
+  const pagina = [{ totalCoincidencias: 11, mostrados: 5 }];
+  expect(permite("Los otros 6 contratos", pagina)).toBe(true);
+  expect(permite("hay 7 contratos", pagina)).toBe(false);
+  expect(permite("2 contratos nuevos", [{ contratos: 2 }])).toBe(true);
+  for (const datos of [
+    [{ totalCoincidencias: 11 }, { mostrados: 5 }],
+    [{ totalCoincidencias: 11, detalle: { mostrados: 5 } }],
+    [{ totalCoincidencias: 5, mostrados: -1 }],
+    [{ totalCoincidencias: 11.5, mostrados: 5.5 }],
+  ])
+    expect(permite("Los otros 6 contratos", datos)).toBe(false);
+});
