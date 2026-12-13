@@ -196,13 +196,18 @@ export function IngresoSocial({
                 {error}
               </p>
             )}
-            {error === AVISO_WHATSAPP && contacto && (
-              <a
-                className="underline"
-                href={`https://wa.me/${contacto.slice(1)}?text=ENTRAR`}
-              >
-                Escribir ENTRAR por WhatsApp
-              </a>
+            {!destino && contacto && (
+              <p className="text-sm text-tinta-suave">
+                ¿Primera vez con este número? WhatsApp solo nos deja enviarte el
+                código después de que nos escribas. Toca{" "}
+                <a
+                  className="underline"
+                  href={`https://wa.me/${contacto.slice(1)}?text=ENTRAR`}
+                >
+                  Escribir ENTRAR por WhatsApp
+                </a>
+                , envía el mensaje y vuelve aquí a pedir tu código.
+              </p>
             )}
             <button
               type="submit"
