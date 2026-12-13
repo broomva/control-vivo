@@ -35,6 +35,7 @@ function resultado(c: ReciboProveedor) {
 async function prepararNota(
   cambio: EvaluacionCambioRonda,
   clave: string,
+  referenciasPrevias: readonly string[],
   http: OpcionesHttp,
 ) {
   const valor = (
@@ -45,6 +46,8 @@ async function prepararNota(
   const referencias = new Set<string>();
   const detalles: string[] = [];
   let aviso = "";
+  let error: "seleccion" | "consulta" | "cuota" | undefined;
+  let hayResultado = false;
   if (k > 0) {
     const respuesta = await leerLectura<LecturaRonda>(
       "/api/agente/ronda",
@@ -52,8 +55,10 @@ async function prepararNota(
       http,
     );
     const datos = respuesta.datos;
-    if (!respuesta.ok || !datos) aviso = "Selección no disponible.";
-    else if (!datos.activo) aviso = "Croma inactivo.";
+    if (!respuesta.ok || !datos) {
+      error = "seleccion";
+      aviso = "Selección no disponible.";
+    } else if (!datos.activo) aviso = "Croma inactivo.";
     else {
       const { cupos } = datos;
       for (const candidato of datos.candidatos.slice(0, k)) {
@@ -74,6 +79,7 @@ async function prepararNota(
         const recibo = r.datos?.datos?.comprobante;
         const id = r.datos?.datos?.proveedorId;
         if (!r.ok || !recibo || !id) {
+          error = "consulta";
           aviso = "Consulta no disponible.";
           break;
         }
@@ -90,17 +96,29 @@ async function prepararNota(
         detalles.push(
           `${nombre} ${recibo.solicitadoEn.slice(0, 10)}: ${resultado(recibo)}.`,
         );
+        if (recibo.estado === "no_disponible") error = "consulta";
+        else hayResultado = true;
         if (!recibo.cache) cupos[fuente] = disponibles - 1;
         if (
           recibo.motivo?.startsWith("CUOTA_") ||
           recibo.motivo === "HTTP_429"
         ) {
+          error = "cuota";
           aviso = "Cuota limitada.";
           break;
         }
       }
     }
   }
+  // La última nota persiste entre ejecuciones aunque Eve cierre cada sesión.
+  const marca = error && `error-ronda:${error}`;
+  if (
+    !cambio.cambioDetectado &&
+    !hayResultado &&
+    (!marca || referenciasPrevias.includes(marca))
+  )
+    return null;
+  if (marca) referencias.add(marca);
   for (const alerta of cambio.alertasNuevas)
     referencias.add(`alerta:${alerta.id}`);
   const resumen = [
@@ -128,8 +146,10 @@ export async function ejecutarRonda(
   const payload = await prepararNota(
     pre.cambio,
     claveOcurrenciaProgramada(schedule, ahora),
+    pre.alertas.ultimaNotaAgente?.referencias ?? [],
     http,
   );
+  if (!payload) return "Ronda sin novedades para registrar.";
   let estado: EstadoSesionAgente = {
     ...crearEstadoInicial(),
     ultimoTablero: pre.tablero,

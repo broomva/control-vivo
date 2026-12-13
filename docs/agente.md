@@ -31,9 +31,9 @@ Las herramientas ciudadanas y sus plantillas de respaldo usan el corte público 
 
 ### Ronda silenciosa
 
-Cada diez minutos la ronda compara las alertas abiertas y la huella de rubros congelados con la última nota. Excluye `AGENTE_NOTA` y `AGENTE_MENSAJE`. Con tablero y alertas disponibles, simula y confirma una sola `agente.nota` por ocurrencia, incluso sin cambios. Registra conteos, fuente, fecha y resultado de cada consulta y referencias `proveedor:<id>` y `alerta:<id>` cuando corresponda. Nunca envía mensajes.
+Cada diez minutos la ronda compara las alertas abiertas y la huella de rubros congelados con la última nota. Excluye `AGENTE_NOTA` y `AGENTE_MENSAJE`. Con tablero y alertas disponibles, revisa proveedores aunque no haya cambios operativos. Simula y confirma como máximo una `agente.nota` si detecta cambios, obtiene resultados o encuentra un error nuevo de selección, consulta o cuota. Si solo se repite el error de la última nota, identificado por `error-ronda:<tipo>`, omite la nota y su alerta. Sin novedades tampoco escribe. Registra conteos, fuente, fecha y resultado de cada consulta y referencias `proveedor:<id>` y `alerta:<id>` cuando corresponda. Nunca envía mensajes.
 
-`GET /api/agente/ronda` selecciona personas jurídicas en alertas abiertas o contratos reproducidos en revisión. Omite proveedores con un intento de Croma en las últimas 24 horas, incluso fallido, para evitar reintentos costosos. Ordena por gravedad, cantidad de alertas y monto. La ronda elige una fuente por proveedor entre las tres que admiten NIT, según créditos disponibles. Reserva cinco por fuente para funcionarios y se detiene sin saldo suficiente o ante un error de cuota o HTTP 429. El puerto mantiene el límite independiente de 100 solicitudes por fuente en 24 horas. Si Croma está inactivo, la nota lo indica.
+`GET /api/agente/ronda` selecciona personas jurídicas en alertas abiertas o contratos reproducidos en revisión. Omite proveedores con un intento de Croma en las últimas 24 horas, incluso fallido, para evitar reintentos costosos. Ordena por gravedad, cantidad de alertas y monto. La ronda elige una fuente por proveedor entre las tres que admiten NIT, según créditos disponibles. Reserva cinco por fuente para funcionarios y se detiene sin saldo suficiente o ante un error de cuota o HTTP 429. El puerto mantiene el límite independiente de 100 solicitudes por fuente en 24 horas. La inactividad de Croma y la reserva baja solo se mencionan si ya hay una novedad que registrar.
 
 ### Configuración en la web
 
@@ -83,7 +83,7 @@ Todos usan `resolverSesion` (responden `401 SIN_SESION` sin sesión), exigen `wo
 | Variable | Requerida | Propósito |
 |---|---|---|
 | `CONTROL_VIVO_AGENTE_WORKSPACE` | Sí | Mismo UUID operativo que en la web. |
-| `CONTROL_VIVO_RONDA_MAX_VERIFICACIONES` | Opcional | Entero de 0 a 5, por defecto 2. Cero conserva la nota sin consultas. El máximo permite incluir cada comprobante en 500 caracteres. |
+| `CONTROL_VIVO_RONDA_MAX_VERIFICACIONES` | Opcional | Entero de 0 a 5, por defecto 2. Cero desactiva las consultas y solo registra cambios operativos. El máximo permite incluir cada comprobante en 500 caracteres. |
 | `ANTHROPIC_API_KEY` | Sí | Credencial para `eve/models/anthropic`. |
 | `CONTROL_VIVO_AGENTE_TOKEN` | Sí | Token Bearer enviado en `Authorization: Bearer` hacia Control Vivo; debe tener al menos 32 caracteres y ningún espacio en blanco. |
 | `CONTROL_VIVO_URL` | Sí en producción (default local `http://127.0.0.1:3000`) | URL base de la aplicación Next.js de Control Vivo (usada también por `apps/agente/agent/lib/enlaces.ts` para enlaces públicos `/`, `/constancia/...`, `/atlas` y autenticados `/mesa/...`). |
