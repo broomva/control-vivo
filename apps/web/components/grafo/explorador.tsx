@@ -283,11 +283,20 @@ export function Explorador({
       <div className="ga-barra">
         <div className="ga-total">
           <span>
-            {local
-              ? "Asignado en la Mesa"
-              : `Valor contratado · ${c.origen} · ${corte}`}
+            {local ? (
+              "Asignado en la Mesa"
+            ) : (
+              <>
+                Valor contratado · {c.origen} ·{" "}
+                <time dateTime={corte} className="font-mono">
+                  {corte}
+                </time>
+              </>
+            )}
           </span>
-          <strong title={formatearCop(c.valor)}>{formatearCop(c.valor)}</strong>
+          <strong className="cifra" title={formatearCop(c.valor)}>
+            {formatearCop(c.valor)}
+          </strong>
         </div>
         <div className="ga-herramientas">
           {mesa.length > 0 && (
@@ -354,7 +363,12 @@ export function Explorador({
                 trazar(false);
               }}
             >
-              <i style={{ backgroundColor: colores[t] }} />
+              <i
+                style={{
+                  backgroundColor: `var(--ga-filtro-${t}, ${colores[t]})`,
+                }}
+                aria-hidden="true"
+              />
               {nombre(t)}
             </button>
           ))}
@@ -384,7 +398,7 @@ export function Explorador({
         {c.fuentes.length < 3 && (
           <div className="ga-objeto">
             <strong>
-              {local ? "Concepto de la asignación" : "Objeto del contrato"}
+              {local ? "Concepto de la asignación" : "Detalle del contrato"}
             </strong>
             <p>{c.concepto}</p>
           </div>

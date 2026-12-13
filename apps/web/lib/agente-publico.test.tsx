@@ -35,7 +35,7 @@ test("soloSecop permite el espacio operativo existente", async () => {
   expect(await soloSecop(id, async (espacio) => espacio === id)).toBe(false);
 });
 
-test("la vista pública muestra partes de SECOP y sus facturas, sin etiquetas de la semilla", async () => {
+test("la vista pública conserva las facturas de SECOP y reserva los nombres de personas", async () => {
   const corte = await instantanea();
   if (!corte) throw new Error("Falta SECOP");
   const html = renderToStaticMarkup(await VistaSecop());
@@ -45,8 +45,9 @@ test("la vista pública muestra partes de SECOP y sus facturas, sin etiquetas de
   const natural = corte.contratos
     .slice(0, 20)
     .find((c) => c.proveedor.tipo === "natural");
-  expect(natural?.proveedor.nombre).toBeTruthy();
-  expect(html).toContain(natural?.proveedor.nombre ?? "");
+  if (!natural?.proveedor.nombre)
+    throw Error("Falta un contrato de persona natural");
+  expect(html.includes(natural.proveedor.nombre)).toBe(false);
 });
 
 test("sin espacio operativo el catálogo y las respuestas se limitan a SECOP", async () => {

@@ -1,12 +1,13 @@
+import Link from "next/link";
 import { Ciudadana } from "@/components/atlas/ciudadana";
-import { FrescuraCorte } from "@/components/frescura-corte";
 import { GrafoSecop } from "@/components/grafo/publico";
-import { fuenteCorte, nombresPublicos } from "@/components/mesa/corte";
-import { recorrido } from "@/components/mesa/recorrido";
+import { nombresPublicos, plataformaCorte } from "@/components/mesa/corte";
 import { instantanea } from "@/lib/atlas/instantanea";
-import { leerUltimaSincronizacionPublica } from "@/lib/corte";
+import { enlacePublico } from "@/lib/atlas/sismo";
+import { Alertas } from "./alertas";
 import { Contratos } from "./contratos";
 import { paginaContratos } from "./pagina";
+import { Concentracion, Resumen } from "./resumen";
 import { DescargaOcds } from "./vista";
 
 export async function buscarContratos(
@@ -29,34 +30,19 @@ export async function VistaSecop({
 } = {}) {
   const { q, entidad } = (await searchParams) ?? {};
   const consulta = (Array.isArray(q) ? q[0] : q)?.trim() ?? "";
-  const [corte, sincronizacion] = await Promise.all([
-    instantanea(),
-    leerUltimaSincronizacionPublica(),
-  ]);
+  const corte = await instantanea();
   if (!corte)
     return <Ciudadana>El corte de SECOP aún no está disponible.</Ciudadana>;
   const datos = nombresPublicos(corte);
-  const cabecera = (
-    <header className="mv-cabecera">
-      <div>
-        <p>
-          <FrescuraCorte
-            sincronizadoEn={sincronizacion?.terminadoEn}
-            respaldo={fuenteCorte(datos)}
-          />
-        </p>
-        <h1>Contratos publicados en SECOP</h1>
-        <p className="mv-intro">
-          Consulta quién contrató, con quién y cuánto se ha pagado. La búsqueda
-          de «sismo» o «terremoto» en el texto puede incluir contratos ajenos a
-          la emergencia.
-        </p>
-      </div>
-    </header>
-  );
+  const fuente = datos.meta.fuentes.find((f) => f.id === "jbjy-vk9h");
+  const enlaceFuente = fuente && enlacePublico(fuente.url);
   const primera = paginaContratos(datos, consulta, 0);
   const expedientes = (
-    <section id="expedientes" className="flex flex-col gap-5">
+    <section
+      id="expedientes"
+      className="hoja-elevada flex flex-col gap-4 sm:p-5"
+      aria-label="Buscar contratos"
+    >
       <DescargaOcds />
       <Contratos
         key={primera.huella}
@@ -68,20 +54,90 @@ export async function VistaSecop({
   );
   return (
     <Ciudadana>
-      <div id="vista" className="mv">
-        {cabecera}
+      <div id="vista" className="grid min-w-0 gap-12 font-sans sm:gap-14">
+        <header className="grid max-w-[46rem] gap-2.5">
+          <p className="text-[12px] leading-[1.45] font-medium text-tinta-suave">
+            {plataformaCorte(datos)} · Corte{" "}
+            <time dateTime={datos.meta.corteDatos} className="font-mono">
+              {datos.meta.corteDatos}
+            </time>
+          </p>
+          <h1 className="text-[clamp(36px,4.4vw,60px)] leading-[1.02] font-bold tracking-[-.035em]">
+            El gasto de reconstrucción
+          </h1>
+          <p className="max-w-[65ch] text-[16px] leading-relaxed text-tinta-suave">
+            Consulta cuánto se contrató, facturó y pagó. La búsqueda de «sismo»
+            o «terremoto» en el texto puede incluir contratos ajenos a la
+            emergencia.
+          </p>
+        </header>
+        <nav
+          className="-mt-7 -mb-7 flex flex-wrap gap-x-5 text-[14px] font-semibold text-tinta-suave [&>a]:inline-flex [&>a]:min-h-10 [&>a]:items-center [&>a:hover]:text-tinta [&>a:hover]:underline"
+          aria-label="Secciones del tablero"
+        >
+          <a href="#dinero">Balance</a>
+          <a href="#concentracion">Entidades y proveedores</a>
+          <a href="#revision">Alertas</a>
+          <a href="#actores">Relaciones</a>
+          <a
+            href="#expedientes"
+            className="text-tinta underline underline-offset-4 sm:ml-auto"
+          >
+            Buscar contratos
+          </a>
+        </nav>
         {consulta && expedientes}
-        {
-          await recorrido({
-            datos,
-            grafo: (
-              <GrafoSecop
-                entidad={typeof entidad === "string" ? entidad : undefined}
-              />
-            ),
-          })
-        }
+        <Resumen contratos={datos.contratos} />
+        <Concentracion datos={datos} />
+        <Alertas datos={datos.reproduccion} />
+        <section
+          id="actores"
+          className="grid gap-4"
+          aria-labelledby="vc-actores"
+        >
+          <header className="grid max-w-[45rem] gap-1.5">
+            <h2
+              id="vc-actores"
+              className="text-[28px] leading-[1.08] font-semibold tracking-[-.025em] sm:text-[34px]"
+            >
+              Relaciones de un contrato
+            </h2>
+            <p className="text-[15px] leading-relaxed text-tinta-suave">
+              Explora las fuentes de recursos, los actores y los pagos
+              reportados por contrato.
+            </p>
+          </header>
+          <details
+            className="hoja-elevada grafo-ciudadano sm:p-5"
+            open={typeof entidad === "string" && Boolean(entidad)}
+          >
+            <summary className="min-h-10 cursor-pointer py-2 text-[14px] font-semibold">
+              Abrir explorador de relaciones
+            </summary>
+            <GrafoSecop
+              entidad={typeof entidad === "string" ? entidad : undefined}
+              reservaPersonas
+            />
+          </details>
+        </section>
         {!consulta && expedientes}
+        <footer className="banda -mx-4 flex flex-wrap justify-between gap-3 px-4 py-4 text-[12px] leading-[1.45] text-tinta-suave sm:-mx-6 sm:px-6 [&_a]:underline [&_a]:underline-offset-3">
+          <span>
+            {enlaceFuente && fuente ? (
+              <a href={enlaceFuente}>{fuente.nombre}</a>
+            ) : (
+              "SECOP"
+            )}{" "}
+            · Corte{" "}
+            <time dateTime={datos.meta.corteDatos} className="font-mono">
+              {datos.meta.corteDatos}
+            </time>{" "}
+            · COP
+          </span>
+          <Link href="/atlas?vista=territorio">
+            Explorar el territorio en el Atlas →
+          </Link>
+        </footer>
       </div>
     </Ciudadana>
   );

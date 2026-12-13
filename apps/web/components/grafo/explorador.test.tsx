@@ -37,5 +37,7 @@ test("cada enlace SECOP en el explorador abre en nueva pestaña con noopener y m
       cargarPublicos={async () => [caso]}
     />,
   );
-  expect(vistaHtml).toContain(`${caso.origen} · ${corte}`);
+  expect(vistaHtml).toContain(
+    `${caso.origen} · <time dateTime="${corte}" class="font-mono">${corte}</time>`,
+  );
 });

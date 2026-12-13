@@ -82,11 +82,14 @@ export function sedes({ contratos, territorio, necesidad }: Sismo) {
     );
 }
 
-export function fuenteCorte({ meta, contratos }: Sismo) {
+export function plataformaCorte({ contratos }: Pick<Sismo, "contratos">) {
   const uno = contratos.some((c) => c.plataforma === "secop_i");
   const dos = contratos.some((c) => c.plataforma !== "secop_i");
-  const plataforma = uno ? (dos ? "SECOP I y II" : "SECOP I") : "SECOP II";
-  return `${plataforma} · Corte ${meta.corteDatos}`;
+  return uno ? (dos ? "SECOP I y II" : "SECOP I") : "SECOP II";
+}
+
+export function fuenteCorte(datos: Sismo) {
+  return `${plataformaCorte(datos)} · Corte ${datos.meta.corteDatos}`;
 }
 
 export function senalesProveedores({ proveedores }: Sismo) {
