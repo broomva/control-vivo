@@ -7,6 +7,7 @@ import {
   verificarEspina,
 } from "@control-vivo/kernel";
 import { ROLES } from "@control-vivo/ontology";
+import { leerNotasAgente } from "@/lib/lecturas";
 import { type LeerSesionReal, sesionDesdeCabeceras } from "@/lib/sesion";
 import { usarPausaDeInstantaneaEnPruebas } from "../../../../../packages/kernel/src/db";
 import {
@@ -315,7 +316,9 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     expect(antigua.actionId).toBeNull();
     expect(antigua.usuarioId).toBeNull();
     // Debe devolver el cursor de la última nota del agente en este workspace
-    expect(cuerpo.ultimaNotaAgente).toBeDefined();
+    expect(cuerpo.ultimaNotaAgente).toEqual(
+      (await leerNotasAgente(workspaceId))[0],
+    );
     expect(cuerpo.ultimaNotaAgente.resumen).toContain("factura duplicada");
   });
 
