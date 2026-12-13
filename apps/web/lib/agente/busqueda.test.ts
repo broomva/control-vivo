@@ -92,7 +92,7 @@ test("solo permite la URL exacta devuelta en la búsqueda del turno", () => {
   expect(guarda(url, []).ok).toBe(false);
   expect(guarda(url, [salida]).ok).toBe(false);
   expect(
-    guarda("Mercado, consulta del 13 de diciembre de 2026: $28.500.").ok,
+    guarda("Mercado, consulta del 13 de diciembre de 2026: «$28.500».").ok,
   ).toBe(true);
   expect(guarda("$28.600").ok).toBe(false);
   expect(guarda("mafia").violaciones.map((v) => v.codigo)).toContain(
@@ -117,46 +117,34 @@ async function comprobarFragmento(texto: string) {
       urlBase: "https://control.example",
     }).ok;
 }
-test("la limpieza separa los números a ambos lados del salto", async () => {
-  const permite = await comprobarFragmento("Precio: 25\n30 unidades");
-  expect(permite("25 30 unidades")).toBe(true);
-  expect(permite("30 unidades")).toBe(true);
-  expect(permite("2530 unidades")).toBe(false);
-});
-test("la cifra web conserva su clase y su moneda", async () => {
-  const conteo = await comprobarFragmento("Hay 25 proveedores");
-  expect(conteo("25%")).toBe(false);
-  expect(conteo("$ 25")).toBe(false);
-  const porcentaje = await comprobarFragmento("25%");
-  expect(porcentaje("25%")).toBe(true);
-  const precio = await comprobarFragmento("$ 25.000");
-  expect(precio("$ 25.000")).toBe(true);
-  expect(precio("25.000 unidades")).toBe(false);
-  expect(precio("USD 25.000")).toBe(false);
-});
-
 test.each([
-  ["$28.500", "$28.500", true],
-  ["$28.500", "$28500", false],
-  ["USD 1,200", "USD 1,200", true],
-  ["USD 1,200", "USD 1.2", false],
-  ["25 mil pesos", "25 mil pesos", true],
-  ["25 mil pesos", "$25", false],
-  ["12%", "12%", true],
-  ["Hay 25 proveedores", "25%", false],
-  ["25 kg", "25 metros", false],
-  ["$28.500 y está disponible", "$28.500", false],
-  ["$28.500 y está disponible", "$28.500 y está disponible", true],
-  ["Precio: 25 euros", "25 dólares", false],
-  ["Precio: 25 euros", "25 euros", true],
-  ["Precio: 25 EUROS", "25 ｅｕｒｏｓ", true],
-  ["$ 25", "US$ 25", false],
-  ["25", "25 euros", false],
-  ["USD 1,200", "USD １,２００", false],
-  ["USD 1,200", "USD\u00a01,200", true],
-  ["x".repeat(595) + " $28.500", "$28", false],
-] as const)("evidencia textual %s para %s", async (fragmento, cita, permitido) => {
-  expect((await comprobarFragmento(fragmento))(cita)).toBe(permitido);
+  ["tarifa literal", "$28.500 por hora", "«$28.500 por hora»", true],
+  ["denominador sustituido", "$28.500 por hora", "«$28.500 por día»", false],
+  ["precio antes de prosa", "$28.500 y está disponible", "«$28.500»", true],
+  ["cifra cortada al final", "$28.500", "«$28.50»", false],
+  ["tarifa sin comillas", "Tarifa $28.500", "Tarifa $28.500", false],
+  ["cifra cortada al inicio", "$28.500", "«500»", false],
+  ["grupo de miles cortado", "USD 28 500", "«USD 28»", false],
+  [
+    "segunda coincidencia completa",
+    "250 euros, luego 25 euros",
+    "«25 euros»",
+    true,
+  ],
+  [
+    "normalización de la cita",
+    "Precio: USD 1,200",
+    "«ＰＲＥＣＩＯ: usd\u00a01,200»",
+    true,
+  ],
+  ["otra unidad", "Precio: 25 euros", "«25 dólares»", false],
+  ["cifra fuera de la cita", "25 euros", "«25 euros» y 25", false],
+  ["salto saneado", "Precio: 25\n30 unidades", "«25 30 unidades»", true],
+  ["número fusionado", "Precio: 25\n30 unidades", "«2530»", false],
+  ["precio truncado", "x".repeat(595) + " $28.500", "«$28»", false],
+  ["privacidad dentro de la cita", "mafia 25 euros", "«mafia 25 euros»", false],
+] as const)("%s", async (_, fragmento, respuesta, permitido) => {
+  expect((await comprobarFragmento(fragmento))(respuesta)).toBe(permitido);
 });
 test("ignora por completo las búsquedas malformadas", () => {
   const datos = {

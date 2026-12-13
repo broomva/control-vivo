@@ -32,8 +32,8 @@ import {
   campoExcluido,
   cifrasRespaldadas,
   crearEvidenciaNumerica,
+  normalizarCitaWeb,
   omitirCitasWeb,
-  registrarFragmento,
   registrarMedida,
   registrarTexto,
   textoSinIndicesDeLista,
@@ -279,7 +279,7 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
     }
   }
   const urlsWeb = new Set<string>();
-  const citasWeb = new Set<string>();
+  const fragmentosWeb = new Set<string>();
   for (const resultado of resultados) {
     if (
       !resultado ||
@@ -296,10 +296,10 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
     visitar(consultadoEn, "consultadoEn");
     for (const pagina of paginas) {
       urlsWeb.add(pagina.url);
-      registrarFragmento(citasWeb, pagina.fragmento);
+      fragmentosWeb.add(normalizarCitaWeb(pagina.fragmento));
     }
   }
-  return { ...evidencia, identificadoresExactos, urlsWeb, citasWeb };
+  return { ...evidencia, identificadoresExactos, urlsWeb, fragmentosWeb };
 }
 export type EvidenciaHerramientas = ReturnType<
   typeof extraerEvidenciaDeHerramientas
@@ -483,14 +483,15 @@ export function evaluarGuardaSalida(params: {
   // las reglas de privacidad anteriores siguen evaluando la línea completa.
   // Compare el original antes de NFKC y conserve todas las guardas de privacidad anteriores.
   let baseNumerica = textoSinIdsNiEnlaces;
-  if (evidencia.citasWeb.size) {
-    const sinInternos = sinExternas.replace(PATRON_URL_EXPLICITA, (cita) =>
-      mapaEnlaces.has(limpiarPuntuacionFinalUrl(normalizarTextoGuarda(cita)))
-        ? " · "
-        : cita,
+  if (evidencia.fragmentosWeb.size) {
+    const sinCitas = omitirCitasWeb(params.texto, evidencia.fragmentosWeb);
+    const sinUrlsWeb = sinCitas.replace(/\S+/gu, (cita) =>
+      evidencia.urlsWeb.has(cita) ? " · " : cita,
     );
-    baseNumerica = normalizarTextoGuarda(
-      omitirCitasWeb(sinInternos, evidencia.citasWeb),
+    baseNumerica = normalizarTextoGuarda(sinUrlsWeb).replace(
+      PATRON_URL_EXPLICITA,
+      (cita) =>
+        mapaEnlaces.has(limpiarPuntuacionFinalUrl(cita)) ? " · " : cita,
     );
     for (const id of evidencia.identificadoresExactos)
       baseNumerica = baseNumerica.split(id).join(" · ");

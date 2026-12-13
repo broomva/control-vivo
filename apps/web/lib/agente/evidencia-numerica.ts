@@ -169,45 +169,45 @@ export function registrarTexto(e: Evidencia, texto: string) {
   }
 }
 
-// El número conserva sus dígitos y separadores originales. El contexto textual
-// se compara aparte para no confundir dos unidades con el mismo valor.
-const cifraWeb =
-  /(?<![\p{L}\p{N}_.,:/-])[-+−]?\p{Nd}+(?:[.,:/-]\p{Nd}+)*(?![.,:/-]\p{Nd})/gu;
-const monedasWeb = new Set<string>(Intl.supportedValuesOf("currency"));
-const tokenSiguiente = /^\s*([\p{L}]*\p{Sc}|[\p{L}\p{M}\p{N}_]+|[^\s])/u;
-
-function claveCitaWeb(texto: string, indice: number, cifra: string) {
-  const antes = texto.slice(0, indice).normalize("NFKC");
-  const prefijo =
-    /([\p{L}]*\p{Sc}|[\p{L}]+)\s*$/u.exec(antes)?.[1].toUpperCase() ?? "";
-  const moneda =
-    /\p{Sc}/u.test(prefijo) || monedasWeb.has(prefijo) ? prefijo : "";
-  const despues = texto
-    .slice(indice + cifra.length)
-    .normalize("NFKC")
-    .toLowerCase();
-  const siguiente = tokenSiguiente.exec(despues);
-  const unidadEscalada =
-    siguiente && /^(?:mil|millones)$/.test(siguiente[1])
-      ? tokenSiguiente.exec(despues.slice(siguiente[0].length))?.[1]
-      : "";
-  return JSON.stringify([
-    moneda,
-    cifra,
-    siguiente?.[1] ?? "",
-    unidadEscalada ?? "",
-  ]);
+export function normalizarCitaWeb(texto: string) {
+  return texto.normalize("NFKC").replace(/\s+/gu, " ").toLowerCase();
 }
 
-export function registrarFragmento(citas: Set<string>, fragmento: string) {
-  for (const m of fragmento.matchAll(cifraWeb))
-    citas.add(claveCitaWeb(fragmento, m.index, m[0]));
+// Un límite de cita puede coincidir con el inicio o el fin de un número,
+// pero no separar sus dígitos, sus grupos de miles ni sus decimales.
+function contieneCita(fragmento: string, cita: string) {
+  const primero = fragmento.indexOf(cita);
+  if (primero < 0) return false;
+  const numeros = [
+    ...fragmento.matchAll(
+      /[+−-]?\p{Nd}+(?:[.,:/-]\p{Nd}+| \p{Nd}{3}(?!\p{Nd}))*/gu,
+    ),
+  ];
+  for (
+    let inicio = primero;
+    inicio >= 0;
+    inicio = fragmento.indexOf(cita, inicio + 1)
+  ) {
+    const fin = inicio + cita.length;
+    const cortaNumero = numeros.some((m) => {
+      const extremo = m.index + m[0].length;
+      return (
+        (m.index < inicio && inicio < extremo) ||
+        (m.index < fin && fin < extremo)
+      );
+    });
+    if (!cortaNumero) return true;
+  }
+  return false;
 }
 
-export function omitirCitasWeb(texto: string, citas: ReadonlySet<string>) {
-  return texto.replace(cifraWeb, (cifra, indice: number) =>
-    citas.has(claveCitaWeb(texto, indice, cifra)) ? " · " : cifra,
-  );
+export function omitirCitasWeb(texto: string, fragmentos: ReadonlySet<string>) {
+  return texto.replace(/«([^«»]+)»/gu, (original, contenido: string) => {
+    const cita = normalizarCitaWeb(contenido);
+    return [...fragmentos].some((fragmento) => contieneCita(fragmento, cita))
+      ? original.replace(/\p{Nd}+/gu, " · ")
+      : original;
+  });
 }
 
 export function registrarMedida(
