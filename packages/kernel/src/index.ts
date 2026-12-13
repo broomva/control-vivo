@@ -1,6 +1,6 @@
 import "./handlers";
 
-export { conLectura, conTransaccion, type Tx } from "./db";
+export { conInstantanea, conLectura, conTransaccion, type Tx } from "./db";
 export {
   type ContextoAccion,
   ejecutar,

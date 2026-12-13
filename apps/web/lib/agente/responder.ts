@@ -5,20 +5,25 @@
  * compone la respuesta con literales y hechos. Ningún texto escrito por un
  * modelo o por una persona llega al cuerpo, a los enlaces ni a `hechos`.
  *
- * Sin estado y sin escrituras: solo lecturas.
+ * Sin estado y sin escrituras: solo lecturas, y todas las de un turno en una
+ * sola instantánea de base de datos (`conInstantanea`), así un total y sus
+ * partes salen del mismo momento.
  */
 import {
   clavesDeRubros,
-  conLectura,
-  leerPaginaPublica,
+  conInstantanea,
+  leerPaginaPublicaEn,
   leerPartes,
   type PaginaPublica,
   rubroDeClave,
+  type Tx,
 } from "@control-vivo/kernel";
 import {
+  bloqueoPorEstadoProveedor,
   ETIQUETA_PERSONAS_NATURALES,
   pagableDeFactura,
   type TableroRubro,
+  usadoCop,
 } from "@control-vivo/ontology";
 import { instantanea } from "@/lib/atlas/instantanea";
 import type { Sismo } from "@/lib/atlas/sismo";
@@ -29,9 +34,12 @@ import {
   type ClavesServidor,
   DEFINICIONES,
   definicionesParaRol,
+  esRolOficial,
   type Plan,
   type PlanValido,
+  type RolOficial,
   type RolWa,
+  rolEfectivo,
   validarPlan,
 } from "./catalogo";
 import type { EnlaceAgente } from "./enlaces";
@@ -45,6 +53,7 @@ import {
   porcentaje,
   renderizar,
   type Segmento,
+  type SegmentoEnviado,
 } from "./render";
 
 export interface ContextoAgente {
@@ -59,6 +68,12 @@ export interface RespuestaAgente {
   intencionEfectiva: string;
   plantilla: string;
   version: string;
+  /**
+   * La traza que determina el cuerpo: por línea, el id de cada literal o el
+   * índice de cada hecho en `hechos`. `cuerpoDeTraza(segmentos, hechos)`
+   * reconstruye `cuerpo` exacto.
+   */
+  segmentos: SegmentoEnviado[][];
   hechos: string[];
   enlaces: EnlaceAgente[];
 }
@@ -93,16 +108,23 @@ function lista<T>(
 const suma = (valores: readonly string[]) =>
   valores.reduce((s, v) => s + BigInt(v), 0n);
 
-/** Lecturas compartidas de un turno, hechas una sola vez y a pedido. */
+/**
+ * Lecturas compartidas de un turno, hechas una sola vez y a pedido, todas en
+ * la instantánea `tx` del turno.
+ */
 class Lecturas {
   private pagina?: Promise<PaginaPublica | undefined>;
   private corte?: Promise<Sismo | null>;
   constructor(
     readonly ctx: ContextoAgente,
     readonly workspaceId: string,
+    private readonly tx: Tx,
   ) {}
+  leer<T>(trabajo: (tx: Tx) => Promise<T>): Promise<T> {
+    return trabajo(this.tx);
+  }
   leerPagina() {
-    this.pagina ??= leerPaginaPublica(this.workspaceId);
+    this.pagina ??= leerPaginaPublicaEn(this.tx, this.workspaceId);
     return this.pagina;
   }
   leerAtlas() {
@@ -152,12 +174,26 @@ async function catalogoDe(l: Lecturas, rol: RolWa): Promise<Catalogo> {
   return armarCatalogo(rol, await l.claves());
 }
 
-/** El catálogo del rol, con las claves vigentes del espacio. */
+/** Un turno: todas sus lecturas en una sola instantánea. */
+function enTurno<T>(
+  ctx: ContextoAgente,
+  workspaceId: string,
+  trabajo: (l: Lecturas) => Promise<T>,
+): Promise<T> {
+  return conInstantanea((tx) => trabajo(new Lecturas(ctx, workspaceId, tx)));
+}
+
+/**
+ * El catálogo del rol, con las claves vigentes del espacio. Un rol fuera de
+ * `ROLES_AGENTE` recibe el catálogo público.
+ */
 export async function catalogoAgente(
   ctx: ContextoAgente,
   entrada: { workspaceId: string; rol: RolWa },
 ): Promise<Catalogo> {
-  return catalogoDe(new Lecturas(ctx, entrada.workspaceId), entrada.rol);
+  return enTurno(ctx, entrada.workspaceId, (l) =>
+    catalogoDe(l, rolEfectivo(entrada.rol)),
+  );
 }
 
 function ayuda(rol: RolWa): Composicion {
@@ -174,18 +210,20 @@ function ayuda(rol: RolWa): Composicion {
   };
 }
 
+/** Lo usado de un rubro, con la misma función que el cupo del kernel. */
 const usado = (r: TableroRubro) =>
-  (
-    BigInt(r.apartadaCop) +
-    BigInt(r.contratadaCop) +
-    BigInt(r.pagadaCop)
-  ).toString();
+  usadoCop({
+    topeBps: r.topeBps,
+    apartadaCop: BigInt(r.apartadaCop),
+    contratadaCop: BigInt(r.contratadaCop),
+    pagadaCop: BigInt(r.pagadaCop),
+  }).toString();
 
 async function resumen(l: Lecturas): Promise<Composicion | null> {
   const pagina = await l.leerPagina();
   if (!pagina) return null;
   const rubros = await l.rubros();
-  const aportantes = await conLectura(async (tx) => {
+  const aportantes = await l.leer(async (tx) => {
     const nombre = await leerPartes(tx, l.workspaceId);
     const { rows } = await tx.query<{ id: string; monto: string }>(
       `select c.actor_id as id, sum(c.monto_cop)::text as monto
@@ -385,7 +423,7 @@ const normal = (texto: string) =>
 
 async function proveedor(l: Lecturas, consulta: string): Promise<Composicion> {
   const buscada = normal(consulta);
-  const coinciden = await conLectura(async (tx) => {
+  const coinciden = await l.leer(async (tx) => {
     const nombre = await leerPartes(tx, l.workspaceId);
     const { rows } = await tx.query<{
       id: string;
@@ -467,8 +505,10 @@ async function metrica(l: Lecturas): Promise<Composicion | null> {
   };
 }
 
-async function alertas(l: Lecturas): Promise<Composicion> {
-  const filas = await conLectura(async (tx) => {
+async function alertas(l: Lecturas): Promise<Composicion | null> {
+  const pagina = await l.leerPagina();
+  if (!pagina) return null;
+  const filas = await l.leer(async (tx) => {
     const { rows } = await tx.query<{ codigo: string; n: number }>(
       `select codigo, count(*)::int as n from alertas
         where workspace_id = $1 and estado = 'abierta'
@@ -485,7 +525,8 @@ async function alertas(l: Lecturas): Promise<Composicion> {
       .map(([regla, n]) => ({ regla, n }))
       .sort((a, b) => b.n - a.n || a.regla.localeCompare(b.regla));
   });
-  const total = filas.reduce((s, f) => s + f.n, 0);
+  // El total es el del tablero, en la misma instantánea que el desglose.
+  const total = pagina.tablero.alertasAbiertas;
   return {
     lineas: total
       ? [
@@ -505,7 +546,7 @@ async function alertas(l: Lecturas): Promise<Composicion> {
 /** Lo que el rol debe atender, leído de los registros y de sus acciones. */
 async function misPendientes(
   l: Lecturas,
-  rol: Exclude<RolWa, "publico">,
+  rol: RolOficial,
 ): Promise<Composicion> {
   if (rol === "auditor") {
     return {
@@ -524,7 +565,7 @@ async function misPendientes(
       pie: ver({ kind: "mesa_acciones", key: null }),
     };
   }
-  const lineas = await conLectura(async (tx): Promise<Linea[]> => {
+  const lineas = await l.leer(async (tx): Promise<Linea[]> => {
     const conteo = (
       id: Parameters<typeof lit>[0],
       n: number,
@@ -538,11 +579,22 @@ async function misPendientes(
            from asignaciones where workspace_id = $1 and estado = 'apartada'`,
         [l.workspaceId],
       );
+      // Las mismas comprobaciones de `pago.girar` (handlers/compras/entregas.ts)
+      // que no dependen de quién gira: factura registrada, asignación
+      // contratada, proveedor sin bloqueo, recibido, saldo pagable, recibido
+      // que no supera lo esperado, y giro dentro de lo asignado y de lo
+      // contratado del rubro. Queda fuera la segregación de funciones, que
+      // depende de la persona.
       const { rows: facturas } = await tx.query<{
         monto: string;
         esperada: string | null;
         recibida: string | null;
         pagado: string;
+        asignado: string;
+        pagado_asignacion: string;
+        contratada_rubro: string;
+        estado_proveedor: string | null;
+        en_lista_restrictiva: boolean | null;
       }>(
         `select f.monto_cop::text as monto,
                 (select (max(r.cantidad_esperada) * 1000)::bigint::text from recibidos r
@@ -550,27 +602,38 @@ async function misPendientes(
                 (select (sum(r.cantidad_recibida) * 1000)::bigint::text from recibidos r
                   where r.workspace_id = f.workspace_id and r.asignacion_id = f.asignacion_id) as recibida,
                 (select coalesce(sum(p.monto_cop), 0)::text from pagos p
-                  where p.workspace_id = f.workspace_id and p.factura_id = f.id) as pagado
+                  where p.workspace_id = f.workspace_id and p.factura_id = f.id) as pagado,
+                a.monto_cop::text as asignado, a.pagado_cop::text as pagado_asignacion,
+                ru.contratada_cop::text as contratada_rubro,
+                pr.estado as estado_proveedor, pr.en_lista_restrictiva
            from facturas f
            join asignaciones a on a.id = f.asignacion_id and a.workspace_id = f.workspace_id
+           join rubros ru on ru.id = a.rubro_id and ru.workspace_id = a.workspace_id
+           left join proveedores pr on pr.id = a.proveedor_id and pr.workspace_id = a.workspace_id
           where f.workspace_id = $1 and f.estado = 'registrada' and a.estado = 'contratada'`,
         [l.workspaceId],
       );
       let n = 0;
       let saldo = 0n;
       for (const f of facturas) {
-        if (!f.esperada || !f.recibida || BigInt(f.esperada) <= 0n) continue;
+        if (
+          bloqueoPorEstadoProveedor(f.estado_proveedor, f.en_lista_restrictiva)
+        ) {
+          continue;
+        }
+        if (!f.esperada) continue;
         const monto = BigInt(f.monto);
-        const pagable = pagableDeFactura(
+        const acumulado = pagableDeFactura(
           monto,
-          BigInt(f.recibida),
+          BigInt(f.recibida ?? "0"),
           BigInt(f.esperada),
         );
-        const giro = (pagable < monto ? pagable : monto) - BigInt(f.pagado);
-        if (giro > 0n) {
-          n += 1;
-          saldo += giro;
-        }
+        const giro = acumulado - BigInt(f.pagado);
+        if (giro <= 0n || monto - acumulado < 0n) continue;
+        if (giro > BigInt(f.asignado) - BigInt(f.pagado_asignacion)) continue;
+        if (giro > BigInt(f.contratada_rubro)) continue;
+        n += 1;
+        saldo += giro;
       }
       return [
         conteo("pendientes_aprobar", apartadas.n, BigInt(apartadas.monto)),
@@ -617,7 +680,7 @@ async function misPendientes(
 /** Las intenciones de un rol oficial. El público nunca llega aquí. */
 async function componerOficial(
   l: Lecturas,
-  rol: Exclude<RolWa, "publico">,
+  rol: RolOficial,
   plan: PlanValido,
 ): Promise<Composicion | null> {
   switch (plan.intencion) {
@@ -661,8 +724,8 @@ async function componerPublico(
 
 /**
  * Segunda guarda de rol, detrás del catálogo: una intención marcada como
- * oficial nunca se compone para el público, aunque un plan llegue sin pasar
- * por el catálogo de su rol.
+ * oficial solo se compone para un rol de la lista permitida, aunque un plan
+ * llegue sin pasar por el catálogo de su rol.
  */
 async function componerValido(
   l: Lecturas,
@@ -672,7 +735,7 @@ async function componerValido(
   const definicion = DEFINICIONES.find((d) => d.id === plan.intencion);
   if (!definicion) return null;
   if (definicion.oficial) {
-    return rol === "publico" ? null : componerOficial(l, rol, plan);
+    return esRolOficial(rol) ? componerOficial(l, rol, plan) : null;
   }
   return componerPublico(l, rol, plan);
 }
@@ -685,53 +748,54 @@ export function componerSinCatalogo(
   ctx: ContextoAgente,
   entrada: { workspaceId: string; rol: RolWa; plan: PlanValido },
 ): Promise<Composicion | null> {
-  return componerValido(
-    new Lecturas(ctx, entrada.workspaceId),
-    entrada.rol,
-    entrada.plan,
+  return enTurno(ctx, entrada.workspaceId, (l) =>
+    componerValido(l, entrada.rol, entrada.plan),
   );
 }
 
-/**
- * La composición de la respuesta y la intención que de verdad se atendió.
- * Exportada para las pruebas, que comprueban su estructura.
- */
-export async function componerRespuesta(
-  ctx: ContextoAgente,
-  entrada: { workspaceId: string; rol: RolWa; plan: Plan | unknown },
+/** La composición de la respuesta y la intención que de verdad se atendió. */
+async function componerRespuesta(
+  l: Lecturas,
+  rol: RolWa,
+  planRecibido: Plan | unknown,
 ): Promise<{ composicion: Composicion; intencion: string; version: string }> {
-  const l = new Lecturas(ctx, entrada.workspaceId);
-  const catalogo = await catalogoDe(l, entrada.rol);
-  const plan = validarPlan(entrada.plan, catalogo);
-  const composicion = plan ? await componerValido(l, entrada.rol, plan) : null;
+  const catalogo = await catalogoDe(l, rol);
+  const plan = validarPlan(planRecibido, catalogo);
+  const composicion = plan ? await componerValido(l, rol, plan) : null;
   return composicion && plan
     ? { composicion, intencion: plan.intencion, version: catalogo.version }
     : {
-        composicion: ayuda(entrada.rol),
+        composicion: ayuda(rol),
         intencion: "ayuda",
         version: catalogo.version,
       };
 }
 
-/** La respuesta lista para enviar. Nunca lanza por un plan inválido. */
+/**
+ * La respuesta lista para enviar. Nunca lanza por un plan inválido; un rol
+ * fuera de `ROLES_AGENTE` se atiende como público.
+ */
 export async function responderAgente(
   ctx: ContextoAgente,
   entrada: { workspaceId: string; rol: RolWa; plan: Plan | unknown },
 ): Promise<RespuestaAgente> {
-  const { composicion, intencion, version } = await componerRespuesta(
+  const rol = rolEfectivo(entrada.rol);
+  const { composicion, intencion, version } = await enTurno(
     ctx,
-    entrada,
+    entrada.workspaceId,
+    (l) => componerRespuesta(l, rol, entrada.plan),
   );
-  const { cuerpo, hechos, enlaces } = renderizar(composicion, ctx.urlBase);
+  const { cuerpo, segmentos, hechos, enlaces } = renderizar(
+    composicion,
+    ctx.urlBase,
+  );
   return {
     cuerpo,
     intencionEfectiva: intencion,
     plantilla: intencion,
     version,
+    segmentos,
     hechos,
     enlaces,
   };
 }
-
-/** Las intenciones que existen, para quien necesite la lista completa. */
-export const INTENCIONES_DEFINIDAS = DEFINICIONES.map((d) => d.id);

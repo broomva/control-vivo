@@ -13,6 +13,7 @@ import {
   digitoVerificacionNit,
   nombrePublicable,
 } from "@control-vivo/ontology";
+import { usarPausaDeInstantaneaEnPruebas } from "../../../../packages/kernel/src/db";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -34,18 +35,10 @@ import {
   TIPOS_ENLACE_AGENTE,
 } from ".";
 import { type PlanValido, validarPlan } from "./catalogo";
+import { type TipoEnlaceAgente, urlDeEnlace } from "./enlaces";
 import { LITERALES } from "./plantillas";
-import {
-  lineasEnviadas,
-  renderizar,
-  renderizarHecho,
-  renderizarSegmento,
-} from "./render";
-import {
-  type ContextoAgente,
-  componerRespuesta,
-  componerSinCatalogo,
-} from "./responder";
+import { renderizar, renderizarHecho } from "./render";
+import { type ContextoAgente, componerSinCatalogo } from "./responder";
 
 const RAIZ = join(import.meta.dir, "../../../..");
 const URL_BASE = "https://control-vivo.example";
@@ -324,43 +317,41 @@ async function recorrer() {
 }
 
 describe("agente: lado del servidor", () => {
-  test("el texto hostil está plantado en cada columna que leen las respuestas", async () => {
-    const conteos = await conLectura(async (tx) => {
-      const contar = async (consulta: string) =>
+  test("el texto hostil está plantado en cada columna que dice la prueba", async () => {
+    // Una comprobación por columna: tabla, columna y el texto buscado.
+    const columnas: Array<[string, string, string]> = [
+      ["alertas", "mensaje", TELEFONO],
+      ["alertas", "codigo", TELEFONO],
+      ["alertas", "datos", TELEFONO],
+      ["asignaciones", "concepto", TELEFONO],
+      ["asignaciones", "municipio", TELEFONO],
+      ["asignaciones", "unidad", TELEFONO],
+      ["facturas", "numero", TELEFONO],
+      ["facturas", "verificacion_dian", TELEFONO],
+      ["recibidos", "receptor", TELEFONO],
+      ["recibidos", "evidencia", TELEFONO],
+      ["cambios_tope", "motivo", TELEFONO],
+      ["compromisos_presupuesto", "soporte", TELEFONO],
+      ["actores", "nombre", PERSONA],
+      ["actores", "nit", DOCUMENTO],
+      ["proveedores", "razon_social", PROVEEDOR_NATURAL],
+      ["proveedores", "nit", DOC_PROVEEDOR],
+      ["proveedores", "verificacion", PERSONA],
+      ["rubros", "codigo", CODIGO_HOSTIL],
+    ];
+    for (const [tabla, columna, texto] of columnas) {
+      const n = await conLectura(async (tx) =>
         Number(
           (
-            await tx.query<{ n: string }>(consulta, [
-              WORKSPACE_DEMO,
-              `%${TELEFONO}%`,
-            ])
+            await tx.query<{ n: string }>(
+              `select count(*) as n from ${tabla}
+                where workspace_id = $1 and ${columna}::text like $2`,
+              [WORKSPACE_DEMO, `%${texto}%`],
+            )
           ).rows[0].n,
-        );
-      return {
-        alertaMensaje: await contar(
-          "select count(*) n from alertas where workspace_id = $1 and estado = 'abierta' and mensaje like $2",
         ),
-        alertaCodigo: await contar(
-          "select count(*) n from alertas where workspace_id = $1 and estado = 'abierta' and codigo like $2",
-        ),
-        concepto: await contar(
-          "select count(*) n from asignaciones where workspace_id = $1 and concepto like $2",
-        ),
-        factura: await contar(
-          "select count(*) n from facturas where workspace_id = $1 and numero like $2",
-        ),
-        recibido: await contar(
-          "select count(*) n from recibidos where workspace_id = $1 and receptor like $2",
-        ),
-        motivo: await contar(
-          "select count(*) n from cambios_tope where workspace_id = $1 and motivo like $2",
-        ),
-        soporte: await contar(
-          "select count(*) n from compromisos_presupuesto where workspace_id = $1 and estado = 'vigente' and soporte like $2",
-        ),
-      };
-    });
-    for (const [columna, n] of Object.entries(conteos)) {
-      expect([columna, n > 0]).toEqual([columna, true]);
+      );
+      expect([tabla, columna, n > 0]).toEqual([tabla, columna, true]);
     }
     expect(juridicos.length).toBeGreaterThanOrEqual(2);
     expect(aportantesJuridicos.length).toBeGreaterThanOrEqual(1);
@@ -368,40 +359,56 @@ describe("agente: lado del servidor", () => {
     expect(codigosGuardados).toContain(CODIGO_HOSTIL);
   });
 
-  test("1. el cuerpo es solo literales y hechos: se reconstruye de sus segmentos", async () => {
+  test("ningún catálogo serializado lleva texto plantado ni códigos guardados", async () => {
+    for (const rol of [...ROLES_AGENTE, "root", "", undefined]) {
+      const json = JSON.stringify(
+        await catalogoAgente(ctx, {
+          workspaceId: WORKSPACE_DEMO,
+          rol: rol as RolWa,
+        }),
+      );
+      for (const plantado of PLANTADOS) {
+        expect([rol, plantado, json.includes(plantado)]).toEqual([
+          rol,
+          plantado,
+          false,
+        ]);
+      }
+      for (const codigo of codigosGuardados) {
+        expect([rol, codigo, new RegExp(`\\b${codigo}\\b`).test(json)]).toEqual(
+          [rol, codigo, false],
+        );
+      }
+    }
+  });
+
+  test("1. la traza devuelta determina el cuerpo: se reconstruye solo con la respuesta", async () => {
     // Ningún literal trae una cifra ni un enlace: todo número sale de un hecho.
     for (const [id, texto] of Object.entries(LITERALES)) {
       expect([id, /[0-9$]|https?:|www\./.test(texto)]).toEqual([id, false]);
     }
-    for (const rol of ROLES_AGENTE) {
-      for (const intencion of INTENCIONES) {
-        const plan = { intencion, parametros: {} };
-        const { composicion } = await componerRespuesta(ctx, {
-          workspaceId: WORKSPACE_DEMO,
-          rol,
-          plan,
-        });
-        const enviadas = lineasEnviadas(composicion, URL_BASE);
-        for (const linea of enviadas) {
-          for (const s of linea) {
-            expect(["literal", "hecho"]).toContain(s.tipo);
-            if (s.tipo === "literal")
-              expect(Object.hasOwn(LITERALES, s.id)).toBe(true);
-          }
-        }
-        const r = await responderAgente(ctx, {
-          workspaceId: WORKSPACE_DEMO,
-          rol,
-          plan,
-        });
-        expect(r.cuerpo).toBe(
-          enviadas
-            .map((l) => l.map((s) => renderizarSegmento(s, URL_BASE)).join(""))
-            .join("\n"),
-        );
-      }
+    await recorrer();
+    for (const { plan, r } of casos) {
+      // Cada hecho se usa una vez y en orden; cada literal es del catálogo.
+      const usados: number[] = [];
+      const reconstruido = r.segmentos
+        .map((linea) =>
+          linea
+            .map((s) => {
+              if ("literal" in s) {
+                expect(Object.hasOwn(LITERALES, s.literal)).toBe(true);
+                return LITERALES[s.literal];
+              }
+              usados.push(s.hecho);
+              return r.hechos[s.hecho];
+            })
+            .join(""),
+        )
+        .join("\n");
+      expect([plan, reconstruido]).toEqual([plan, r.cuerpo]);
+      expect(usados).toEqual(r.hechos.map((_, i) => i));
     }
-  }, 120_000);
+  }, 300_000);
 
   test("2. nada plantado sale en ningún cuerpo, enlace ni hecho, en todo el espacio", async () => {
     await recorrer();
@@ -506,35 +513,38 @@ describe("agente: lado del servidor", () => {
       "alertas",
       "rubro_estado",
     ]);
-    for (const { rol, plan } of casos.slice(0, 400)) {
-      const { composicion, intencion } = await componerRespuesta(ctx, {
-        workspaceId: WORKSPACE_DEMO,
-        rol,
-        plan,
-      });
-      for (const l of lineasEnviadas(composicion, URL_BASE)) {
-        for (const s of l) {
-          if (s.tipo === "hecho" && s.hecho.tipo === "cop") {
-            expect(renderizarSegmento(s, URL_BASE)).toMatch(
-              /^\$ \d{1,3}(\.\d{3})*$/,
-            );
+    let montos = 0;
+    for (const { r } of casos) {
+      for (const linea of r.segmentos) {
+        for (const s of linea) {
+          if ("hecho" in s && s.tipo === "cop") {
+            montos += 1;
+            expect(r.hechos[s.hecho]).toMatch(/^\$ \d{1,3}(\.\d{3})*$/);
           }
         }
       }
-      const primera = composicion.lineas[0]?.[0];
-      if (DEMO.has(intencion)) {
-        expect([intencion, primera]).toEqual([
-          intencion,
-          { tipo: "literal", id: "demo" },
+      // Ningún literal trae "$": todo "$" del cuerpo es un monto formateado.
+      const pesos = r.cuerpo.match(/\$ [\d.]+/g) ?? [];
+      const formateados = r.hechos.filter((h) => h.startsWith("$"));
+      expect(pesos.length).toBe(formateados.length);
+      const primera = r.segmentos[0]?.[0];
+      if (DEMO.has(r.intencionEfectiva)) {
+        expect([r.intencionEfectiva, primera]).toEqual([
+          r.intencionEfectiva,
+          { literal: "demo" },
         ]);
       }
-      if (intencion === "contratos_sismo" || intencion === "municipio") {
-        expect([intencion, primera]).toEqual([
-          intencion,
-          { tipo: "literal", id: "secop" },
+      if (
+        r.intencionEfectiva === "contratos_sismo" ||
+        r.intencionEfectiva === "municipio"
+      ) {
+        expect([r.intencionEfectiva, primera]).toEqual([
+          r.intencionEfectiva,
+          { literal: "secop" },
         ]);
       }
     }
+    expect(montos).toBeGreaterThan(1000);
   }, 300_000);
 
   test("6. rol: lo oficial pedido por el público es ayuda; mis_pendientes cambia por rol", async () => {
@@ -718,4 +728,218 @@ describe("agente: lado del servidor", () => {
       expect(texto.endsWith("…")).toBe(true);
     }
   });
+  test("A1. un rol desconocido, vacío o ausente se atiende como público en la librería", async () => {
+    const OFICIALES = ["mis_pendientes", "alertas", "rubro_estado"];
+    const rubro = (
+      await catalogoAgente(ctx, {
+        workspaceId: WORKSPACE_DEMO,
+        rol: "aprobador",
+      })
+    ).intenciones
+      .flatMap((i) => i.parametros)
+      .flatMap((p) =>
+        p.tipo === "clave" && p.nombre === "rubro" ? p.valores : [],
+      )[0].clave;
+    for (const rol of [
+      "root",
+      "",
+      undefined,
+      null,
+      "service_agent",
+      "Aprobador",
+    ]) {
+      const catalogo = await catalogoAgente(ctx, {
+        workspaceId: WORKSPACE_DEMO,
+        rol: rol as RolWa,
+      });
+      const ids = catalogo.intenciones.map((i) => i.id);
+      for (const id of OFICIALES) {
+        expect([rol, id, ids.includes(id as never)]).toEqual([rol, id, false]);
+      }
+      for (const intencion of OFICIALES) {
+        const r = await responderAgente(ctx, {
+          workspaceId: WORKSPACE_DEMO,
+          rol: rol as RolWa,
+          plan: {
+            intencion,
+            parametros: intencion === "rubro_estado" ? { rubro } : {},
+          },
+        });
+        expect([rol, intencion, r.intencionEfectiva]).toEqual([
+          rol,
+          intencion,
+          "ayuda",
+        ]);
+        expect(r.cuerpo).not.toContain(LITERALES.menu_mis_pendientes);
+      }
+    }
+  });
+
+  test("A2. el municipio mostrado es el del servidor y cada enlace va a su destino exacto", async () => {
+    await recorrer();
+    const destinos: Record<TipoEnlaceAgente, string> = {
+      vista: "/#vista",
+      vista_rubro: "/?rubro=clave-de-prueba#vista",
+      atlas: "/atlas",
+      atlas_territorio: "/atlas?vista=territorio",
+      mesa: "/mesa",
+      mesa_acciones: "/mesa/acciones",
+      mesa_alertas: "/mesa/alertas",
+    };
+    for (const kind of TIPOS_ENLACE_AGENTE) {
+      const key = kind === "vista_rubro" ? "clave-de-prueba" : null;
+      expect([kind, urlDeEnlace(URL_BASE, { kind, key })]).toEqual([
+        kind,
+        `${URL_BASE}${destinos[kind]}`,
+      ]);
+    }
+    const etiquetas = new Map(
+      (
+        await catalogoAgente(ctx, {
+          workspaceId: WORKSPACE_DEMO,
+          rol: "publico",
+        })
+      ).intenciones
+        .flatMap((i) => i.parametros)
+        .flatMap((p) =>
+          p.tipo === "clave" && p.nombre === "municipio" ? p.valores : [],
+        )
+        .map((v) => [v.clave, v.etiqueta]),
+    );
+    expect(etiquetas.size).toBeGreaterThan(10);
+    let municipios = 0;
+    for (const { rol, plan, r } of casos) {
+      const parametros =
+        (plan as { parametros?: Record<string, string> })?.parametros ?? {};
+      const esperado: Record<
+        string,
+        Array<{ kind: TipoEnlaceAgente; key: string | null }>
+      > = {
+        ayuda: [],
+        fuera_de_alcance: [],
+        resumen: [{ kind: "vista", key: null }],
+        rubro: [{ kind: "vista_rubro", key: parametros.rubro ?? null }],
+        contratos_sismo: [{ kind: "atlas", key: null }],
+        municipio: [{ kind: "atlas_territorio", key: null }],
+        proveedor: [{ kind: "vista", key: null }],
+        metrica: [{ kind: "vista", key: null }],
+        mis_pendientes: [
+          { kind: rol === "auditor" ? "mesa" : "mesa_acciones", key: null },
+        ],
+        alertas: [{ kind: "mesa_alertas", key: null }],
+        rubro_estado: [{ kind: "mesa", key: null }],
+      };
+      expect([r.intencionEfectiva, r.enlaces]).toEqual([
+        r.intencionEfectiva,
+        esperado[r.intencionEfectiva],
+      ]);
+      if (r.intencionEfectiva === "municipio") {
+        municipios += 1;
+        expect(r.cuerpo.split("\n")[1]).toBe(
+          etiquetas.get(parametros.municipio) as string,
+        );
+      }
+    }
+    expect(municipios).toBe(etiquetas.size * ROLES_AGENTE.length);
+  }, 300_000);
+
+  test("B1. un total y sus partes salen de la misma instantánea, con escrituras a mitad del turno", async () => {
+    const {
+      rows: [fondo],
+    } = await conLectura((tx) =>
+      tx.query<{ id: string }>(
+        "select id from actores where workspace_id = $1 and tipo = 'publico' order by nombre limit 1",
+        [WORKSPACE_DEMO],
+      ),
+    );
+    const pesos = (texto: string) => BigInt(texto.replace(/\D/g, ""));
+    const inicial = (
+      await conLectura((tx) =>
+        tx.query<{ total: string }>(
+          "select sum(monto_cop)::text as total from compromisos_presupuesto where workspace_id = $1 and estado = 'vigente'",
+          [WORKSPACE_DEMO],
+        ),
+      )
+    ).rows[0].total;
+    let escrituras = 0;
+    // Después de cada consulta de una lectura en instantánea, otra conexión
+    // confirma un aporte de un peso y una alerta nueva.
+    usarPausaDeInstantaneaEnPruebas(async () => {
+      escrituras += 1;
+      await accion("presupuesto.comprometer", "coordinador", {
+        actorId: fondo.id,
+        montoCop: "1",
+        soporte: "Aporte de prueba de un peso",
+      });
+      await sql(
+        "insert into alertas (workspace_id, nivel, codigo, mensaje) values ($1, 'aviso', 'EMPRESA_RECIENTE', 'prueba')",
+        [WORKSPACE_DEMO],
+      );
+    });
+    const inicioDe = (r: RespuestaAgente, id: string) =>
+      r.segmentos.findIndex((l) => {
+        const s = l[0];
+        return s !== undefined && "literal" in s && s.literal === id;
+      });
+    const ultimoHecho = (
+      r: RespuestaAgente,
+      linea: RespuestaAgente["segmentos"][number],
+    ) => {
+      const s = linea.findLast((x) => "hecho" in x);
+      if (!s || !("hecho" in s)) throw new Error("línea sin hecho");
+      return pesos(r.hechos[s.hecho]);
+    };
+    try {
+      for (let vuelta = 0; vuelta < 4; vuelta++) {
+        const resumen = await responderAgente(ctx, {
+          workspaceId: WORKSPACE_DEMO,
+          rol: "publico",
+          plan: { intencion: "resumen", parametros: {} },
+        });
+        expect(resumen.intencionEfectiva).toBe("resumen");
+        const total = ultimoHecho(
+          resumen,
+          resumen.segmentos[inicioDe(resumen, "resumen_total")],
+        );
+        const partes = resumen.segmentos.slice(
+          inicioDe(resumen, "resumen_aportantes") + 1,
+          inicioDe(resumen, "resumen_sin_respaldo"),
+        );
+        expect(partes.length).toBeGreaterThan(1);
+        expect(
+          partes.some((l) => "literal" in l[0] && l[0].literal === "y_mas"),
+        ).toBe(false);
+        expect(
+          partes.reduce((suma, l) => suma + ultimoHecho(resumen, l), 0n),
+        ).toBe(total);
+
+        const alertas = await responderAgente(ctx, {
+          workspaceId: WORKSPACE_DEMO,
+          rol: "auditor",
+          plan: { intencion: "alertas", parametros: {} },
+        });
+        const iTotal = inicioDe(alertas, "alertas_total");
+        const grupos = alertas.segmentos.slice(iTotal + 1, -1);
+        expect(
+          grupos.some((l) => "literal" in l[0] && l[0].literal === "y_mas"),
+        ).toBe(false);
+        expect(
+          grupos.reduce((suma, l) => suma + ultimoHecho(alertas, l), 0n),
+        ).toBe(ultimoHecho(alertas, alertas.segmentos[iTotal]));
+      }
+    } finally {
+      usarPausaDeInstantaneaEnPruebas(undefined);
+    }
+    // Las escrituras sí ocurrieron a mitad de cada turno y quedaron confirmadas.
+    expect(escrituras).toBeGreaterThan(20);
+    const final = (
+      await conLectura((tx) =>
+        tx.query<{ total: string }>(
+          "select sum(monto_cop)::text as total from compromisos_presupuesto where workspace_id = $1 and estado = 'vigente'",
+          [WORKSPACE_DEMO],
+        ),
+      )
+    ).rows[0].total;
+    expect(BigInt(final) - BigInt(inicial)).toBe(BigInt(escrituras));
+  }, 300_000);
 });

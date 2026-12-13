@@ -115,23 +115,52 @@ export function lineasEnviadas(c: Composicion, urlBase: string): Linea[] {
   return [...caben, aviso, ...c.pie];
 }
 
+/**
+ * Un segmento enviado, tal como lo recibe quien llama: el id de un literal de
+ * `LITERALES`, o el índice de un hecho en `hechos` con su tipo. Con
+ * `LITERALES`, la secuencia y `hechos` el cuerpo se reconstruye exacto
+ * (`cuerpoDeTraza`).
+ */
+export type SegmentoEnviado =
+  | { literal: IdLiteral }
+  | { hecho: number; tipo: Hecho["tipo"] };
+
+/** El cuerpo que determina una traza: la única forma de armarlo. */
+export function cuerpoDeTraza(
+  segmentos: readonly (readonly SegmentoEnviado[])[],
+  hechos: readonly string[],
+): string {
+  return segmentos
+    .map((l) =>
+      l
+        .map((s) => ("literal" in s ? LITERALES[s.literal] : hechos[s.hecho]))
+        .join(""),
+    )
+    .join("\n");
+}
+
 export function renderizar(
   c: Composicion,
   urlBase: string,
-): { cuerpo: string; hechos: string[]; enlaces: EnlaceAgente[] } {
-  const enviadas = lineasEnviadas(c, urlBase);
+): {
+  cuerpo: string;
+  segmentos: SegmentoEnviado[][];
+  hechos: string[];
+  enlaces: EnlaceAgente[];
+} {
   const hechos: string[] = [];
   const enlaces: EnlaceAgente[] = [];
-  for (const l of enviadas) {
-    for (const s of l) {
-      if (s.tipo !== "hecho") continue;
-      hechos.push(renderizarHecho(s.hecho, urlBase));
+  const segmentos = lineasEnviadas(c, urlBase).map((l) =>
+    l.map((s): SegmentoEnviado => {
+      if (s.tipo === "literal") return { literal: s.id };
       if (s.hecho.tipo === "enlace") enlaces.push(s.hecho.enlace);
-    }
-  }
-  const cuerpo = enviadas.map((l) => linea(l, urlBase)).join("\n");
+      hechos.push(renderizarHecho(s.hecho, urlBase));
+      return { hecho: hechos.length - 1, tipo: s.hecho.tipo };
+    }),
+  );
+  const cuerpo = cuerpoDeTraza(segmentos, hechos);
   if (cuerpo.length > LARGO_MAXIMO) {
     throw new Error("El pie de la respuesta no cabe en el largo máximo.");
   }
-  return { cuerpo, hechos, enlaces };
+  return { cuerpo, segmentos, hechos, enlaces };
 }

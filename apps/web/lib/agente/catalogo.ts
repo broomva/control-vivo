@@ -18,6 +18,33 @@ export const ROLES_AGENTE = [
 
 export type RolWa = (typeof ROLES_AGENTE)[number];
 
+/** Los roles que ven las intenciones oficiales. Lista permitida, no negada. */
+export const ROLES_OFICIALES = [
+  "coordinador",
+  "ordenador",
+  "aprobador",
+  "receptor",
+  "auditor",
+] as const satisfies readonly RolWa[];
+
+export type RolOficial = (typeof ROLES_OFICIALES)[number];
+
+export function esRolOficial(rol: unknown): rol is RolOficial {
+  return (ROLES_OFICIALES as readonly unknown[]).includes(rol);
+}
+
+/**
+ * El rol con que se atiende una entrada de la librería. Quien llama en
+ * proceso (la ruta de envío del agente) puede pasar el rol de una fila de
+ * base de datos: un rol desconocido, vacío o ausente se atiende como público,
+ * nunca como oficial.
+ */
+export function rolEfectivo(rol: unknown): RolWa {
+  return (ROLES_AGENTE as readonly unknown[]).includes(rol)
+    ? (rol as RolWa)
+    : "publico";
+}
+
 export const INTENCIONES = [
   "ayuda",
   "resumen",
@@ -171,8 +198,8 @@ export const DEFINICIONES: readonly Definicion[] = [
   },
 ];
 
-export function definicionesParaRol(rol: RolWa): Definicion[] {
-  return DEFINICIONES.filter((d) => !d.oficial || rol !== "publico");
+export function definicionesParaRol(rol: unknown): Definicion[] {
+  return DEFINICIONES.filter((d) => !d.oficial || esRolOficial(rol));
 }
 
 /** Las claves que el servidor ofrece hoy para cada parámetro con clave. */

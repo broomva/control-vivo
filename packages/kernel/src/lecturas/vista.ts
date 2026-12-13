@@ -740,28 +740,38 @@ export async function leerPaginaPublica(
   workspaceId: string,
   filtro: FiltroVista = {},
 ): Promise<PaginaPublica | undefined> {
-  return conInstantanea(async (tx) => {
-    const tablero = await leerTableroEn(tx, workspaceId);
-    if (!tablero) return undefined;
-    const vista = await leer(tx, workspaceId, filtro);
-    const {
-      rows: [espina],
-    } = await tx.query<{ bloqueados: number; ultima: Date | null }>(
-      `select count(*) filter (where decision = 'bloqueado')::int as bloqueados,
+  return conInstantanea((tx) => leerPaginaPublicaEn(tx, workspaceId, filtro));
+}
+
+/**
+ * La misma página dentro de una instantánea abierta por quien llama, para
+ * que otras consultas del mismo turno vean el mismo momento (el agente).
+ */
+export async function leerPaginaPublicaEn(
+  tx: Tx,
+  workspaceId: string,
+  filtro: FiltroVista = {},
+): Promise<PaginaPublica | undefined> {
+  const tablero = await leerTableroEn(tx, workspaceId);
+  if (!tablero) return undefined;
+  const vista = await leer(tx, workspaceId, filtro);
+  const {
+    rows: [espina],
+  } = await tx.query<{ bloqueados: number; ultima: Date | null }>(
+    `select count(*) filter (where decision = 'bloqueado')::int as bloqueados,
               max(creado_en) as ultima
          from spine_events where workspace_id = $1`,
-      [workspaceId],
-    );
-    if (!vista) return undefined;
-    return {
-      tablero,
-      resumen: {
-        intentosBloqueados: espina.bloqueados,
-        ultimaAccion: espina.ultima ? espina.ultima.toISOString() : null,
-      },
-      vista,
-    };
-  });
+    [workspaceId],
+  );
+  if (!vista) return undefined;
+  return {
+    tablero,
+    resumen: {
+      intentosBloqueados: espina.bloqueados,
+      ultimaAccion: espina.ultima ? espina.ultima.toISOString() : null,
+    },
+    vista,
+  };
 }
 
 /** La Vista Ciudadana filtrada; undefined si el espacio no existe. */

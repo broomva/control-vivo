@@ -7,6 +7,7 @@ export {
   type ParametroCatalogo,
   type Plan,
   ROLES_AGENTE,
+  ROLES_OFICIALES,
   type RolWa,
 } from "./catalogo";
 export {
@@ -14,7 +15,12 @@ export {
   TIPOS_ENLACE_AGENTE,
   type TipoEnlaceAgente,
 } from "./enlaces";
-export { LARGO_MAXIMO } from "./render";
+export { LITERALES } from "./plantillas";
+export {
+  cuerpoDeTraza,
+  LARGO_MAXIMO,
+  type SegmentoEnviado,
+} from "./render";
 export {
   type ContextoAgente,
   catalogoAgente,
