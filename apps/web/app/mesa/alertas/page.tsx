@@ -33,6 +33,17 @@ export default async function Alertas() {
             <li key={alerta.id} className="flex flex-col gap-2 py-4">
               <div className="flex flex-wrap items-center gap-3">
                 <InsigniaNivel nivel={alerta.nivel} />
+                {alerta.codigo === "AGENTE_MENSAJE" ? (
+                  <span className="rounded bg-fondo-tenue px-2 py-0.5 font-mono text-[12px] font-medium text-tinta">
+                    Mensaje
+                    {typeof alerta.datos?.canal === "string"
+                      ? ` · ${alerta.datos.canal}`
+                      : ""}
+                    {typeof alerta.datos?.direccion === "string"
+                      ? ` · ${alerta.datos.direccion}`
+                      : ""}
+                  </span>
+                ) : null}
                 <span className="font-mono text-[13px] font-medium">
                   {alerta.codigo}
                 </span>

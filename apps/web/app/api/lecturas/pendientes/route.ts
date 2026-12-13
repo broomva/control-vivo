@@ -1,10 +1,16 @@
 import { conLectura } from "@control-vivo/kernel";
+import { partePublica } from "@control-vivo/ontology";
 import { exigirSesionLectura, fechaIso, respuestaJson } from "../compartido";
 
 /**
  * Pendientes operativos del espacio de trabajo: asignaciones abiertas
  * (`apartada` o `contratada`) y facturas en estado `registrada` o `en_revision`.
  * Cada unión exige coincidencia de `workspace_id` para mantener aislamiento.
+ *
+ * Privacidad (Class D): tanto aportantes como proveedores pasan por la única
+ * función canónica `partePublica` (`packages/ontology/src/privacidad.ts`), y no
+ * se devuelven números de documento (`nit`, `nit_emisor`) por esta lectura.
+ * Para el detalle con documento el funcionario ingresa a la Mesa con sesión.
  */
 export async function GET(solicitud: Request) {
   const acceso = await exigirSesionLectura(solicitud);
@@ -22,9 +28,10 @@ export async function GET(solicitud: Request) {
       rubro_nombre: string;
       actor_id: string;
       actor_nombre: string;
+      actor_tipo: string;
       proveedor_id: string;
-      proveedor_nit: string;
       proveedor_razon_social: string;
+      proveedor_verificacion: unknown;
       concepto: string;
       municipio: string;
       cantidad: string | null;
@@ -38,8 +45,9 @@ export async function GET(solicitud: Request) {
       creado_en: Date | string;
     }>(
       `select a.id, a.rubro_id, r.codigo as rubro_codigo, r.nombre as rubro_nombre,
-              a.actor_id, ac.nombre as actor_nombre,
-              a.proveedor_id, p.nit as proveedor_nit, p.razon_social as proveedor_razon_social,
+              a.actor_id, ac.nombre as actor_nombre, ac.tipo as actor_tipo,
+              a.proveedor_id, p.razon_social as proveedor_razon_social,
+              p.verificacion as proveedor_verificacion,
               a.concepto, a.municipio, a.cantidad::text as cantidad, a.unidad,
               a.precio_unitario_cop::text as precio_unitario_cop,
               a.monto_cop::text as monto_cop, a.pagado_cop::text as pagado_cop,
@@ -60,7 +68,6 @@ export async function GET(solicitud: Request) {
       asignacion_concepto: string;
       asignacion_estado: string;
       asignacion_monto_cop: string;
-      nit_emisor: string;
       numero: string;
       tipo: string;
       cufe: string;
@@ -74,7 +81,7 @@ export async function GET(solicitud: Request) {
               a.concepto as asignacion_concepto,
               a.estado as asignacion_estado,
               a.monto_cop::text as asignacion_monto_cop,
-              f.nit_emisor, f.numero, f.tipo, f.cufe,
+              f.numero, f.tipo, f.cufe,
               f.monto_cop::text as monto_cop,
               to_char(f.fecha, 'YYYY-MM-DD') as fecha,
               f.verificacion_dian, f.estado, f.creado_en
@@ -93,16 +100,32 @@ export async function GET(solicitud: Request) {
       const pagado = BigInt(fila.pagado_cop);
       const saldoPorPagar = monto - pagado;
       montoAsignacionesAbiertas += monto;
+
+      const actor = partePublica({
+        clase: "aportante",
+        id: fila.actor_id,
+        nombre: fila.actor_nombre,
+        tipo: fila.actor_tipo,
+      });
+      const proveedor = partePublica({
+        clase: "proveedor",
+        id: fila.proveedor_id,
+        nombre: fila.proveedor_razon_social,
+        verificacion: fila.proveedor_verificacion,
+      });
+
       return {
         id: fila.id,
         rubroId: fila.rubro_id,
         rubroCodigo: fila.rubro_codigo,
         rubroNombre: fila.rubro_nombre,
         actorId: fila.actor_id,
-        actorNombre: fila.actor_nombre,
+        actorEsPersonaJuridica: actor.publica,
+        actorNombre: actor.nombre,
         proveedorId: fila.proveedor_id,
-        proveedorNit: fila.proveedor_nit,
-        proveedorRazonSocial: fila.proveedor_razon_social,
+        proveedorEsPersonaJuridica: proveedor.publica,
+        proveedorNombre: proveedor.nombre,
+        proveedorRazonSocial: proveedor.publica ? proveedor.nombre : null,
         concepto: fila.concepto,
         municipio: fila.municipio,
         cantidad: fila.cantidad,
@@ -127,7 +150,6 @@ export async function GET(solicitud: Request) {
         asignacionConcepto: fila.asignacion_concepto,
         asignacionEstado: fila.asignacion_estado,
         asignacionMontoCop: fila.asignacion_monto_cop,
-        nitEmisor: fila.nit_emisor,
         numero: fila.numero,
         tipo: fila.tipo,
         cufe: fila.cufe,

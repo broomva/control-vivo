@@ -768,6 +768,7 @@ describe("a qué compra toca una alerta: por el sujeto que exige el contrato de 
     // Una acción nueva rompe esta prueba hasta que alguien la clasifique aquí.
     const esperado: Record<string, [string[], "compra" | "factura" | null]> = {
       "actor.registrar": [[], null],
+      "agente.mensaje": [[], null],
       "agente.nota": [[], null],
       "asignacion.anular": [["asignacionId"], "compra"],
       "asignacion.aprobar": [["asignacionId"], "compra"],
