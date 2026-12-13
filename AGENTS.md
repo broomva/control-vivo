@@ -29,11 +29,9 @@ invoices. Forms matter least.
 |---|---|
 | `packages/ontology` | Declarative contract: rubros, money states, actions, roles, alert levels, profiles. No I/O. |
 | `packages/kernel` | PostgreSQL schema, migrations and the single action executor. All money writes live here. |
-| `apps/agente/` | Vercel eve agent. Build with Node 24. |
-| `scripts/` | Repository-wide data regeneration and demo entry points. |
-| `apps/web/app/` | Next.js App Router: Mesa de Control (authenticated) and Vista Ciudadana (public). |
-| `apps/web/app/api/actions/[actionId]/route.ts` | The only write endpoint. Calls the kernel. |
-| `apps/web/lib/` | Auth, database pool, analytics and advisor clients. |
+| `app/` | Next.js App Router: Mesa de Control (authenticated) and Vista Ciudadana (public). |
+| `app/api/actions/[actionId]/route.ts` | The only write endpoint. Calls the kernel. |
+| `lib/` | Auth, database pool, analytics and advisor clients. |
 
 ## Stack
 
