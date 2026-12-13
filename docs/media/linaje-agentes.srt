@@ -1,0 +1,23 @@
+1
+00:00:00,400 --> 00:00:04,460
+Así trabajaron los agentes que construyeron Control Vivo.
+
+2
+00:00:05,600 --> 00:00:19,900
+Un orquestador tomaba las decisiones del equipo y lanzaba carriles de agentes en paralelo: Codex, Claude y Gemini, en un Mac y en máquinas en la nube. Si una se llenaba, el carril se relanzaba en otra.
+
+3
+00:00:20,600 --> 00:00:33,140
+En menos de veintitrés horas se fusionaron noventa y seis cambios. Cada punto es uno. En verde, el camino del agente de WhatsApp, de su primera versión a los avisos proactivos.
+
+4
+00:00:36,600 --> 00:00:45,620
+La regla: quien escribe no revisa su propio trabajo. Otro proveedor lo revisa, y solo con pruebas en verde se fusiona.
+
+5
+00:00:46,600 --> 00:00:56,260
+En total, casi dos mil novecientos millones de tokens: unos mil ochocientos setenta dólares a precio de lista, entre tres proveedores.
+
+6
+00:00:58,600 --> 00:01:06,420
+El camino lleva a un agente que se adelanta: levanta la alerta y prepara la solicitud para la entidad competente.
