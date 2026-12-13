@@ -11,7 +11,7 @@ import informe from "@/public/datos/sismo/reproduccion.json";
 import { basesSemanales, senalesProveedores } from "./corte";
 import { CupoSimulado } from "./cupo-simulado";
 import { Monto, Panel, Tabla } from "./panel";
-import { perfilVerificado } from "./perfil";
+import { rubrosSimulados } from "./perfil";
 
 const motivos = {
   PERSONA_NATURAL: "Persona natural, sin registro empresarial aplicable",
@@ -222,10 +222,6 @@ export async function Control({
   const simulacion =
     datos.reproduccion?.corteDatos === informe.corteDatos &&
     datos.reproduccion.motorCommit === informe.motorCommit;
-  const rubros =
-    simulacion && bases.length > 0
-      ? await perfilVerificado(informe.rubrosHuella)
-      : [];
   return (
     <>
       <header id="revision" className="mv-pregunta">
@@ -240,7 +236,7 @@ export async function Control({
         )}
       </header>
       {decisiones}
-      {rubros.length > 0 && (
+      {simulacion && bases.length > 0 && (
         <Panel
           id="cupo-simulado"
           titulo="¿Cómo cambia el cupo?"
@@ -252,7 +248,7 @@ export async function Control({
             simulación al valor firmado hasta esa semana. No representa un
             presupuesto aprobado.
           </p>
-          <CupoSimulado bases={bases} rubros={rubros} />
+          <CupoSimulado bases={bases} rubros={rubrosSimulados} />
         </Panel>
       )}
       <Panel

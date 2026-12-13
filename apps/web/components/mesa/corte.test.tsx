@@ -58,6 +58,7 @@ test("los indicadores publicados de concentración, cobertura, ofertas y BPIN co
       .transform(html);
     return valores;
   }
+  expect(textos("#cupo-simulado .mv-grande")[0]).toContain("Tope simulado");
   const evaluados = informe.contratos.filter(
     (c) => c.decision !== "no_evaluado",
   ).length;

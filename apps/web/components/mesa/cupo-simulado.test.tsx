@@ -5,20 +5,22 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { formatearCop } from "@/lib/formato";
 import informe from "@/public/datos/sismo/reproduccion.json";
+import { huellaRubros } from "../../../../scripts/datos/reproducir";
 import { PERFIL } from "../../../../scripts/datos/rubros";
 import { basesSemanales } from "./corte";
 import { CupoSimulado } from "./cupo-simulado";
-import { perfilVerificado } from "./perfil";
+import { rubrosSimulados as rubros } from "./perfil";
 
 const cwd = process.cwd();
 beforeAll(() => process.chdir(resolve(import.meta.dir, "../..")));
 afterAll(() => process.chdir(cwd));
 
-test("el perfil debe coincidir con la huella Git registrada en la reproducción", async () => {
-  expect(await perfilVerificado(informe.rubrosHuella)).toEqual(
+test("el perfil debe coincidir con la huella Git registrada en la reproducción", () => {
+  expect(huellaRubros()).toBe(informe.rubrosHuella);
+  expect(rubros.length).toBeGreaterThan(0);
+  expect(rubros).toEqual(
     PERFIL.map(([, nombre, , , , bps]) => ({ nombre, bps })),
   );
-  expect(await perfilVerificado("otra huella")).toEqual([]);
 });
 
 test("cada rubro calcula su tope en pesos enteros desde la primera semana hasta la última", async () => {
@@ -27,7 +29,6 @@ test("cada rubro calcula su tope en pesos enteros desde la primera semana hasta 
   const bases = basesSemanales(datos);
   expect(bases.map((b) => b.semana)).toContain("2026-W33");
   expect(bases.map((b) => b.semana)).toContain("2026-W49");
-  const rubros = await perfilVerificado(informe.rubrosHuella);
   expect(rubros).toHaveLength(PERFIL.length);
   for (const rubro of rubros) {
     const html = renderToStaticMarkup(
@@ -45,8 +46,7 @@ test("cada rubro calcula su tope en pesos enteros desde la primera semana hasta 
   }
 });
 
-test("sin semanas o sin porcentajes no se presenta un tope", async () => {
-  const rubros = await perfilVerificado(informe.rubrosHuella);
+test("sin semanas o sin porcentajes no se presenta un tope", () => {
   expect(
     renderToStaticMarkup(<CupoSimulado bases={[]} rubros={rubros} />),
   ).toBe("");
