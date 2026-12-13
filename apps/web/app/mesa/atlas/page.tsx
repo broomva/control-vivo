@@ -89,7 +89,7 @@ export default async function AtlasMesa({
   ]);
   return (
     <Vistas vista="fondo" fuente={null}>
-      <Fondo />
+      <Fondo conReproduccion={resumen.conReproduccion} />
       {tablero && tablero.totalComprometidoCop !== "0" && (
         <details className="controles">
           <summary>Explorar cupos y bloqueos de la Mesa</summary>

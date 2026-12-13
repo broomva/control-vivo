@@ -99,6 +99,14 @@ test("con operaciones se conservan los estados del cupo y solo se cuentan las fa
   ])
     expect(resultado).toContain(esperado);
   expect(resultado).not.toContain("Registrar asignación");
+  expect(resultado).not.toContain("Reproducción del motor");
+  const reproduccion = renderToStaticMarkup(
+    <Decisiones pagina={pagina} rol="auditor" fuente="Mesa" conReproduccion />,
+  );
+  expect(reproduccion).toContain("Reproducción del motor");
+  expect(reproduccion).toContain("contratos reales de SECOP II");
+  expect(reproduccion).toContain("no representan saldos públicos");
+  expect(reproduccion).toContain("Pagado por la Mesa");
 });
 
 test("la actividad cuenta solo avisos del agente y descarta todo dato de contacto y texto", () => {
