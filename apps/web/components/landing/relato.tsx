@@ -331,7 +331,11 @@ export function Relato({
           <h2>Solo se paga lo recibido.</h2>
           <p>
             Comparo la factura con lo que otra persona confirma que recibió. Si
-            algo no coincide, aviso a quien aprueba el pago.
+            algo no coincide, levanta la alerta para que la entidad competente
+            actúe (Contraloría, Procuraduría, acción popular o medida cautelar,
+            según el caso). Las organizaciones privadas que se adhieren se
+            comprometen a no pagar con una alerta abierta y a pagar solo lo
+            recibido.
           </p>
         </div>
         <Controles />
