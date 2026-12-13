@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Territorio } from "@/components/atlas/territorio";
 import { fondos } from "@/lib/atlas/fondos";
 import { instantanea } from "@/lib/atlas/instantanea";
 import type { Sismo } from "@/lib/atlas/sismo";
@@ -36,8 +35,7 @@ export async function recorrido({
     fuente: string;
     decisiones: ReactNode;
     conFondo: boolean;
-    ampliado: boolean;
-    municipio?: string;
+    detalleMunicipal?: ReactNode;
   };
 }) {
   const fuente = fuenteCorte(datos);
@@ -58,23 +56,17 @@ export async function recorrido({
         sedes={sedes(datos)}
         fuente={fuente}
         censo={datos.necesidad?.fuente.nombre}
-        ampliado={mesa?.ampliado ?? false}
+        ampliado={Boolean(mesa?.detalleMunicipal)}
         publico={publico}
       />
-      {mesa?.ampliado && (
+      {mesa?.detalleMunicipal && (
         <Panel
           id="municipios"
           titulo="Contratos por municipio"
           fuente={fuente}
           vista="cobertura"
         >
-          <div className="atlas">
-            <Territorio
-              datos={datos}
-              senales={false}
-              municipio={mesa.municipio}
-            />
-          </div>
+          <div className="atlas">{mesa.detalleMunicipal}</div>
         </Panel>
       )}
       <Panel

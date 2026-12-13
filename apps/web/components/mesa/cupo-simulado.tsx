@@ -1,12 +1,12 @@
 "use client";
 
-import { topeCop } from "@control-vivo/ontology";
 import { useState } from "react";
 import {
   formatearCop,
   formatearPorcentaje,
   proporcionBps,
 } from "@/lib/formato";
+import { topeCop } from "@/packages/ontology/src/cupo";
 
 export function CupoSimulado({
   bases,

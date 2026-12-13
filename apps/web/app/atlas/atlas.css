@@ -15,7 +15,7 @@
 .atlas :is(button, select, input[type="search"], .vistas a) {
   min-width: 0;
   max-width: 100%;
-  min-height: 32px;
+  min-height: 44px;
   border-radius: var(--r-pill);
   background: var(--superficie);
   border: 1px solid var(--linea);
@@ -30,7 +30,7 @@
     opacity 180ms;
 }
 .atlas :is(select, input[type="search"]) {
-  min-height: 36px;
+  min-height: 44px;
   text-overflow: ellipsis;
 }
 .atlas .herramientas select {
@@ -228,7 +228,7 @@
   letter-spacing: -0.02em;
 }
 .atlas .resumen-fondos button {
-  min-height: 40px;
+  min-height: 44px;
   font-size: 14px;
   padding-inline: 20px;
   font-weight: 600;
@@ -732,7 +732,7 @@
   .atlas .resumen-fondos button {
     font-size: 12px;
     padding: 6px 8px;
-    min-height: 34px;
+    min-height: 44px;
   }
 
   .atlas .reloj {

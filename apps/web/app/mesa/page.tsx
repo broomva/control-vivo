@@ -5,6 +5,7 @@ import {
 } from "@control-vivo/kernel";
 import { Flujo } from "@/components/atlas/flujo";
 import { Fondo } from "@/components/atlas/fondo";
+import { Territorio } from "@/components/atlas/territorio";
 import { GrafoActores } from "@/components/grafo";
 import { fuenteCorte, nombresPublicos } from "@/components/mesa/corte";
 import { Ejecucion } from "@/components/mesa/ejecucion";
@@ -99,8 +100,15 @@ export default async function TableroMesa({
             decisiones,
             conFondo: estado.conFondo,
             fuente: interno,
-            ampliado: ampliar === "territorio",
-            municipio: typeof municipio === "string" ? municipio : undefined,
+            detalleMunicipal: ampliar === "territorio" && (
+              <Territorio
+                datos={datos}
+                senales={false}
+                municipio={
+                  typeof municipio === "string" ? municipio : undefined
+                }
+              />
+            ),
           },
         })
       ) : (

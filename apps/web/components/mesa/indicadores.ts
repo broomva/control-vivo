@@ -6,7 +6,7 @@ import {
 } from "@control-vivo/ontology";
 import { usadoDe } from "@/components/tablero";
 import { type ContratoSecop, conFactura, conPago } from "@/lib/atlas/sismo";
-import { avanceBps, formatearCop, sumarCop } from "@/lib/formato";
+import { avanceBps, sumarCop } from "@/lib/formato";
 
 // La base del embudo es el valor firmado. Una etapa sin reporte no vale cero.
 export function embudo(contratos: ContratoSecop[]) {
@@ -32,14 +32,6 @@ export function embudo(contratos: ContratoSecop[]) {
     valor: cantidad ? valor : null,
     porcentaje: cantidad && firmado !== "0" ? avanceBps(valor, firmado) : null,
   }));
-}
-
-export function corto(cop: string) {
-  const pesos = BigInt(cop);
-  if (pesos < 1000000n) return formatearCop(cop);
-  const miles = pesos >= 1000000000n;
-  const decimas = pesos / (miles ? 100000000n : 100000n);
-  return `${formatearCop(String(decimas / 10n))},${decimas % 10n} ${miles ? "mil M" : "M"}`;
 }
 
 export function nombreVisible(nombre: string) {

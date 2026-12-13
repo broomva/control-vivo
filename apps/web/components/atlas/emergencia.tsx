@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import type { Detalle } from "@/lib/atlas/datos";
 import { normalizar, ubicacion } from "@/lib/atlas/territorio";
@@ -19,7 +20,7 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
     ? alertas.map((a) => a.municipio ?? "Sin ubicación")
     : [
         ...compras.map((a) => a.municipio),
-        ...necesidades.map((n) => n.municipio),
+        ...(capa === "Emergencia" ? necesidades.map((n) => n.municipio) : []),
       ];
   const lugaresPorClave = new Map<string, string>();
   for (const nombre of nombres) {
@@ -75,8 +76,17 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
               <p className="mx-auto max-w-sm text-sm text-tinta-suave">
                 {municipios.length
                   ? "El mapa no puede ubicar estos registros. Selecciona un municipio para consultar el detalle."
-                  : "Esta capa todavía no tiene datos para mostrar en el mapa."}
+                  : incidentes
+                    ? "No hay alertas en esta lectura de la Mesa."
+                    : "Esta capa todavía no tiene registros de la Mesa."}
               </p>
+              <Link
+                className="inline-flex min-h-11 items-center justify-center underline"
+                href="/atlas?vista=territorio"
+                prefetch={false}
+              >
+                Ver sedes de contratación en SECOP ↗
+              </Link>
             </div>
           ) : (
             <>
