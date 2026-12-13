@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
 import { Validator } from "jsonschema";
-import { ejecutar, leerPaqueteOcds, leerTablero, simulado } from "../index";
+import {
+  conTransaccion,
+  ejecutar,
+  leerPaqueteOcds,
+  leerTablero,
+  simulado,
+} from "../index";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -190,4 +196,46 @@ test("la descarga es estable y otro espacio sin compras no publica un paquete va
   expect(
     await leerPaqueteOcds(await base.crearWorkspace(), uri),
   ).toBeUndefined();
+});
+
+test.each([
+  ["880011005", "880011005-6"],
+  ["880.011.005 6", "880011005-6"],
+  ["880.011.005-6", "8800110056"],
+  ["8800110059", "880011005-6"],
+  ["88001106", "8800110-6"],
+])("oculta al proveedor si el actor privado tiene NIT %s y el proveedor %s", async (actor, proveedor) => {
+  const espacio = await base.crearWorkspace();
+  // Datos históricos tal como se guardaron. La inscripción actual rechazaría
+  // tanto el dígito de la reproducción como un NIT sin guion.
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      `with comprador as (
+         insert into actores (workspace_id, nombre, tipo, nit)
+         values ($1, 'Actor privado', 'privado', $2) returning id
+       ), vendedor as (
+         insert into proveedores (workspace_id, nit, razon_social, fecha_constitucion,
+           actividad_ciiu, estado, monto_maximo_cop, verificacion)
+         values ($1, $3, 'Nombre reservado', '2010-01-01', '3600',
+           'precalificado', 100, '{"tipoPersona":"juridica"}') returning id
+       ), rubro as (
+         insert into rubros (workspace_id, codigo, nombre, frente, urgencia, tope_bps)
+         values ($1, 'INTERNO', 'Agua', 'Atención', 1, 10000) returning id
+       )
+       insert into asignaciones (workspace_id, rubro_id, actor_id, proveedor_id,
+         concepto, municipio, monto_cop, estado, solicitada_por)
+       select $1, rubro.id, comprador.id, vendedor.id, 'Agua', 'Lunalta', 100,
+         'apartada', 'prueba' from comprador, vendedor, rubro`,
+      [espacio, actor, proveedor],
+    );
+    return { confirmar: true, valor: undefined };
+  });
+  const paquete = await leerPaqueteOcds(espacio, uri);
+  if (!paquete) throw new Error("Falta el paquete");
+  const [compra] = paquete.releases;
+  expect(compra.parties[1]).toEqual({
+    id: compra.awards[0].suppliers[0].id,
+    roles: ["supplier"],
+  });
+  expect(JSON.stringify(paquete)).not.toContain("Nombre reservado");
 });
