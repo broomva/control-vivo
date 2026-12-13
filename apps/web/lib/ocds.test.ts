@@ -13,7 +13,6 @@ import {
   normalizarNitPublico,
   PREFIJO_ENTIDAD_OPACA,
   PREFIJO_PARTE_CONTRATO,
-  PREFIJO_SECOP,
 } from "./ocds";
 
 function contratoBase(
@@ -99,7 +98,7 @@ test("normalizarNitPublico, codigoSecopOpaco y esIdentificadorDocumento clasific
   expect(esIdentificadorDocumento("")).toBe(false);
 });
 
-test("asigna CO-NIT solo a organizaciones verificadas y códigos opacos sin documentos a las demás partes", () => {
+test("asigna CO-NIT solo a organizaciones verificadas y CO-PARTE-<contrato> a todo proveedor no verificado", () => {
   const datos = datosPrueba(
     [
       contratoBase({
@@ -171,11 +170,17 @@ test("asigna CO-NIT solo a organizaciones verificadas y códigos opacos sin docu
   // Misma entidad en dos contratos recibe el mismo ID
   expect(rNatural.buyer.id).toBe(rJuridica.buyer.id);
 
-  // Persona natural y proveedor "otro" con código SECOP: código opaco, sin identifier
-  expect(rNatural.awards[0].suppliers[0].id).toBe(`${PREFIJO_SECOP}-731496360`);
+  // Todo proveedor no verificado usa CO-PARTE-<contrato>, nunca el código de proveedor SECOP
+  expect(rNatural.awards[0].suppliers[0].id).toBe(
+    `${PREFIJO_PARTE_CONTRATO}-CO1.PCCNTR.101`,
+  );
   expect(rNatural.parties[1].identifier).toBeUndefined();
-  expect(rSinNit.awards[0].suppliers[0].id).toBe(`${PREFIJO_SECOP}-702091075`);
+  expect(rSinNit.awards[0].suppliers[0].id).toBe(
+    `${PREFIJO_PARTE_CONTRATO}-CO1.PCCNTR.102`,
+  );
   expect(rSinNit.parties[1].identifier).toBeUndefined();
+  expect(texto).not.toContain("731496360");
+  expect(texto).not.toContain("702091075");
 
   // Entidad con nitDisponible: false: hash sobre DIVIPOLA + nombre público, sin filtrar NIT oculto
   expect(rSinNit.buyer.id).toMatch(
@@ -186,14 +191,14 @@ test("asigna CO-NIT solo a organizaciones verificadas y códigos opacos sin docu
     idEntidadOpacaOcds("17001", "ENTIDAD B"),
   );
 
-  // Sin código SECOP: identificador opaco por contrato, nunca hash de un documento
+  // Sin código SECOP: también CO-PARTE-<contrato>
   expect(rSinCodigo.awards[0].suppliers[0].id).toBe(
     `${PREFIJO_PARTE_CONTRATO}-CO1.PCCNTR.103`,
   );
 });
 
-test("rechaza entradas numéricas o con forma de documento y nunca produce un hash derivable de una cédula", () => {
-  const cedula = "1098765432";
+test("si el código de proveedor SECOP coincide con los dígitos de una cédula, esos dígitos no aparecen en ninguna parte de la exportación", () => {
+  const digitosDocumento = "1098765432";
   const prefijosPublicos = [
     "",
     "control-vivo:ocds:parte:v1|supplier|natural|",
@@ -204,13 +209,35 @@ test("rechaza entradas numéricas o con forma de documento y nunca produce un ha
     prefijosPublicos.map(
       (prefijo) =>
         `CO-HASH-${createHash("sha256")
-          .update(`${prefijo}${cedula}`)
+          .update(`${prefijo}${digitosDocumento}`)
           .digest("hex")
           .slice(0, 16)}`,
     ),
   );
 
-  // Toda entrada numérica o con forma de documento en parte no jurídica se rechaza en la exportación
+  const exportado = construirPaqueteOcdsSecop(
+    datosPrueba([
+      contratoBase({
+        id: "CO1.PCCNTR.DOCSECOP",
+        proveedor: {
+          id: `secop-${digitosDocumento}`,
+          nombre: "MARIA PEREZ",
+          tipo: "natural",
+          clasificacion: "persona_natural",
+        },
+      }),
+    ]),
+    "https://control-vivo.example/api/publico/ocds",
+  );
+  const texto = JSON.stringify(exportado);
+  const idEmitido = exportado.releases[0].awards[0].suppliers[0].id;
+  expect(idEmitido).toBe(`${PREFIJO_PARTE_CONTRATO}-CO1.PCCNTR.DOCSECOP`);
+  expect(texto).not.toContain(digitosDocumento);
+  expect(hashesPredecibles.has(idEmitido)).toBe(false);
+});
+
+test("rechaza entradas numéricas o con forma de documento en partes no verificadas", () => {
+  const cedula = "1098765432";
   for (const entradaDocumento of [
     cedula,
     "1.098.765.432",
@@ -243,40 +270,10 @@ test("rechaza entradas numéricas o con forma de documento y nunca produce un ha
     expect(errorCapturado?.message).not.toContain(cedula);
     expect(errorCapturado?.message).not.toContain(entradaDocumento);
   }
-
-  // Los IDs emitidos para personas naturales con código SECOP o respaldo por contrato nunca coinciden con sha256(prefijo + dígitos)
-  const valido = construirPaqueteOcdsSecop(
-    datosPrueba([
-      contratoBase({
-        id: "CO1.PCCNTR.OPACO1",
-        proveedor: {
-          id: "secop-731496360",
-          nombre: "MARIA PEREZ",
-          tipo: "natural",
-          clasificacion: "persona_natural",
-        },
-      }),
-      contratoBase({
-        id: "CO1.PCCNTR.OPACO2",
-        proveedor: {
-          id: "",
-          nombre: "MARIA PEREZ",
-          tipo: "natural",
-          clasificacion: "persona_natural",
-        },
-      }),
-    ]),
-    "https://control-vivo.example/api/publico/ocds",
-  );
-  for (const r of valido.releases) {
-    const idEmitido = r.awards[0].suppliers[0].id;
-    expect(hashesPredecibles.has(idEmitido)).toBe(false);
-    expect(idEmitido).not.toContain(cedula);
-  }
 });
 
-test("exige esPersonaJuridica verificada y bloquea CO-NIT ante marcadores contradictorios o sin verificación", () => {
-  // 1) Marcadores contradictorios con código opaco SECOP -> NO publica CO-NIT ni identifier
+test("exige esPersonaJuridica verificada y bloquea CO-NIT ante marcadores contradictorios en nivel superior o anidado", () => {
+  // 1) Marcadores contradictorios con código prefijado -> NO publica CO-NIT ni identifier; emite CO-PARTE-<contrato>
   const contradictorios = construirPaqueteOcdsSecop(
     datosPrueba(
       [
@@ -307,6 +304,17 @@ test("exige esPersonaJuridica verificada y bloquea CO-NIT ante marcadores contra
             tipoDocumento: "CC",
           },
         }),
+        // Nivel superior NIT + verificacion anidada CC -> falla cerrado, nunca publica CO-NIT
+        contratoBase({
+          id: "CO1.PCCNTR.C4",
+          proveedor: {
+            id: "secop-710001091",
+            nombre: "NIT ARRIBA Y CC ANIDADO",
+            tipo: "juridica",
+            tipoDocumento: "NIT",
+            verificacion: { tipoPersona: "juridica", tipoDocumento: "CC" },
+          },
+        }),
       ],
       ["900123456"],
     ),
@@ -314,26 +322,45 @@ test("exige esPersonaJuridica verificada y bloquea CO-NIT ante marcadores contra
   );
   for (const r of contradictorios.releases) {
     const sup = r.awards[0].suppliers[0];
-    expect(sup.id).toMatch(/^CO-SECOP-[a-z0-9]+$/);
+    expect(sup.id).toBe(`${PREFIJO_PARTE_CONTRATO}-${r.contracts[0].id}`);
     expect(sup.id).not.toMatch(/^CO-NIT-/);
     expect(r.parties[1].identifier).toBeUndefined();
   }
 
-  // 2) Contradictorio o no verificado con ID numérico -> NO publica CO-NIT y rechaza la exportación
+  // 2) Contradictorio o no verificado con ID numérico (incluso presente en registro RUES) -> NO publica CO-NIT y rechaza
   for (const proveedor of [
-    // tipoPersona juridica + tipoDocumento CC con dígitos -> no NIT y rechazado
+    // Caso R85b: tipo juridica + top-level tipoDocumento NIT + nested verificacion.tipoDocumento CC + registro RUES
+    {
+      id: "900123456",
+      nombre: "EMPRESA NIT ARRIBA CC ABAJO",
+      tipo: "juridica" as const,
+      tipoDocumento: "NIT",
+      verificacion: { tipoPersona: "juridica", tipoDocumento: "CC" },
+    },
+    // Inverso: top-level CC + nested NIT + registro RUES
+    {
+      id: "900123456",
+      nombre: "EMPRESA CC ARRIBA NIT ABAJO",
+      tipo: "juridica" as const,
+      tipoDocumento: "CC",
+      verificacion: { tipoPersona: "juridica", tipoDocumento: "NIT" },
+    },
+    // Clasificación contradictoria anidada en verificacion + registro RUES
+    {
+      id: "900123456",
+      nombre: "EMPRESA CLASIFICACION ANIDADA",
+      tipo: "juridica" as const,
+      verificacion: {
+        tipoPersona: "juridica",
+        clasificacion: "declaraciones_contradictorias",
+      },
+    },
+    // tipoPersona juridica + tipoDocumento CC con dígitos
     {
       id: "900123456",
       nombre: "EMPRESA CON CC",
       tipo: "juridica" as const,
       tipoDocumento: "CC",
-    },
-    // tipoPersona juridica + verificacion.tipoDocumento CC
-    {
-      id: "900123456",
-      nombre: "EMPRESA VERIFICACION CC",
-      tipo: "juridica" as const,
-      verificacion: { tipoPersona: "juridica", tipoDocumento: "CC" },
     },
     // tipoPersona juridica + esPersonaJuridica: false
     {
@@ -387,14 +414,6 @@ test("los identificadores son estables entre dos construcciones y únicos por pa
           tipo: "natural",
         },
       }),
-      contratoBase({
-        id: "CO1.PCCNTR.202",
-        proveedor: {
-          id: "secop-700001",
-          nombre: "PERSONA UNO",
-          tipo: "natural",
-        },
-      }),
       // Misma organización verificada en ambos roles: parties[] no debe duplicar su id
       contratoBase({
         id: "CO1.PCCNTR.203",
@@ -418,14 +437,13 @@ test("los identificadores son estables entre dos construcciones y únicos por pa
   );
   expect(JSON.stringify(primera)).toBe(JSON.stringify(segunda));
 
-  const idPersonaUnoA = primera.releases[0].awards[0].suppliers[0].id;
-  const idPersonaDos = primera.releases[1].awards[0].suppliers[0].id;
-  const idPersonaUnoB = primera.releases[2].awards[0].suppliers[0].id;
-  expect(idPersonaUnoA).toBe(`${PREFIJO_SECOP}-700001`);
-  expect(idPersonaUnoA).toBe(idPersonaUnoB);
-  expect(idPersonaUnoA).not.toBe(idPersonaDos);
+  const idUno = primera.releases[0].awards[0].suppliers[0].id;
+  const idDos = primera.releases[1].awards[0].suppliers[0].id;
+  expect(idUno).toBe(`${PREFIJO_PARTE_CONTRATO}-CO1.PCCNTR.200`);
+  expect(idDos).toBe(`${PREFIJO_PARTE_CONTRATO}-CO1.PCCNTR.201`);
+  expect(idUno).not.toBe(idDos);
 
-  const entregaMismaParte = primera.releases[3];
+  const entregaMismaParte = primera.releases[2];
   expect(entregaMismaParte.parties).toHaveLength(1);
   expect(entregaMismaParte.parties[0].id).toBe("CO-NIT-800100524");
   expect(entregaMismaParte.parties[0].roles).toEqual(["buyer", "supplier"]);

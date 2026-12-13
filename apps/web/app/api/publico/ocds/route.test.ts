@@ -37,7 +37,8 @@ test("GET exporta cada contrato de SECOP con IDs estables por parte y sin docume
 
     const nitsVerificados = new Set(datos.proveedores.map((p) => p.nit));
     const entidades = new Map<string, string>();
-    const proveedores = new Map<string, string>();
+    const juridicas = new Map<string, string>();
+    const partesNoVerificadas = new Set<string>();
 
     for (const [i, c] of datos.contratos.entries()) {
       const r = json.releases[i];
@@ -57,15 +58,14 @@ test("GET exporta cada contrato de SECOP con IDs estables por parte y sin docume
           scheme: "CO-NIT",
           id: c.proveedor.id,
         });
+        juridicas.set(c.proveedor.id, proveedorRef.id);
       } else {
-        expect(proveedorRef.id).toMatch(/^CO-SECOP-[a-z0-9]+$/);
+        expect(proveedorRef.id).toBe(`CO-PARTE-${c.id}`);
         expect(r.parties[1].identifier).toBeUndefined();
+        const sufijo = c.proveedor.id.replace(/^secop-/i, "");
+        if (sufijo) expect(proveedorRef.id).not.toContain(sufijo);
+        partesNoVerificadas.add(proveedorRef.id);
       }
-
-      const claveProveedor = `${c.proveedor.tipo}:${c.proveedor.id}`;
-      const previo = proveedores.get(claveProveedor);
-      if (previo) expect(proveedorRef.id).toBe(previo);
-      else proveedores.set(claveProveedor, proveedorRef.id);
 
       const idsEntrega = r.parties.map((p: { id: string }) => p.id);
       expect(new Set(idsEntrega).size).toBe(idsEntrega.length);
@@ -75,7 +75,16 @@ test("GET exporta cada contrato de SECOP con IDs estables por parte y sin docume
     }
 
     expect(new Set(entidades.values()).size).toBe(entidades.size);
-    expect(new Set(proveedores.values()).size).toBe(proveedores.size);
+    expect(new Set(juridicas.values()).size).toBe(juridicas.size);
+    const totalNoVerificadas = datos.contratos.filter(
+      (c) =>
+        !(
+          c.proveedor.tipo === "juridica" &&
+          c.proveedor.clasificacion === undefined &&
+          nitsVerificados.has(c.proveedor.id)
+        ),
+    ).length;
+    expect(partesNoVerificadas.size).toBe(totalNoVerificadas);
     expect(entidades.size).toBeLessThan(datos.contratos.length);
   } finally {
     process.chdir(cwd);

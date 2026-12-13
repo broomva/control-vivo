@@ -7,7 +7,6 @@ import {
 import type { ContratoSecop, Sismo } from "@/lib/atlas/sismo";
 
 export const ESQUEMA_NIT = "CO-NIT";
-export const PREFIJO_SECOP = "CO-SECOP";
 export const PREFIJO_ENTIDAD_OPACA = "CO-ENT";
 export const PREFIJO_PARTE_CONTRATO = "CO-PARTE";
 const ESPACIO_ENTIDAD_OPACA = "control-vivo:ocds:entidad:v1";
@@ -23,9 +22,9 @@ export function normalizarNitPublico(valor: string | undefined): string | null {
 }
 
 /**
- * Extrae el sufijo de un código opaco de proveedor publicado por SECOP II
- * (por ejemplo `secop-731496360`, que proviene de `codigo_proveedor` y nunca
- * de un documento de identidad).
+ * Reconoce el código prefijado que el cargador asigna a proveedores no
+ * verificados de SECOP II (`secop-<codigo>`). Se valida como entrada aceptada
+ * pero nunca se publica ni se deriva un ID público desde su sufijo.
  */
 export function codigoSecopOpaco(valor: string | undefined): string | null {
   if (!valor) return null;
@@ -50,6 +49,27 @@ export function esIdentificadorDocumento(valor: string | undefined): boolean {
 
 function esIdContratoSecop(valor: string): boolean {
   return /^CO\d+\.[A-Z]+\.\d+$/i.test(valor.trim());
+}
+
+function esTipoDocumentoNit(valor: unknown): boolean {
+  return typeof valor === "string" && valor.trim().toUpperCase() === "NIT";
+}
+
+function esClasificacionJuridica(valor: unknown): boolean {
+  return valor === undefined || valor === "juridica_verificada";
+}
+
+function elegirMarcador<T>(
+  valores: readonly unknown[],
+  esValido: (valor: unknown) => boolean,
+): T | undefined {
+  let valido: unknown;
+  for (const valor of valores) {
+    if (valor === undefined) continue;
+    if (!esValido(valor)) return valor as T;
+    valido = valor;
+  }
+  return valido as T | undefined;
 }
 
 /**
@@ -131,6 +151,14 @@ function esProveedorJuridicoVerificado(
     !Array.isArray(proveedor.verificacion)
       ? (proveedor.verificacion as Record<string, unknown>)
       : {};
+  const tipoDocumento = elegirMarcador(
+    [proveedor.tipoDocumento, extra.tipoDocumento],
+    esTipoDocumentoNit,
+  );
+  const clasificacion = elegirMarcador(
+    [proveedor.clasificacion, extra.clasificacion],
+    esClasificacionJuridica,
+  );
   const evidencia: Record<string, unknown> = {
     ...extra,
     tipoPersona:
@@ -141,12 +169,8 @@ function esProveedorJuridicoVerificado(
       extra.tipo !== undefined && extra.tipo !== "juridica"
         ? extra.tipo
         : proveedor.tipo,
-    ...(proveedor.clasificacion !== undefined
-      ? { clasificacion: proveedor.clasificacion }
-      : {}),
-    ...(proveedor.tipoDocumento !== undefined
-      ? { tipoDocumento: proveedor.tipoDocumento }
-      : {}),
+    ...(clasificacion !== undefined ? { clasificacion } : {}),
+    ...(tipoDocumento !== undefined ? { tipoDocumento } : {}),
     esPersonaJuridica:
       "esPersonaJuridica" in extra &&
       extra.esPersonaJuridica !== undefined &&
@@ -182,15 +206,8 @@ export function parteProveedorOcds(
     }
   }
 
-  const codigoSecop = codigoSecopOpaco(proveedor.id);
-  if (codigoSecop) {
-    return {
-      referencia: { id: `${PREFIJO_SECOP}-${codigoSecop}`, name },
-    };
-  }
-
   const crudo = proveedor.id.trim();
-  if (!crudo || esIdContratoSecop(crudo)) {
+  if (!crudo || codigoSecopOpaco(crudo) || esIdContratoSecop(crudo)) {
     return {
       referencia: {
         id: `${PREFIJO_PARTE_CONTRATO}-${contrato.id}`,
@@ -252,8 +269,9 @@ function combinarPartes(
  * Construye un paquete OCDS 1.1 a partir del corte público de SECOP II.
  * Publica `CO-NIT-<nit>` únicamente para entidades con NIT público y
  * proveedores verificados como persona jurídica (`esPersonaJuridica` + RUES).
- * Para las demás partes usa códigos opacos `CO-SECOP-<codigo>` o
- * `CO-PARTE-<contrato>` y rechaza entradas numéricas o con forma de documento.
+ * Para todo proveedor no verificado usa siempre el identificador por contrato
+ * `CO-PARTE-<contrato>` (nunca el código de proveedor de SECOP ni un documento)
+ * y rechaza entradas numéricas o con forma de documento.
  */
 export function construirPaqueteOcdsSecop(datos: CorteOcdsSecop, uri: string) {
   const publishedDate = datos.meta.extraidoEn;
