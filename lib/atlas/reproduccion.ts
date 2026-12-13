@@ -176,10 +176,8 @@ export function explicaciones(e: Evaluacion, r: Reproduccion) {
 export function textoPublico(texto: string, fuentes: Fuente[] = []) {
   // La referencia solo se sustituye si el catálogo la identifica.
   const nombres = new Map(fuentes.map((f) => [f.id, f.nombre]));
-  for (const { id, nombre } of fuentes) {
-    texto = texto
-      .replaceAll(`${nombre} (${id})`, nombre)
-      .replaceAll(`${nombre.replaceAll(" - ", " ")} (${id})`, nombre);
+  for (const { id } of fuentes) {
+    texto = texto.replaceAll(` (${id})`, "");
   }
   return texto
     .replace(/[\w-]+/g, (palabra) => nombres.get(palabra) ?? palabra)

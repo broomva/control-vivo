@@ -225,19 +225,13 @@ export function Fondos({ datos }: { datos: Sismo }) {
         <details className="nota">
           <summary>Alcance de los datos</summary>
           {meta.advertencias.map((a) => {
-            // Las fuentes excluidas del corte no están en su catálogo.
-            const texto = textoPublico(a, meta.fuentes);
-            const excluida =
-              /^(.+? \([^)]+\)) solo contiene eventos (.+)$/.exec(texto);
-            return excluida ? (
+            // Emergencias V2 está documentada pero no figura en meta.fuentes.
+            const referencia = " (2343-nuqp)";
+            return (
               <p key={a}>
-                <strong className="block">
-                  Fuente excluida · {excluida[1]}
-                </strong>
-                Solo contiene eventos {excluida[2]}
+                {a.includes(referencia) && <strong>Fuente excluida · </strong>}
+                {textoPublico(a.replaceAll(referencia, ""), meta.fuentes)}
               </p>
-            ) : (
-              <p key={a}>{texto}</p>
             );
           })}
         </details>
