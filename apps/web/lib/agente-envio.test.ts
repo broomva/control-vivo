@@ -10,7 +10,9 @@ import {
 import { validarPlanContraCatalogo } from "../../agente/agent/lib/clasificador";
 import {
   type FuncionResponderAgente,
+  formatearMontosCop,
   prepararEnvioAgente,
+  prepararEnvioConversacionalAgente,
 } from "./agente-envio";
 
 const HASH_REMITENTE = createHash("sha256")
@@ -75,6 +77,96 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
   afterAll(async () => {
     await base.cerrar();
   }, 30_000);
+
+  test("solo agrupa montos COP enteros, marcados y respaldados", () => {
+    const evidencia = [
+      {
+        municipios: [{ valorCop: "3046774881" }],
+        total: 3001234567,
+        cuentaCop: "55501234",
+      },
+    ];
+    for (const sufijo of [" COP", " pesos", " de pesos"])
+      expect(formatearMontosCop("3046774881" + sufijo, evidencia)).toBe(
+        "3.046.774.881" + sufijo,
+      );
+    for (const texto of [
+      "$ 3.046.774.881",
+      "Llame al 3046774881",
+      "3046774882 COP",
+      "3001234567 pesos",
+      "$3046774881,50",
+      "1.3046774881 COP",
+      "$55501234",
+      "$123",
+    ])
+      expect(formatearMontosCop(texto, evidencia)).toBe(texto);
+    expect(formatearMontosCop("$ 3046774881", evidencia)).toBe(
+      "$ 3.046.774.881",
+    );
+  });
+
+  test("guarda, envía y audita el mismo monto COP formateado; conserva el bloqueo del teléfono", async () => {
+    const ws = await base.crearWorkspace();
+    for (const [texto, esperado] of [
+      [
+        "Valor contratado: 3046774881 COP",
+        "Valor contratado: 3.046.774.881 COP",
+      ],
+      ["$3046774881", "$ 3.046.774.881"],
+      ["Llame al 3046774881", null],
+      ["3046774882 COP", null],
+      ["3001234567 pesos", null],
+    ] as const) {
+      const idProveedor = randomUUID(),
+        tokenReclamo = randomUUID();
+      await admitirYReclamar(ws, idProveedor, tokenReclamo);
+      const res = await prepararEnvioConversacionalAgente(
+        { leerClavesRubro: async () => new Set() },
+        {
+          workspaceId: ws,
+          urlBase: "https://control-vivo.vercel.app",
+          solicitud: {
+            idProveedor,
+            tokenReclamo,
+            texto,
+            resultadosHerramientas: [
+              { contratos: [{ valorCop: "3046774881" }] },
+            ],
+            usoModelo: true,
+          },
+        },
+      );
+      const fila = await conLectura(
+        async (tx) =>
+          (
+            await tx.query(
+              "select estado,cuerpo_renderizado,hash_respuesta from agente_mensajes where workspace_id=$1 and id_proveedor=$2",
+              [ws, idProveedor],
+            )
+          ).rows[0],
+      );
+      if (esperado === null) {
+        expect(res.status).toBe(422);
+        expect(fila.estado).toBe("en_proceso");
+      } else {
+        expect(res.ok).toBe(true);
+        if (!res.ok) throw new Error(res.codigo);
+        const hash = createHash("sha256").update(esperado).digest("hex");
+        expect(res.datos).toMatchObject({
+          partes: [esperado],
+          cuerpo: esperado,
+          hashRespuesta: hash,
+          longitudTexto: esperado.length,
+        });
+        expect(fila).toMatchObject({
+          estado: "enviando",
+          cuerpo_renderizado: esperado,
+          hash_respuesta: hash,
+        });
+      }
+    }
+  });
 
   test("reemplaza una plantilla insegura antes del CAS y del envío", async () => {
     const idProveedor = "wamid.respaldo.inseguro";
