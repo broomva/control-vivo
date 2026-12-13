@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
-import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import {
+  createHash,
+  generateKeyPairSync,
+  randomBytes,
+  sign,
+} from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -229,7 +234,7 @@ test("dos envíos simultáneos al mismo teléfono reservan un solo minuto", asyn
   expect(resultados.map((r) => r.status).sort()).toEqual([200, 429]);
   expect(enviados).toBe(1);
   await pool.query(
-    `update auth_verification set "expiresAt"=now() where value='espera'`,
+    `update auth_verification set "expiresAt"=now() where id like 'wa-espera-%'`,
   );
   expect((await enviar()).status).toBe(200);
   expect(enviados).toBe(2);
@@ -282,6 +287,61 @@ test("un envío fallido libera la espera para reintentar de inmediato", async ()
   expect(segundo.status).toBe(200);
   expect((await enviar()).status).toBe(429);
   expect(exitosos).toBe(1);
+});
+
+test("un fallo tardío no borra la espera renovada por un envío posterior", async () => {
+  const telefono = "+573001234570";
+  const idEspera = `wa-espera-${createHash("sha256").update(telefono).digest("hex")}`;
+  const envKapso = { KAPSO_API_KEY: "test", KAPSO_PHONE_NUMBER_ID: "test" };
+  let soltarA!: () => void;
+  let inicioA!: () => void;
+  const aEnCurso = new Promise<void>((resolve) => {
+    inicioA = resolve;
+  });
+  let llamadas = 0;
+  const instancia = crearAuth({
+    pool,
+    limitarIntentos: false,
+    enviarOTP: async (datos) => {
+      llamadas++;
+      if (llamadas === 1) {
+        inicioA();
+        await new Promise<void>((resolve) => {
+          soltarA = resolve;
+        });
+        await enviarCodigo(
+          datos,
+          envKapso,
+          Object.assign(async () => new Response(null, { status: 503 }), {
+            preconnect: fetch.preconnect,
+          }),
+        );
+      }
+    },
+  });
+  const enviar = () =>
+    instancia.handler(
+      new Request(`${ORIGEN}/api/auth/phone-number/send-otp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGEN },
+        body: JSON.stringify({ phoneNumber: telefono }),
+      }),
+    );
+
+  const promesaA = enviar();
+  await aEnCurso;
+
+  await pool.query(
+    `update auth_verification set "expiresAt" = now() - interval '1 second' where id = $1`,
+    [idEspera],
+  );
+  expect((await enviar()).status).toBe(200);
+
+  soltarA();
+  expect((await promesaA).status).toBe(502);
+
+  expect((await enviar()).status).toBe(429);
+  expect(llamadas).toBe(2);
 });
 
 test("Google vincula únicamente el correo verificado y conserva el rol existente", async () => {
