@@ -48,6 +48,11 @@ function esperarSecop(datos: Sismo) {
   const pesos = formatearCop(total.toString()).slice(2);
   const fecha = datos.meta.corteDatos.slice(0, 10);
   const salida = html(datos);
+  expect(
+    salida.split(
+      `${cantidad} contratos que mencionan «sismo» o «terremoto» en SECOP`,
+    ),
+  ).toHaveLength(3);
   const albergue = filas.find((c) =>
     c.objeto?.toLowerCase().includes("instalacion de albergue temporal"),
   );
@@ -68,6 +73,7 @@ function esperarSecop(datos: Sismo) {
     fecha,
     fecha,
     fecha,
+    cantidad,
     porcentaje,
     cantidad,
     pesos,
@@ -78,6 +84,7 @@ function esperarSecop(datos: Sismo) {
     ...(albergue
       ? [
           ...cifras(albergue.entidad.nombre),
+          fecha,
           ...cifras(proveedor(albergue)),
           ...fuentes,
           ...cifras(albergue.modalidad),
@@ -90,8 +97,8 @@ function esperarSecop(datos: Sismo) {
     fecha,
     fecha,
     ...(registros.length ? [String(registros.length)] : []),
-    fecha,
     cantidad,
+    fecha,
     pesos,
     fecha,
     ...(albergue ? [monto] : []),
@@ -155,6 +162,7 @@ test("el contrato usa la misma publicación de nombres y el mismo flujo que el A
   const empresa = datos.proveedores.find((p) => p.nit === c.proveedor.id);
   if (empresa?.estadoMatricula === "ACTIVA") {
     expect(html(datos)).toContain("Matrícula activa");
+    expect(html(datos)).toContain(`RUES · corte del ${datos.meta.corteDatos}`);
     empresa.estadoMatricula = null;
     expect(html(datos)).not.toContain("Matrícula activa");
   }
@@ -228,7 +236,7 @@ test("sin corte se mantienen la explicación y los controles, sin atribuir cifra
     "registros públicos de SECOP y RUES",
     "Factura duplicada",
     "quien aprueba",
-    "El historial muestra qué cambió",
+    "Consulta el contrato, las facturas publicadas y el total pagado.",
     "Control Vivo. Control previo, a tiempo y para la gente.",
     "Cuándo entregan",
   ])

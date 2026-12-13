@@ -192,7 +192,7 @@ export function Grafo({ albergue }: { albergue: Albergue }) {
           nombre: "Proveedor",
           origen: registro ? (
             <a href={registro.fuente} target="_blank" rel="noreferrer">
-              RUES ↗
+              RUES · corte del {registro.corte} ↗
             </a>
           ) : (
             secop

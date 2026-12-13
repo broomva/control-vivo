@@ -218,3 +218,62 @@ export function verificarCuadre(workspaceId: string): Promise<Descuadre[]> {
     return fallas;
   });
 }
+
+export function listarFacturasSecop(workspaceId: string) {
+  return conLectura(async (tx) => {
+    const { rows } = await tx.query<{
+      secopFacturaId: string;
+      contratoId: string;
+      asignacionId: string | null;
+      claveSecop: string;
+      sinCufe: boolean;
+      estadoSecop: string;
+      pagoConfirmado: boolean | null;
+      montoCop: string;
+      valorContratoCop: string;
+      fechaFactura: string | null;
+      fechaFirma: string;
+      fechaFin: string | null;
+      secuencia: number;
+      verificacion: Record<string, unknown>;
+      estado: "registrada" | "en_revision";
+      creadoEn: string;
+    }>(
+      `select id as "secopFacturaId", contrato_id as "contratoId", asignacion_id as "asignacionId",
+              clave_secop as "claveSecop", sin_cufe as "sinCufe", estado_secop as "estadoSecop",
+              pago_confirmado as "pagoConfirmado", monto_cop::text as "montoCop",
+              valor_contrato_cop::text as "valorContratoCop", fecha_factura::text as "fechaFactura",
+              fecha_firma::text as "fechaFirma", fecha_fin::text as "fechaFin",
+              secuencia, verificacion, estado, creado_en::text as "creadoEn"
+         from secop_facturas where workspace_id = $1
+        order by contrato_id, secuencia, id`,
+      [workspaceId],
+    );
+    return rows;
+  });
+}
+
+export function listarPagosSecop(workspaceId: string) {
+  return conLectura(async (tx) => {
+    const { rows } = await tx.query<{
+      secopPagoId: string;
+      contratoId: string;
+      asignacionId: string | null;
+      clavePago: string;
+      estadoSecop: string;
+      montoCop: string;
+      fechaReal: string | null;
+      secuencia: number;
+      estado: "registrado" | "en_revision";
+      creadoEn: string;
+    }>(
+      `select id as "secopPagoId", contrato_id as "contratoId", asignacion_id as "asignacionId",
+              clave_pago as "clavePago", estado_secop as "estadoSecop", monto_cop::text as "montoCop",
+              fecha_real::text as "fechaReal", secuencia, estado, creado_en::text as "creadoEn"
+         from secop_pagos where workspace_id = $1
+        order by contrato_id, secuencia, id`,
+      [workspaceId],
+    );
+    return rows;
+  });
+}

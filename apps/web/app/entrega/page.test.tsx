@@ -118,6 +118,8 @@ test("/entrega renderiza cifras del meta.json comprometido, enlaces en vivo y re
   expect(html).toContain("/mesa/espina");
   expect(html).toContain("/api/publico/ocds");
   expect(html).toContain("https://github.com/broomva/control-vivo");
+  expect(html).toContain("Canal público del agente");
+  expect(html.replace(/<[^>]+>/g, "")).not.toContain("wa.me");
   expect(WHATSAPP).not.toBeNull();
   expect(html).toContain(`href="${WHATSAPP}"`);
 
