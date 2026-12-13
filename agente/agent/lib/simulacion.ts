@@ -2,6 +2,11 @@ import { createHash, randomUUID } from "node:crypto";
 import { invocarAccion, type OpcionesHttp } from "./cliente";
 
 export const CODIGO_ALERTA_NOTA_AGENTE = "AGENTE_NOTA";
+export const CODIGO_ALERTA_MENSAJE_AGENTE = "AGENTE_MENSAJE";
+export const CODIGOS_EXCLUIDOS_RONDA = [
+  CODIGO_ALERTA_NOTA_AGENTE,
+  CODIGO_ALERTA_MENSAJE_AGENTE,
+] as const;
 export const MAX_RESUMEN_NOTA_PROGRAMADA = 500;
 export const MAX_REFERENCIAS_NOTA = 20;
 export const MAX_LARGO_REFERENCIA = 160;
@@ -73,12 +78,18 @@ export interface AutorizacionSimulacion {
   claveOcurrencia?: string;
 }
 
+export interface NotaConfirmadaEnRonda {
+  claveOcurrencia: string;
+  resumen: string;
+}
+
 export interface EstadoSesionAgente {
   autorizaciones: Record<string, AutorizacionSimulacion>;
   notasProgramadasPorOcurrencia: Record<string, number>;
   pasosEnTurno: number;
   ultimoTablero?: SnapshotTablero;
   ultimasAlertas?: SnapshotAlertas;
+  ultimaNotaConfirmadaEnRonda?: NotaConfirmadaEnRonda;
 }
 
 export function crearEstadoInicial(): EstadoSesionAgente {
@@ -196,7 +207,9 @@ export function evaluarCambioRonda(
   );
 
   const alertasOperativas = alertasSnapshot.alertas.filter(
-    (a) => a.codigo !== CODIGO_ALERTA_NOTA_AGENTE,
+    (a) =>
+      a.codigo !== CODIGO_ALERTA_NOTA_AGENTE &&
+      a.codigo !== CODIGO_ALERTA_MENSAJE_AGENTE,
   );
   const alertasNuevas = alertasOperativas.filter((a) => {
     if (Number.isNaN(cursorAnteriorMs)) {
@@ -651,6 +664,17 @@ export async function ejecutarConfirmacion(params: ParamsConfirmacion) {
           }
         : actual.notasProgramadasPorOcurrencia;
 
+    const notaConfirmada =
+      confirmado &&
+      claveOcurrencia !== undefined &&
+      params.actionId === "agente.nota" &&
+      typeof params.payload.resumen === "string"
+        ? {
+            claveOcurrencia,
+            resumen: params.payload.resumen,
+          }
+        : actual.ultimaNotaConfirmadaEnRonda;
+
     return {
       ...actual,
       autorizaciones: {
@@ -662,6 +686,7 @@ export async function ejecutarConfirmacion(params: ParamsConfirmacion) {
         },
       },
       notasProgramadasPorOcurrencia: notasActualizadas,
+      ultimaNotaConfirmadaEnRonda: notaConfirmada,
     };
   });
 

@@ -1,8 +1,12 @@
-import { defineTool } from "eve/tools";
+import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { leerLectura } from "../lib/cliente";
+import {
+  herramientaPermitidaParaAlcance,
+  resolverAlcanceSesion,
+} from "../lib/permisos-sesion";
 
-export default defineTool({
+const herramienta = defineTool({
   description:
     "Consulta los proveedores inscritos en Control Vivo (GET /api/lecturas/proveedores), incluyendo estado de validación simulada (RUES), tope máximo y monto comprometido. Acepta filtro opcional por NIT o estado.",
   inputSchema: z.object({
@@ -24,3 +28,12 @@ export default defineTool({
     });
   },
 });
+
+export default defineDynamic((ctx) =>
+  herramientaPermitidaParaAlcance(
+    "leer_proveedores",
+    resolverAlcanceSesion(ctx.session.auth.current),
+  )
+    ? herramienta
+    : null,
+);

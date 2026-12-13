@@ -132,10 +132,15 @@ export async function GET(solicitud: Request) {
       const maximo = BigInt(fila.monto_maximo_cop);
       const comprometido = BigInt(fila.comprometido_cop);
       const disponible = maximo > comprometido ? maximo - comprometido : 0n;
+      const cruda = fila.verificacion ?? {};
+      const esPersonaNatural =
+        cruda.tipoPersona === "natural" || cruda.esPersonaJuridica === false;
+      const esPersonaJuridica = !esPersonaNatural;
       return {
         id: fila.id,
-        nit: fila.nit,
-        razonSocial: fila.razon_social,
+        esPersonaJuridica,
+        nit: esPersonaJuridica ? fila.nit : null,
+        razonSocial: esPersonaJuridica ? fila.razon_social : null,
         fechaConstitucion: fila.fecha_constitucion,
         actividadCiiu: fila.actividad_ciiu,
         estado: fila.estado,
