@@ -82,3 +82,5 @@ Límites: la fecha de registro solo existe para quien está en el conjunto de pr
 ## Cómo usar la comparación
 
 La tabla A compara líneas de compra por unidad y familia. La tabla B compara contratos completos. Ninguna permite concluir por sí sola que una compra tuvo sobrecosto. Para revisar una asignación, Control Vivo exige una descripción comparable a la del artículo de referencia. Las bandas y la regla aplicada se explican en [Precios de referencia](precios-de-referencia.md).
+
+En el corte revisado, las 345 líneas de kits de aseo clasificadas como compras de emergencia correspondían a 19 órdenes. Al aplicar la regla de descripción exacta, quedaron 343 líneas comparables: 43 superaron el umbral de revisión y ninguna superó el de bloqueo. Este cruce se hizo por separado y describe solo esas órdenes. [Cálculo publicado por la revisión independiente](https://github.com/broomva/control-vivo/pull/51#issuecomment-7664213788).
