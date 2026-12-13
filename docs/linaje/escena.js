@@ -16,7 +16,7 @@
     ok: "#15803d",
     aviso: "#b45309",
   };
-  const DURACION = 56;
+  const DURACION = 68;
   const AREAS = [
     ["agente", "Agente de WhatsApp"],
     ["motor", "Motor de control"],
@@ -555,7 +555,101 @@
     x.globalAlpha = 1;
   }
 
-  // ---------- escena 5: el agente proactivo ----------
+  // ---------- escena 5: escala y costo ----------
+  const fmtM = (n) =>
+    `${(n / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 0 })} M`;
+  const fmtUsd = (n) => `US$ ${Math.round(n).toLocaleString("es-CO")}`;
+  function escEscala(t) {
+    const U = D.uso;
+    const ent = prog(t, 0, 1);
+    const sal = 1 - prog(t, 11.2, 12);
+    x.globalAlpha = sal;
+    rotulo(ent, "4 · ESCALA: TOKENS Y COSTO A PRECIO DE LISTA");
+    const kT = prog(t, 0.4, 1.6);
+    const totalB = (U.total_tokens / 1e9).toLocaleString("es-CO", {
+      maximumFractionDigits: 2,
+    });
+    texto(`${totalB} mil millones`, 84, 96, 250, { peso: 600, a: kT });
+    texto("de tokens leídos y escritos por los agentes", 24, 96, 292, {
+      a: kT,
+      color: C.suave,
+    });
+    texto(fmtUsd(U.total_usd), 84, 1100, 250, {
+      peso: 600,
+      a: prog(t, 0.8, 2),
+    });
+    texto("a precio de lista por token", 24, 1100, 292, {
+      a: prog(t, 0.8, 2),
+      color: C.suave,
+    });
+    const maxT = Math.max(...U.por_proveedor.map((p) => p.tokens));
+    const maxU = Math.max(...U.por_proveedor.map((p) => p.usd));
+    U.por_proveedor.forEach((p, i) => {
+      const y = 420 + i * 130;
+      const k = prog(t, 1.4 + i * 0.4, 3 + i * 0.4);
+      glifo(p.p, 112, y - 8, 9, { a: k });
+      texto(p.p, 30, 140, y + 2, { peso: 600, a: k });
+      texto(`${p.sesiones} sesiones`, 17, 140, y + 32, {
+        mono: true,
+        color: C.suave,
+        a: k,
+      });
+      // tokens
+      x.save();
+      x.globalAlpha *= k;
+      x.fillStyle = C.tinta;
+      x.fillRect(400, y - 22, ((560 * p.tokens) / maxT) * k, 30);
+      x.restore();
+      texto(fmtM(p.tokens), 18, 400 + ((560 * p.tokens) / maxT) * k + 12, y, {
+        mono: true,
+        a: k,
+      });
+      // costo
+      x.save();
+      x.globalAlpha *= k;
+      x.fillStyle = C.ok;
+      x.fillRect(1100, y - 22, ((480 * p.usd) / maxU) * k, 30);
+      x.restore();
+      texto(fmtUsd(p.usd), 18, 1100 + ((480 * p.usd) / maxU) * k + 12, y, {
+        mono: true,
+        a: k,
+      });
+    });
+    texto("tokens", 16, 400, 372, {
+      mono: true,
+      color: C.tenue,
+      a: prog(t, 1.2, 2),
+    });
+    texto("costo", 16, 1100, 372, {
+      mono: true,
+      color: C.tenue,
+      a: prog(t, 1.2, 2),
+    });
+    const kN = prog(t, 3.4, 4.4);
+    texto(
+      `${U.sesiones} sesiones de agentes (contadas por modelo) · ${U.modelos.length} modelos · 3 proveedores`,
+      22,
+      96,
+      850,
+      { a: kN },
+    );
+    texto(
+      "Precio de lista: Claude y Codex corrieron con suscripción, así que no es lo facturado; Gemini corrió por Vertex AI.",
+      17,
+      96,
+      900,
+      { a: kN, color: C.suave },
+    );
+    texto(
+      "Medido en el Mac y en gcp-1. No incluye gcp-3, gcp-4 ni el delegado Holon, que no estaban accesibles al medir.",
+      17,
+      96,
+      930,
+      { a: kN, color: C.suave },
+    );
+  }
+
+  // ---------- escena 6: el agente proactivo ----------
   const ARCO = [
     ["L5", "Agente siempre activo", "eve en Vercel · #9"],
     ["L5", "Canal WhatsApp", "permisos por rol · #49"],
@@ -569,7 +663,7 @@
   function escArco(t) {
     const ent = prog(t, 0, 1);
     x.globalAlpha = 1;
-    rotulo(ent, "4 · DE UN AGENTE QUE RESPONDE A UNO QUE SE ADELANTA");
+    rotulo(ent, "5 · DE UN AGENTE QUE RESPONDE A UNO QUE SE ADELANTA");
     const W0 = 380;
     const paso = 430;
     const filaY = [330, 600];
@@ -634,7 +728,8 @@
     [5, 20, escLinaje],
     [20, 36, escTiempo],
     [36, 46, escCiclo],
-    [46, DURACION, escArco],
+    [46, 58, escEscala],
+    [58, DURACION, escArco],
   ];
   window.DURACION = DURACION;
   window.renderAt = async (t) => {

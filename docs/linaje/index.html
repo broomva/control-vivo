@@ -11,13 +11,13 @@ input[type=range]{flex:1;accent-color:var(--tinta)}</style>
 <main><h1>Así trabajaron los agentes</h1>
 <p>Linaje de los carriles de agentes que construyeron Control Vivo durante la hackatón, la línea de tiempo de los pull requests fusionados y el camino hacia el agente proactivo. Las cifras salen de GitHub (pull requests y comentarios de revisión) y del registro del orquestador.</p>
 <canvas id="film" width="1920" height="1080" role="img" aria-label="Animación del linaje de agentes de Control Vivo"></canvas>
-<div class="ctl"><button id="play" type="button">Pausa</button><input id="t" type="range" min="0" max="56" step="0.04" value="0" aria-label="Tiempo"><span id="lbl">0,0 s</span></div>
+<div class="ctl"><button id="play" type="button">Pausa</button><input id="t" type="range" min="0" max="68" step="0.04" value="0" aria-label="Tiempo"><span id="lbl">0,0 s</span></div>
 </main>
 <script src="datos.js"></script><script src="escena.js"></script>
 <script>
 const r=document.getElementById('t'),b=document.getElementById('play'),l=document.getElementById('lbl');
 let t=0,on=!matchMedia('(prefers-reduced-motion: reduce)').matches,prev=null;
-if(!on){t=54;b.textContent='Reproducir'}
+if(!on){t=66;b.textContent='Reproducir'}
 const pinta=()=>{window.renderAt(t);r.value=t;l.textContent=`${t.toFixed(1).replace('.',',')} s`};
 function paso(ms){if(prev!==null&&on){t+=(ms-prev)/1000;if(t>=window.DURACION)t=0}prev=ms;pinta();requestAnimationFrame(paso)}
 window.addEventListener('linaje-listo',()=>requestAnimationFrame(paso),{once:true});
