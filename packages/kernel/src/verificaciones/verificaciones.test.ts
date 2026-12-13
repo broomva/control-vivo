@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
 import type { Modo, Rol } from "@control-vivo/ontology";
-import { etiquetaRues } from "../../../../lib/verificacion-proveedor";
+import { etiquetaRues } from "../../../../apps/web/lib/verificacion-proveedor";
 import {
   conLectura,
   conTransaccion,

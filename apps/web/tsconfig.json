@@ -19,6 +19,7 @@
       }
     ],
     "paths": {
+      "@/packages/*": ["../../packages/*"],
       "@/*": ["./*"]
     }
   },
@@ -28,7 +29,9 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    "**/*.mts",
+    "../../packages/**/*.ts",
+    "../../scripts/**/*.ts"
   ],
-  "exclude": ["node_modules", "agente"]
+  "exclude": ["node_modules"]
 }
