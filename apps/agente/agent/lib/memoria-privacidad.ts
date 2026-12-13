@@ -2,22 +2,21 @@
  * Validador de privacidad para memoria durable (`fileMemory`) y saneamiento de
  * texto entrante antes de entrar a la sesión persistida de `eve`.
  *
- * Aplica normalización NFKC + remoción de caracteres de ancho cero y bloquea:
- * - Teléfonos (incluidos dígitos Unicode de ancho completo)
- * - Números de documento (NIT, cédula, identificación)
- * - Credenciales y cadenas tipo token (`sk-...`, `ghp_...`, `xox...`, 24+ chars, `clave: ...`)
- * - Códigos internos de rubro (`AGU-01`, `SAL-02`)
+ * Aplica normalización NFKC, remoción de caracteres invisibles/de ancho cero
+ * (`\u200B-\u200F`, `\u2060-\u2064`, `\uFEFF`, `\u00AD`) y transliteración de
+ * dígitos arábigo-índicos (`٠-٩`, `۰-۹`) a ASCII.
  */
 
-const PATRON_INVISIBLES = /[\u200B-\u200D\uFEFF\u00AD]/g;
+const PATRON_INVISIBLES =
+  /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/g;
 
 const PATRONES_TELEFONO: readonly RegExp[] = [
-  /\b(?:\+?57[\s.-]?)?3\d{2}[\s.-]?\d{3}[\s.-]?\d{4}\b/g,
-  /\+\d{1,3}[\s.-]?\d{2,4}[\s.-]?\d{3,4}[\s.-]?\d{3,4}\b/g,
+  /(?:(?:\+\s*57[\s.-]?|\b57[\s.-]?|\b)3\d{2}(?:[\s.-]?\d){7}\b)/g,
+  /\+\d{1,3}[\s.-]?\d{2,4}[\s.-]?\d{2,4}[\s.-]?\d{2,4}(?:[\s.-]?\d{2,4})?\b/g,
 ];
 
 const PATRONES_DOCUMENTO: readonly RegExp[] = [
-  /\b\d{3}\.\d{3}\.\d{3}-\d\b/g,
+  /\b\d{3}[\s.]\d{3}[\s.]\d{3}[\s.-]\d\b/g,
   /\b\d{8,10}-\d\b/g,
   /\b(?:nit|c\.?\s*c\.?|c[eé]dula|documento|identificaci[oó]n)\s*(?:n[°º.]?|#|:)?\s*\d[\d.\-\s]{5,14}\d\b/gi,
   /\b\d{8,12}\b/g,
@@ -31,7 +30,11 @@ const PATRONES_TOKEN: readonly RegExp[] = [
   /\b[A-Za-z0-9+/=_-]{28,}\b/g,
 ];
 
-const PATRON_CODIGO_RUBRO = /(?<![A-Za-z0-9.])\b[A-Z]{2,5}-\d{2,3}\b/g;
+const PATRONES_CODIGO_RUBRO: readonly RegExp[] = [
+  /(?<![A-Za-z0-9.])\b[a-zA-Z]{2,5}[-_]\d{2,3}\b/g,
+  /(?<![A-Za-z0-9.])\b[A-Z]{2,5}\s+\d{2,3}\b/g,
+  /(?<![A-Za-z0-9.])\b(?:agu|sal|edu|ali|alim|viv|via|vias|inf|infr|ene|ener|alb|albe|res|rese|san|sane|log|logi|seg|segu|com|comu|tec|tecn|hum|huma|med|medi|obr|obra|equ|equi|eme|emer|rec|recu|rub|rubr)\s+\d{2,3}\b/gi,
+];
 
 export type MotivoRechazoMemoria =
   | "TELEFONO"
@@ -44,8 +47,12 @@ export interface ResultadoValidacionMemoria {
   motivos: MotivoRechazoMemoria[];
 }
 
-function normalizarNfkc(texto: string): string {
-  return texto.normalize("NFKC").replace(PATRON_INVISIBLES, "");
+function normalizarPrivacidad(texto: string): string {
+  return texto
+    .normalize("NFKC")
+    .replace(PATRON_INVISIBLES, "")
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
 }
 
 function coincideAlguno(texto: string, patrones: readonly RegExp[]): boolean {
@@ -59,12 +66,12 @@ function coincideAlguno(texto: string, patrones: readonly RegExp[]): boolean {
 /**
  * Valida una entrada antes de guardarla en `fileMemory()`. Rechaza teléfonos,
  * números de documento (NIT/cédula), cadenas tipo token/credencial y códigos
- * internos de rubro.
+ * internos de rubro en cualquier variante de caja o separador.
  */
 export function validarEntradaMemoria(
   texto: string,
 ): ResultadoValidacionMemoria {
-  const norm = normalizarNfkc(texto);
+  const norm = normalizarPrivacidad(texto);
   const motivos: MotivoRechazoMemoria[] = [];
 
   if (coincideAlguno(norm, PATRONES_TELEFONO)) {
@@ -76,8 +83,7 @@ export function validarEntradaMemoria(
   if (coincideAlguno(norm, PATRONES_TOKEN)) {
     motivos.push("TOKEN_O_CREDENCIAL");
   }
-  PATRON_CODIGO_RUBRO.lastIndex = 0;
-  if (PATRON_CODIGO_RUBRO.test(norm)) {
+  if (coincideAlguno(norm, PATRONES_CODIGO_RUBRO)) {
     motivos.push("CODIGO_RUBRO_INTERNO");
   }
 
@@ -90,7 +96,7 @@ export function validarEntradaMemoria(
  * conservando intacto el resto de la consulta ciudadana.
  */
 export function sanearTextoEntranteParaSesion(texto: string): string {
-  let saneado = normalizarNfkc(texto);
+  let saneado = normalizarPrivacidad(texto);
   for (const p of [
     ...PATRONES_TOKEN,
     ...PATRONES_TELEFONO,

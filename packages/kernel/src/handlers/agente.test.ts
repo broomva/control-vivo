@@ -908,4 +908,156 @@ describe("agente.mensaje (traza sin texto libre, enlaces L3, CAS + entrega_incie
     expect(noveno.datos.permitidoPorCuota).toBe(true);
     expect(noveno.datos.estadoEntrega).toBe("recibido");
   });
+
+  test("tope diario por usuario impide que un solo número agote el presupuesto del espacio y marcas futuras se rechazan", async () => {
+    const prevUsuario =
+      process.env.CONTROL_VIVO_WA_LIMITE_MODELO_USUARIO_DIARIO;
+    process.env.CONTROL_VIVO_WA_LIMITE_MODELO_USUARIO_DIARIO = "2";
+    try {
+      const hashA = createHash("sha256")
+        .update("r64-b-user-cap-a", "utf8")
+        .digest("hex");
+      const hashB = createHash("sha256")
+        .update("r64-b-user-cap-b", "utf8")
+        .digest("hex");
+
+      // Usuario A consume 2 turnos con usoModelo=true
+      for (let i = 1; i <= 2; i++) {
+        const idP = `wamid.r64b.ucap.a.${i}`;
+        const tok = `tok-r64b-${i}-abcdef`;
+        await ejecutar({
+          workspaceId,
+          actionId: "agente.mensaje",
+          payload: {
+            canal: "whatsapp",
+            direccion: "entrante",
+            rol: "publico",
+            destinatarioHash: hashA,
+            idProveedor: idP,
+            estadoEntrega: "recibido",
+            intencion: "consulta_publica",
+            longitudTexto: 10,
+            enlaces: [],
+          },
+          mode: "commit",
+          idempotencyKey: llaveDePrueba(`ucap-adm-${i}`),
+          usuario: { id: "agente", rol: "service_agent" },
+        });
+        await ejecutar({
+          workspaceId,
+          actionId: "agente.mensaje",
+          payload: {
+            canal: "whatsapp",
+            direccion: "entrante",
+            rol: "publico",
+            destinatarioHash: hashA,
+            idProveedor: idP,
+            estadoEntrega: "en_proceso",
+            intencion: "consulta_publica",
+            longitudTexto: 10,
+            enlaces: [],
+            tokenReclamo: tok,
+          },
+          mode: "commit",
+          idempotencyKey: llaveDePrueba(`ucap-rec-${i}`),
+          usuario: { id: "agente", rol: "service_agent" },
+        });
+        await ejecutar({
+          workspaceId,
+          actionId: "agente.mensaje",
+          payload: {
+            canal: "whatsapp",
+            direccion: "saliente",
+            rol: "publico",
+            destinatarioHash: hashA,
+            idProveedor: idP,
+            estadoEntrega: "enviando",
+            intencion: "consulta_publica",
+            longitudTexto: 12,
+            hashRespuesta: createHash("sha256").update(`r-${i}`).digest("hex"),
+            enlaces: [],
+            tokenReclamo: tok,
+            usoModelo: true,
+          },
+          mode: "commit",
+          idempotencyKey: llaveDePrueba(`ucap-env-${i}`),
+          usuario: { id: "agente", rol: "service_agent" },
+        });
+      }
+
+      // Tercer turno de usuario A: presupuesto agotado para A
+      const terceroA = await ejecutar({
+        workspaceId,
+        actionId: "agente.mensaje",
+        payload: {
+          canal: "whatsapp",
+          direccion: "entrante",
+          rol: "publico",
+          destinatarioHash: hashA,
+          idProveedor: "wamid.r64b.ucap.a.3",
+          estadoEntrega: "recibido",
+          intencion: "consulta_publica",
+          longitudTexto: 10,
+          enlaces: [],
+        },
+        mode: "commit",
+        idempotencyKey: llaveDePrueba("ucap-a-3"),
+        usuario: { id: "agente", rol: "service_agent" },
+      });
+      expect(terceroA.ok).toBe(true);
+      expect(terceroA.datos.presupuestoModeloDisponible).toBe(false);
+
+      // Usuario B en el mismo workspace SÍ conserva su presupuesto disponible
+      const primeroB = await ejecutar({
+        workspaceId,
+        actionId: "agente.mensaje",
+        payload: {
+          canal: "whatsapp",
+          direccion: "entrante",
+          rol: "publico",
+          destinatarioHash: hashB,
+          idProveedor: "wamid.r64b.ucap.b.1",
+          estadoEntrega: "recibido",
+          intencion: "consulta_publica",
+          longitudTexto: 10,
+          enlaces: [],
+        },
+        mode: "commit",
+        idempotencyKey: llaveDePrueba("ucap-b-1"),
+        usuario: { id: "agente", rol: "service_agent" },
+      });
+      expect(primeroB.ok).toBe(true);
+      expect(primeroB.datos.presupuestoModeloDisponible).toBe(true);
+
+      // Marca temporal en el futuro (+1 hora) se rechaza como fallido / mensaje_antiguo
+      const futuro = await ejecutar({
+        workspaceId,
+        actionId: "agente.mensaje",
+        payload: {
+          canal: "whatsapp",
+          direccion: "entrante",
+          rol: "publico",
+          destinatarioHash: hashB,
+          idProveedor: "wamid.r64b.futuro.1",
+          estadoEntrega: "recibido",
+          intencion: "consulta_publica",
+          longitudTexto: 10,
+          enlaces: [],
+          marcaProveedorMs: Date.now() + 60 * 60 * 1000,
+        },
+        mode: "commit",
+        idempotencyKey: llaveDePrueba("ucap-futuro"),
+        usuario: { id: "agente", rol: "service_agent" },
+      });
+      expect(futuro.ok).toBe(true);
+      expect(futuro.datos.estadoEntrega).toBe("fallido");
+      expect(futuro.datos.intencion).toBe("mensaje_antiguo");
+    } finally {
+      if (prevUsuario === undefined) {
+        delete process.env.CONTROL_VIVO_WA_LIMITE_MODELO_USUARIO_DIARIO;
+      } else {
+        process.env.CONTROL_VIVO_WA_LIMITE_MODELO_USUARIO_DIARIO = prevUsuario;
+      }
+    }
+  });
 });

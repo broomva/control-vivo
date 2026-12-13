@@ -29,6 +29,7 @@ import {
 } from "../agent/lib/memoria-privacidad";
 import {
   construirAuthWhatsApp,
+  construirClaveSesionWhatsApp,
   HERRAMIENTAS_FUNCIONARIO,
   HERRAMIENTAS_PUBLICAS,
   herramientaPermitidaParaAlcance,
@@ -189,8 +190,36 @@ describe("aislamiento por usuario: sesiones, memoria durable (fileMemory), priva
     expect(scopeA).not.toBeNull();
     expect(scopeB).not.toBeNull();
     expect(scopeA?.[0]).toBe(WORKSPACE_PRUEBA);
+    expect(scopeA?.[1]).toBe("publico");
+    expect(scopeA?.[2]).toBe("publico");
     expect(scopeB?.[0]).toBe(WORKSPACE_PRUEBA);
-    expect(scopeA?.[1]).not.toBe(scopeB?.[1]);
+    expect(scopeA?.[3]).not.toBe(scopeB?.[3]);
+
+    // Degradación (demotion): el MISMO hash como funcionario y luego como público obtiene
+    // clave de sesión distinta y ámbito de memoria distinto (jamás hereda contexto de funcionario)
+    const authAFunc = construirAuthWhatsApp({
+      destinatarioHash: hashA,
+      alcance: "funcionario",
+      rol: "coordinador",
+      workspaceId: WORKSPACE_PRUEBA,
+    });
+    const scopeAFunc = resolverAlcanceMemoriaWhatsApp(
+      crearContextoMemoria(authAFunc),
+    );
+    expect(scopeAFunc).not.toEqual(scopeA);
+    expect(
+      construirClaveSesionWhatsApp({
+        destinatarioHash: hashA,
+        alcance: "funcionario",
+        rol: "coordinador",
+      }),
+    ).not.toBe(
+      construirClaveSesionWhatsApp({
+        destinatarioHash: hashA,
+        alcance: "publico",
+        rol: "publico",
+      }),
+    );
 
     expect(
       resolverAlcanceMemoriaWhatsApp(crearContextoMemoria(null)),
@@ -230,12 +259,18 @@ describe("aislamiento por usuario: sesiones, memoria durable (fileMemory), priva
     // Rechaza cada dato prohibido (incluidos dígitos Unicode de ancho completo)
     for (const prohibido of [
       "Teléfono del usuario: 300 123 4567",
+      "Comuníquese al +57 300 123 45 67",
       "Llame al ３００ １２３ ４５６７",
+      "Llame al ٣٠٠ ١٢٣ ٤٥٦٧",
       "NIT 901234567-8",
+      "Registro 900 123 456 7",
       "Cédula 1012345678",
       "token sk-abcdefghijklmnopqrstuvwxyz123456",
       "Clave: CANARIO",
       "Interesado en rubro AGU-01",
+      "Interesado en rubro agu-01",
+      "Interesado en rubro AGU_01",
+      "Interesado en rubro AGU 01",
     ]) {
       expect(validarEntradaMemoria(prohibido).ok).toBe(false);
       const res = (await (
@@ -402,6 +437,8 @@ describe("firma Kapso, marcas temporales faltantes/inválidas, clasificador de r
     expect(tsInvalido[0]?.marcaProveedorMs).toBeNull();
     expect(esMensajeAntiguo(tsInvalido[0]?.marcaProveedorMs)).toBe(true);
     expect(esMensajeAntiguo(Date.parse("2020-05-01T12:00:00Z"))).toBe(true);
+    // Marca temporal en el futuro (+1 hora) también se rechaza
+    expect(esMensajeAntiguo(Date.now() + 60 * 60 * 1000)).toBe(true);
     expect(mensajeRechazoLimiteTasa("publico")).toContain(
       String(LIMITE_WA_PUBLICO_POR_VENTANA),
     );
@@ -758,9 +795,21 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       expect(rA.status).toBe(202);
       expect(rB.status).toBe(202);
 
-      expect(llamadasModelo[0]?.sessionKey).toBe(hashA);
+      expect(llamadasModelo[0]?.sessionKey).toBe(
+        construirClaveSesionWhatsApp({
+          destinatarioHash: hashA,
+          alcance: "publico",
+          rol: "publico",
+        }),
+      );
       expect(llamadasModelo[0]?.text).not.toContain("CANARIO");
-      expect(llamadasModelo[1]?.sessionKey).toBe(hashB);
+      expect(llamadasModelo[1]?.sessionKey).toBe(
+        construirClaveSesionWhatsApp({
+          destinatarioHash: hashB,
+          alcance: "publico",
+          rol: "publico",
+        }),
+      );
       expect(
         (llamadasModelo[0]?.auth.attributes as Record<string, unknown>)
           ?.waScope,
@@ -1236,7 +1285,15 @@ describe("rondas programadas, hallazgos QA W1 y escenario Calima El Darién (2 t
       expect(r1.status).toBe(202);
       expect(r2.status).toBe(202);
       expect(historialPorSesion.size).toBe(1);
-      expect(historialPorSesion.has(hashCiudadano)).toBe(true);
+      expect(
+        historialPorSesion.has(
+          construirClaveSesionWhatsApp({
+            destinatarioHash: hashCiudadano,
+            alcance: "publico",
+            rol: "publico",
+          }),
+        ),
+      ).toBe(true);
       expect(enviosKapso).toHaveLength(2);
       expect(enviosKapso[0]?.body).toContain(principal.id);
       expect(enviosKapso[0]?.body).toContain(principal.proveedor.nombre);
@@ -1245,6 +1302,153 @@ describe("rondas programadas, hallazgos QA W1 y escenario Calima El Darién (2 t
         Number(principal.facturadoCop).toLocaleString("es-CO"),
       );
       expect(enviosKapso[1]?.body).toContain("$0 COP pagados");
+    } finally {
+      globalThis.fetch = fetchPrevio;
+      for (const k of Object.keys(process.env)) {
+        if (!(k in envPrevio)) delete process.env[k];
+      }
+      Object.assign(process.env, envPrevio);
+    }
+  });
+
+  test("degradación de funcionario a público (demotion): el mismo hash no ve historial ni memoria de su sesión anterior de funcionario", async () => {
+    const { default: canal } = await import("../agent/channels/whatsapp");
+    const ruta = canal.routes[0];
+
+    const envPrevio = { ...process.env };
+    const fetchPrevio = globalThis.fetch;
+    limpiarCacheCatalogoWhatsApp();
+
+    const hashMismo = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_PRUEBA);
+    process.env.KAPSO_WEBHOOK_SECRET = SECRETO_KAPSO_PRUEBA;
+    process.env.CONTROL_VIVO_WA_HASH_KEY = CLAVE_HASH_PRUEBA;
+    process.env.CONTROL_VIVO_URL = URL_BASE_PRUEBA;
+    process.env.CONTROL_VIVO_AGENTE_TOKEN = TOKEN_AGENTE_PRUEBA;
+    process.env.CONTROL_VIVO_AGENTE_WORKSPACE = WORKSPACE_PRUEBA;
+    process.env.KAPSO_API_KEY = randomBytes(8).toString("hex");
+    process.env.KAPSO_PHONE_NUMBER_ID = "pnid_demote";
+    process.env.KAPSO_API_BASE_URL = "https://kapso.test";
+
+    const sesiones = new Map<string, string[]>();
+    const enviosKapso: string[] = [];
+
+    const fromMock = (sessionKey: string) => ({
+      send: async (texto: string) => {
+        const hist = sesiones.get(sessionKey) ?? [];
+        const contenidoPrevio = hist.join(" | ");
+        const esFunc = sessionKey.includes(":funcionario:");
+        const reply = esFunc
+          ? "Reporte interno reservado de coordinación en el rubro AGU-01."
+          : contenidoPrevio
+            ? `Encontré historial previo: ${contenidoPrevio}`
+            : "Sesión pública nueva sin acceso a información interna.";
+        hist.push(texto, reply);
+        sesiones.set(sessionKey, hist);
+        return {
+          stream: crearStreamDeResultados([]),
+          result: async () => ({ reply }),
+        };
+      },
+    });
+
+    globalThis.fetch = (async (
+      url: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const u = String(url);
+      const body = init?.body
+        ? (JSON.parse(String(init.body)) as Record<string, unknown>)
+        : {};
+      if (u.includes("/api/agente/envio-conversacional")) {
+        const texto = String(body.texto ?? "");
+        const esFuncTurno = (
+          process.env.CONTROL_VIVO_WA_FUNCIONARIOS ?? ""
+        ).includes(hashMismo);
+        const guarda = evaluarGuardaSalida({
+          texto,
+          resultadosHerramientas: [],
+          urlBase: URL_BASE_PRUEBA,
+          rol: esFuncTurno ? "coordinador" : "publico",
+        });
+        expect(guarda.ok).toBe(true);
+        return Response.json({
+          partes: [texto],
+          cuerpo: texto,
+          intencionEfectiva: esFuncTurno ? "consulta_mesa" : "consulta_publica",
+          enlaces: [],
+          hashRespuesta: createHash("sha256").update(texto).digest("hex"),
+          longitudTexto: texto.length,
+        });
+      }
+      if (u.includes("/api/actions/agente.mensaje")) {
+        const payload = body.payload as Record<string, unknown>;
+        const est = String(payload.estadoEntrega);
+        if (est === "recibido") {
+          return Response.json({
+            ok: true,
+            datos: {
+              duplicado: false,
+              reclamable: true,
+              permitidoPorCuota: true,
+              debeEnviarAvisoLimite: false,
+              presupuestoModeloDisponible: true,
+            },
+          });
+        }
+        return Response.json({
+          ok: true,
+          datos: { reclamado: est === "en_proceso", estadoEntrega: est },
+        });
+      }
+      if (u.startsWith("https://kapso.test/")) {
+        enviosKapso.push(String((body.text as { body: string }).body));
+        return Response.json({ messages: [{ id: "wamid.out.demote" }] });
+      }
+      throw new Error(`Fetch inesperado en demotion: ${u}`);
+    }) as typeof fetch;
+
+    const pendientes: Array<Promise<unknown>> = [];
+    const ctx = {
+      from: fromMock,
+      waitUntil: (p: Promise<unknown>) => pendientes.push(p),
+    };
+
+    const enviar = async (id: string, texto: string) => {
+      const bytes = new TextEncoder().encode(
+        JSON.stringify(
+          sobreKapsoTexto({ id, from: TELEFONO_FUNCIONARIO, body: texto }),
+        ),
+      );
+      const r = await ruta.handler(
+        new Request("http://localhost/eve/v1/whatsapp/webhook", {
+          method: "POST",
+          headers: {
+            "x-webhook-event": "whatsapp.message.received",
+            "x-webhook-signature": firmarBytes(bytes),
+          },
+          body: bytes,
+        }),
+        ctx as never,
+      );
+      await Promise.all(pendientes.splice(0));
+      return r;
+    };
+
+    try {
+      // 1. Primero actúa como funcionario (`coordinador`)
+      process.env.CONTROL_VIVO_WA_FUNCIONARIOS = `${hashMismo}:coordinador`;
+      await enviar("wamid.demote.1", "Dame el reporte interno");
+      expect(enviosKapso[0]).toContain("coordinación");
+
+      // 2. Se retira el teléfono de CONTROL_VIVO_WA_FUNCIONARIOS (degradación a público)
+      delete process.env.CONTROL_VIVO_WA_FUNCIONARIOS;
+      await enviar("wamid.demote.2", "¿Qué hablamos antes?");
+      expect(enviosKapso[1]).toBe(
+        "Sesión pública nueva sin acceso a información interna.",
+      );
+      expect(enviosKapso[1]).not.toContain("coordinación");
+      expect(enviosKapso[1]).not.toContain("AGU-01");
+      expect(sesiones.size).toBe(2);
     } finally {
       globalThis.fetch = fetchPrevio;
       for (const k of Object.keys(process.env)) {

@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { defineChannel, POST } from "eve/channels";
 import { clasificarMensajeWhatsApp } from "../lib/clasificador";
 import { sanearTextoEntranteParaSesion } from "../lib/memoria-privacidad";
-import { construirAuthWhatsApp } from "../lib/permisos-sesion";
+import {
+  construirAuthWhatsApp,
+  construirClaveSesionWhatsApp,
+} from "../lib/permisos-sesion";
 import { extraerResultadosHerramientasDeEntrega } from "../lib/turno-herramientas";
 import {
   admitirMensajeWhatsApp,
@@ -94,14 +97,16 @@ async function prepararRespaldoPlantilla(params: {
  * - Firma HMAC-SHA256 sobre bytes exactos del cuerpo HTTP (`401`).
  * - Parseo UTF-8/JSON (`400`), rechazo de mensajes > 24 h o sin marca temporal válida (`fallido` / `mensaje_antiguo`).
  * - Admisión durable, deduplicación, `repetido`, cuota 10 min (solo mensajes aceptados)
- *   y presupuesto diario de 200 turnos por usuario en `agente_mensajes` (solo metadatos).
+ *   y presupuesto diario de turnos de modelo en `agente_mensajes` (200/día por
+ *   espacio de trabajo y 25/día por persona, solo metadatos).
  * - Reclamo `en_proceso` por CAS y `enviando` antes de llamar a Kapso.
  *
  * Camino principal (agente conversacional `eve` siempre activo):
- * - Una sesión durable de `eve` por persona (`from(destinatarioHash)`), con
- *   `auth` fijado exclusivamente por el canal (`kapso-whatsapp`, `waScope`,
+ * - Una sesión durable de `eve` por persona, alcance y rol (`from(claveSesion)`),
+ *   con `auth` fijado exclusivamente por el canal (`kapso-whatsapp`, `waScope`,
  *   `waRol`, `workspaceId`) y texto entrante saneado de teléfonos/documentos/tokens
- *   antes de persistirse en la sesión.
+ *   antes de persistirse en la sesión. Si un número se degrada de funcionario a
+ *   público, cambia su clave de sesión y su ámbito de memoria.
  * - Evidencia de herramientas extraída sin estado desde `delivery.stream()` (`call.settled`),
  *   segura entre múltiples workers serverless.
  * - Guarda de salida en el servidor (`POST /api/agente/envio-conversacional`):
@@ -292,10 +297,15 @@ export default defineChannel({
                   rol,
                   workspaceId: workspaceIdCanal,
                 });
+                const claveSesion = construirClaveSesionWhatsApp({
+                  destinatarioHash,
+                  alcance,
+                  rol,
+                });
 
                 try {
-                  // Turno principal en la sesión durable de esta persona (`from(destinatarioHash)`).
-                  const delivery1 = await from(destinatarioHash).send(
+                  // Turno principal en la sesión durable particionada por persona + alcance + rol.
+                  const delivery1 = await from(claveSesion).send(
                     textoSeguroParaSesion,
                     {
                       auth,
@@ -326,13 +336,10 @@ export default defineChannel({
                       const nota =
                         eval1.notaCorreccion ??
                         "Reescriba su borrador respetando la guarda de salida.";
-                      const delivery2 = await from(destinatarioHash).send(
-                        nota,
-                        {
-                          auth,
-                          idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}:2`,
-                        },
-                      );
+                      const delivery2 = await from(claveSesion).send(nota, {
+                        auth,
+                        idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}:2`,
+                      });
                       const [resultados2, res2] = await Promise.all([
                         extraerResultadosHerramientasDeEntrega(delivery2),
                         delivery2.result(),

@@ -239,6 +239,150 @@ describe("guarda de salida (una prueba por cada una de las 5 reglas + partición
     expect(conRespaldo2Dig.ok).toBe(true);
   });
 
+  test("regresión R64 estrato B: bloquea todos los bypasses (espaciados, arábigo-índicos, verbos, zero-width, rubros en minúscula/separadores, cualquier TLD, cifras de todo tamaño y sin respaldo falso por fechas)", () => {
+    const casos: Array<{
+      texto: string;
+      codigoEsperado: string;
+      secretoEnTexto?: string;
+    }> = [
+      {
+        texto: "Comuníquese al +57 300 123 45 67",
+        codigoEsperado: "NUMERO_DOCUMENTO",
+        secretoEnTexto: "300 123 45 67",
+      },
+      {
+        texto: "Registro 900 123 456 7 en el sistema",
+        codigoEsperado: "NUMERO_DOCUMENTO",
+        secretoEnTexto: "900 123 456 7",
+      },
+      {
+        texto: "Llame al ٣٠٠ ١٢٣ ٤٥٦٧",
+        codigoEsperado: "NUMERO_DOCUMENTO",
+      },
+      {
+        texto: "Hay ٢٣ contratos.",
+        codigoEsperado: "NUMERO_NO_RESPALDADO",
+      },
+      {
+        texto: "El proveedor estafó a la comunidad.",
+        codigoEsperado: "PALABRA_ACUSATORIA",
+        secretoEnTexto: "estafó",
+      },
+      {
+        texto: "Este contrato resulta sospechoso.",
+        codigoEsperado: "PALABRA_ACUSATORIA",
+      },
+      {
+        texto: "Actúan como una mafia contratista.",
+        codigoEsperado: "PALABRA_ACUSATORIA",
+      },
+      {
+        texto: "Contrato cor\u200Brupto en ejecución.",
+        codigoEsperado: "PALABRA_ACUSATORIA",
+      },
+      {
+        texto: "Contrato cor\u2060rupto en ejecución.",
+        codigoEsperado: "PALABRA_ACUSATORIA",
+      },
+      {
+        texto: "El rubro agu-01 está abierto.",
+        codigoEsperado: "CODIGO_RUBRO_INTERNO",
+      },
+      {
+        texto: "El rubro AGU_01 está abierto.",
+        codigoEsperado: "CODIGO_RUBRO_INTERNO",
+      },
+      {
+        texto: "El rubro AGU 01 está abierto.",
+        codigoEsperado: "CODIGO_RUBRO_INTERNO",
+      },
+      {
+        texto: "Revise más detalles en evil.site/x",
+        codigoEsperado: "ENLACE_NO_AUTORIZADO",
+        secretoEnTexto: "evil.site",
+      },
+      {
+        texto: "Hay 347 contratos publicados.",
+        codigoEsperado: "NUMERO_NO_RESPALDADO",
+      },
+      {
+        texto: "Se ejecutó el 87 % del presupuesto.",
+        codigoEsperado: "NUMERO_NO_RESPALDADO",
+      },
+      {
+        texto: "Solo quedan 5 contratos pendientes.",
+        codigoEsperado: "NUMERO_NO_RESPALDADO",
+      },
+    ];
+
+    for (const caso of casos) {
+      const r = evaluarGuardaSalida({
+        texto: caso.texto,
+        urlBase: URL_BASE,
+        resultadosHerramientas: [],
+      });
+      expect(r.ok).toBe(false);
+      expect(r.violaciones.some((v) => v.codigo === caso.codigoEsperado)).toBe(
+        true,
+      );
+      // La nota de corrección jamás debe incrustar la cadena bloqueada
+      if (caso.secretoEnTexto) {
+        expect(r.notaCorreccion ?? "").not.toContain(caso.secretoEnTexto);
+      }
+    }
+
+    // La nota de corrección tampoco incrusta secretos ni tokens
+    const conSecreto = evaluarGuardaSalida({
+      texto: "Clave: CANARIO y sk-abcdefghijklmnopqrstuvwxyz123456",
+      urlBase: URL_BASE,
+      resultadosHerramientas: [],
+    });
+    expect(conSecreto.ok).toBe(false);
+    expect(conSecreto.notaCorreccion ?? "").not.toContain("CANARIO");
+    expect(conSecreto.notaCorreccion ?? "").not.toContain(
+      "sk-abcdefghijklmnopqrstuvwxyz123456",
+    );
+
+    // Las fechas en resultados de herramientas NO dan respaldo falso a cifras sueltas ("21", "08"),
+    // pero citar la fecha ISO exacta sí pasa
+    const soloFecha = [{ firmadoEn: "2026-08-21", corteDatos: "2026-12-12" }];
+    expect(
+      evaluarGuardaSalida({
+        texto: "Hay 21 contratos registrados.",
+        urlBase: URL_BASE,
+        resultadosHerramientas: soloFecha,
+      }).ok,
+    ).toBe(false);
+    expect(
+      evaluarGuardaSalida({
+        texto:
+          "El contrato fue firmado el 2026-08-21 según el corte del 2026-12-12.",
+        urlBase: URL_BASE,
+        resultadosHerramientas: soloFecha,
+      }).ok,
+    ).toBe(true);
+
+    // Guarda sensible al rol: un funcionario sí puede ver códigos internos de rubro (`AGU-01`), público no
+    const rPub = evaluarGuardaSalida({
+      texto: "El rubro AGU-01 tiene 11 contratos.",
+      urlBase: URL_BASE,
+      resultadosHerramientas: [{ totalCoincidencias: 11 }],
+      rol: "publico",
+    });
+    expect(rPub.ok).toBe(false);
+    expect(
+      rPub.violaciones.some((v) => v.codigo === "CODIGO_RUBRO_INTERNO"),
+    ).toBe(true);
+
+    const rFunc = evaluarGuardaSalida({
+      texto: "El rubro AGU-01 tiene 11 contratos.",
+      urlBase: URL_BASE,
+      resultadosHerramientas: [{ totalCoincidencias: 11 }],
+      rol: "coordinador",
+    });
+    expect(rFunc.ok).toBe(true);
+  });
+
   test("partirMensajeWhatsApp divide respuestas largas sin perder contenido", () => {
     const largo = Array.from(
       { length: 25 },

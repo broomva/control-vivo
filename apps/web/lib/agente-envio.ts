@@ -452,6 +452,7 @@ export async function prepararEnvioConversacionalAgente(
     resultadosHerramientas,
     urlBase: params.urlBase,
     clavesRubroValidas,
+    rol: fila.rol,
   });
 
   if (!guarda.ok) {

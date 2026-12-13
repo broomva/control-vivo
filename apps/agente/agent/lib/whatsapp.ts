@@ -255,10 +255,13 @@ function parsearMarcaTiempoMs(valor: unknown): number | null {
   return null;
 }
 
+/** Tolerancia máxima de desfase de reloj hacia el futuro (5 minutos). */
+export const TOLERANCIA_FUTURO_WA_MS = 5 * 60 * 1000;
+
 /**
- * Indica si la marca temporal del proveedor ya superó la ventana de 24 horas
- * o es desconocida/inválida (`null`, NaN o <= 0): ante edad desconocida falla
- * cerrado y rechaza el mensaje.
+ * Indica si la marca temporal del proveedor ya superó la ventana de 24 horas,
+ * está en el futuro (> 5 min de desfase) o es desconocida/inválida (`null`,
+ * NaN o <= 0): en cualquiera de esos casos falla cerrado y rechaza el mensaje.
  */
 export function esMensajeAntiguo(
   marcaProveedorMs: number | null | undefined,
@@ -269,6 +272,9 @@ export function esMensajeAntiguo(
     !Number.isFinite(marcaProveedorMs) ||
     marcaProveedorMs <= 0
   ) {
+    return true;
+  }
+  if (marcaProveedorMs > ahoraMs + TOLERANCIA_FUTURO_WA_MS) {
     return true;
   }
   return ahoraMs - marcaProveedorMs > VENTANA_SERVICIO_WA_MS;

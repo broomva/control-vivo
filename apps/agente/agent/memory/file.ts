@@ -8,11 +8,12 @@ import { byPrincipal } from "eve/memory/scope";
 import { validarEntradaMemoria } from "../lib/memoria-privacidad";
 
 /**
- * Resuelve el ámbito aislado de memoria durable por persona en WhatsApp:
- * `[workspaceId, byPrincipal(ctx)]`, o `null` para cualquier sesión que no
- * venga autenticada por el canal WhatsApp (`kapso-whatsapp`).
+ * Resuelve el ámbito aislado de memoria durable por persona, alcance y rol en
+ * WhatsApp: `[workspaceId, waScope, waRol, byPrincipal(ctx)]`, o `null` para
+ * cualquier sesión sin autenticación WhatsApp (`kapso-whatsapp`).
  *
- * Dos hashes distintos obtienen siempre documentos de memoria separados.
+ * Incluir alcance y rol garantiza que si un teléfono se retira de
+ * `CONTROL_VIVO_WA_FUNCIONARIOS`, jamás herede su memoria previa de funcionario.
  */
 export function resolverAlcanceMemoriaWhatsApp(
   ctx: MemoryScopeContext,
@@ -29,11 +30,20 @@ export function resolverAlcanceMemoriaWhatsApp(
   if (typeof workspaceId !== "string" || workspaceId.trim() === "") {
     return null;
   }
+  const waScope = actual.attributes?.waScope;
+  const waRol = actual.attributes?.waRol;
+  if (
+    (waScope !== "publico" && waScope !== "funcionario") ||
+    typeof waRol !== "string" ||
+    waRol.trim() === ""
+  ) {
+    return null;
+  }
   const principal = byPrincipal(ctx);
   if (!principal) {
     return null;
   }
-  return [workspaceId.trim(), principal];
+  return [workspaceId.trim(), waScope, waRol.trim().toLowerCase(), principal];
 }
 
 function extraerTextoDeEntradaMemoria(input: unknown): string {

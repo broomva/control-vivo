@@ -136,3 +136,16 @@ export function construirAuthWhatsApp(params: {
     },
   } as const;
 }
+
+/**
+ * Clave de sesión durable de `eve` particionada por hash, alcance y rol:
+ * si un teléfono se retira de `CONTROL_VIVO_WA_FUNCIONARIOS` (degradación a
+ * `publico`), jamás reanuda su sesión anterior de funcionario ni ve su historial.
+ */
+export function construirClaveSesionWhatsApp(params: {
+  destinatarioHash: string;
+  alcance: "publico" | "funcionario";
+  rol: string;
+}): string {
+  return `${params.destinatarioHash.toLowerCase()}:${params.alcance}:${params.rol.trim().toLowerCase()}`;
+}
