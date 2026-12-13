@@ -617,7 +617,7 @@ test("reproducir procesa facturas sin CUFE y pagos en modo reanudable sin duplic
     [
       {
         id: c1.id,
-        estado: "Aprobado",
+        estado: "Pagado",
         valorAPagarCop: "150000",
         fechaReal: "2026-09-20",
       },

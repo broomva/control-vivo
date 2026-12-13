@@ -75,6 +75,9 @@ const NOMBRES_PUBLICOS = new Map<string, string>([
   ["SIN_MAPEO", "sin rubro identificable"],
 ]);
 
-export function nombrePublicoRubro(codigo: string): string {
-  return NOMBRES_PUBLICOS.get(codigo) ?? "sin rubro identificable";
+const NOMBRES_PUBLICOS_SET = new Set(NOMBRES_PUBLICOS.values());
+
+export function nombrePublicoRubro(codigoONombre: string): string {
+  if (NOMBRES_PUBLICOS_SET.has(codigoONombre)) return codigoONombre;
+  return NOMBRES_PUBLICOS.get(codigoONombre) ?? "sin rubro identificable";
 }
