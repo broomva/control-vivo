@@ -16,7 +16,7 @@ type Fila = {
   facturado?: string | null;
   pagado?: string | null;
   objeto: string | null;
-  alertas?: { codigo: string; hecho: string }[];
+  alertas?: { clave: string; codigo: string; hecho: string }[];
   facturas?: {
     estado?: string;
     valorTotalCop: string | null;
@@ -124,7 +124,7 @@ export function Contratos({
                     </summary>
                     <ul>
                       {f.alertas.map((a) => (
-                        <li key={a.codigo} className="my-2">
+                        <li key={a.clave} className="my-2">
                           <p>{a.hecho}</p>
                           <RutasControl {...a} contrato={f} />
                         </li>

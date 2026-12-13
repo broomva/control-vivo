@@ -115,3 +115,19 @@ test("la solicitud conserva la frase factual y excluye señalamientos y document
     /12\.345\.678|irregular|sospechoso|fraude|corrupción|delito/i,
   );
 });
+
+test("la solicitud conserva las fechas y oculta solo el número de documento", () => {
+  const mensaje =
+    "La factura llegó el 2026-09-22. Se recibió el 22/09/2026 con la cédula 12.345.678 en el expediente.";
+  const props = solicitudDeMesa(
+    { codigo: "AGENTE_NOTA", mensaje, datos: {} },
+    undefined,
+    false,
+  );
+  const texto = redactarSolicitud(props, props.contrato);
+  expect(texto).toContain("La factura llegó el 2026-09-22.");
+  expect(texto).toContain(
+    "Se recibió el 22/09/2026 con la cédula [número omitido] en el expediente.",
+  );
+  expect(texto).not.toContain("12.345.678");
+});

@@ -1,6 +1,6 @@
 import { Ciudadana } from "@/components/atlas/ciudadana";
 import { instantanea } from "@/lib/atlas/instantanea";
-import { explicaciones } from "@/lib/atlas/reproduccion";
+import { explicacionDeAlerta } from "@/lib/atlas/reproduccion";
 import { formatearCop } from "@/lib/formato";
 import facturas from "@/public/datos/sismo/facturas.json";
 import { Contratos } from "./contratos";
@@ -21,12 +21,11 @@ export async function VistaSecop({
   const alertas = new Map(
     motor?.contratos.map((e) => [
       e.id,
-      e.alertas.length
-        ? explicaciones(e, motor).map((hecho, i) => ({
-            codigo: e.alertas[i],
-            hecho: `En la simulación: ${hecho}`,
-          }))
-        : [],
+      e.alertas.map((codigo, indice) => ({
+        clave: `${codigo}-${indice}`,
+        codigo,
+        hecho: `En la simulación: ${explicacionDeAlerta(codigo, motor)}`,
+      })),
     ]),
   );
   const porContrato = Map.groupBy(

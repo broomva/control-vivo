@@ -54,20 +54,28 @@ function mensajeParaSolicitud(mensaje: string) {
   // copiar señalamientos ni confundir identificadores personales con montos.
   return mensaje
     .split(/(?<=[.!?])\s+|[;\n]+/u)
-    .filter((frase) => {
-      if (
-        /irregular|sospechos|fraud|corrup|delit|delincuen|\brob[oó]\b|malvers|soborn/i.test(
+    .filter(
+      (frase) =>
+        !/irregular|sospechos|fraud|corrup|delit|delincuen|\brob[oó]\b|malvers|soborn/i.test(
           frase,
+        ),
+    )
+    .map((frase) => {
+      // Las fechas y los montos con unidad delimitan los fragmentos que se revisan.
+      const partes = frase.split(
+        /(\b\d{4}-\d{2}-\d{2}\b|\b\d{2}\/\d{2}\/\d{4}\b|(?:\$|\bCOP\s+)\s*\d+(?:[.,]\d+)*|\b\d+(?:[.,]\d+)*\s*(?:pesos|COP)\b)/gi,
+      );
+      return partes
+        .map((parte, i) =>
+          i % 2
+            ? parte
+            : parte.replace(
+                /((?:c[ée]dula|documento|identificaci[óo]n|\bNIT\b|\bC\.?\s*C\.?)\D{0,24})\d+(?:[. -]\d+)*|\d(?:[. -]*\d){5,}/gi,
+                (_, etiqueta: string | undefined) =>
+                  `${etiqueta ?? ""}[número omitido]`,
+              ),
         )
-      )
-        return false;
-      const sinMontos = frase.replace(
-        /(?:\$|\bCOP\s+)\s*\d[\d.,]*|\b\d[\d.,]*\s*(?:pesos|COP)\b/gi,
-        "",
-      );
-      return !/(?:c[ée]dula|documento|identifica[cd]|\bNIT\b|\bC\.?\s*C\.?)\D{0,24}\d|\d(?:[.\s-]*\d){5,}/i.test(
-        sinMontos,
-      );
+        .join("");
     })
     .join(" ")
     .trim();
