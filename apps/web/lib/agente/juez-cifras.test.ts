@@ -366,4 +366,40 @@ describe("piezas de la compuerta", () => {
     expect(enviado).toContain("[reservado]");
     expect(enviado).toContain('"totalContratos":979');
   });
+
+  test("las claves de la evidencia también se reservan", async () => {
+    const api = apiFalsa(todas("respalda", 0.99));
+    const juez = crearJuezCifras({ claveApi: "k", fetch: api.fetch });
+    await juez({
+      texto: "Se firmaron 979 contratos.",
+      resultadosHerramientas: [
+        { "+57 300 123 45 67": { totalContratos: 979 } },
+      ],
+    });
+    const enviado = JSON.stringify(api.enviados[0]?.state);
+    expect(enviado).not.toContain("300 123 45 67");
+    expect(enviado).toContain('"totalContratos":979');
+  });
+
+  test("si el cuerpo aún lleva un documento o teléfono, falla cerrado sin enviar", async () => {
+    const api = apiFalsa(todas("respalda", 0.99));
+    const juez = crearJuezCifras({ claveApi: "k", fetch: api.fetch });
+    expect(
+      await juez({
+        texto: "Llame al 3001234567; hay 979 contratos.",
+        resultadosHerramientas: RESUMEN,
+      }),
+    ).toMatchObject({
+      respaldado: false,
+      cifrasRevisadas: 0,
+      motivo: "dato_privado",
+    });
+    expect(api.enviados).toHaveLength(0);
+  });
+
+  test("las marcas ⟦ ⟧ del borrador no se confunden con la de la compuerta", () => {
+    expect(cifrasConContexto("Hubo ⟦12⟧ y 979 contratos.")[1]?.fragmento).toBe(
+      "Hubo 12 y ⟦979⟧ contratos.",
+    );
+  });
 });

@@ -17,7 +17,9 @@
  * cifras, con demasiadas cifras, con evidencia demasiado extensa (nunca se
  * recorta, porque un recorte puede cambiar un valor), con error o tiempo
  * agotado, el borrador sigue detenido como antes. Antes de salir, la evidencia
- * pierde los campos excluidos y sus textos pasan por `redactarDatoPrivado`.
+ * pierde los campos excluidos, sus claves y valores pasan por
+ * `redactarDatoPrivado`, y si el cuerpo completo aún contiene un documento,
+ * teléfono o secreto, la compuerta falla cerrado (`dato_privado`).
  * Privacidad, secretos, enlaces y lenguaje acusatorio del borrador siguen
  * deterministas y nunca pasan por aquí.
  *
@@ -27,7 +29,11 @@
  */
 import { z } from "zod";
 import { campoExcluido, textoSinIndicesDeLista } from "./evidencia-numerica";
-import { normalizarTextoGuarda, redactarDatoPrivado } from "./guarda-salida";
+import {
+  contieneDocumentoOSecreto,
+  normalizarTextoGuarda,
+  redactarDatoPrivado,
+} from "./guarda-salida";
 
 /** Confianza mínima de cada `respalda` (punto de partida del recetario de TypeSafe). */
 export const UMBRAL_CONFIANZA = 0.8;
@@ -90,6 +96,7 @@ export interface VeredictoJuezCifras {
     | "sin_cifras"
     | "demasiadas_cifras"
     | "evidencia_extensa"
+    | "dato_privado"
     | "error";
 }
 
@@ -124,7 +131,10 @@ export function evidenciaParaJuez(valor: unknown): unknown {
     return Object.fromEntries(
       Object.entries(valor)
         .filter(([clave]) => !campoExcluido.test(clave))
-        .map(([clave, v]) => [clave, evidenciaParaJuez(v)]),
+        .map(([clave, v]) => [
+          redactarDatoPrivado(clave),
+          evidenciaParaJuez(v),
+        ]),
     );
   }
   return valor;
@@ -138,7 +148,10 @@ export function evidenciaParaJuez(valor: unknown): unknown {
  */
 export function cifrasConContexto(texto: string): CifraEnContexto[] {
   // Misma normalización que la guarda: dígitos Unicode a ASCII, sin invisibles.
-  const limpio = textoSinIndicesDeLista(normalizarTextoGuarda(texto));
+  // Sin ⟦ ni ⟧ propios del borrador: la única marca es la de la compuerta.
+  const limpio = textoSinIndicesDeLista(
+    normalizarTextoGuarda(texto).replace(/[⟦⟧]/g, ""),
+  );
   return Array.from(limpio.matchAll(PATRON_CIFRA), (m) => {
     const inicio = m.index ?? 0;
     const fin = inicio + m[0].length;
@@ -216,6 +229,14 @@ export function crearJuezCifras(opciones: {
     if (cifras.length > MAX_CIFRAS) return cerrado("demasiadas_cifras");
     const estado = construirEstado(texto, resultadosHerramientas);
     if (!estado) return cerrado("evidencia_extensa");
+    const cuerpo = JSON.stringify({
+      model: modelo,
+      state: estado,
+      questions: construirPreguntas(cifras),
+    });
+    // Invariante de salida: por cualquier camino (claves, valores, borrador,
+    // fragmentos), nada con forma de documento, teléfono o secreto sale.
+    if (contieneDocumentoOSecreto(cuerpo)) return cerrado("dato_privado");
     try {
       const respuesta = await hacerFetch(URL_SYSTEM_ONE, {
         method: "POST",
@@ -224,11 +245,7 @@ export function crearJuezCifras(opciones: {
           "content-type": "application/json",
           accept: "application/json",
         },
-        body: JSON.stringify({
-          model: modelo,
-          state: estado,
-          questions: construirPreguntas(cifras),
-        }),
+        body: cuerpo,
         signal: AbortSignal.timeout(
           opciones.tiempoMaximoMs ?? TIEMPO_MAXIMO_MS,
         ),

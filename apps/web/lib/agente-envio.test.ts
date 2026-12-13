@@ -474,10 +474,16 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
         1,
       ],
       ["Ese contratista es corrupto y firmó 979 contratos.", true, 422, 0],
-      // Una compuerta que lanza no aprueba: el borrador sigue detenido.
+      // Una compuerta que lanza (síncrona o rechazando) no aprueba.
       [
         "Desde el sismo del 10 de agosto se firmaron 979 contratos.",
         null,
+        422,
+        1,
+      ],
+      [
+        "Desde el sismo del 10 de agosto se firmaron 979 contratos.",
+        "rechaza",
         422,
         1,
       ],
@@ -490,15 +496,18 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
       const res = await prepararEnvioConversacionalAgente(
         {
           leerClavesRubro: async () => new Set(),
-          juzgarCifras: async () => {
+          // Sin `async`: `null` lanza antes de devolver una promesa.
+          juzgarCifras: () => {
             llamadas++;
             if (veredicto === null) throw new Error("compuerta caída");
-            return {
+            if (veredicto === "rechaza")
+              return Promise.reject(new Error("compuerta caída"));
+            return Promise.resolve({
               respaldado: veredicto,
               cifrasRevisadas: 1,
               cifrasSinRespaldo: veredicto ? 0 : 1,
-              motivo: "modelo",
-            };
+              motivo: "modelo" as const,
+            });
           },
         },
         {

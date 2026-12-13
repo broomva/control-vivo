@@ -540,14 +540,18 @@ export async function prepararEnvioConversacionalAgente(
     guarda.violaciones.every((v) => v.codigo === "NUMERO_NO_RESPALDADO")
   ) {
     const juzgar = deps.juzgarCifras ?? juezCifrasDelEntorno();
-    const veredicto = await juzgar({ texto, resultadosHerramientas }).catch(
-      (): VeredictoJuezCifras => ({
+    let veredicto: VeredictoJuezCifras;
+    try {
+      veredicto = await juzgar({ texto, resultadosHerramientas });
+    } catch {
+      // Lance síncrono o promesa rechazada: sin veredicto, sigue detenido.
+      veredicto = {
         respaldado: false,
         cifrasRevisadas: 0,
         cifrasSinRespaldo: 0,
         motivo: "error",
-      }),
-    );
+      };
+    }
     console.warn(
       JSON.stringify({
         codigo: "JUEZ_CIFRAS",
