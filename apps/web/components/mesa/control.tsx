@@ -13,6 +13,13 @@ import { CupoSimulado } from "./cupo-simulado";
 import { Monto, Panel, Tabla } from "./panel";
 import { rubrosSimulados } from "./perfil";
 
+const rotulosSenales = new Map([
+  ["EMPRESA_RECIENTE", "Matrícula reciente en el RUES"],
+  ["REGISTRO_SECOP_POSTERIOR", "Registro en SECOP desde el sismo"],
+  ["SIN_REGISTRO_ABIERTO", "Sin coincidencia en el registro mercantil abierto"],
+  ["SANCION_PREVIA", "Sanción previa registrada en SECOP I"],
+]);
+
 const motivos = {
   PERSONA_NATURAL: "Persona natural, sin registro empresarial aplicable",
   SIN_MAPEO: "Sin rubro compatible",
@@ -255,7 +262,7 @@ export async function Control({
         id="senales"
         clase={reglas.length ? "mv-cinco" : ""}
         titulo="Señales en registros públicos"
-        fuente={`${fuente} · RUES`}
+        fuente={`${fuente} · RUES${grupos.has("SANCION_PREVIA") ? " · Multas y Sanciones de SECOP I" : ""}`}
         vista={null}
       >
         {datos.proveedores.length ? (
@@ -271,11 +278,7 @@ export async function Control({
               <div key={codigo} className="mv-senal">
                 <div className="mv-linea">
                   <span>
-                    {codigo === "EMPRESA_RECIENTE"
-                      ? "Matrícula reciente en el RUES"
-                      : codigo === "REGISTRO_SECOP_POSTERIOR"
-                        ? "Registro en SECOP desde el sismo"
-                        : "Otra señal publicada"}
+                    {rotulosSenales.get(codigo) ?? "Otra señal publicada"}
                   </span>
                   <b>{n}</b>
                 </div>

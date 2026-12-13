@@ -16,7 +16,20 @@ import {
   senalesProveedores,
 } from "./corte";
 import { Ejecucion } from "./ejecucion";
+import { Estado } from "./estado";
 import { Participantes } from "./participantes";
+import { Geografia } from "./territorio";
+
+async function leerCorte() {
+  const datos = await instantanea((archivo) =>
+    readFile(
+      join(import.meta.dir, "../../public/datos/sismo", `${archivo}.json`),
+      "utf8",
+    ),
+  );
+  if (!datos) throw new Error("Falta el corte público");
+  return datos;
+}
 
 function cuota(filas: { valorCop: string }[]) {
   const montos = filas
@@ -29,13 +42,7 @@ function cuota(filas: { valorCop: string }[]) {
 }
 
 test("los indicadores publicados de concentración, cobertura, ofertas y BPIN coinciden con el corte", async () => {
-  const datos = await instantanea((archivo) =>
-    readFile(
-      join(import.meta.dir, "../../public/datos/sismo", `${archivo}.json`),
-      "utf8",
-    ),
-  );
-  if (!datos) throw new Error("Falta el corte público");
+  const datos = await leerCorte();
   const props = { datos, fuente: datos.meta.corteDatos };
   const html = renderToStaticMarkup(
     <>
@@ -94,13 +101,7 @@ test("los indicadores publicados de concentración, cobertura, ofertas y BPIN co
 });
 
 test("el recorrido conserva las sedes, los importes y las señales únicas por proveedor", async () => {
-  const datos = await instantanea((archivo) =>
-    readFile(
-      join(import.meta.dir, "../../public/datos/sismo", `${archivo}.json`),
-      "utf8",
-    ),
-  );
-  if (!datos) throw new Error("Falta el corte público");
+  const datos = await leerCorte();
   const bases = basesSemanales(datos);
   expect(bases.at(-1)?.valor).toBe(datos.meta.totales.valorCop);
   expect(bases[0].valor).toBe(datos.semanas[0].valorCop);
@@ -140,4 +141,37 @@ test("el recorrido conserva las sedes, los importes y las señales únicas por p
       ],
     }),
   ).toContain("SECOP I y II");
+});
+
+test("sin fecha ni fuente censal, los ejes y el pie mantienen una lectura completa", async () => {
+  const datos = await leerCorte();
+  const html = renderToStaticMarkup(
+    <>
+      <Estado
+        datos={{ ...datos, meta: { ...datos.meta, filtro: "" } }}
+        fuente="SECOP"
+      />
+      <Geografia sedes={sedes(datos)} fuente="SECOP" ampliado={false} publico />
+    </>,
+  );
+  expect(html).toContain("Pobreza y contratación");
+  expect(html).not.toContain("· undefined");
+  expect(html).not.toContain("Sismo ·");
+});
+
+test("el registro mercantil abierto y las sanciones de SECOP I tienen rótulos distintos", async () => {
+  const datos = await leerCorte();
+  const senales = ["SIN_REGISTRO_ABIERTO", "SANCION_PREVIA"].map((codigo) => ({
+    codigo,
+    detalle: codigo,
+  }));
+  const html = renderToStaticMarkup(
+    await Control({
+      datos: { ...datos, proveedores: [{ ...datos.proveedores[0], senales }] },
+      fuente: "SECOP",
+    }),
+  );
+  expect(html).toContain("Sin coincidencia en el registro mercantil abierto");
+  expect(html).toContain("Sanción previa registrada en SECOP I");
+  expect(html).not.toContain("Otra señal publicada");
 });

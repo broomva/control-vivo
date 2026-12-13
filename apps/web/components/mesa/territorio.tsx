@@ -91,7 +91,7 @@ export function Geografia({
           id="necesidad"
           clase="mv-cinco"
           titulo="Pobreza y contratación"
-          fuente={`${fuente} · ${censo}`}
+          fuente={censo ? `${fuente} · ${censo}` : fuente}
           vista={publico ? null : "cobertura"}
         >
           <div className="mv-linea">

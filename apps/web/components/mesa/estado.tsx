@@ -103,7 +103,11 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
           ))}
         </div>
         <div className="mv-eje">
-          <span>Sismo · {inicio}</span>
+          <span>
+            {inicio
+              ? `Sismo · ${inicio}`
+              : (semanas[0]?.inicio ?? semanas[0]?.semana)}
+          </span>
           <span>{semanas.at(-1)?.fin ?? semanas.at(-1)?.semana}</span>
         </div>
         <Tabla
