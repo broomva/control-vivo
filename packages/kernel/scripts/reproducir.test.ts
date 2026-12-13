@@ -70,25 +70,11 @@ describe("reproducción de contratos reales por el ejecutor", () => {
     }
   });
 
-  // reproduccion.json se generó antes de que el motor declarara afín la
-  // construcción (CIIU 4290) a la demolición. La regla actual es la correcta.
-  // Este caso queda fijado: al regenerar el archivo la prueba falla y esta
-  // lista se vacía.
-  const DERIVA_CONOCIDA: Record<string, { publicadas: string[] }> = {
-    "CO1.PCCNTR.9938972": { publicadas: ["PROVEEDOR_ACTIVIDAD_AJENA"] },
-  };
-
-  test("las alertas coinciden con reproduccion.json salvo la deriva fijada", () => {
+  test("cada contrato conserva todas y solo las alertas publicadas", () => {
     const porId = new Map(primera.resumen.contratos.map((c) => [c.id, c]));
-    const deriva: Record<string, { publicadas: string[] }> = {};
     for (const esperado of publicado.contratos) {
-      const real = porId.get(esperado.id)?.alertas ?? [];
-      const faltan = esperado.alertas.filter((a) => !real.includes(a));
-      const sobran = real.filter((a) => !esperado.alertas.includes(a));
-      expect(sobran).toEqual([]);
-      if (faltan.length) deriva[esperado.id] = { publicadas: faltan };
+      expect(porId.get(esperado.id)?.alertas).toEqual(esperado.alertas);
     }
-    expect(deriva).toEqual(DERIVA_CONOCIDA);
   });
 
   test("los conteos de una rebanada coinciden con reproduccion.json", () => {
