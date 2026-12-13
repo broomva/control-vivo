@@ -110,8 +110,8 @@
   --color-aviso-tenue: var(--aviso-tenue);
   --color-ok: var(--ok);
   --color-ok-tenue: var(--ok-tenue);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans, ui-sans-serif), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono, ui-monospace), monospace;
   --radius-ficha: var(--r-card);
   --radius-hoja: var(--r-panel);
 }
@@ -119,6 +119,56 @@
 body {
   background: var(--fondo);
   color: var(--tinta);
+  font-family: var(--font-geist-sans, ui-sans-serif), system-ui, sans-serif;
+}
+
+@utility banda {
+  position: relative;
+  border-block: 1px solid var(--croma-lp-line);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: -2px;
+    width: 3px;
+    background:
+      radial-gradient(
+        circle closest-side,
+        var(--croma-border-strong) 100%,
+        transparent
+      )
+      top / 3px 3px no-repeat,
+      radial-gradient(
+        circle closest-side,
+        var(--croma-border-strong) 100%,
+        transparent
+      )
+      bottom / 3px 3px no-repeat;
+    pointer-events: none;
+  }
+
+  &::before {
+    inset-inline-start: -1px;
+  }
+
+  &::after {
+    inset-inline-end: -1px;
+  }
+}
+
+@utility ficha-tonal {
+  background: color-mix(in srgb, var(--croma-bg-raised) 50%, transparent);
+  border-radius: var(--r-card);
+  padding: 1rem;
+}
+
+@utility hoja-elevada {
+  background: var(--croma-panel);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-panel);
+  box-shadow: var(--croma-ring-sm);
+  padding: 1rem;
 }
 
 .bg-tinta.text-white,

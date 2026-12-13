@@ -168,10 +168,13 @@ export function Contratos({
                   {f.entidad} · {f.municipio}
                 </p>
                 <p className="mt-1 text-xs text-tinta-suave">
-                  {f.firmadoEn} ·{" "}
+                  <time dateTime={f.firmadoEn} className="font-mono">
+                    {f.firmadoEn}
+                  </time>{" "}
+                  ·{" "}
                   {url ? (
                     <a
-                      className="underline underline-offset-2"
+                      className="font-mono underline underline-offset-2"
                       href={url}
                       target="_blank"
                       rel="noreferrer"
@@ -179,7 +182,7 @@ export function Contratos({
                       {f.id} en SECOP ↗
                     </a>
                   ) : (
-                    f.id
+                    <span className="font-mono">{f.id}</span>
                   )}
                 </p>
                 {f.alertas?.length ? (
