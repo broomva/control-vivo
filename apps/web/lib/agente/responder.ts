@@ -20,7 +20,6 @@ import {
 } from "@control-vivo/kernel";
 import {
   bloqueoPorEstadoProveedor,
-  ETIQUETA_PERSONAS_NATURALES,
   pagableDeFactura,
   type TableroRubro,
   usadoCop,
@@ -83,7 +82,6 @@ const FILAS = 6;
 /** Las reglas con alertas abiertas caben en una pantalla; el resto se cuenta. */
 const FILAS_ALERTAS = 20;
 
-const demo: Linea = [lit("demo")];
 const ver = (enlace: EnlaceAgente): Linea[] => [
   [lit("ver"), hecho({ tipo: "enlace", enlace })],
 ];
@@ -234,24 +232,18 @@ async function resumen(l: Lecturas): Promise<Composicion | null> {
       [l.workspaceId],
     );
     const publicos = new Map<string, bigint>();
-    let anonimos = 0n;
     for (const r of rows) {
       const n = nombre("aportante", r.id).name;
       if (n) publicos.set(n, (publicos.get(n) ?? 0n) + BigInt(r.monto));
-      else anonimos += BigInt(r.monto);
     }
     const filas = [...publicos].map(([n, m]) => ({ nombre: n, monto: m }));
     filas.sort((a, b) =>
       a.monto === b.monto ? 0 : a.monto > b.monto ? -1 : 1,
     );
-    if (anonimos > 0n) {
-      filas.push({ nombre: ETIQUETA_PERSONAS_NATURALES, monto: anonimos });
-    }
     return filas;
   });
   return {
     lineas: [
-      demo,
       [lit("resumen_total"), cop(pagina.tablero.totalComprometidoCop)],
       [lit("resumen_rubros")],
       ...lista(rubros, ({ nombre, rubro }) => [
@@ -290,7 +282,6 @@ async function rubroPublico(
   const grupo = pagina.vista.porRubro.find((g) => g.rubroId === rubro.rubroId);
   return {
     lineas: [
-      demo,
       [dato("rubro", nombre), ...(rubro.congelado ? [lit("congelado")] : [])],
       [
         lit("rubro_tope"),
@@ -320,7 +311,6 @@ async function rubroEstado(
   const { rubro, nombre } = elegido;
   return {
     lineas: [
-      demo,
       [dato("rubro", nombre), ...(rubro.congelado ? [lit("congelado")] : [])],
       [
         lit("rubro_tope"),
@@ -344,8 +334,7 @@ const corte = (atlas: Sismo): Linea => [
   lit("punto"),
 ];
 
-async function contratosSismo(l: Lecturas): Promise<Composicion | null> {
-  const atlas = await l.leerAtlas();
+export function contratosSismo(atlas: Sismo | null): Composicion | null {
   if (!atlas) return null;
   const t = atlas.meta.totales;
   const porModalidad = new Map<string, { contratos: number; valor: bigint }>();
@@ -387,11 +376,10 @@ async function contratosSismo(l: Lecturas): Promise<Composicion | null> {
   };
 }
 
-async function municipio(
-  l: Lecturas,
+export function municipio(
+  atlas: Sismo | null,
   divipola: string,
-): Promise<Composicion | null> {
-  const atlas = await l.leerAtlas();
+): Composicion | null {
   const lugar = atlas?.territorio.find((t) => t.divipola === divipola);
   if (!atlas || !lugar) return null;
   return {
@@ -442,7 +430,6 @@ async function proveedor(l: Lecturas, consulta: string): Promise<Composicion> {
     );
     return rows.flatMap((r) => {
       const n = nombre("proveedor", r.id).name;
-      // Solo nombres publicables; uno oculto nunca coincide ni se cuenta.
       return n && normal(n).includes(buscada) ? [{ nombre: n, ...r }] : [];
     });
   });
@@ -450,7 +437,6 @@ async function proveedor(l: Lecturas, consulta: string): Promise<Composicion> {
   return {
     lineas: coinciden.length
       ? [
-          demo,
           [lit("proveedor_hay"), entero(coinciden.length)],
           ...lista(coinciden, (p) => [
             parte(p.nombre),
@@ -461,7 +447,7 @@ async function proveedor(l: Lecturas, consulta: string): Promise<Composicion> {
             lit("proveedor_asignados"),
           ]),
         ]
-      : [demo, [lit("proveedor_ninguno")]],
+      : [[lit("proveedor_ninguno")]],
     pie: ver({ kind: "vista", key: null }),
   };
 }
@@ -481,7 +467,6 @@ async function metrica(l: Lecturas): Promise<Composicion | null> {
   const conMonto = causas.filter(([, v]) => BigInt(v) > 0n);
   return {
     lineas: [
-      demo,
       [lit("metrica_titulo")],
       m.porcentajeBps === null
         ? [lit("metrica_sin_gasto")]
@@ -530,7 +515,6 @@ async function alertas(l: Lecturas): Promise<Composicion | null> {
   return {
     lineas: total
       ? [
-          demo,
           [lit("alertas_total"), entero(total)],
           ...lista(
             filas,
@@ -538,7 +522,7 @@ async function alertas(l: Lecturas): Promise<Composicion | null> {
             FILAS_ALERTAS,
           ),
         ]
-      : [demo, [lit("alertas_ninguna")]],
+      : [[lit("alertas_ninguna")]],
     pie: ver({ kind: "mesa_alertas", key: null }),
   };
 }
@@ -550,7 +534,7 @@ async function misPendientes(
 ): Promise<Composicion> {
   if (rol === "auditor") {
     return {
-      lineas: [demo, [lit("pendientes_auditor")]],
+      lineas: [[lit("pendientes_auditor")]],
       pie: ver({ kind: "mesa", key: null }),
     };
   }
@@ -558,7 +542,6 @@ async function misPendientes(
     const rubros = (await l.rubros()).filter((r) => r.rubro.congelado);
     return {
       lineas: [
-        demo,
         [lit("pendientes_congelados"), entero(rubros.length)],
         ...lista(rubros, (r) => [dato("rubro", r.nombre)]),
       ],
@@ -672,7 +655,7 @@ async function misPendientes(
     return [conteo("pendientes_facturar", r.n, BigInt(r.monto))];
   });
   return {
-    lineas: [demo, ...lineas],
+    lineas: [...lineas],
     pie: ver({ kind: "mesa_acciones", key: null }),
   };
 }
@@ -710,9 +693,9 @@ async function componerPublico(
     case "rubro":
       return rubroPublico(l, plan.rubro);
     case "contratos_sismo":
-      return contratosSismo(l);
+      return contratosSismo(await l.leerAtlas());
     case "municipio":
-      return municipio(l, plan.municipio);
+      return municipio(await l.leerAtlas(), plan.municipio);
     case "proveedor":
       return proveedor(l, plan.consulta);
     case "metrica":

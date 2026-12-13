@@ -1,12 +1,30 @@
-import { defineTool } from "eve/tools";
+import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { leerLectura } from "../lib/cliente";
+import { enlaceMesa } from "../lib/enlaces";
+import {
+  herramientaPermitidaParaAlcance,
+  resolverAlcanceSesion,
+} from "../lib/permisos-sesion";
 
-export default defineTool({
+const herramienta = defineTool({
   description:
-    "Consulta pendientes operativos (GET /api/lecturas/pendientes): asignaciones abiertas (apartada o contratada) con saldo por pagar, y facturas en estado registrada o en_revision.",
+    "Consulta pendientes operativos (GET /api/lecturas/pendientes): asignaciones abiertas (apartada o contratada) con saldo por pagar y facturas en estado registrada o en_revision. Los nombres pasan por privacidad canónica sin números de documento; el detalle completo está en la Mesa con sesión.",
   inputSchema: z.object({}),
   async execute() {
-    return leerLectura("/api/lecturas/pendientes");
+    const respuesta = await leerLectura("/api/lecturas/pendientes");
+    return {
+      ...respuesta,
+      enlaceMesa: enlaceMesa("acciones"),
+    };
   },
 });
+
+export default defineDynamic((ctx) =>
+  herramientaPermitidaParaAlcance(
+    "leer_pendientes",
+    resolverAlcanceSesion(ctx.session.auth.current, ctx.session.schedule),
+  )
+    ? herramienta
+    : null,
+);

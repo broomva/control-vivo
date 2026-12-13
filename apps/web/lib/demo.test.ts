@@ -87,7 +87,7 @@ describe("ingreso de demostración con un clic", () => {
     }
     await expect(
       entrarComoDemo("coordinador", new Headers(), {}),
-    ).rejects.toThrow("apagado");
+    ).rejects.toThrow("deshabilitado");
   });
 
   test("encendido, entran los cinco roles de personas y nunca service_agent", async () => {

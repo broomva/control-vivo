@@ -53,8 +53,42 @@ Todos usan `resolverSesion` (responden `401 SIN_SESION` sin sesión), exigen `wo
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Sí | Credencial para `eve/models/anthropic`. |
 | `CONTROL_VIVO_AGENTE_TOKEN` | Sí | Token Bearer enviado en `Authorization: Bearer` hacia Control Vivo; debe tener al menos 32 caracteres y ningún espacio en blanco. |
-| `CONTROL_VIVO_URL` | Sí en producción (default local `http://127.0.0.1:3000`) | URL base de la aplicación Next.js de Control Vivo. |
+| `CONTROL_VIVO_URL` | Sí en producción (default local `http://127.0.0.1:3000`) | URL base de la aplicación Next.js de Control Vivo (usada también por `apps/agente/agent/lib/enlaces.ts` para enlaces públicos `/`, `/constancia/...`, `/atlas` y autenticados `/mesa/...`). |
 | `CONTROL_VIVO_AGENTE_MODELO` | Opcional (default `claude-sonnet-5-5`) | Identificador de modelo Anthropic usado por `apps/agente/agent/agent.ts`. |
+| `KAPSO_API_KEY` | Sí para WhatsApp | Clave de API enviada en la cabecera `X-API-Key` hacia Kapso (`POST /meta/whatsapp/v24.0/{phone_number_id}/messages`). |
+| `KAPSO_WEBHOOK_SECRET` | Sí para WhatsApp | Secreto HMAC-SHA256 para validar la cabecera `X-Webhook-Signature` (hex sobre los bytes crudos del cuerpo HTTP) en tiempo constante. |
+| `KAPSO_PHONE_NUMBER_ID` | Sí para WhatsApp | Identificador del número de WhatsApp Cloud API en Kapso (leído siempre del entorno). |
+| `CONTROL_VIVO_WA_HASH_KEY` | Sí para WhatsApp | Clave HMAC-SHA256 para anonimizar números telefónicos; el número crudo nunca llega a logs, estado de sesión, modelo ni Control Vivo. |
+| `CONTROL_VIVO_WA_FUNCIONARIOS` | Opcional | Lista separada por comas `<hash64>:<rol>` que mapea hashes HMAC-SHA256 de funcionarios a roles (`coordinador`, `ordenador`, `aprobador`, `receptor`, `auditor`). Vinculación temporal de demostración; la vinculación durable vive como entidad de contacto auditada en el kernel. |
+
+## Canal WhatsApp (Kapso v2)
+
+- **Arquitectura**: **el modelo entiende, el servidor habla**. En WhatsApp el agente no redacta respuestas ni construye enlaces ni lee archivos del Atlas.
+- **Webhook a registrar en Kapso**: `POST https://<proyecto-agente>.vercel.app/eve/v1/whatsapp/webhook`
+- **Eventos a suscribir**: `whatsapp.message.received` (formato v2; soporta sobres individuales y por lotes `batch: true`). Todo evento distinto o mensaje que no sea texto entrante se ignora devolviendo `200`.
+- **Seguridad, privacidad y máquina de estados (`agente_mensajes`, migraciones `050` + `051`)**:
+  - Firma validada con HMAC-SHA256 en tiempo constante sobre los bytes exactos del cuerpo HTTP (`request.arrayBuffer()`, cabecera `X-Webhook-Signature` hex sin prefijo) antes de decodificar UTF-8; sin firma válida responde `401`.
+  - **Ventana de antigüedad entrante (24 horas)**: cualquier mensaje cuya marca de tiempo del proveedor supere 24 horas se registra directamente como terminal `fallido` (`intencion: "mensaje_antiguo"`) y no se responde.
+  - **Estados durables en SQL CAS**: `recibido` → `en_proceso` (arrendamiento 90 s) → **`enviando`** (intención de envío + `plantilla`, `version_plantilla`, `parametros`, `hechos`, `enlaces`, `hash_respuesta`, `longitud_salida` y `cuerpo_renderizado` grabados en PostgreSQL **antes** de invocar a Kapso) → `respondido` (Kapso 2xx), `fallido` (Kapso 4xx o mensaje > 24 h), **`entrega_incierta`** (Kapso 5xx, timeout/red o arrendamiento `enviando` expirado) o `rechazado_limite`. Todos los estados terminales son inmutables en SQL CAS.
+  - La dirección de conversación es `HMAC-SHA256(CONTROL_VIVO_WA_HASH_KEY, telefonoNormalizado)`. El número crudo vive solo en memoria local para llamar a Kapso y nunca entra en logs, sesiones, modelo ni Control Vivo.
+- **Clasificación y renderizado alineados a PR #54 (`apps/web/lib/agente`)**:
+  - **Catálogo (`GET /api/agente/catalogo?rol=`)**: el agente obtiene las intenciones, menús y claves válidas del rol (con caché breve por rol).
+  - **Clasificador (`apps/agente/agent/lib/clasificador.ts`)**: atajos deterministas sin LLM para saludos/menú/dígitos sin parámetro (`usoModelo: false`); para preguntas abiertas invoca el modelo sin herramientas con esquema cerrado al catálogo y presupuesto diario durable (`CONTROL_VIVO_WA_LIMITE_MODELO_DIARIO`, 200 llamadas/24 h por defecto).
+  - **Preparación y envío (`POST /api/agente/envio`, núcleo `apps/web/lib/agente-envio.ts`)**: recibe `{ idProveedor, tokenReclamo, plan, usoModelo }` (guardia `exigirAgente` basada en token de servicio), lee el rol directamente desde la fila admitida en `agente_mensajes` y lo entrega tal cual a `responderAgente` (cualquier rol desconocido recibe respuesta pública). Resuelve la URL pública con el helper compartido del servidor (`CONTROL_VIVO_URL_PUBLICA`, `BETTER_AUTH_URL`, `VERCEL_PROJECT_PRODUCTION_URL`); si falta, cierra la fila en `fallido` y devuelve `503 SIN_URL_PUBLICA` sin llamar a Kapso. Antes de enviar mueve `en_proceso → enviando` por CAS guardando `cuerpo_renderizado`, `hash_respuesta`, `longitud_salida` y todos los campos devueltos por `responderAgente` (`traza_respuesta`). Si el CAS pierde devuelve `409` y el agente no envía nada.
+  - **Tipos cerrados de enlace (`packages/ontology/src/acciones/agente.ts`)**: exactamente los 7 tipos del servidor (`vista`, `vista_rubro`, `atlas`, `atlas_territorio`, `mesa`, `mesa_acciones`, `mesa_alertas`), con `key` no nulo únicamente en `vista_rubro`.
+  - **Nombres de las partes.** `partePublica` conserva el nombre de la fuente y omite documentos en el campo de nombre. La clasificación `esPersonaJuridica` requiere una declaración explícita sin contradicciones y se comprueba por separado en la matriz de pruebas.
+- **Control de acceso fail-closed (`apps/agente/agent/lib/permisos-sesion.ts`)**: `resolverAlcanceSesion` devuelve `denegado` (cero herramientas, cero pasos) si falta autenticador y no hay contexto `schedule`.
+- **Entrega proactiva**: diferida a un PR propio (requiere registro durable de contacto oficial sin persistir teléfonos en claro).
+- **Trazabilidad (`agente.mensaje`)**: cada mensaje se admite y cierra en `agente_mensajes` y `spine_events` mediante `POST /api/actions/agente.mensaje` (solo `service_agent`, `destinatarioHash` hex de 64 caracteres, sin texto libre) y aparece en `/mesa/alertas` con insignia `Mensaje · whatsapp`.
+- **Límites elegidos para WhatsApp**:
+  - Tasa durable por conversación en `agente_mensajes` (ventana deslizante de 10 minutos): **6 mensajes / 10 min** para público, **20 mensajes / 10 min** para funcionario, con **como máximo 1 aviso saliente de límite por remitente y ventana**.
+  - Pasos máximos del modelo por turno (`model.requested`): **3 pasos** para WhatsApp público, **6 pasos** para WhatsApp funcionario, **6 pasos** para ronda programada, **10 pasos** para canal interno `eve`.
+  - Tokens y tiempo de sesión: `sessionTimeoutMs = 30 min`, `sessionUsage = 100 000` tokens de entrada no cacheados o `16 000` de salida por ventana.
+- **Documentación oficial de Kapso consultada**:
+  - `https://docs.kapso.ai/docs/platform/webhooks/overview`
+  - `https://docs.kapso.ai/docs/platform/webhooks/security`
+  - `https://docs.kapso.ai/docs/platform/webhooks/advanced`
+  - `https://docs.kapso.ai/docs/whatsapp/send-messages/text`
 
 ## Ejecución local
 

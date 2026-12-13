@@ -5,12 +5,7 @@
  * en pesos enteros (`bigint`) entregados como texto: la página no suma.
  *
  * Reglas de publicación:
- *   - Un aportante se nombra y se puede elegir solo si `nombrePublicable` lo
- *     permite con el `tipo` guardado. Uno que no, no es elegible: el filtro se
- *     ignora igual que un id inexistente, sin decir cuál de los dos es.
- *   - Un proveedor se nombra solo con `partePublica` (declaración explícita
- *     de persona jurídica); si no, «Personas naturales». Nunca el NIT ni el
- *     objeto del contrato.
+ *   - Se conserva el nombre registrado de cada parte, sin NIT ni concepto libre.
  *   - Las facturas no llevan número, NIT ni CUFE: solo monto, fecha y estado.
  *   - Las alertas no llevan su mensaje ni sus datos: solo nivel, regla
  *     (código), fecha y a qué compra, rubro o aportante tocan.
@@ -596,7 +591,7 @@ async function leer(
           nombre: actor.nombre,
           tipo: actor.tipo,
         })
-      : { nombre: "Personas naturales", publica: false };
+      : { nombre: "Sin aportante", publica: false };
     const montos = ceros();
     sumarEtapas(montos, a);
     return {

@@ -1,19 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import {
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { esMunicipioValido, municipioPorCodigo } from "@control-vivo/ontology";
 import {
   type ContratoInstantanea,
   canonicalizarNitJuridico,
   esFechaCalendarioIso,
-  exigirPrivacidadSalida,
   type FlujoInstantanea,
   type MetaInstantanea,
   notaSinDatoRegistro,
@@ -92,28 +84,17 @@ describe("instantánea real del sismo · privacidad (Ley 1581 de 2012)", () => {
     }
   });
 
-  test("todo contrato de persona natural tiene objeto === null, nombre === null e id pn-NNNN único", () => {
-    const naturales = contratos.filter((c) => c.proveedor.tipo !== "juridica");
-    expect(naturales.length).toBeGreaterThan(0);
-
-    const idsVistos = new Set<string>();
-    for (const c of naturales) {
-      expect(c.proveedor.tipo).toBe("natural");
-      expect(c.proveedor.nombre).toBeNull();
-      expect(c.proveedor.id).toMatch(/^pn-\d{4}$/);
-      expect(idsVistos.has(c.proveedor.id)).toBe(false);
-      idsVistos.add(c.proveedor.id);
-      // Negación por defecto: ningún contrato de persona natural lleva objeto
-      expect(c.objeto).toBeNull();
-    }
-  });
-
-  test("todo contrato jurídico tiene objeto nulo o de máximo 280 caracteres", () => {
+  test("cada contrato conserva un identificador de la fuente sin publicar documentos como nombres", () => {
+    const documento = /^[\d.\-\s]{6,}$/;
+    for (const p of proveedores) expect(documento.test(p.nombre)).toBe(false);
     for (const c of contratos) {
-      if (c.objeto !== null) {
-        expect(c.proveedor.tipo).toBe("juridica");
-        expect(c.objeto.length).toBeLessThanOrEqual(280);
-      }
+      expect(documento.test(c.entidad.nombre)).toBe(false);
+      expect(documento.test(c.proveedor.nombre ?? "")).toBe(false);
+      if (c.proveedor.nombre !== null)
+        expect(Boolean(c.proveedor.nombre.trim())).toBe(true);
+      if (c.proveedor.tipo !== "juridica")
+        expect(c.proveedor.id).toMatch(/^secop-/);
+      if (c.objeto) expect(c.objeto.length).toBeLessThanOrEqual(280);
     }
   });
 
@@ -170,14 +151,10 @@ describe("instantánea real del sismo · integridad DIVIPOLA y reconciliación",
       const idEnt = canonicalizarNitJuridico(c.entidad.nit);
       if (idEnt) entidadesNit.add(idEnt.base9);
       municipios.add(c.entidad.divipola);
-      if (c.proveedor.tipo === "natural") {
-        if (
-          c.proveedor.motivoAnonimizacion === "declaraciones_contradictorias"
-        ) {
+      if (c.proveedor.tipo !== "juridica") {
+        if (c.proveedor.clasificacion === "declaraciones_contradictorias") {
           contradictorias += 1;
-        } else if (
-          c.proveedor.motivoAnonimizacion === "sin_declaracion_verificada"
-        ) {
+        } else if (c.proveedor.clasificacion === "sin_declaracion_verificada") {
           sinDeclaracion += 1;
         } else {
           pn += 1;
@@ -344,126 +321,11 @@ describe("instantánea real del sismo · clasificación de señales y texto al v
     ).toBe(true);
   });
 
-  test("privacidad cruzada sobre todos los JSON publicados en public/datos/sismo/: ningún proveedor anonimizado aparece fuera de campos explícitos de entidad contratante", () => {
-    const anonContratos = contratos.filter(
-      (c) => c.proveedor.tipo === "natural",
-    );
-    const idsAnon = new Set(anonContratos.map((c) => c.id));
-    const nitsPublicados = new Set(proveedores.map((p) => p.nit));
-
-    // Todo contrato anonimizado lleva motivoAnonimizacion explícito, id opaco pn-NNNN, nombre null y objeto null
-    for (const c of anonContratos) {
-      const motivo = c.proveedor.motivoAnonimizacion;
-      expect(
-        motivo === "persona_natural" ||
-          motivo === "declaraciones_contradictorias" ||
-          motivo === "sin_declaracion_verificada",
-      ).toBe(true);
-      expect(c.proveedor.id).toMatch(/^pn-\d{4}$/);
-      expect(c.proveedor.nombre).toBeNull();
-      expect(c.objeto).toBeNull();
-    }
-
-    // Ningún nodo de flujo.json puede llevar un id opaco pn-NNNN
-    for (const nodo of flujo.nodos) {
-      expect(nodo.id).not.toMatch(/\bpn-\d{4}\b/);
-    }
-
-    // Ningún archivo JSON publicado fuera de contratos.json puede contener un id opaco pn-NNNN,
-    // y los archivos de ejecución/proveedores/sanciones/agregados nunca mencionan un id de contrato anonimizado.
-    const archivosJson = readdirSync(DIR_SISMO)
-      .filter((f) => f.endsWith(".json"))
-      .sort();
-    expect(archivosJson.length).toBeGreaterThanOrEqual(6);
-
-    const archivosIndiceContratos = new Set([
-      "adiciones.json",
-      "competencia.json",
-      "contratos.json",
-      "inversion.json",
-      "reproduccion.json",
-    ]);
-
-    for (const archivo of archivosJson) {
-      const texto = readFileSync(join(DIR_SISMO, archivo), "utf8");
-      if (archivo !== "contratos.json") {
-        expect(texto).not.toMatch(/\bpn-\d{4}\b/);
-      }
-      if (!archivosIndiceContratos.has(archivo)) {
-        const idsEnArchivo = texto.match(/CO1\.PCCNTR\.\d+/g) ?? [];
-        for (const id of idsEnArchivo) {
-          expect(idsAnon.has(id)).toBe(false);
-        }
-      }
-    }
-
-    // Los NIT en proveedores.json son exactamente los publicados como persona jurídica en contratos.json
-    const nitsEnContratos = new Set(
-      contratos
-        .filter((c) => c.proveedor.tipo === "juridica")
-        .map((c) => c.proveedor.id),
-    );
-    expect(nitsPublicados).toEqual(nitsEnContratos);
-  });
-
-  test("escaneo de privacidad falla si se planta un nombre anonimizado en necesidad.json o en territorio.json (sin exponer el nombre en el error)", () => {
-    const nombrePlantado = "CAMILA PLANTADA SINTETICA";
-    const scratch = mkdtempSync(join(tmpdir(), "control-vivo-privacidad-"));
-    try {
-      const necesidad = JSON.parse(
-        readFileSync(join(DIR_SISMO, "necesidad.json"), "utf8"),
-      ) as Record<string, unknown>;
-      const necesidadPlantada = {
-        ...necesidad,
-        notaPrueba: `Observación de ${nombrePlantado}`,
-      };
-      const territorioPlantado = [
-        ...territorio.slice(0, 1).map((t) => ({
-          ...t,
-          municipio: `${t.municipio} ${nombrePlantado}`,
-        })),
-        ...territorio.slice(1),
-      ];
-      const rutaNec = join(scratch, "necesidad.json");
-      const rutaTer = join(scratch, "territorio.json");
-      writeFileSync(rutaNec, JSON.stringify(necesidadPlantada));
-      writeFileSync(rutaTer, JSON.stringify(territorioPlantado));
-
-      const identidades = [
-        { nombresNormalizados: [nombrePlantado], documentos: [] },
-      ];
-
-      // Caso 1: fuga plantada en necesidad.json (bytes crudos)
-      let errNec: Error | null = null;
-      try {
-        exigirPrivacidadSalida(
-          { "necesidad.json": readFileSync(rutaNec) },
-          identidades,
-        );
-      } catch (e) {
-        errNec = e as Error;
-      }
-      expect(errNec).not.toBeNull();
-      expect(errNec?.message).toBe("ERR_PRIVACIDAD_SALIDA:#1:nombre:1");
-      expect(errNec?.message).not.toContain("notaPrueba");
-      expect(errNec?.message).not.toContain(nombrePlantado);
-
-      // Caso 2: fuga plantada en territorio.json (bytes crudos)
-      let errTer: Error | null = null;
-      try {
-        exigirPrivacidadSalida(
-          { "territorio.json": readFileSync(rutaTer) },
-          identidades,
-        );
-      } catch (e) {
-        errTer = e as Error;
-      }
-      expect(errTer).not.toBeNull();
-      expect(errTer?.message).toBe("ERR_PRIVACIDAD_SALIDA:#1:nombre:1");
-      expect(errTer?.message).not.toContain("municipio");
-      expect(errTer?.message).not.toContain(nombrePlantado);
-    } finally {
-      rmSync(scratch, { recursive: true, force: true });
+  test("no quedan etiquetas ni identificadores de ocultamiento en el corte", () => {
+    for (const archivo of readdirSync(DIR_SISMO)) {
+      expect(readFileSync(join(DIR_SISMO, archivo), "utf8")).not.toMatch(
+        /\bpn-\d{4}\b|anonimiz|\bdemo(?:stración)?\b/i,
+      );
     }
   });
 });

@@ -7,8 +7,7 @@ import {
 
 /**
  * Flujo de los fondos del espacio en vivo: aportantes, fondo, rubros,
- * proveedores y la etapa más avanzada de cada peso. Las personas naturales
- * van agrupadas, sin nombre ni documento.
+ * proveedores y la etapa más avanzada de cada peso.
  */
 export async function GET(solicitud: Request) {
   const acceso = await exigirSesionLectura(solicitud);

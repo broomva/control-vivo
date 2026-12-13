@@ -1,6 +1,6 @@
 {
   "corteDatos": "2026-12-12",
-  "motorCommit": "3d18321abf3429dfb039c30ea3fe524a1f22d60c",
+  "motorCommit": "608f071c1cf1537e3377aa034442cdb4be898115",
   "rubrosHuella": "ba7114fb9271d318e9b5cc9b007473d7408c6a48",
   "totales": {
     "contratos": 979,
@@ -9880,14 +9880,14 @@
   ],
   "limites": [
     "El archivo refleja el motor en motorCommit. Se regenera con bun run datos:reproducir y no se actualiza automáticamente con cada cambio del motor.",
-    "La base de los topes es el valor total contratado en el corte, incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro son valores de demostración.",
-    "El máximo acumulado por proveedor de $500.000.000 COP es un parámetro de demostración. Su aplicación bloqueó 13 contratos por $17.849.164.830 COP.",
+    "La base de los topes es el valor total contratado en el corte, incluidos los contratos que no se pudieron evaluar. Los porcentajes por rubro son valores de simulación.",
+    "El máximo acumulado por proveedor de $500.000.000 COP es un parámetro de simulación. Su aplicación bloqueó 13 contratos por $17.849.164.830 COP.",
     "El rubro es una aproximación por prefijo UNSPSC o tipo de contrato. PROVEEDOR_ACTIVIDAD_AJENA compara el CIIU del proveedor con las actividades asociadas a ese rubro.",
     "Precio de referencia no evaluable. Los contratos no desglosan cantidades ni precios unitarios.",
-    "Validación de personas naturales no evaluable. La fuente anonimizada no aporta identificadores.",
+    "Validación de personas naturales no evaluable. La regla requiere datos de registro empresarial.",
     "La fuente pública omite representantes y beneficiarios finales. La experiencia solo incluye contratos anteriores de esta instantánea. La inscripción simulada queda en revisión por falta de beneficiarios publicados. Por eso ningún contrato puede resultar permitido en esta reproducción.",
     "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
     "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
-    "El motor evaluó 43 de 979 contratos y dejó 936 sin evaluar (761 por anonimización de personas naturales, 124 por falta de un rubro compatible, 38 por datos de registro incompletos y 13 por valor cero)."
+    "El motor evaluó 43 de 979 contratos y dejó 936 sin evaluar (761 por tratarse de personas naturales, 124 por falta de un rubro compatible, 38 por datos de registro incompletos y 13 por valor cero)."
   ]
 }

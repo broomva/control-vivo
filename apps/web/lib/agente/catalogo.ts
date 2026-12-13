@@ -113,7 +113,7 @@ export const DEFINICIONES: readonly Definicion[] = [
   {
     id: "resumen",
     descripcion:
-      "El plan de la emergencia de demostración: total, tope y disponible por rubro, aportantes y lo que quedó sin respaldo.",
+      "El plan de la emergencia: total, tope y disponible por rubro, aportantes y lo que quedó sin respaldo.",
     menu: 1,
     oficial: false,
     parametros: [],
@@ -147,8 +147,7 @@ export const DEFINICIONES: readonly Definicion[] = [
   },
   {
     id: "proveedor",
-    descripcion:
-      "Busca entre los proveedores registrados en la emergencia de demostración con nombre publicable (personas jurídicas).",
+    descripcion: "Busca por nombre entre los proveedores registrados.",
     menu: 5,
     oficial: false,
     parametros: ["consulta"],
@@ -219,13 +218,19 @@ function parametro(p: Parametro, claves: ClavesServidor): ParametroCatalogo {
   };
 }
 
-export function armarCatalogo(rol: RolWa, claves: ClavesServidor): Catalogo {
-  const intenciones = definicionesParaRol(rol).map((d) => ({
-    id: d.id,
-    descripcion: d.descripcion,
-    menu: d.menu,
-    parametros: d.parametros.map((p) => parametro(p, claves)),
-  }));
+export function armarCatalogo(
+  rol: RolWa,
+  claves: ClavesServidor,
+  disponibles?: ReadonlySet<Intencion>,
+): Catalogo {
+  const intenciones = definicionesParaRol(rol)
+    .filter((d) => !disponibles || disponibles.has(d.id))
+    .map((d) => ({
+      id: d.id,
+      descripcion: d.descripcion,
+      menu: d.menu,
+      parametros: d.parametros.map((p) => parametro(p, claves)),
+    }));
   const version = createHash("sha256")
     .update(JSON.stringify({ rol, intenciones }))
     .digest("hex")

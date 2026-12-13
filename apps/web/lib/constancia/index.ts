@@ -14,13 +14,8 @@
  *    pagado. No es una constancia y no lleva código.
  *
  * Reglas comunes:
- *   - Por defecto no se nombra a nadie: lo decide `nombrePublicable` de la
- *     ontología con el `tipo` guardado; si no lo permite, 404. Nada se
- *     infiere de la forma del documento. Sin NIT, usuarios ni receptores.
- *   - Ningún texto libre escrito en una acción llega a la página. El único
- *     texto libre publicado es el nombre de la persona jurídica de la que
- *     trata. Rubro, municipio, proveedor y soporte salen de un vocabulario
- *     fijo o de una referencia (SOP-…), nunca del texto escrito.
+ *   - Se publican los nombres de las partes. No se publican documentos,
+ *     códigos de rubro, usuarios, receptores ni soportes libres.
  *   - Nada se deriva de `spine_events`: ni eventos, ni hashes, ni rótulos de
  *     verificación.
  */
@@ -333,7 +328,7 @@ export function construirSeguimiento(
       return nombre;
     };
   };
-  const proveedor = ordinal("Proveedor");
+
   const rubroSinCatalogo = ordinal(RUBRO_SIN_CATALOGO);
   const rubro = (a: ConstanciaAsignacion) =>
     NOMBRES_RUBRO.get(a.rubroCodigo) ?? rubroSinCatalogo(a.rubroId);
@@ -351,7 +346,7 @@ export function construirSeguimiento(
       clave: `fraccion-${i + 1}`,
       rubro: rubro(filas[0]),
       municipio: municipioPublico(filas[0].municipio),
-      proveedor: proveedor(filas[0].proveedorId),
+      proveedor: filas[0].proveedorNombre,
       pendiente,
       apartadoCop: pendiente ? suma(filas.map((f) => f.asignadoCop)) : "0",
       contratadoCop: pendiente ? "0" : suma(filas.map(contratadoDe)),

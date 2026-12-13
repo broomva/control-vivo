@@ -24,13 +24,13 @@ Usar capturas aprobadas de https://control-vivo.vercel.app en la ventana previst
 | 01:00 | espina.png | Evento y verificación de la cadena. |
 | 01:02 | entrega.png | Factura de kits y ausencia de recibido. |
 | 01:08 | giro.png | Pago bloqueado. |
-| 01:14 | aporte.png | Vista ciudadana y enlaces de Aportantes. |
-| 01:16 | certificado.png | Constancia y acceso al seguimiento. |
+| 01:14 | aporte.png | Vista ciudadana con datos de SECOP II. |
+| 01:16 | certificado.png | Solo con aporte real y sesión autorizada. Omitir si no hay respaldo. |
 | 01:18 | atlas.png | Datos reales de SECOP, fuente y corte. |
 | 01:20 | territorio.png | Sedes de entidades y fuente de la señal, con fecha si existe. |
-| 01:22 | privacidad.png | Protección de personas naturales en el flujo. |
+| 01:22 | privacidad.png | Nombres publicados por SECOP II en el flujo. |
 
-Recortar u ocultar personas, empresas, identificadores, correos y cifras ajenas a la instantánea. Conservar avisos de simulación. El mapa muestra la sede de quien contrata. La constancia documenta el aporte sin atribuirle un pago particular.
+Conservar los nombres publicados por SECOP II. Excluir correos, identificadores privados y cifras ajenas a la instantánea. Conservar avisos de simulación. El mapa muestra la sede de quien contrata. La constancia documenta el aporte sin atribuirle un pago particular.
 
 Antes de exportar, actualizar la copia de trabajo con la instantánea publicada de `apps/web/public/datos/sismo/`. Verificar la fecha de corte y los totales del Atlas contra la instantánea y las previas. El filtro textual puede incluir coincidencias incidentales. Ninguna señal implica una conclusión sobre un proveedor.
 

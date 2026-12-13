@@ -1,7 +1,7 @@
 {
   "fuente": {
     "corteDatos": "2026-12-12",
-    "extraidoEn": "2026-12-13T01:12:01.238Z",
+    "extraidoEn": "2026-12-13T05:12:55.220Z",
     "plataforma": "SECOP II",
     "conjuntos": [
       {
@@ -12,15 +12,76 @@
     ]
   },
   "limites": [
-    "Solo se publica detalle de personas jurídicas verificadas. Para proveedores anonimizados se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+    "La falta de registros no prueba ausencia de actividad.",
     "Puede haber varias filas por fecha. El número de filas no equivale al de suspensiones independientes."
   ],
   "total": { "filas": 13, "contratos": 1 },
-  "proveedoresAnonimizados": {
-    "filas": 13,
-    "contratos": 1,
-    "sumaFilasCop": null
-  },
-  "contratosConRegistro": 0,
-  "registros": []
+  "contratosConRegistro": 1,
+  "registros": [
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    },
+    {
+      "id": "CO1.PCCNTR.9924748",
+      "tipo": "Suspension",
+      "fechaAprobacion": "2026-11-23"
+    }
+  ]
 }

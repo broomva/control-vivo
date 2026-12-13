@@ -2,9 +2,7 @@ import * as kernel from "@control-vivo/kernel";
 import { partePublica } from "@control-vivo/ontology";
 import { leerAlertas } from "@/lib/lecturas";
 
-// Toda parte sale de aquí por `partePublica` (ontología): el nombre llega ya
-// anonimizado, por omisión, salvo una declaración explícita de persona
-// jurídica. Los identificadores internos se conservan para asociar alertas.
+// Los identificadores internos se conservan para asociar alertas.
 export function proveedorMesa({
   proveedorId,
   razonSocial,
@@ -20,10 +18,9 @@ export function proveedorMesa({
     nombre: razonSocial,
     verificacion,
   });
-  return { proveedorId, natural: !parte.publica, nombre: parte.nombre };
+  return { proveedorId, nombre: parte.nombre };
 }
 
-/** Un aportante: con nombre solo si su tipo persistido es de persona jurídica. */
 export function actorMesa({
   actorId,
   nombre,
@@ -123,8 +120,8 @@ export async function leerDetalle(id: string, territorio = false) {
     asignaciones,
     facturas,
     alertas,
-    // Los actores anidados en la cobertura salen con el mismo nombre ya
-    // anonimizado que la lista principal, nunca con el nombre crudo.
+    // Los actores anidados en la cobertura salen con el mismo nombre
+    // que la lista principal.
     necesidades: necesidades?.necesidades.map((n) => ({
       ...n,
       actores: n.actores.map((a) => ({
