@@ -91,6 +91,7 @@ Todos usan `resolverSesion` (responden `401 SIN_SESION` sin sesión), exigen `wo
 | `CONTROL_VIVO_AGENTE_TOKEN` | Sí | Token Bearer enviado en `Authorization: Bearer` hacia Control Vivo; debe tener al menos 32 caracteres y ningún espacio en blanco. |
 | `CONTROL_VIVO_URL` | Sí en producción (default local `http://127.0.0.1:3000`) | URL base de la aplicación Next.js de Control Vivo (usada también por `apps/agente/agent/lib/enlaces.ts` para enlaces públicos `/`, `/constancia/...`, `/atlas` y autenticados `/mesa/...`). |
 | `CONTROL_VIVO_AGENTE_MODELO` | Opcional (default `claude-sonnet-5-5`) | Identificador de modelo Anthropic usado por `apps/agente/agent/agent.ts`. |
+| `CONTROL_VIVO_AGENTE_MODELO_CLASIFICADOR` | Opcional (default `CONTROL_VIVO_AGENTE_MODELO`, luego `claude-sonnet-5-5`) | Modelo del clasificador de intención de WhatsApp (`apps/agente/agent/lib/clasificador.ts`). |
 | `KAPSO_API_KEY` | Sí para WhatsApp | Clave de API enviada en la cabecera `X-API-Key` hacia Kapso (`POST /meta/whatsapp/v24.0/{phone_number_id}/messages`). |
 | `KAPSO_WEBHOOK_SECRET` | Sí para WhatsApp | Secreto HMAC-SHA256 para validar la cabecera `X-Webhook-Signature` (hex sobre los bytes crudos del cuerpo HTTP) en tiempo constante. |
 | `KAPSO_PHONE_NUMBER_ID` | Sí para WhatsApp | Identificador del número de WhatsApp Cloud API en Kapso (leído siempre del entorno). |
