@@ -1,4 +1,5 @@
 import { ROLES_AGENTE, type RolWa } from "@/lib/agente";
+import { baseValida } from "@/lib/agente/enlaces";
 import { exigirSesionLectura, respuestaError } from "../lecturas/compartido";
 
 /**
@@ -30,11 +31,35 @@ export function esRolAgente(valor: unknown): valor is RolWa {
   );
 }
 
-/** La base de los enlaces: la URL pública configurada del servidor. */
-export function urlBaseDelServidor(solicitud: Request): string {
-  return (
-    process.env.CONTROL_VIVO_URL_PUBLICA ||
-    process.env.BETTER_AUTH_URL ||
-    new URL(solicitud.url).origin
+/**
+ * La base de los enlaces: solo configuración del servidor, nunca la petición
+ * (ni `Host`, ni `X-Forwarded-*`, ni `Forwarded`). En orden:
+ * `CONTROL_VIVO_URL_PUBLICA`, `BETTER_AUTH_URL` y
+ * `VERCEL_PROJECT_PRODUCTION_URL` (que Vercel da sin esquema). Nulo si
+ * ninguna es una URL http(s) válida: la ruta responde 503.
+ */
+export function urlBaseConfigurada(
+  entorno: Record<string, string | undefined> = process.env,
+): string | null {
+  const produccion = entorno.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  const candidatas = [
+    entorno.CONTROL_VIVO_URL_PUBLICA?.trim(),
+    entorno.BETTER_AUTH_URL?.trim(),
+    produccion ? `https://${produccion}` : undefined,
+  ];
+  for (const candidata of candidatas) {
+    if (!candidata) continue;
+    try {
+      return baseValida(candidata).origin;
+    } catch {}
+  }
+  return null;
+}
+
+export function sinUrlPublica(): Response {
+  return respuestaError(
+    "SIN_URL_PUBLICA",
+    "El servidor no tiene una URL pública configurada para los enlaces.",
+    503,
   );
 }

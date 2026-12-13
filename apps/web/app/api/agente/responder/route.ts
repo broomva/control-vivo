@@ -1,6 +1,11 @@
 import { responderAgente } from "@/lib/agente";
 import { respuestaError, respuestaJson } from "../../lecturas/compartido";
-import { esRolAgente, exigirAgente, urlBaseDelServidor } from "../compartido";
+import {
+  esRolAgente,
+  exigirAgente,
+  sinUrlPublica,
+  urlBaseConfigurada,
+} from "../compartido";
 
 /**
  * Superficie sin estado: `POST /api/agente/responder` con `{ rol, plan }`.
@@ -9,6 +14,8 @@ import { esRolAgente, exigirAgente, urlBaseDelServidor } from "../compartido";
 export async function POST(solicitud: Request) {
   const acceso = await exigirAgente(solicitud);
   if ("respuesta" in acceso) return acceso.respuesta;
+  const urlBase = urlBaseConfigurada();
+  if (!urlBase) return sinUrlPublica();
   let cuerpo: unknown;
   try {
     cuerpo = await solicitud.json();
@@ -21,7 +28,7 @@ export async function POST(solicitud: Request) {
   }
   return respuestaJson(
     await responderAgente(
-      { urlBase: urlBaseDelServidor(solicitud) },
+      { urlBase },
       { workspaceId: acceso.workspaceId, rol, plan },
     ),
   );

@@ -14,6 +14,7 @@ import {
 } from "../../../../../packages/kernel/src/pruebas";
 import { usarResolvedorSesionEnPruebas } from "../lecturas/compartido";
 import { GET as getCatalogo } from "./catalogo/route";
+import { urlBaseConfigurada } from "./compartido";
 import { POST as postResponder } from "./responder/route";
 
 const sinCookieNavegador: LeerSesionReal = async () => null;
@@ -23,9 +24,28 @@ let workspaceId: string;
 let otroWorkspaceId: string;
 
 const ORIGEN = "http://agente.prueba";
+const PUBLICA = "https://control-vivo.example";
+const VARIABLES_URL = [
+  "CONTROL_VIVO_URL_PUBLICA",
+  "BETTER_AUTH_URL",
+  "VERCEL_PROJECT_PRODUCTION_URL",
+] as const;
+const entornoPrevio = Object.fromEntries(
+  VARIABLES_URL.map((v) => [v, process.env[v]]),
+);
+function fijarUrls(
+  valores: Partial<Record<(typeof VARIABLES_URL)[number], string>>,
+) {
+  for (const v of VARIABLES_URL) {
+    const valor = valores[v];
+    if (valor === undefined) delete process.env[v];
+    else process.env[v] = valor;
+  }
+}
 const bearer = { authorization: `Bearer ${credencial}` };
 
 beforeAll(async () => {
+  fijarUrls({ CONTROL_VIVO_URL_PUBLICA: PUBLICA });
   base = await prepararBaseDePrueba();
   workspaceId = await base.crearWorkspace("Espacio del agente");
   otroWorkspaceId = await base.crearWorkspace("Otro espacio");
@@ -40,6 +60,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   usarResolvedorSesionEnPruebas();
+  for (const v of VARIABLES_URL) {
+    if (entornoPrevio[v] === undefined) delete process.env[v];
+    else process.env[v] = entornoPrevio[v];
+  }
   await base.cerrar();
 }, 30_000);
 
@@ -49,9 +73,13 @@ const catalogo = (rol: string, cabeceras: Record<string, string>) =>
       headers: cabeceras,
     }),
   );
-const responder = (cuerpo: unknown, cabeceras: Record<string, string>) =>
+const responder = (
+  cuerpo: unknown,
+  cabeceras: Record<string, string>,
+  origen = ORIGEN,
+) =>
   postResponder(
-    new Request(`${ORIGEN}/api/agente/responder`, {
+    new Request(`${origen}/api/agente/responder`, {
       method: "POST",
       headers: { "content-type": "application/json", ...cabeceras },
       body: typeof cuerpo === "string" ? cuerpo : JSON.stringify(cuerpo),
@@ -111,9 +139,9 @@ describe("rutas del agente", () => {
       cuerpo: string;
     };
     expect(datos.intencionEfectiva).toBe("resumen");
-    // Espacio vacío: nada comprometido, y los enlaces van sobre el origen.
+    // Espacio vacío: nada comprometido, y los enlaces van sobre la URL pública.
     expect(datos.cuerpo).toContain("$ 0");
-    expect(datos.cuerpo).toContain(`${ORIGEN}/#vista`);
+    expect(datos.cuerpo).toContain(`${PUBLICA}/#vista`);
     const roto = await responder("{no es json", bearer);
     expect(roto.status).toBe(400);
     const sinPlan = (await (
@@ -148,4 +176,78 @@ describe("rutas del agente", () => {
       }
     }
   }, 60_000);
+  test("un Host, X-Forwarded-Host, Forwarded o X-Forwarded-Proto falsos no cambian el enlace", async () => {
+    const plan = {
+      rol: "publico",
+      plan: { intencion: "resumen", parametros: {} },
+    };
+    const falsos: Array<[Record<string, string>, string]> = [
+      [{}, ORIGEN],
+      [{ host: "evil.example" }, ORIGEN],
+      [{ "x-forwarded-host": "evil.example" }, ORIGEN],
+      [{ forwarded: "host=evil.example;proto=http" }, ORIGEN],
+      [{ "x-forwarded-proto": "http" }, ORIGEN],
+      [
+        {
+          "x-forwarded-host": "evil.example",
+          "x-forwarded-proto": "http",
+          forwarded: "host=evil3.example",
+        },
+        "http://evil.example",
+      ],
+    ];
+    for (const [cabeceras, origen] of falsos) {
+      const r = await responder(plan, { ...bearer, ...cabeceras }, origen);
+      const { cuerpo } = (await r.json()) as { cuerpo: string };
+      const enlaces = cuerpo.match(/https?:\/\/\S+/g) ?? [];
+      expect(enlaces.length).toBeGreaterThan(0);
+      for (const enlace of enlaces) {
+        expect([cabeceras, enlace.startsWith(`${PUBLICA}/`)]).toEqual([
+          cabeceras,
+          true,
+        ]);
+      }
+      expect(cuerpo).not.toContain("evil");
+    }
+  });
+
+  test("la base sale solo de la configuración, en orden; sin ninguna, 503", async () => {
+    try {
+      fijarUrls({ BETTER_AUTH_URL: "https://auth.example/api/auth" });
+      expect(urlBaseConfigurada()).toBe("https://auth.example");
+      fijarUrls({ VERCEL_PROJECT_PRODUCTION_URL: "cv.example" });
+      expect(urlBaseConfigurada()).toBe("https://cv.example");
+      fijarUrls({
+        CONTROL_VIVO_URL_PUBLICA: "javascript:alert(1)",
+        VERCEL_PROJECT_PRODUCTION_URL: "cv.example",
+      });
+      expect(urlBaseConfigurada()).toBe("https://cv.example");
+      for (const valores of [
+        {},
+        { CONTROL_VIVO_URL_PUBLICA: "ftp://x.example" },
+        { BETTER_AUTH_URL: " " },
+      ]) {
+        fijarUrls(valores);
+        expect(urlBaseConfigurada()).toBeNull();
+        const plan = {
+          rol: "publico",
+          plan: { intencion: "resumen", parametros: {} },
+        };
+        for (const r of [
+          await responder(plan, { ...bearer, host: "evil.example" }),
+          await catalogo("publico", bearer),
+        ]) {
+          expect(r.status).toBe(503);
+          expect(r.headers.get("cache-control")).toBe("no-store");
+          expect(
+            ((await r.json()) as { error: { codigo: string } }).error.codigo,
+          ).toBe("SIN_URL_PUBLICA");
+        }
+        // Sin credencial sigue siendo 401: la configuración no se revela.
+        expect((await catalogo("publico", {})).status).toBe(401);
+      }
+    } finally {
+      fijarUrls({ CONTROL_VIVO_URL_PUBLICA: PUBLICA });
+    }
+  });
 });
