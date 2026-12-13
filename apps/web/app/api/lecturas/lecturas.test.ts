@@ -22,6 +22,7 @@ import { GET as getProveedores } from "./proveedores/route";
 import { GET as getTablero } from "./tablero/route";
 
 const sinCookieNavegador: LeerSesionReal = async () => null;
+const nombreSoloDigitos = "0".repeat(10);
 
 /**
  * La identidad de servicio solo sale del token, nunca de `x-demo-rol`. En
@@ -138,9 +139,9 @@ beforeAll(async () => {
       `insert into proveedores
          (workspace_id, nit, razon_social, fecha_constitucion, actividad_ciiu, estado, monto_maximo_cop, verificacion)
        values
-         ($1, '908888777-2', 'Proveedor Otro Workspace SAS', '2019-01-01', '4690', 'precalificado', 200000000, '{"simulado":true}'::jsonb)
+         ($1, '908888777-2', $2, '2019-01-01', '4690', 'precalificado', 200000000, '{"simulado":true,"tipoPersona":"juridica"}'::jsonb)
        returning id`,
-      [otroWorkspaceId],
+      [otroWorkspaceId, nombreSoloDigitos],
     );
 
     const asigAbierta = await tx.query<{ id: string }>(
@@ -326,6 +327,7 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     const cuerpo = JSON.parse(texto);
     // Solo la asignación cuyos rubro, actor y proveedor pertenecen al mismo workspace
     expect(cuerpo.asignacionesAbiertas).toHaveLength(1);
+    expect(cuerpo.asignacionesAbiertas[0].actorEsPersonaJuridica).toBe(true);
     expect(cuerpo.asignacionesAbiertas[0].proveedorEsPersonaJuridica).toBe(
       true,
     );
@@ -338,6 +340,39 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     expect(cuerpo.facturasPendientes).toHaveLength(1);
     expect(cuerpo.facturasPendientes[0].numero).toBe("FE-1001");
     expect(cuerpo.facturasPendientes[0].nitEmisor).toBeUndefined();
+  });
+
+  test("pendientes y proveedores omiten un nombre numérico aunque el proveedor sea jurídico", async () => {
+    const solicitud = (ruta: string) =>
+      solicitudConSesion(ruta, "service_agent", otroWorkspaceId);
+    const pendientes = await getPendientes(
+      solicitud("/api/lecturas/pendientes"),
+    );
+    const proveedores = await getProveedores(
+      solicitud("/api/lecturas/proveedores"),
+    );
+    expect(pendientes.status).toBe(200);
+    expect(proveedores.status).toBe(200);
+    const textoPendientes = await pendientes.text();
+    const textoProveedores = await proveedores.text();
+    expect(textoPendientes).not.toContain(JSON.stringify(nombreSoloDigitos));
+    expect(textoProveedores).not.toContain(JSON.stringify(nombreSoloDigitos));
+    expect(JSON.parse(textoPendientes).asignacionesAbiertas).toMatchObject([
+      {
+        actorEsPersonaJuridica: false,
+        actorNombre: "Actor Otro Workspace",
+        proveedorEsPersonaJuridica: true,
+        proveedorNombre: "",
+        proveedorRazonSocial: null,
+      },
+    ]);
+    expect(JSON.parse(textoProveedores).proveedores).toMatchObject([
+      {
+        esPersonaJuridica: true,
+        nombre: "",
+        razonSocial: null,
+      },
+    ]);
   });
 
   test("Class D: /api/lecturas/pendientes, /api/lecturas/proveedores y el formateador WhatsApp aplican partePublica a los 3 casos (jurídica, natural, sin declaración) sin números de documento", async () => {
