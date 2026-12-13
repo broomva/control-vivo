@@ -326,6 +326,7 @@ export function evaluarAprobacionConfirmacion(params: {
 }
 
 export interface ParamsSimulacion {
+  soloLectura?: boolean;
   actionId: string;
   payload: Record<string, unknown>;
   estado: EstadoSesionAgente;
@@ -458,6 +459,19 @@ export async function ejecutarSimulacion(params: ParamsSimulacion) {
       payloadEfectivo,
       resultado: cuerpo,
       ...(respuesta.error ? { error: respuesta.error } : {}),
+    };
+  }
+
+  if (params.soloLectura) {
+    return {
+      ok: true,
+      status: respuesta.status,
+      decision: decisionCruda,
+      alertas,
+      listoParaConfirmar: false,
+      llaveConfirmacion: null,
+      payloadEfectivo,
+      resultado: cuerpo,
     };
   }
 

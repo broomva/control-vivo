@@ -43,7 +43,7 @@ interface EnvioListo {
 
 /**
  * Ruta de respaldo únicamente para presupuesto diario agotado, error del modelo
- * o doble fallo de la guarda de salida: usa el clasificador cerrado y el
+ * o rechazo de la guarda de salida: usa el clasificador cerrado y el
  * renderizador de plantillas del servidor (`POST /api/agente/envio`).
  */
 async function prepararRespaldoPlantilla(params: {
@@ -110,8 +110,7 @@ async function prepararRespaldoPlantilla(params: {
  * - Evidencia de herramientas extraída sin estado desde `delivery.stream()` (`call.settled`),
  *   segura entre múltiples workers serverless.
  * - Guarda de salida en el servidor (`POST /api/agente/envio-conversacional`):
- *   si rechaza (`422`), regenera UNA vez en la misma sesión con la nota de
- *   corrección; si falla de nuevo (o falla el modelo / se agota el presupuesto),
+ *   si rechaza (`422`), falla el modelo o se agota el presupuesto,
  *   cae al respaldo de plantilla (`POST /api/agente/envio`).
  */
 export default defineChannel({
@@ -331,39 +330,6 @@ export default defineChannel({
                       abortarSilencioso = true;
                     } else if (eval1.ok && eval1.datos) {
                       envioListo = eval1.datos;
-                    } else if (eval1.guardaRechazada422) {
-                      // Regenerar UNA sola vez con la nota de corrección del servidor.
-                      const nota =
-                        eval1.notaCorreccion ??
-                        "Reescriba su borrador respetando la guarda de salida.";
-                      const delivery2 = await from(claveSesion).send(nota, {
-                        auth,
-                        idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}:2`,
-                      });
-                      const [resultados2, res2] = await Promise.all([
-                        extraerResultadosHerramientasDeEntrega(delivery2),
-                        delivery2.result(),
-                      ]);
-                      const borrador2 = res2.reply?.trim();
-                      if (borrador2) {
-                        const eval2 = await prepararEnvioConversacionalWhatsApp(
-                          {
-                            idProveedor: msg.idProveedor,
-                            tokenReclamo,
-                            texto: borrador2,
-                            resultadosHerramientas: [
-                              ...resultados1,
-                              ...resultados2,
-                            ],
-                            usoModelo: true,
-                          },
-                        );
-                        if (eval2.conflicto409 || eval2.sinUrlPublica503) {
-                          abortarSilencioso = true;
-                        } else if (eval2.ok && eval2.datos) {
-                          envioListo = eval2.datos;
-                        }
-                      }
                     }
                   }
                 } catch {
@@ -375,7 +341,7 @@ export default defineChannel({
                 return;
               }
 
-              // Respaldo (presupuesto agotado, error del modelo o doble fallo de la guarda).
+              // Respaldo (presupuesto agotado, error del modelo o rechazo de la guarda).
               if (!envioListo) {
                 const respaldo = await prepararRespaldoPlantilla({
                   rol,

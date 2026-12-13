@@ -1,10 +1,12 @@
+import { digitosAscii } from "@control-vivo/ontology";
+
 /**
  * Validador de privacidad para memoria durable (`fileMemory`) y saneamiento de
  * texto entrante antes de entrar a la sesión persistida de `eve`.
  *
  * Aplica normalización NFKC, remoción de caracteres invisibles/de ancho cero
  * (`\u200B-\u200F`, `\u2060-\u2064`, `\uFEFF`, `\u00AD`) y transliteración de
- * dígitos arábigo-índicos (`٠-٩`, `۰-۹`) a ASCII.
+ * dígitos decimales Unicode a ASCII.
  */
 
 const PATRON_INVISIBLES =
@@ -25,7 +27,7 @@ const PATRONES_DOCUMENTO: readonly RegExp[] = [
 const PATRONES_TOKEN: readonly RegExp[] = [
   /\b(?:sk-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9]{8,}|gho_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}|xox[baprs]-[A-Za-z0-9-]{8,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{10,}\b/gi,
-  /\b(?:clave|contrase[nñ]a|password|passwd|token|api[\s_-]*key|secret[oa]?|llave[\s_-]*secreta|credencial(?:es)?)\s*[:=]\s*\S+/gi,
+  /\b(?:clave|contrase[nñ]a|password|passwd|token|api[\s_-]*key|secret[oa]?|llave[\s_-]*secreta|credencial(?:es)?)\b(?:\s+(?:secreta?|es|de\s+acceso)){0,2}(?:\s*[:=>→-]+\s*|\s+)\S+/gi,
   /\b(?=[A-Za-z0-9_-]*[A-Za-z])(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{24,}\b/g,
   /\b[A-Za-z0-9+/=_-]{28,}\b/g,
 ];
@@ -37,6 +39,7 @@ const PATRONES_CODIGO_RUBRO: readonly RegExp[] = [
 ];
 
 export type MotivoRechazoMemoria =
+  | "CIFRA_SIN_RESPALDO"
   | "TELEFONO"
   | "NUMERO_DOCUMENTO"
   | "TOKEN_O_CREDENCIAL"
@@ -48,11 +51,7 @@ export interface ResultadoValidacionMemoria {
 }
 
 function normalizarPrivacidad(texto: string): string {
-  return texto
-    .normalize("NFKC")
-    .replace(PATRON_INVISIBLES, "")
-    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
-    .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
+  return digitosAscii(texto.normalize("NFKC").replace(PATRON_INVISIBLES, ""));
 }
 
 function coincideAlguno(texto: string, patrones: readonly RegExp[]): boolean {
@@ -87,6 +86,8 @@ export function validarEntradaMemoria(
     motivos.push("CODIGO_RUBRO_INTERNO");
   }
 
+  if (/\d/.test(norm) && motivos.length === 0)
+    motivos.push("CIFRA_SIN_RESPALDO");
   return { ok: motivos.length === 0, motivos };
 }
 

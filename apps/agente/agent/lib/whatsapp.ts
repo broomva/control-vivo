@@ -471,7 +471,7 @@ export async function admitirMensajeWhatsApp(params: {
       reclamable: false,
       permitidoPorCuota: false,
       debeEnviarAvisoLimite: false,
-      presupuestoModeloDisponible: datos.presupuestoModeloDisponible !== false,
+      presupuestoModeloDisponible: false,
       estadoEntrega,
       status: respuesta.status,
     };
@@ -483,7 +483,7 @@ export async function admitirMensajeWhatsApp(params: {
     reclamable: datos.reclamable === true,
     permitidoPorCuota: datos.permitidoPorCuota === true,
     debeEnviarAvisoLimite: datos.debeEnviarAvisoLimite === true,
-    presupuestoModeloDisponible: datos.presupuestoModeloDisponible !== false,
+    presupuestoModeloDisponible: datos.presupuestoModeloDisponible === true,
     estadoEntrega,
     status: respuesta.status,
   };

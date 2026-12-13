@@ -61,7 +61,7 @@ function extraerTextoDeEntradaMemoria(input: unknown): string {
 
 /**
  * Envuelve un `MemoryProvider` (como `fileMemory()`) validando en código cada
- * escritura en `save_memory` para rechazar teléfonos, números de documento,
+ * invocación de herramienta para rechazar teléfonos, números de documento,
  * tokens/credenciales y códigos internos de rubro antes de persistir en Blob.
  */
 export function conGuardaPrivacidadMemoria(
@@ -77,7 +77,7 @@ export function conGuardaPrivacidadMemoria(
             if (!set) return null;
             const envuelto: Record<string, (typeof set)[string]> = {};
             for (const [nombre, herramienta] of Object.entries(set)) {
-              if (!nombre.includes("save") || !herramienta?.execute) {
+              if (!herramienta?.execute) {
                 envuelto[nombre] = herramienta;
                 continue;
               }
@@ -93,7 +93,7 @@ export function conGuardaPrivacidadMemoria(
                       rechazado: true,
                       motivos: validacion.motivos,
                       mensaje:
-                        "Entrada rechazada por la guarda de privacidad de memoria: no se permite guardar teléfonos, documentos (NIT/cédula), credenciales/tokens ni códigos internos de rubro.",
+                        "Entrada rechazada por la guarda de privacidad de memoria: no se permite guardar teléfonos, documentos (NIT/cédula), credenciales/tokens ni códigos internos de rubro o cifras sin respaldo.",
                     };
                   }
                   return (

@@ -31,6 +31,51 @@ const entornoPrevio = Object.fromEntries(
 );
 
 describe("guarda de salida (una prueba por cada una de las 5 reglas + partición WhatsApp)", () => {
+  test("rechaza decimales Unicode, credenciales con conectores y homógrafos", () => {
+    for (const texto of [
+      "Contacto: ३००१२३४५६७",
+      "Hay २३ contratos.",
+      "la contraseña es CANARIO",
+      "mi token CANARIO",
+      "clave secreta CANARIO",
+      "Clave -> CANARIO",
+      "Dеmo",
+    ]) {
+      expect(
+        evaluarGuardaSalida({
+          texto,
+          resultadosHerramientas: [],
+          urlBase: URL_BASE,
+        }).ok,
+      ).toBe(false);
+    }
+  });
+
+  test("cada cifra exige el campo, unidad y escala correspondientes", () => {
+    const comprobar = (texto: string, datos: unknown) =>
+      evaluarGuardaSalida({
+        texto,
+        resultadosHerramientas: [datos],
+        urlBase: URL_BASE,
+      }).ok;
+    expect(comprobar("Hay 23 contratos.", { total: 5, limite: 23 })).toBe(
+      false,
+    );
+    expect(comprobar("Hay 3 millones de contratos", { total: 3 })).toBe(false);
+    expect(comprobar("Hay 23 contratos", { id: "23" })).toBe(false);
+    expect(comprobar("Hay 5001 contratos", { divipola: "05001" })).toBe(false);
+    expect(comprobar("Hay 3 contratos", { valorCop: 3000000 })).toBe(false);
+    expect(comprobar("Hubo $3", { valorCop: 3000000 })).toBe(false);
+    expect(comprobar("Hubo 3 %", { valorCop: 3 })).toBe(false);
+    expect(comprobar("Hubo 3 %", { tasaBps: 300 })).toBe(true);
+    expect(
+      comprobar("Hubo $1,5 mil millones", { valorCop: "1500000000" }),
+    ).toBe(true);
+    expect(comprobar("Hay 3 millones de contratos", { total: 3000000 })).toBe(
+      true,
+    );
+  });
+
   const herramientasTurno = [
     {
       seccion: "contratos",

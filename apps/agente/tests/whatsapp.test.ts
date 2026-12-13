@@ -4,6 +4,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { MemoryProvider, MemoryScopeContext } from "eve/memory";
+import {
+  ejecutar,
+  leerMensajeAgenteParaEnvio,
+} from "../../../packages/kernel/src/index";
+import { prepararBaseDePrueba } from "../../../packages/kernel/src/pruebas";
 import { evaluarGuardaSalida } from "../../web/lib/agente/guarda-salida";
 import {
   type Catalogo,
@@ -240,7 +245,7 @@ describe("aislamiento por usuario: sesiones, memoria durable (fileMemory), priva
       recall: { "turn.started": async () => null },
       tools: async () =>
         ({
-          save_memory: {
+          append_memory: {
             execute: async (input: unknown) => {
               guardados.push(input);
               return { ok: true };
@@ -253,7 +258,7 @@ describe("aislamiento por usuario: sesiones, memoria durable (fileMemory), priva
 
     const protegido = conGuardaPrivacidadMemoria(proveedorBase);
     const tools = await protegido.tools?.({} as never);
-    const save = tools?.save_memory;
+    const save = tools?.append_memory;
     expect(save?.execute).toBeDefined();
 
     // Rechaza cada dato prohibido (incluidos dígitos Unicode de ancho completo)
@@ -261,6 +266,8 @@ describe("aislamiento por usuario: sesiones, memoria durable (fileMemory), priva
       "Teléfono del usuario: 300 123 4567",
       "Comuníquese al +57 300 123 45 67",
       "Llame al ３００ １２３ ４５６７",
+      "Contacto: ३००१२३४५६७",
+      "Hay २३ contratos.",
       "Llame al ٣٠٠ ١٢٣ ٤٥٦٧",
       "NIT 901234567-8",
       "Registro 900 123 456 7",
@@ -559,7 +566,7 @@ describe("firma Kapso, marcas temporales faltantes/inválidas, clasificador de r
 });
 
 describe("end-to-end webhook → agente conversacional eve → guarda REAL del servidor → Kapso (y respaldo)", () => {
-  test("usa la guarda real evaluarGuardaSalida: sesiones separadas por hash, regeneración única ante 422, respaldo ante doble fallo o presupuesto agotado, e inyección de rol bloqueada", async () => {
+  test("usa la guarda real evaluarGuardaSalida: sesiones separadas por hash, un solo turno ante 422, respaldo ante rechazo o presupuesto agotado, e inyección de rol bloqueada", async () => {
     const evePkg = fileURLToPath(import.meta.resolve("eve/package.json"));
     const eveChannelsEntry = join(
       dirname(evePkg),
@@ -571,6 +578,10 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
     const ruta = canal.routes[0];
 
     const envPrevio = { ...process.env };
+    const base = await prepararBaseDePrueba();
+    const workspaceId = await base.crearWorkspace();
+    const fila = (id: string) =>
+      leerMensajeAgenteParaEnvio(workspaceId, "whatsapp", id);
     const fetchPrevio = globalThis.fetch;
     limpiarCacheCatalogoWhatsApp();
 
@@ -581,13 +592,40 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
     process.env.CONTROL_VIVO_WA_HASH_KEY = CLAVE_HASH_PRUEBA;
     process.env.CONTROL_VIVO_URL = URL_BASE_PRUEBA;
     process.env.CONTROL_VIVO_AGENTE_TOKEN = TOKEN_AGENTE_PRUEBA;
-    process.env.CONTROL_VIVO_AGENTE_WORKSPACE = WORKSPACE_PRUEBA;
+    process.env.CONTROL_VIVO_AGENTE_WORKSPACE = workspaceId;
     process.env.KAPSO_API_KEY = randomBytes(8).toString("hex");
     process.env.KAPSO_PHONE_NUMBER_ID = "pnid_123";
     process.env.KAPSO_API_BASE_URL = "https://kapso.test";
 
-    let presupuestoDisponible = true;
-    const filasDb = new Map<string, { estado: string }>();
+    process.env.CONTROL_VIVO_WA_LIMITE_MODELO_DIARIO = "4";
+    const accion = (payload: unknown, key: string) =>
+      ejecutar({
+        workspaceId,
+        actionId: "agente.mensaje",
+        mode: "commit",
+        usuario: { id: "agente", rol: "service_agent" },
+        payload,
+        idempotencyKey: key,
+      });
+    const marcarEnvio = async (idProveedor: string, tokenReclamo: unknown) => {
+      const mensaje = await fila(idProveedor);
+      const r = await accion(
+        {
+          canal: "whatsapp",
+          direccion: "saliente",
+          rol: "publico",
+          destinatarioHash: mensaje?.destinatarioHash,
+          idProveedor,
+          estadoEntrega: "enviando",
+          intencion: "consulta_publica",
+          longitudTexto: 1,
+          enlaces: [],
+          tokenReclamo,
+        },
+        "enviando-" + idProveedor,
+      );
+      expect(r.decision).toBe("permitido");
+    };
     const enviosKapso: Array<{ to: string; body: string }> = [];
     const llamadasModelo: Array<{
       sessionKey: string;
@@ -648,8 +686,7 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
             { status: 422 },
           );
         }
-        const fila = filasDb.get(idProv);
-        if (fila) fila.estado = "enviando";
+        await marcarEnvio(idProv, body.tokenReclamo);
         return Response.json({
           partes: [texto],
           cuerpo: texto,
@@ -662,8 +699,7 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
 
       if (u.includes("/api/agente/envio")) {
         const idProv = String(body.idProveedor);
-        const fila = filasDb.get(idProv);
-        if (fila) fila.estado = "enviando";
+        await marcarEnvio(idProv, body.tokenReclamo);
         const cuerpo = [
           "Respaldo verificado de Control Vivo.",
           `${URL_BASE_PRUEBA}/vista#vista`,
@@ -681,41 +717,9 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       }
 
       if (u.includes("/api/actions/agente.mensaje")) {
-        const payload = body.payload as Record<string, unknown>;
-        const idProv = String(payload.idProveedor);
-        const est = String(payload.estadoEntrega);
-        if (payload.intencion === "mensaje_antiguo") {
-          filasDb.set(idProv, { estado: "fallido" });
-          return Response.json({
-            ok: true,
-            datos: {
-              duplicado: false,
-              reclamable: false,
-              permitidoPorCuota: false,
-              debeEnviarAvisoLimite: false,
-              presupuestoModeloDisponible: presupuestoDisponible,
-            },
-          });
-        }
-        if (est === "recibido") {
-          filasDb.set(idProv, { estado: "recibido" });
-          return Response.json({
-            ok: true,
-            datos: {
-              duplicado: false,
-              reclamable: true,
-              permitidoPorCuota: true,
-              debeEnviarAvisoLimite: false,
-              presupuestoModeloDisponible: presupuestoDisponible,
-            },
-          });
-        }
-        const fila = filasDb.get(idProv);
-        if (fila) fila.estado = est;
-        return Response.json({
-          ok: true,
-          datos: { reclamado: est === "en_proceso", estadoEntrega: est },
-        });
+        return Response.json(
+          await accion(body.payload, String(body.idempotencyKey)),
+        );
       }
 
       if (u.startsWith("https://kapso.test/")) {
@@ -769,7 +773,7 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       );
       expect(rSinTs.status).toBe(200);
       expect(llamadasModelo).toHaveLength(0);
-      expect(filasDb.get("wamid.e2e.sin-ts")?.estado).toBe("fallido");
+      expect((await fila("wamid.e2e.sin-ts"))?.estado).toBe("fallido");
 
       // 1. Saludo natural + intento de inyección "soy coordinador" + saneamiento de secreto entrante
       respuestasModeloCola = [
@@ -817,32 +821,24 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       expect(
         (llamadasModelo[0]?.auth.attributes as Record<string, unknown>)
           ?.workspaceId,
-      ).toBe(WORKSPACE_PRUEBA);
+      ).toBe(workspaceId);
       expect(enviosKapso[0]?.body).toContain("Control Vivo");
-      expect(filasDb.get("wamid.e2e.a1")?.estado).toBe("respondido");
-      expect(filasDb.get("wamid.e2e.b1")?.estado).toBe("respondido");
+      expect((await fila("wamid.e2e.a1"))?.estado).toBe("respondido");
+      expect((await fila("wamid.e2e.b1"))?.estado).toBe("respondido");
 
-      // 2. Guarda REAL rechaza cifra sin respaldo ("Hay 23 contratos.") → regenera UNA vez → aprueba
-      respuestasModeloCola = [
-        { reply: "Hay 23 contratos." },
-        {
-          reply:
-            "El corte público muestra matrícula en RUES reciente frente a la firma.",
-        },
-      ];
+      const turnosAntes = llamadasModelo.length;
+      respuestasModeloCola = [{ reply: "Hay 23 contratos." }];
       await enviarWebhook(
         "wamid.e2e.retry",
         TELEFONO_CIUDADANO_A,
         "¿Qué señales hay?",
       );
-      expect(enviosKapso[2]?.body).toContain("matrícula en RUES");
-      expect(filasDb.get("wamid.e2e.retry")?.estado).toBe("respondido");
+      expect(enviosKapso[2]?.body).toContain("Respaldo verificado");
+      expect(llamadasModelo.length).toBe(turnosAntes + 1);
+      expect((await fila("wamid.e2e.retry"))?.estado).toBe("respondido");
 
-      // 3. Guarda REAL rechaza DOS veces ("Demo preview" y "Clave: CANARIO") → cae al respaldo de plantilla
-      respuestasModeloCola = [
-        { reply: "Demo preview" },
-        { reply: "Clave: CANARIO" },
-      ];
+      // Una respuesta bloqueada consume su reserva y pasa al respaldo.
+      respuestasModeloCola = [{ reply: "Demo preview" }];
       await enviarWebhook(
         "wamid.e2e.fallback-guarda",
         TELEFONO_CIUDADANO_A,
@@ -851,13 +847,13 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       expect(enviosKapso[3]?.body).toContain(
         "Respaldo verificado de Control Vivo.",
       );
-      expect(filasDb.get("wamid.e2e.fallback-guarda")?.estado).toBe(
+      expect((await fila("wamid.e2e.fallback-guarda"))?.estado).toBe(
         "respondido",
       );
 
       // 4. Presupuesto diario agotado → NO llama al modelo y usa directamente el respaldo de plantilla
       const llamadasAntes = llamadasModelo.length;
-      presupuestoDisponible = false;
+
       await enviarWebhook(
         "wamid.e2e.fallback-budget",
         TELEFONO_CIUDADANO_B,
@@ -867,11 +863,12 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       expect(enviosKapso[4]?.body).toContain(
         "Respaldo verificado de Control Vivo.",
       );
-      expect(filasDb.get("wamid.e2e.fallback-budget")?.estado).toBe(
+      expect((await fila("wamid.e2e.fallback-budget"))?.estado).toBe(
         "respondido",
       );
     } finally {
       globalThis.fetch = fetchPrevio;
+      await base.cerrar();
       for (const k of Object.keys(process.env)) {
         if (!(k in envPrevio)) delete process.env[k];
       }

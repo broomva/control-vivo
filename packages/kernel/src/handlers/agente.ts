@@ -319,6 +319,8 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
     entrada.canal,
   );
 
+  // El ejecutor ya bloqueó la fila del workspace FOR UPDATE. El INSERT de admisión
+  // reserva uso_modelo en esta misma transacción, incluso si falla el modelo.
   // Presupuesto diario durable de turnos de modelo por workspace (200/día) y por persona (25/día).
   const usoModeloRes = await contexto.tx.query<{
     usados_workspace: number;
@@ -373,7 +375,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
             reclamable: false,
             permitidoPorCuota: false,
             debeEnviarAvisoLimite: false,
-            presupuestoModeloDisponible,
+            presupuestoModeloDisponible: false,
             llamadasModeloHoy,
             topeModeloDiario,
             expiradosCerrados,
@@ -400,7 +402,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
           reclamable: true,
           permitidoPorCuota: true,
           debeEnviarAvisoLimite: false,
-          presupuestoModeloDisponible,
+          presupuestoModeloDisponible: false,
           llamadasModeloHoy,
           topeModeloDiario,
           expiradosCerrados,
@@ -484,7 +486,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
           reclamable: false,
           permitidoPorCuota: false,
           debeEnviarAvisoLimite: false,
-          presupuestoModeloDisponible,
+          presupuestoModeloDisponible: false,
           llamadasModeloHoy,
           topeModeloDiario,
           expiradosCerrados,
@@ -535,9 +537,9 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
       `insert into agente_mensajes (
          workspace_id, canal, id_proveedor, destinatario_hash, rol,
          estado, intencion, longitud_entrada, enlaces,
-         aviso_limite_enviado, marca_proveedor_en
+         aviso_limite_enviado, marca_proveedor_en, uso_modelo
        )
-       values ($1, $2, $3, $4, $5, $6, $7, $8, '[]'::jsonb, $9, $10)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, '[]'::jsonb, $9, $10, $11)
        returning id`,
       [
         contexto.workspace.id,
@@ -550,6 +552,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
         entrada.longitudTexto,
         debeEnviarAvisoLimite,
         marcaProveedor,
+        permitidoPorCuota && presupuestoModeloDisponible,
       ],
     );
 
@@ -588,7 +591,8 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
         reclamable: permitidoPorCuota,
         permitidoPorCuota,
         debeEnviarAvisoLimite,
-        presupuestoModeloDisponible,
+        presupuestoModeloDisponible:
+          permitidoPorCuota && presupuestoModeloDisponible,
         llamadasModeloHoy,
         topeModeloDiario,
         expiradosCerrados,

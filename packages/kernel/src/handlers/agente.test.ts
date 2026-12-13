@@ -520,6 +520,54 @@ describe("agente.mensaje (traza sin texto libre, enlaces L3, CAS + entrega_incie
     expect(trasExpirar.datos.intencion).toBe("arrendamiento_expirado");
   });
 
+  test("dos admisiones simultáneas reservan un solo turno de modelo", async () => {
+    const ws = await base.crearWorkspace();
+    const anterior = [
+      process.env.CONTROL_VIVO_WA_LIMITE_MODELO_DIARIO,
+      process.env.CONTROL_VIVO_WA_LIMITE_MODELO_USUARIO_DIARIO,
+    ];
+    try {
+      process.env.CONTROL_VIVO_WA_LIMITE_MODELO_DIARIO = "1";
+      process.env.CONTROL_VIVO_WA_LIMITE_MODELO_USUARIO_DIARIO = "1";
+      const admitidos = await Promise.all(
+        ["a", "b"].map((id) =>
+          ejecutar({
+            workspaceId: ws,
+            actionId: "agente.mensaje",
+            mode: "commit",
+            idempotencyKey: llaveDePrueba("paralelo-" + id),
+            usuario: { id: "agente", rol: "service_agent" },
+            payload: {
+              canal: "whatsapp",
+              direccion: "entrante",
+              rol: "publico",
+              destinatarioHash: HASH_PRESUPUESTO,
+              idProveedor: "wamid.paralelo." + id,
+              estadoEntrega: "recibido",
+              intencion: "consulta_publica",
+              longitudTexto: 10,
+              enlaces: [],
+            },
+          }),
+        ),
+      );
+      expect(admitidos.every((r) => r.ok && r.datos.permitidoPorCuota)).toBe(
+        true,
+      );
+      expect(
+        admitidos.filter((r) => r.datos.presupuestoModeloDisponible),
+      ).toHaveLength(1);
+    } finally {
+      for (const [i, k] of [
+        "CONTROL_VIVO_WA_LIMITE_MODELO_DIARIO",
+        "CONTROL_VIVO_WA_LIMITE_MODELO_USUARIO_DIARIO",
+      ].entries()) {
+        if (anterior[i] === undefined) delete process.env[k];
+        else process.env[k] = anterior[i];
+      }
+    }
+  });
+
   test("presupuesto diario de llamadas al modelo: al agotarse marca presupuestoModeloDisponible=false", async () => {
     const prev = process.env.CONTROL_VIVO_WA_LIMITE_MODELO_DIARIO;
     process.env.CONTROL_VIVO_WA_LIMITE_MODELO_DIARIO = "1";

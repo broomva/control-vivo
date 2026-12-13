@@ -25,6 +25,7 @@ import {
   type ViolacionGuarda,
 } from "@/lib/agente/guarda-salida";
 import { soloSecop } from "@/lib/agente-publico";
+import { LITERALES } from "./agente/plantillas";
 
 const ROLES_CONOCIDOS = new Set<RolMensajeAgente>([
   "publico",
@@ -240,7 +241,7 @@ export async function prepararEnvioAgente(
 
   // El rol se entrega tal cual está persistido en `agente_mensajes`, sin mapear ni sustituir.
   const rolPersistido = fila.rol as RolWa;
-  const respuesta = await deps.responderAgente(
+  const borrador = await deps.responderAgente(
     { urlBase: params.urlBase },
     {
       workspaceId: params.workspaceId,
@@ -248,6 +249,47 @@ export async function prepararEnvioAgente(
       plan,
     },
   );
+
+  const evidencia = borrador.segmentos
+    .flat()
+    .flatMap((segmento): Record<string, string>[] => {
+      if (!("hecho" in segmento)) return [];
+      const valor = borrador.hechos[segmento.hecho];
+      switch (segmento.tipo) {
+        case "entero":
+          return [{ cantidad: valor.replaceAll(".", "") }];
+        case "cop":
+          return [{ valorCop: valor.replace(/[$.\s]/g, "") }];
+        case "porcentaje":
+          return [{ porcentaje: valor.replace(/[%\s]/g, "") }];
+        case "fecha":
+          return [{ fecha: valor }];
+        default:
+          return [];
+      }
+    });
+  const guarda = evaluarGuardaSalida({
+    texto: borrador.cuerpo,
+    resultadosHerramientas: evidencia,
+    rol: rolPersistido,
+    urlBase: params.urlBase,
+    clavesRubroValidas: new Set(
+      borrador.enlaces.flatMap((e) =>
+        e.kind === "vista_rubro" && e.key ? [e.key] : [],
+      ),
+    ),
+  });
+  const respuesta: RespuestaAgente = guarda.ok
+    ? borrador
+    : {
+        cuerpo: LITERALES.respaldo_seguro,
+        intencionEfectiva: "ayuda",
+        plantilla: "respaldo_seguro",
+        version: "1",
+        segmentos: [[{ literal: "respaldo_seguro" }]],
+        hechos: [],
+        enlaces: [],
+      };
 
   const hashRespuesta = createHash("sha256")
     .update(respuesta.cuerpo, "utf8")
@@ -347,7 +389,7 @@ export type ResultadoEnvioConversacional =
  * 1. Lee el rol desde la fila admitida en `agente_mensajes` (jamás desde la petición).
  * 2. Ejecuta en el servidor la guarda de salida de 5 reglas (`evaluarGuardaSalida`).
  *    Si falla, devuelve `422 GUARDA_RECHAZADA` con `notaCorreccion` dejando la
- *    fila en `en_proceso` para que el agente regenere una vez o caiga al respaldo.
+ *    fila en `en_proceso` para que el agente use el respaldo.
  * 3. Si aprueba, divide el texto al límite de WhatsApp (`partirMensajeWhatsApp`)
  *    y mueve `en_proceso → enviando` por CAS antes de llamar a Kapso.
  */

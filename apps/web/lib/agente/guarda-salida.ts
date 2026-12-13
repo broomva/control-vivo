@@ -1,9 +1,10 @@
+import { digitosAscii } from "@control-vivo/ontology";
 /**
  * Guarda de salida en el servidor, ejecutada antes de llamar a Kapso.
  *
  * Normaliza primero con NFKC, elimina caracteres invisibles/de ancho cero
  * (`\u200B-\u200F`, `\u2060-\u2064`, `\uFEFF`, `\u00AD`) y translitera dígitos
- * arábigo-índicos (`٠-٩`, `۰-۹`) a ASCII antes de toda regla.
+ * decimales Unicode a ASCII antes de toda regla.
  *
  * Bloquea cualquier borrador conversacional que contenga:
  * 1. Números de documento (NIT etiquetado o sin etiqueta como `900 123 456 7`,
@@ -80,7 +81,7 @@ const PATRONES_DOCUMENTO: readonly RegExp[] = [
 const PATRONES_SECRETO: readonly RegExp[] = [
   /\b(?:sk-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9]{8,}|gho_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}|xox[baprs]-[A-Za-z0-9-]{8,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{10,}\b/gi,
-  /\b(?:clave|contrase[nñ]a|password|passwd|token|api[\s_-]*key|secret[oa]?|llave[\s_-]*secreta|credencial(?:es)?)\s*[:=]\s*\S+/gi,
+  /\b(?:clave|contrase[nñ]a|password|passwd|token|api[\s_-]*key|secret[oa]?|llave[\s_-]*secreta|credencial(?:es)?)\b(?:\s+(?:secreta?|es|de\s+acceso)){0,2}(?:\s*[:=>→-]+\s*|\s+)\S+/gi,
   /\b(?=[A-Za-z0-9_-]*[A-Za-z])(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{24,}\b/g,
   /\b[A-Za-z0-9+/=_-]{28,}\b/g,
 ];
@@ -136,14 +137,10 @@ const PATRON_FECHA_ISO = /\b\d{4}-\d{2}-\d{2}\b/g;
 
 /**
  * Normaliza NFKC, elimina caracteres invisibles/de ancho cero y convierte
- * dígitos arábigo-índicos (`٠-٩`, `۰-۹`) a dígitos ASCII `0-9`.
+ * dígitos decimales Unicode a dígitos ASCII `0-9`.
  */
 export function normalizarTextoGuarda(texto: string): string {
-  return texto
-    .normalize("NFKC")
-    .replace(PATRON_INVISIBLES, "")
-    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
-    .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
+  return digitosAscii(texto.normalize("NFKC").replace(PATRON_INVISIBLES, ""));
 }
 
 function normalizarSinTildes(texto: string): string {
@@ -178,8 +175,7 @@ export function construirMapaEnlacesCerrados(
 }
 
 export interface EvidenciaHerramientas {
-  /** Valores numéricos normalizados provenientes estrictamente de campos numéricos reales (no de fechas ni texto). */
-  valoresNumericos: Set<string>;
+  numeros: Record<"conteo" | "cop" | "porcentaje", Set<string>>;
   /** Fechas ISO exactas (YYYY-MM-DD) devueltas por las herramientas. */
   fechasExactas: Set<string>;
   /** Identificadores de contrato exactos (ej. CO1.PCCNTR.9826578) devueltos por las herramientas. */
@@ -187,57 +183,29 @@ export interface EvidenciaHerramientas {
 }
 
 function registrarValorNumerico(
-  set: Set<string>,
+  numeros: EvidenciaHerramientas["numeros"],
   crudo: string,
-  clave?: string,
-): void {
-  const limpio = crudo.trim().replace(/^(-?)/, "");
-  if (!limpio) return;
-  const soloDigitos = limpio.replace(/[.,]/g, "");
-  if (!/^\d+$/.test(soloDigitos)) return;
-
-  set.add(soloDigitos);
-  const sinCeros = soloDigitos.replace(/^0+/, "") || "0";
-  set.add(sinCeros);
-
-  const decimalNorm = limpio.replace(",", ".");
-  if (/^\d+\.\d+$/.test(decimalNorm)) {
-    const f = Number(decimalNorm);
-    if (Number.isFinite(f)) {
-      set.add(decimalNorm);
-      set.add(f.toFixed(1));
-      set.add(f.toFixed(2));
-      set.add(String(Math.round(f)));
-    }
-  }
-
-  // Campos en puntos básicos (`topeBps`: 3000 → 30 % / 30.0 %)
-  if (clave && /bps$/i.test(clave)) {
-    const n = Number(sinCeros);
-    if (Number.isFinite(n)) {
-      const pct = n / 100;
-      set.add(String(pct));
-      set.add(pct.toFixed(1));
-      set.add(String(Math.round(pct)));
-    }
-  }
-
-  // Montos grandes en COP: permite equivalentes redondeados en miles, millones o mil millones
-  if (sinCeros.length >= 6 && /^\d+$/.test(sinCeros)) {
-    const n = Number(sinCeros);
-    if (Number.isFinite(n)) {
-      for (const divisor of [1_000, 1_000_000, 1_000_000_000]) {
-        if (n >= divisor) {
-          const q = n / divisor;
-          set.add(String(Math.round(q)));
-          set.add(String(Math.floor(q)));
-          set.add(q.toFixed(1));
-          set.add(q.toFixed(2));
-          set.add(q.toFixed(1).replace(".", ""));
-          set.add(q.toFixed(2).replace(".", ""));
-        }
-      }
-    }
+  clave = "",
+) {
+  if (!/^\d+(?:[.,]\d+)?$/.test(crudo)) return;
+  const canonico = crudo
+    .replace(",", ".")
+    .replace(/^0+(?=\d)/, "")
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "");
+  if (/^(?:id|codigo|divipola|nit)$|(?:Id|Codigo|Nit)$/.test(clave)) return;
+  if (/bps$/i.test(clave) && /^\d+$/.test(canonico)) {
+    numeros.porcentaje.add(String(Number(canonico) / 100));
+  } else if (/(?:porcentaje|percent|percentage|pct)$/i.test(clave)) {
+    numeros.porcentaje.add(canonico);
+  } else if (/cop$|^(?:valor|monto|importe)$/i.test(clave)) {
+    numeros.cop.add(canonico);
+  } else if (
+    /^(?:total(?:Coincidencias|Contratos|Alertas|Municipios|Proveedores)?|n|cantidad|contratos|marcados|evaluados|revisados|entidades|alertas(?:Abiertas)?|proveedores|municipios)$/i.test(
+      clave,
+    )
+  ) {
+    numeros.conteo.add(canonico);
   }
 }
 
@@ -250,18 +218,22 @@ function registrarValorNumerico(
 export function extraerEvidenciaDeHerramientas(
   resultadosHerramientas: readonly unknown[],
 ): EvidenciaHerramientas {
-  const valoresNumericos = new Set<string>();
+  const numeros: EvidenciaHerramientas["numeros"] = {
+    conteo: new Set(),
+    cop: new Set(),
+    porcentaje: new Set(),
+  };
   const fechasExactas = new Set<string>();
   const identificadoresExactos = new Set<string>();
 
   const visitar = (valor: unknown, clave?: string): void => {
     if (valor === null || valor === undefined) return;
     if (typeof valor === "number" && Number.isFinite(valor)) {
-      registrarValorNumerico(valoresNumericos, String(valor), clave);
+      registrarValorNumerico(numeros, String(valor), clave);
       return;
     }
     if (typeof valor === "bigint") {
-      registrarValorNumerico(valoresNumericos, valor.toString(), clave);
+      registrarValorNumerico(numeros, valor.toString(), clave);
       return;
     }
     if (typeof valor === "string") {
@@ -275,12 +247,14 @@ export function extraerEvidenciaDeHerramientas(
       }
       // Número puro (ej. valorCop: "1079131571", facturadoCop: "965857089", pagadoCop: "0", ipm: "24.5")
       if (/^-?\d+(?:[.,]\d+)?$/.test(norm)) {
-        registrarValorNumerico(valoresNumericos, norm, clave);
+        registrarValorNumerico(numeros, norm, clave);
         return;
       }
       // Identificador de contrato SECOP u otro ID alfanumérico con dígitos (ej. CO1.PCCNTR.9826578)
       if (
         (clave === "id" || clave === "contrato") &&
+        /[A-Za-z]/.test(norm) &&
+        /\d/.test(norm) &&
         /^[A-Za-z0-9._-]{4,60}$/.test(norm)
       ) {
         identificadoresExactos.add(norm);
@@ -302,63 +276,15 @@ export function extraerEvidenciaDeHerramientas(
     visitar(res);
   }
 
-  return { valoresNumericos, fechasExactas, identificadoresExactos };
+  return { numeros, fechasExactas, identificadoresExactos };
 }
 
 /** Alias de compatibilidad que expone los valores numéricos normalizados del turno. */
 export function extraerNumerosDeHerramientas(
   resultadosHerramientas: readonly unknown[],
 ): Set<string> {
-  return extraerEvidenciaDeHerramientas(resultadosHerramientas)
-    .valoresNumericos;
-}
-
-function numeroEstaRespaldado(
-  expresion: string,
-  numerosPermitidos: ReadonlySet<string>,
-): boolean {
-  const limpio = expresion.trim().toLowerCase();
-  const numMatch = /\d(?:[\d.,\s]*\d)?/.exec(limpio);
-  if (!numMatch) return true;
-  const crudo = numMatch[0].replace(/\s+/g, "").replace(/[.,]+$/, "");
-  const soloDigitos = crudo.replace(/[.,]/g, "");
-  const sinCeros = soloDigitos.replace(/^0+/, "") || "0";
-
-  if (numerosPermitidos.has(soloDigitos) || numerosPermitidos.has(sinCeros)) {
-    return true;
-  }
-
-  // Formato decimal colombiano o inglés (`12,5` o `12.5`)
-  const decimalNorm = crudo.replace(",", ".");
-  if (/^\d+\.\d{1,2}$/.test(decimalNorm)) {
-    const f = Number(decimalNorm);
-    if (
-      numerosPermitidos.has(decimalNorm) ||
-      numerosPermitidos.has(f.toFixed(1)) ||
-      numerosPermitidos.has(f.toFixed(2)) ||
-      numerosPermitidos.has(String(Math.round(f)))
-    ) {
-      return true;
-    }
-  }
-
-  // Expresión con escala explícita (`$300 millones`, `1,5 mil millones`, `200 mil COP`)
-  if (/(?:mil\s+millones|millones|mill[oó]n|mil\b)/i.test(limpio)) {
-    const escala = /mil\s+millones/i.test(limpio)
-      ? 1_000_000_000
-      : /millon/i.test(limpio)
-        ? 1_000_000
-        : 1_000;
-    const baseNum = Number(
-      crudo.replace(/\.(?=\d{3}\b)/g, "").replace(",", "."),
-    );
-    if (Number.isFinite(baseNum)) {
-      const expandido = String(Math.round(baseNum * escala));
-      if (numerosPermitidos.has(expandido)) return true;
-    }
-  }
-
-  return false;
+  const { numeros } = extraerEvidenciaDeHerramientas(resultadosHerramientas);
+  return new Set(Object.values(numeros).flatMap((valores) => [...valores]));
 }
 
 export function evaluarGuardaSalida(params: {
@@ -379,7 +305,7 @@ export function evaluarGuardaSalida(params: {
   const esFuncionario =
     typeof params.rol === "string" && ROLES_OFICIALES_SET.has(params.rol);
 
-  // 0. Normalización NFKC + eliminación de caracteres de ancho cero + dígitos arábigo-índicos → ASCII
+  // 0. Normalización NFKC + eliminación de caracteres de ancho cero + dígitos decimales Unicode → ASCII
   const textoNormalizado = normalizarTextoGuarda(params.texto);
   const evidencia = extraerEvidenciaDeHerramientas(
     params.resultadosHerramientas,
@@ -492,7 +418,7 @@ export function evaluarGuardaSalida(params: {
   }
 
   PATRON_DEMO.lastIndex = 0;
-  if (PATRON_DEMO.test(sinTildes)) {
+  if (PATRON_DEMO.test(sinTildes.replace(/е/g, "e").replace(/о/g, "o"))) {
     violaciones.push({
       codigo: "PALABRA_DEMO",
       detalle: "Referencia a demo o demostración no permitida.",
@@ -515,21 +441,39 @@ export function evaluarGuardaSalida(params: {
     }
   }
 
-  const citasNumericas = new Set<string>();
-  const patronDineroOPorcentaje =
-    /(?:\$\s*\d[\d.,]*(?:\s*(?:mil\s+millones|millones|mill[oó]n|mil))?|\b\d[\d.,]*\s*(?:%|por\s+ciento|COP|pesos|mil\s+millones|millones|mill[oó]n)\b)/gi;
-  for (const m of textoParaNumeros.matchAll(patronDineroOPorcentaje)) {
-    citasNumericas.add(m[0].trim());
-  }
-
-  // Cualquier cifra numérica de cualquier tamaño (1 o más dígitos)
-  const patronCualquierNumero = /\b\d(?:[\d.,]*\d)?\b/g;
-  for (const m of textoParaNumeros.matchAll(patronCualquierNumero)) {
-    citasNumericas.add(m[0].trim());
-  }
-
-  for (const cita of citasNumericas) {
-    if (!numeroEstaRespaldado(cita, evidencia.valoresNumericos)) {
+  const citas =
+    /(?:(\$|\bCOP)\s*)?(\d+(?:[.,]\d+)*)(?:\s+(mil\s+millones|millones|mill[oó]n|mil)\b)?(?:\s*(%|por\s+ciento\b|(?:de\s+)?(?:COP|pesos)\b))?/gi;
+  for (const [, prefijo, cifra, escala, unidad] of textoParaNumeros.matchAll(
+    citas,
+  )) {
+    const tipo =
+      unidad && /%|ciento/i.test(unidad)
+        ? "porcentaje"
+        : prefijo || unidad
+          ? "cop"
+          : "conteo";
+    const decimal = cifra
+      .replace(/\.(?=\d{3}(?:[.,]|$))/g, "")
+      .replace(",", ".");
+    const [entero, fraccion = ""] = decimal.split(".");
+    const ceros = !escala
+      ? 0
+      : /^mil$/i.test(escala)
+        ? 3
+        : /^mil\s/i.test(escala)
+          ? 9
+          : 6;
+    const digitos = entero + fraccion.padEnd(ceros, "0");
+    const corte = entero.length + ceros;
+    const valor = (
+      digitos.slice(0, corte).replace(/^0+(?=\d)/, "") +
+      "." +
+      digitos.slice(corte).replace(/0+$/, "")
+    ).replace(/\.$/, "");
+    if (
+      !/^\d+(?:\.\d+)?$/.test(decimal) ||
+      !evidencia.numeros[tipo].has(valor)
+    ) {
       violaciones.push({
         codigo: "NUMERO_NO_RESPALDADO",
         detalle:

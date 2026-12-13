@@ -27,6 +27,7 @@ function crearHerramienta(alcance: AlcanceSesion) {
     }),
     async execute(input, ctx) {
       const res = await ejecutarSimulacion({
+        soloLectura: alcance === "whatsapp_funcionario",
         actionId: input.actionId,
         payload: input.payload,
         estado: estadoAgente.get(),
