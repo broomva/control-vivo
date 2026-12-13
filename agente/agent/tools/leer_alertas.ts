@@ -1,16 +1,20 @@
-import { defineTool } from "eve/tools";
+import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
-import { leerLectura } from "../lib/cliente";
+import { leerLectura, urlBaseControlVivo } from "../lib/cliente";
 import { estadoAgente } from "../lib/estado";
 import {
-  CODIGO_ALERTA_NOTA_AGENTE,
+  herramientaPermitidaParaAlcance,
+  resolverAlcanceSesion,
+} from "../lib/permisos-sesion";
+import {
+  CODIGOS_EXCLUIDOS_RONDA,
   evaluarCambioRonda,
   type SnapshotAlertas,
 } from "../lib/simulacion";
 
-export default defineTool({
+const herramienta = defineTool({
   description:
-    "Consulta las alertas del espacio de trabajo (GET /api/lecturas/alertas) y el cursor de la última nota del agente (`ultimaNotaAgente`). Por defecto devuelve solo alertas operativas abiertas (excluyendo `AGENTE_NOTA`) y, si ya se leyó el tablero, calcula si hubo cambios desde la última ronda.",
+    "Consulta las alertas del espacio de trabajo (GET /api/lecturas/alertas) y el cursor de la última nota del agente (`ultimaNotaAgente`). Por defecto devuelve solo alertas operativas abiertas (excluyendo `AGENTE_NOTA` y `AGENTE_MENSAJE`) y, si ya se leyó el tablero, calcula si hubo cambios desde la última ronda.",
   inputSchema: z.object({
     desde: z
       .string()
@@ -26,7 +30,7 @@ export default defineTool({
       .boolean()
       .optional()
       .describe(
-        "Si es true incluye alertas AGENTE_NOTA. Por defecto es false para no mezclarlas con cambios operativos.",
+        "Si es true incluye alertas AGENTE_NOTA y AGENTE_MENSAJE. Por defecto es false para no mezclarlas con cambios operativos.",
       ),
     limite: z
       .number()
@@ -44,11 +48,12 @@ export default defineTool({
         estado: input.estado,
         excluirCodigo: input.incluirNotasAgente
           ? undefined
-          : CODIGO_ALERTA_NOTA_AGENTE,
+          : CODIGOS_EXCLUIDOS_RONDA.join(","),
         limite: input.limite,
       },
     );
 
+    const enlaceMesa = `${urlBaseControlVivo()}/mesa/alertas`;
     if (respuesta.ok && respuesta.datos) {
       const snapshot = respuesta.datos;
       estadoAgente.update((actual) => ({
@@ -59,11 +64,24 @@ export default defineTool({
       if (tablero) {
         return {
           ...respuesta,
+          enlaceMesa,
           evaluacionRonda: evaluarCambioRonda(tablero, snapshot),
         };
       }
     }
 
-    return respuesta;
+    return {
+      ...respuesta,
+      enlaceMesa,
+    };
   },
 });
+
+export default defineDynamic((ctx) =>
+  herramientaPermitidaParaAlcance(
+    "leer_alertas",
+    resolverAlcanceSesion(ctx.session.auth.current),
+  )
+    ? herramienta
+    : null,
+);

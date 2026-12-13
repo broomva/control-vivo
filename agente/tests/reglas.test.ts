@@ -741,7 +741,7 @@ describe("ronda programada, cursor sin tabla y control de ruido (hallazgos 3, 4 
       return;
     }
 
-    const { default: confirmarTool } = await import(
+    const { herramientaConfirmarAccion: confirmarTool } = await import(
       "../agent/tools/confirmar_accion"
     );
     const { default: agenteDef } = await import("../agent/agent");
@@ -822,7 +822,7 @@ describe("ronda programada, cursor sin tabla y control de ruido (hallazgos 3, 4 
       });
 
       const ctxHook = {
-        session: { schedule },
+        session: { schedule, auth: { current: null } },
         end(motivo?: string) {
           endsRegistrados.push(motivo ?? "");
         },

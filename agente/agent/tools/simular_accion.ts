@@ -1,9 +1,13 @@
-import { defineTool } from "eve/tools";
+import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { estadoAgente } from "../lib/estado";
+import {
+  herramientaPermitidaParaAlcance,
+  resolverAlcanceSesion,
+} from "../lib/permisos-sesion";
 import { ejecutarSimulacion } from "../lib/simulacion";
 
-export default defineTool({
+const herramienta = defineTool({
   description:
     "Ejecuta una acción de Control Vivo en modo 'simulate' (POST /api/actions/:actionId). Consulta primero `leer_acciones` para descubrir los identificadores y esquemas permitidos para tu rol. Si el kernel responde 'permitido' o 'revision', devuelve una `llaveConfirmacion` única generada en código y ligada exactamente a ese payload para pasarla a `confirmar_accion`.",
   inputSchema: z.object({
@@ -30,3 +34,12 @@ export default defineTool({
     });
   },
 });
+
+export default defineDynamic((ctx) =>
+  herramientaPermitidaParaAlcance(
+    "simular_accion",
+    resolverAlcanceSesion(ctx.session.auth.current),
+  )
+    ? herramienta
+    : null,
+);

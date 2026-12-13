@@ -26,10 +26,13 @@ export async function GET(solicitud: Request) {
   const estadoParam = url.searchParams.get("estado") ?? "abierta";
   const limiteParam = url.searchParams.get("limite");
   const excluirCodigoRaw = url.searchParams.get("excluirCodigo");
-  const excluirCodigo =
+  const excluirCodigos =
     excluirCodigoRaw !== null && excluirCodigoRaw.trim() !== ""
-      ? excluirCodigoRaw.trim()
-      : null;
+      ? excluirCodigoRaw
+          .split(",")
+          .map((c) => c.trim())
+          .filter((c) => c.length > 0)
+      : [];
 
   if (!ESTADOS_VALIDOS.has(estadoParam)) {
     return respuestaError(
@@ -39,12 +42,14 @@ export async function GET(solicitud: Request) {
     );
   }
 
-  if (excluirCodigo !== null && !CODIGO_RE.test(excluirCodigo)) {
-    return respuestaError(
-      "PARAMETRO_INVALIDO",
-      "El parámetro 'excluirCodigo' debe ser un código en mayúsculas (letras, dígitos o guion bajo).",
-      400,
-    );
+  for (const codigo of excluirCodigos) {
+    if (!CODIGO_RE.test(codigo)) {
+      return respuestaError(
+        "PARAMETRO_INVALIDO",
+        "El parámetro 'excluirCodigo' debe ser uno o más códigos en mayúsculas separados por coma.",
+        400,
+      );
+    }
   }
 
   let desdeIso: string | null = null;
@@ -84,9 +89,9 @@ export async function GET(solicitud: Request) {
       condiciones.push(`a.estado = $${parametros.length}`);
     }
 
-    if (excluirCodigo !== null) {
-      parametros.push(excluirCodigo);
-      condiciones.push(`a.codigo <> $${parametros.length}`);
+    if (excluirCodigos.length > 0) {
+      parametros.push(excluirCodigos);
+      condiciones.push(`not (a.codigo = any($${parametros.length}::text[]))`);
     }
 
     if (desdeIso !== null) {
@@ -173,7 +178,7 @@ export async function GET(solicitud: Request) {
     workspaceId,
     estado: estadoParam,
     desde: desdeIso,
-    excluirCodigo,
+    excluirCodigo: excluirCodigos.length > 0 ? excluirCodigos.join(",") : null,
     total: alertas.length,
     alertas,
     ultimaNotaAgente,
