@@ -1,9 +1,13 @@
-import { leerPaginaPublica, listarPagos } from "@control-vivo/kernel";
+import {
+  leerPaginaPublica,
+  listarPagos,
+  listarRecibidos,
+} from "@control-vivo/kernel";
 import Link from "next/link";
 import { Flujo } from "@/components/atlas/flujo";
 import { Fondo } from "@/components/atlas/fondo";
-import { Ontologia } from "@/components/atlas/ontologia";
 import { Territorio } from "@/components/atlas/territorio";
+import { GrafoActores } from "@/components/grafo";
 import { Control } from "@/components/mesa/control";
 import { Ejecucion } from "@/components/mesa/ejecucion";
 import { Estado } from "@/components/mesa/estado";
@@ -16,7 +20,6 @@ import { Geografia } from "@/components/mesa/territorio";
 import { Refrescar } from "@/components/refrescar";
 import { leerDetalle } from "@/lib/atlas/datos";
 import { cobertura, fondos, pagosInformados } from "@/lib/atlas/fondos";
-import { contratos } from "@/lib/atlas/grafo";
 import { instantanea } from "@/lib/atlas/instantanea";
 import { enlacePublico, type Sismo } from "@/lib/atlas/sismo";
 import { formatearFecha } from "@/lib/formato";
@@ -81,11 +84,12 @@ export default async function TableroMesa({
 }: PageProps<"/mesa">) {
   const { workspaceId: id, usuario } = await sesionMesa();
   const { detalle: ampliar, municipio } = await searchParams;
-  const [pagina, corte, detalle, pagos] = await Promise.all([
+  const [pagina, corte, detalle, pagos, recibidos] = await Promise.all([
     leerPaginaPublica(id),
     instantanea(),
     leerDetalle(id),
     listarPagos(id),
+    listarRecibidos(id),
   ]);
   if (!pagina)
     return <main>El espacio de trabajo de tu usuario no existe.</main>;
@@ -207,21 +211,14 @@ export default async function TableroMesa({
       )}
       <Panel
         id="actores"
-        titulo="Actores y decisiones"
-        fuente={interno}
+        titulo="Actores y recorrido del dinero"
+        fuente={fuente ? `${fuente} · ${interno}` : interno}
         vista="ontologia"
       >
-        <div className="atlas">
-          <Ontologia
-            acciones={contratos()}
-            detalle={detalle}
-            pagos={pagos.map(({ pagoId, facturaId, montoCop }) => ({
-              pagoId,
-              facturaId,
-              montoCop,
-            }))}
-          />
-        </div>
+        <GrafoActores
+          workspaceId={id}
+          lecturas={{ tablero, detalle, pagos, recibidos }}
+        />
       </Panel>
       {!activa && decisiones}
       {datos && (
