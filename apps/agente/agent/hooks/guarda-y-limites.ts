@@ -7,9 +7,8 @@ import { resolverAlcanceSesion } from "../lib/permisos-sesion";
  * Guardas de costo y límites por canal:
  *
  * 1. `turn.started`: antes de cualquier llamada al modelo en una ronda
- *    programada, consulta Control Vivo por HTTP y retira la sesión con
- *    `ctx.end(...)` si no hubo cambios desde el cursor de la última nota
- *    (cero llamadas al modelo en rondas sin novedad).
+ *    programada, ejecuta la ronda por HTTP y retira la sesión con
+ *    `ctx.end(...)`, sin llamar al modelo ni a WhatsApp.
  * 2. `model.requested`: aplica el tope máximo de pasos por turno según el
  *    alcance de sesión (`whatsapp_publico`: 3, `whatsapp_funcionario`: 6,
  *    programado: 6, interno: 10).

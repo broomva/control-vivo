@@ -15,6 +15,7 @@ import {
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../pruebas";
+import { leerRondaAgente, leerVerificacionesAgente } from "./agente";
 import { alertaCapacidadFinanciera } from "./capacidad";
 import {
   crearCroma,
@@ -679,4 +680,79 @@ test("el crédito número 100 es único entre espacios y el cupo vuelve a las 24
   });
   expect((await consultar()).estado).toBe("no_encontrado");
   expect(llamadas).toHaveLength(2);
+});
+
+test("verificación del agente usa el NIT del espacio, filtra, reutiliza y encadena", async () => {
+  const ws = await base.crearWorkspace();
+  const otra = await base.crearWorkspace();
+  const { puerto, llamadas } = conTransporte(() => respuesta(rues));
+  const alta = await ejecutar({
+    workspaceId: ws,
+    usuario: { id: "reproduccion-coordinador", rol: "coordinador" },
+    actionId: "proveedor.inscribir",
+    payload: { ...empresa, tipoPersona: undefined },
+    mode: "commit",
+    idempotencyKey: `reproduccion:v1:proveedor:${empresa.nit}`,
+  });
+  const proveedorId = String(alta.datos.proveedorId);
+  const ronda = () => conLectura((tx) => leerRondaAgente(tx, ws));
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      `insert into alertas(workspace_id,nivel,codigo,mensaje,datos)
+       values ($1,'bloqueo','CUPO_EXCEDIDO','Cupo insuficiente',$2)`,
+      [ws, { proveedorId }],
+    );
+    return { confirmar: true, valor: null };
+  });
+  expect((await ronda()).candidatos.map((c) => c.proveedorId)).toEqual([
+    proveedorId,
+  ]);
+  const verificar = (id: string, mode: Modo = "commit") =>
+    accion(
+      id,
+      "agente.verificar",
+      { proveedorId, fuente: "rues" },
+      puerto,
+      mode,
+      "service_agent",
+    );
+  expect((await verificar(otra)).ok).toBe(false);
+  expect((await verificar(ws, "simulate")).eventoId).toBeNull();
+  expect(llamadas).toHaveLength(0);
+  for (const cache of [false, true]) {
+    const r = await verificar(ws);
+    expect(r.eventoId).toBeTruthy();
+    expect(r.datos.comprobante).toMatchObject({
+      cache,
+      matriculaActiva: true,
+      origen: "croma",
+    });
+    for (const valor of [privado, nit, rues.entity.name, "related_parties"])
+      expect(JSON.stringify(r)).not.toContain(valor);
+  }
+  expect(llamadas).toHaveLength(1);
+  expect(llamadas[0].cuerpo).toEqual({ document_number: nit });
+  expect((await ronda()).candidatos).toEqual([]);
+  const recibos = await conLectura((tx) =>
+    leerVerificacionesAgente(tx, ws, proveedorId),
+  );
+  expect(recibos?.verificaciones).toHaveLength(1);
+  expect(JSON.stringify(recibos)).not.toContain(nit);
+  expect(
+    await conLectura((tx) => leerVerificacionesAgente(tx, otra, proveedorId)),
+  ).toBeNull();
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      "update verificaciones_externas set solicitado_en=now()-interval '24 hours' where workspace_id=$1",
+      [ws],
+    );
+    return { confirmar: true, valor: null };
+  });
+  expect((await ronda()).candidatos.map((c) => c.proveedorId)).toEqual([
+    proveedorId,
+  ]);
+  expect(await conLectura((tx) => verificarEspina(tx, ws))).toMatchObject({
+    integra: true,
+    eventos: 3,
+  });
 });

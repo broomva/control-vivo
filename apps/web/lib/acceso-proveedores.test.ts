@@ -4,7 +4,11 @@ import {
   googleConfigurado,
   nuevoCiudadano,
 } from "./acceso-proveedores";
-import { AVISO_WHATSAPP, normalizarTelefono } from "./acceso-telefono";
+import {
+  AVISO_WHATSAPP,
+  ERROR_ENVIO,
+  normalizarTelefono,
+} from "./acceso-telefono";
 import { WORKSPACE_CIUDADANO } from "./workspace";
 
 test("ignora rol y espacio solicitados", () =>
@@ -86,3 +90,62 @@ for (const estado of [503, 0]) {
     );
   });
 }
+
+for (const [etiqueta, credenciales] of [
+  ["clave", { KAPSO_API_KEY: "   ", KAPSO_PHONE_NUMBER_ID: "test" }],
+  ["numero", { KAPSO_API_KEY: "test", KAPSO_PHONE_NUMBER_ID: " \t\n " }],
+] as const) {
+  test(`credenciales de Kapso solo con espacios (${etiqueta}) fallan antes de enviar`, async () => {
+    let llamadas = 0;
+    const enviar = Object.assign(
+      async () => {
+        llamadas++;
+        return new Response();
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const error = await enviarCodigo(datos, credenciales, enviar).catch(
+      (e) => e,
+    );
+    expect(error).toMatchObject({
+      status: "BAD_GATEWAY",
+      body: { code: "ENVIO_TEMPORAL", message: ERROR_ENVIO },
+    });
+    expect(llamadas).toBe(0);
+  });
+}
+
+test("recorta espacios en credenciales y plantilla de WhatsApp", async () => {
+  await enviarCodigo(
+    datos,
+    {
+      KAPSO_API_KEY: "  test  ",
+      KAPSO_PHONE_NUMBER_ID: "  12345  ",
+      CONTROL_VIVO_WA_PLANTILLA_CODIGO: "  ingreso  ",
+    },
+    Object.assign(
+      async (url: RequestInfo | URL, init?: RequestInit) => {
+        expect(String(url)).toEndWith("/meta/whatsapp/v24.0/12345/messages");
+        expect(new Headers(init?.headers).get("x-api-key")).toBe("test");
+        expect(JSON.parse(String(init?.body)).template.name).toBe("ingreso");
+        return new Response();
+      },
+      { preconnect: fetch.preconnect },
+    ),
+  );
+  await enviarCodigo(
+    datos,
+    {
+      ...env,
+      CONTROL_VIVO_WA_PLANTILLA_CODIGO: "   ",
+    },
+    Object.assign(
+      async (_url: RequestInfo | URL, init?: RequestInit) => {
+        const mensaje = JSON.parse(String(init?.body));
+        expect(mensaje.type).toBe("text");
+        return new Response();
+      },
+      { preconnect: fetch.preconnect },
+    ),
+  );
+});

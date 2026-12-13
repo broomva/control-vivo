@@ -773,6 +773,7 @@ describe("a qué compra toca una alerta: por el sujeto que exige el contrato de 
       "actor.registrar": [[], null],
       "agente.mensaje": [[], null],
       "agente.nota": [[], null],
+      "agente.verificar": [[], null],
       "asignacion.anular": [["asignacionId"], "compra"],
       "asignacion.aprobar": [["asignacionId"], "compra"],
       "asignacion.crear": [["rubroId", "actorId"], null],

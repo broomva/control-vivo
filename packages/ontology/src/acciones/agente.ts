@@ -181,4 +181,22 @@ export const agenteMensaje = definirAccion({
     .strict(),
 });
 
-export const ACCIONES_AGENTE = [agenteNota, agenteMensaje];
+export const agenteVerificar = definirAccion({
+  id: "agente.verificar",
+  titulo: "Consultar una fuente para el proveedor inscrito",
+  descripcion: "Registra evidencia sin modificar el proveedor ni mover dinero.",
+  pieza: 3,
+  roles: ["service_agent"],
+  entrada: z.strictObject({
+    proveedorId: z.uuid(),
+    fuente: z.enum([
+      "rues",
+      "procuraduria",
+      "secop_sanciones",
+      "dian",
+      "contraloria",
+    ]),
+  }),
+});
+
+export const ACCIONES_AGENTE = [agenteNota, agenteMensaje, agenteVerificar];

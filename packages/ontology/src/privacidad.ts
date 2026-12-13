@@ -24,6 +24,8 @@ export type RegistroParte =
       nombre: string;
       /** Columna `proveedores.verificacion` (jsonb) o descriptor de instantánea, tal como está guardado. */
       verificacion: unknown;
+      /** Solo desde el evento de inscripción del importador SECOP, nunca del JSON recibido. */
+      inscripcionSecop?: boolean;
     };
 
 /** Clasificación de las lecturas operativas. Los marcadores contradictorios
@@ -45,8 +47,13 @@ export function esPersonaJuridica(registro: RegistroParte): boolean {
     return false;
   }
   const rec = verificacion as Record<string, unknown>;
-  if (rec.tipoPersona !== "juridica") {
+  const importada =
+    registro.inscripcionSecop === true && rec.tipoPersona == null;
+  if (!importada && rec.tipoPersona !== "juridica") {
     return false;
+  }
+  for (const campo of ["tipoDocumento", "tipo_documento", "document_type"]) {
+    if (rec[campo] != null && rec[campo] !== "NIT") return false;
   }
   if (
     "esPersonaJuridica" in rec &&
@@ -65,31 +72,29 @@ export function esPersonaJuridica(registro: RegistroParte): boolean {
   ) {
     return false;
   }
-  if ("tipoDocumento" in rec && rec.tipoDocumento !== undefined) {
-    if (
-      typeof rec.tipoDocumento !== "string" ||
-      rec.tipoDocumento.trim().toUpperCase() !== "NIT"
-    ) {
-      return false;
-    }
-  }
   return true;
-}
-
-/** Algunas fuentes ponen un documento en el campo del nombre. */
-export function nombrePublicable(registro: RegistroParte): boolean {
-  const compacto = registro.nombre.replace(/[.\s-]/g, "");
-  return compacto.length > 0 && !/^\d+$/.test(compacto);
 }
 
 export interface PartePublica {
   id: string;
-  /** Nombre literal de la fuente o vacío si el campo no contiene un nombre. */
   nombre: string;
   publica: boolean;
 }
 
-/** Una parte lista para mostrar: el nombre ya pasó por `nombrePublicable`. */
+const NOMBRE_SOLO_IDENTIFICADOR =
+  /^(?:secop|persona|cc|ce|ti|rc|pa|pas|pasaporte|ppt|pep|nit|nuip|rut|dni|doc)[\s.:/_-]*\d[\d.\s-]*$/i;
+
+/** Algunas fuentes ponen un documento o identificador en el campo del nombre. */
+export function nombrePublicable(registro: RegistroParte): boolean {
+  const limpio = registro.nombre.trim();
+  const compacto = limpio.replace(/[.\s-]/g, "");
+  if (compacto.length === 0) return false;
+  if (/^\d+$/.test(compacto)) return false;
+  if (NOMBRE_SOLO_IDENTIFICADOR.test(limpio)) return false;
+  return true;
+}
+
+/** Proyección pública: el nombre se conserva tal como vino, nunca un documento. */
 export function partePublica(registro: RegistroParte): PartePublica {
   const publica = nombrePublicable(registro);
   return {

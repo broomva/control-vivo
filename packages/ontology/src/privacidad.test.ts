@@ -295,9 +295,6 @@ test("esPersonaJuridica rechaza marcadores contradictorios en tipoDocumento o cl
       verificacion,
     });
   expect(evaluar({ tipoPersona: "juridica", tipoDocumento: "NIT" })).toBe(true);
-  expect(evaluar({ tipoPersona: "juridica", tipoDocumento: " nit " })).toBe(
-    true,
-  );
   expect(
     evaluar({ tipoPersona: "juridica", clasificacion: "juridica_verificada" }),
   ).toBe(true);
@@ -306,7 +303,6 @@ test("esPersonaJuridica rechaza marcadores contradictorios en tipoDocumento o cl
     { tipoPersona: "juridica", tipoDocumento: "CE" },
     { tipoPersona: "juridica", tipoDocumento: "TI" },
     { tipoPersona: "juridica", tipoDocumento: "" },
-    { tipoPersona: "juridica", tipoDocumento: null },
     { tipoPersona: "juridica", clasificacion: "declaraciones_contradictorias" },
     { tipoPersona: "juridica", clasificacion: "sin_declaracion_verificada" },
     { tipoPersona: "juridica", clasificacion: "persona_natural" },
@@ -316,5 +312,117 @@ test("esPersonaJuridica rechaza marcadores contradictorios en tipoDocumento o cl
       verificacion,
       false,
     ]);
+  }
+});
+
+test("la inscripción SECOP acredita empresas sin tipo, nunca por el nombre o el documento solos", () => {
+  for (const nombre of [
+    "Acueducto Ficticio del Páramo S.A. E.S.P.",
+    "Obras Ficticias del Valle S.A.S.",
+    "Transportes Ficticios de la Sierra SAC",
+  ]) {
+    const registro = {
+      clase: "proveedor" as const,
+      id: "p",
+      nombre,
+      verificacion: { tipoPersona: null, tipoDocumento: "NIT" },
+    };
+    expect(esPersonaJuridica(registro)).toBe(false);
+    expect(esPersonaJuridica({ ...registro, inscripcionSecop: true })).toBe(
+      true,
+    );
+    for (const tipoDocumento of [
+      "CC",
+      "CÉDULA DE CIUDADANÍA",
+      "CE",
+      "PASAPORTE",
+      "otro",
+    ]) {
+      expect(
+        esPersonaJuridica({
+          ...registro,
+          inscripcionSecop: true,
+          verificacion: { tipoPersona: "juridica", tipoDocumento },
+        }),
+      ).toBe(false);
+    }
+    expect(
+      esPersonaJuridica({
+        ...registro,
+        inscripcionSecop: true,
+        verificacion: { tipoPersona: "natural", tipoDocumento: "NIT" },
+      }),
+    ).toBe(false);
+  }
+});
+
+test("un tipo de documento ausente no contradice la identidad jurídica acreditada", () => {
+  for (const campo of ["tipoDocumento", "tipo_documento", "document_type"]) {
+    for (const valor of [null, undefined]) {
+      const registro = {
+        clase: "proveedor" as const,
+        id: "p",
+        nombre: "Proveedor de prueba",
+        verificacion: { [campo]: valor },
+      };
+      expect(esPersonaJuridica(registro)).toBe(false);
+      expect(esPersonaJuridica({ ...registro, inscripcionSecop: true })).toBe(
+        true,
+      );
+      expect(
+        esPersonaJuridica({
+          ...registro,
+          verificacion: { [campo]: valor, tipoPersona: "juridica" },
+        }),
+      ).toBe(true);
+    }
+  }
+});
+
+test("nombrePublicable rechaza prefijos de identificador con dígitos y conserva nombres reales", () => {
+  for (const rechazado of [
+    "secop-123456",
+    "SECOP 123456",
+    "secop123456",
+    "CC 1098765432",
+    "CC-1098765432",
+    "CC1098765432",
+    "CC. 1.098.765.432",
+    "CE 987654",
+    "CE-987654",
+    "TI 99887766",
+    "NIT 900123456-8",
+    "NIT900123456",
+    "PA 1234567",
+    "PA-1234567",
+    "PA1234567",
+    "persona-42",
+  ]) {
+    expect([
+      rechazado,
+      partePublica({
+        clase: "proveedor",
+        id: "p-id",
+        nombre: rechazado,
+        verificacion: { tipoPersona: "natural" },
+      }).publica,
+    ]).toEqual([rechazado, false]);
+  }
+  for (const permitido of [
+    "MARIA PEREZ",
+    "PAOLA ANDREA GOMEZ",
+    "CELIA CRUZ",
+    "NITROGENOS DEL VALLE S.A.S.",
+    "CONSORCIO PA 2026",
+  ]) {
+    expect([
+      permitido,
+      partePublica({
+        clase: "proveedor",
+        id: "p-ok",
+        nombre: permitido,
+        verificacion: { tipoPersona: "natural" },
+      }),
+    ]).toEqual([permitido, { id: "p-ok", nombre: permitido, publica: true }]);
   }
 });

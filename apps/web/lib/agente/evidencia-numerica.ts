@@ -88,6 +88,7 @@ const camposConteo = new Set([
   "intentosBloqueados",
   "compromisos",
   "contratosPrevios",
+  "sanciones",
   "bloqueo",
   "revision",
   "aviso",
