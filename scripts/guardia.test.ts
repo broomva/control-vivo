@@ -30,8 +30,12 @@ const RAIZ = "/repo";
 const LANE: Entorno = {};
 const ORQUESTADOR: Entorno = { CONTROL_VIVO_ORQUESTADOR: "1" };
 
-function regla(comando: string, entorno = LANE): string | null {
-  const v = evaluarComando(comando, entorno);
+function regla(
+  comando: string,
+  entorno = LANE,
+  raiz: string | undefined = RAIZ,
+): string | null {
+  const v = evaluarComando(comando, entorno, raiz);
   return v.permitido ? null : v.regla;
 }
 
@@ -892,14 +896,18 @@ describe("pre-commit con cambios grandes", () => {
 
 describe("definiciones de la puerta de CI", () => {
   test("turbo.json es una guardia, como los flujos de CI", () => {
-    for (const ruta of [
-      "turbo.json",
-      "/repo/turbo.json",
-      "apps/web/turbo.json",
-    ]) {
+    for (const ruta of ["turbo.json", "/repo/turbo.json"]) {
       expect(evaluarEscritura(ruta, RAIZ, LANE).permitido).toBe(false);
       expect(evaluarEscritura(ruta, RAIZ, ORQUESTADOR).permitido).toBe(true);
     }
+    // The editor's test is exact: a package's own turbo.json is not the entry.
+    expect(evaluarEscritura("apps/web/turbo.json", RAIZ, LANE).permitido).toBe(
+      true,
+    );
+    // The shell's test on a relative word is a tail match, so it refuses.
+    expect(regla("echo '{}' > apps/web/turbo.json")).toBe(
+      "guardia-no-se-edita-sola",
+    );
     expect(regla("echo '{}' > turbo.json")).toBe("guardia-no-se-edita-sola");
     expect(regla("sed -i '' s/check/x/ turbo.json")).toBe(
       "guardia-no-se-edita-sola",
@@ -1049,6 +1057,8 @@ const GRAFIAS: [string, (ruta: string) => string][] = [
   ["prefijo ./", (r) => `./${r}`],
   ["comillas dobles", (r) => `"${r}"`],
   ["comillas simples", (r) => `'${r}'`],
+  // `scripts/datos/../guardia.ts`: the `..` sits inside the entry.
+  ["dir/../", (r) => r.replace(/[^/]+$/, (ultimo) => `datos/../${ultimo}`)],
 ];
 
 type Verbo = [string, (ruta: string, entorno: Entorno) => string | null];
@@ -1056,10 +1066,10 @@ const enShell =
   (armar: (r: string) => string) => (r: string, entorno: Entorno) =>
     regla(armar(r), entorno);
 const enEditor =
-  (herramienta: string, extra: Record<string, unknown>) =>
+  (herramienta: string, extra: Record<string, unknown>, campo = "file_path") =>
   (r: string, entorno: Entorno) => {
     const v = evaluarHerramienta(
-      { tool_name: herramienta, tool_input: { file_path: r, ...extra } },
+      { tool_name: herramienta, tool_input: { [campo]: r, ...extra } },
       RAIZ,
       entorno,
     );
@@ -1074,6 +1084,14 @@ const VERBOS: Verbo[] = [
   ["redirección", enShell((r) => `echo x > ${r}`)],
   ["Write", enEditor("Write", { content: "x" })],
   ["Edit", enEditor("Edit", { old_string: "a", new_string: "b" })],
+  [
+    "MultiEdit",
+    enEditor("MultiEdit", { edits: [{ old_string: "a", new_string: "b" }] }),
+  ],
+  [
+    "NotebookEdit",
+    enEditor("NotebookEdit", { new_source: "x" }, "notebook_path"),
+  ],
 ];
 
 /** What must be protected, typed here so that the code's set is checked against it. */
@@ -1096,15 +1114,31 @@ describe("tabla generada: rutas protegidas", () => {
     );
   });
   const casos: [string, string, string, string][] = [];
+  // A recursive delete holding `..` is refused one rule earlier, as a wide
+  // delete; the row still demands a refusal, under that rule's name.
+  const esperada = (verbo: string, grafia: string, regla: string) =>
+    grafia === "dir/../" && (verbo === "rm -rf" || verbo === "git rm -r")
+      ? "sin-borrado-amplio"
+      : regla;
   for (const ruta of DEBEN_ESTAR_PROTEGIDAS) {
     for (const [verbo] of VERBOS) {
       for (const [grafia] of GRAFIAS)
-        casos.push([ruta, verbo, grafia, "guardia-no-se-edita-sola"]);
+        casos.push([
+          ruta,
+          verbo,
+          grafia,
+          esperada(verbo, grafia, "guardia-no-se-edita-sola"),
+        ]);
     }
   }
   for (const [verbo] of VERBOS) {
     for (const [grafia] of GRAFIAS)
-      casos.push([CONTRATO_BASE, verbo, grafia, "contrato-base-intocable"]);
+      casos.push([
+        CONTRATO_BASE,
+        verbo,
+        grafia,
+        esperada(verbo, grafia, "contrato-base-intocable"),
+      ]);
   }
   const verbo = new Map(VERBOS);
   const grafia = new Map(GRAFIAS);
@@ -1115,11 +1149,137 @@ describe("tabla generada: rutas protegidas", () => {
       throw new Error("tabla");
     expect(decide(escribir(ruta), LANE)).toBe(esperada);
   });
+  // Typed numbers, not products of the arrays: removing a spelling, a verb
+  // or a path from a generating array must turn this red.
   test("cuántos casos genera la tabla", () => {
-    expect(casos.length).toBe(
-      (DEBEN_ESTAR_PROTEGIDAS.length + 1) * VERBOS.length * GRAFIAS.length,
+    expect(DEBEN_ESTAR_PROTEGIDAS.length).toBe(9);
+    expect(VERBOS.length).toBe(10);
+    expect(GRAFIAS.length).toBe(6);
+    expect(casos.length).toBe(600);
+  });
+  test("fuera de la copia de trabajo no hay guardias; dentro sí", () => {
+    expect(regla("echo x > /tmp/clon/.githooks/pre-commit")).toBeNull();
+    expect(regla("echo x > /Users/x/otro/.githooks/y")).toBeNull();
+    expect(regla("echo x > /tmp/../repo/.githooks/pre-commit")).toBe(
+      "guardia-no-se-edita-sola",
+    );
+    expect(regla("echo x > /repo/.githooks/pre-commit")).toBe(
+      "guardia-no-se-edita-sola",
+    );
+    expect(
+      evaluarEscritura("/tmp/../repo/turbo.json", RAIZ, LANE).permitido,
+    ).toBe(false);
+    expect(evaluarEscritura("/tmp/turbo.json", RAIZ, LANE).permitido).toBe(
+      true,
     );
   });
+
+  test("raíz desconocida: la cola de la ruta basta para detener", () => {
+    for (const comando of [
+      "rm -rf /tmp/clon/.github/workflows",
+      "cp turbo.json /tmp/turbo.json",
+    ]) {
+      const v = evaluarComando(comando, LANE);
+      expect(v.permitido ? null : v.regla).toBe("guardia-no-se-edita-sola");
+    }
+  });
+
+  // The mirror: a checkout that itself lives under /tmp is still guarded.
+  const ESPEJO = "/tmp/checkout";
+  const enEspejo = (herramienta: string, ruta: string, entorno = LANE) => {
+    const v = evaluarHerramienta(
+      herramienta === "Bash"
+        ? { tool_name: "Bash", tool_input: { command: `echo x > ${ruta}` } }
+        : {
+            tool_name: herramienta,
+            tool_input: { file_path: ruta, content: "x" },
+          },
+      ESPEJO,
+      entorno,
+    );
+    return v.permitido ? null : v.regla;
+  };
+  const espejo: [string, string, string | null][] = [];
+  for (const herramienta of ["Bash", "Write"]) {
+    espejo.push(
+      [
+        herramienta,
+        `${ESPEJO}/.githooks/pre-commit`,
+        "guardia-no-se-edita-sola",
+      ],
+      [herramienta, "/tmp/otro/.githooks/pre-commit", null],
+      [herramienta, `${ESPEJO}/${CONTRATO_BASE}`, "contrato-base-intocable"],
+      [herramienta, `/tmp/otro/${CONTRATO_BASE}`, null],
+      [
+        herramienta,
+        `/tmp/otro/../checkout/turbo.json`,
+        "guardia-no-se-edita-sola",
+      ],
+      [herramienta, `${ESPEJO}/../otro/turbo.json`, null],
+    );
+  }
+  test.each(
+    espejo,
+  )("raíz %s bajo /tmp: %s → %p", (herramienta, ruta, esperada) => {
+    expect(enEspejo(herramienta, ruta)).toBe(esperada);
+  });
+  test("cuántas filas tiene el espejo", () => expect(espejo.length).toBe(12));
+
+  test("el editor es exacto; el shell compara la cola de la palabra", () => {
+    const editor = (ruta: string) =>
+      evaluarHerramienta(
+        { tool_name: "Write", tool_input: { file_path: ruta, content: "x" } },
+        RAIZ,
+        LANE,
+      ).permitido;
+    expect(editor("/repo/settings.json")).toBe(true);
+    expect(editor("/repo/workflows/x.ts")).toBe(true);
+    expect(editor("/repo/apps/web/scripts/guardia.ts")).toBe(true);
+    expect(editor("/repo/.claude/settings.json")).toBe(false);
+    expect(editor("/repo/.github/workflows/x.yml")).toBe(false);
+    expect(regla("touch settings.json")).toBe("guardia-no-se-edita-sola");
+    expect(regla("echo x > workflows/x.yml")).toBe("guardia-no-se-edita-sola");
+  });
+
+  test("un .. dentro de una ruta relativa no la saca de la guardia", () => {
+    expect(regla("rm scripts/datos/../guardia.ts")).toBe(
+      "guardia-no-se-edita-sola",
+    );
+    expect(regla("echo x > scripts/datos/../guardia.ts")).toBe(
+      "guardia-no-se-edita-sola",
+    );
+    expect(regla("rm .github/x/../workflows/ci.yml")).toBe(
+      "guardia-no-se-edita-sola",
+    );
+    expect(
+      regla("rm packages/kernel/x/../migrations/001_base.sql", ORQUESTADOR),
+    ).toBe("contrato-base-intocable");
+    // A .. that leaves the path keeps it out: `scripts/../otro.ts` is `otro.ts`.
+    expect(regla("rm scripts/../otro.ts")).toBeNull();
+  });
+
+  test("raíz bajo /tmp: el contrato base no cede ni al orquestador", () => {
+    for (const herramienta of ["Bash", "Write"])
+      expect(
+        enEspejo(herramienta, `${ESPEJO}/${CONTRATO_BASE}`, ORQUESTADOR),
+      ).toBe("contrato-base-intocable");
+  });
+  test("una raíz enlazada: la ruta real también está dentro", () => {
+    const real = carpeta("real");
+    mkdirSync(join(real, "checkout"));
+    const enlace = join(carpeta("enlace"), "e");
+    symlinkSync(real, enlace);
+    const raiz = join(enlace, "checkout");
+    const destino = join(real, "checkout", ".githooks", "pre-commit");
+    expect(regla(`echo x > ${destino}`, LANE, raiz)).toBe(
+      "guardia-no-se-edita-sola",
+    );
+    expect(evaluarEscritura(destino, raiz, LANE).permitido).toBe(false);
+    expect(
+      regla(`echo x > ${join(real, "otro", ".githooks", "x")}`, LANE, raiz),
+    ).toBeNull();
+  });
+
   test("el orquestador sí edita las guardias, pero no el contrato base", () => {
     for (const ruta of DEBEN_ESTAR_PROTEGIDAS) {
       expect(regla(`rm -rf ${ruta}/`, ORQUESTADOR)).toBeNull();
@@ -1177,8 +1337,9 @@ describe("tabla generada: ruta de hooks y empuje forzado", () => {
   test.each(empujes)("detiene: %s", (comando) =>
     expect(regla(comando)).toBe("sin-force-push"));
 
+  const DESTINOS_MAIN = ["main", "HEAD:main", "refs/heads/main"];
   const aMain: string[] = [];
-  for (const destino of ["main", "HEAD:main", "refs/heads/main"]) {
+  for (const destino of DESTINOS_MAIN) {
     for (const comillas of COMILLAS)
       aMain.push(`git push origin ${comillas(destino)}`);
   }
@@ -1186,10 +1347,14 @@ describe("tabla generada: ruta de hooks y empuje forzado", () => {
     expect(regla(comando)).toBe("main-solo-por-pr"));
 
   test("cuántos casos generan", () => {
-    expect(hooks.length).toBe(
-      FORMAS_HOOKS.length * VALORES.length * COMILLAS.length + 4,
-    );
-    expect(empujes.length).toBe(FORZADOS.length * COMILLAS.length);
+    expect(FORMAS_HOOKS.length).toBe(5);
+    expect(VALORES.length).toBe(3);
+    expect(COMILLAS.length).toBe(3);
+    expect(hooks.length).toBe(49);
+    expect(FORZADOS.length).toBe(7);
+    expect(empujes.length).toBe(21);
+    expect(DESTINOS_MAIN.length).toBe(3);
+    expect(aMain.length).toBe(9);
   });
 });
 
@@ -1211,6 +1376,9 @@ describe("órdenes legítimas después de normalizar", () => {
     "git diff .github/workflows/",
     "git log -- scripts/guardia.ts",
     "cp turbo.json /tmp/copia.json",
+    "cp turbo.json /tmp/turbo.json",
+    "rm -rf /tmp/clon/.github/workflows",
+    "cp scripts/guardia.ts /private/tmp/guardia.ts",
     "git checkout -b feat/x",
     `DATABASE_URL=${"postgres"}://postgres:postgres@localhost:5432/postgres bun run db:migrate`,
   ];
@@ -1221,4 +1389,81 @@ describe("órdenes legítimas después de normalizar", () => {
       "sin-saltar-hooks",
     );
   });
+});
+
+describe("tabla generada: quitar del índice no es escribir", () => {
+  const rutas = [...DEBEN_ESTAR_PROTEGIDAS, CONTRATO_BASE];
+  const SOLO_INDICE: ((r: string) => string)[] = [
+    (r) => `git restore --staged ${r}`,
+    (r) => `git restore -S ${r}`,
+    (r) => `git reset -- ${r}`,
+    (r) => `git reset HEAD ${r}`,
+  ];
+  const TOCA_EL_ARBOL: ((r: string) => string)[] = [
+    (r) => `git restore ${r}`,
+    (r) => `git restore --staged --worktree ${r}`,
+    (r) => `git restore -SW ${r}`,
+  ];
+  const pasan = rutas.flatMap((r) => SOLO_INDICE.map((f) => f(r)));
+  const detenidas = rutas.flatMap((r) =>
+    TOCA_EL_ARBOL.map((f) => [
+      f(r),
+      r === CONTRATO_BASE
+        ? "contrato-base-intocable"
+        : "guardia-no-se-edita-sola",
+    ]),
+  );
+  test.each(pasan)("deja pasar: %s", (comando) =>
+    expect(regla(comando)).toBeNull());
+  test.each(detenidas)("detiene: %s", (comando, esperada) =>
+    expect(regla(comando)).toBe(esperada));
+  test("cuántos casos genera", () => {
+    expect(rutas.length).toBe(10);
+    expect(SOLO_INDICE.length).toBe(4);
+    expect(TOCA_EL_ARBOL.length).toBe(3);
+    expect(pasan.length).toBe(40);
+    expect(detenidas.length).toBe(30);
+  });
+});
+
+describe("tabla: despliegue a producción", () => {
+  const PRODUCCION = [
+    "vercel --prod",
+    "vercel --yes --prod",
+    "vercel deploy --prod",
+  ];
+  test.each(PRODUCCION)("detiene: %s", (comando) =>
+    expect(regla(comando)).toBe("despliegue-solo-orquestador"));
+  test("cuántos casos tiene", () => expect(PRODUCCION.length).toBe(3));
+});
+
+describe("tabla: cada guion de la puerta, por nombre", () => {
+  // Typed here, not read from GUIONES_DE_PUERTA: dropping a name from the
+  // code's list must turn its row red.
+  const NOMBRES = ["build", "check", "lint", "test", "typecheck"];
+  const paquete = (guiones: Record<string, string>) =>
+    `${JSON.stringify({ name: "web", scripts: guiones }, null, 2)}\n`;
+  const TODOS = Object.fromEntries(NOMBRES.map((n) => [n, `orden-${n}`]));
+  function escribir(contenido: string): boolean {
+    const raiz = carpeta("guiones");
+    mkdirSync(join(raiz, "apps", "web"), { recursive: true });
+    writeFileSync(join(raiz, "apps", "web", "package.json"), paquete(TODOS));
+    return evaluarHerramienta(
+      {
+        tool_name: "Write",
+        tool_input: { file_path: "apps/web/package.json", content: contenido },
+      },
+      raiz,
+      LANE,
+    ).permitido;
+  }
+  test.each(NOMBRES)("cambiar «%s» se rechaza", (nombre) =>
+    expect(escribir(paquete({ ...TODOS, [nombre]: "true" }))).toBe(false));
+  test.each(NOMBRES)("quitar «%s» se rechaza", (nombre) => {
+    const { [nombre]: _quitado, ...resto } = TODOS;
+    expect(escribir(paquete(resto))).toBe(false);
+  });
+  test("sin cambios en la puerta, pasa", () =>
+    expect(escribir(paquete({ ...TODOS, dev: "next dev" }))).toBe(true));
+  test("cuántos nombres tiene", () => expect(NOMBRES.length).toBe(5));
 });

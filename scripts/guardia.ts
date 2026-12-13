@@ -16,8 +16,15 @@
  * GitHub push protection and who holds the deploy and database credentials.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { basename, isAbsolute, relative, resolve } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
 
 export type Veredicto =
   | { permitido: true }
@@ -95,14 +102,22 @@ export const CONTRATO_BASE = "packages/kernel/migrations/001_base.sql";
 /**
  * One spelling per path: quotes removed, `.` segments and repeated or
  * trailing slashes dropped. `./.githooks/`, `".githooks"` and `.githooks`
- * are the same path.
+ * are the same path. In a relative path a `..` also cancels the folder
+ * before it, so `scripts/datos/../guardia.ts` is `scripts/guardia.ts`; a
+ * `..` with nothing before it to cancel stays as written. An absolute path
+ * keeps its `..`: `dentroDeRaiz` reads it both lexically and physically.
  */
 export function normalizarRuta(ruta: string): string {
   const limpia = ruta.replace(/["']/g, "").split("\\").join("/");
   const absoluta = limpia.startsWith("/");
   const partes = limpia.split("/").filter((p) => p !== "" && p !== ".");
-  const unida = partes.join("/");
-  if (absoluta) return `/${unida}`;
+  if (absoluta) return `/${partes.join("/")}`;
+  const pila: string[] = [];
+  for (const parte of partes) {
+    if (parte === ".." && pila.length > 0 && pila.at(-1) !== "..") pila.pop();
+    else pila.push(parte);
+  }
+  const unida = pila.join("/");
   return unida === "" ? "." : unida;
 }
 
@@ -131,9 +146,69 @@ function esContratoBase(ruta: string): boolean {
   return tocaEntrada(ruta, CONTRATO_BASE);
 }
 
-function rutaRelativa(ruta: string, raiz: string): string {
-  const absoluta = isAbsolute(ruta) ? ruta : resolve(raiz, ruta);
-  return relative(raiz, absoluta).split("\\").join("/");
+/**
+ * The path as the file system walks it: each existing step through its
+ * symlinks, so `..` after a link climbs from the link's target. Steps that
+ * do not exist are joined as written.
+ */
+function rutaFisica(absoluta: string): string {
+  let actual = "/";
+  for (const paso of absoluta.split("/").filter((p) => p !== "")) {
+    if (paso === "..") {
+      actual = dirname(actual);
+      continue;
+    }
+    const siguiente = join(actual, paso);
+    try {
+      actual = realpathSync(siguiente);
+    } catch {
+      actual = siguiente;
+    }
+  }
+  return actual;
+}
+
+/**
+ * Where an absolute path sits inside the checkout at `raiz`, or null when it
+ * is outside. Both the written and the physical spelling of each side are
+ * compared, and inside under any pairing counts as inside, so `/tmp` against
+ * `/private/tmp` or a symlinked folder does not move a path out.
+ */
+function dentroDeRaiz(absoluta: string, raiz: string): string | null {
+  const rutas = [resolve(absoluta), rutaFisica(absoluta)];
+  const raices = [resolve(raiz), rutaFisica(resolve(raiz))];
+  for (const r of raices) {
+    for (const a of rutas) {
+      const rel = relative(r, a);
+      if (rel === "") return ".";
+      if (rel !== ".." && !rel.startsWith("../") && !isAbsolute(rel))
+        return rel;
+    }
+  }
+  return null;
+}
+
+/**
+ * Wraps a rule on repository paths for one checkout. An absolute path is
+ * judged by where it sits in `raiz` and is not this repository's when it is
+ * outside it; a relative word keeps the tail match. With no root known, every
+ * word keeps the tail match: unknown is closed.
+ */
+function enLaRaiz(
+  toca: (ruta: string) => boolean,
+  raiz: string | undefined,
+): (ruta: string) => boolean {
+  return (ruta) => {
+    const normal = normalizarRuta(ruta);
+    if (raiz === undefined || !normal.startsWith("/")) return toca(normal);
+    const rel = dentroDeRaiz(normal, raiz);
+    return rel !== null && toca(rel);
+  };
+}
+
+/** Equal to `entrada` or inside it: the editor's test, with no tail match. */
+function igualODentro(rel: string, entrada: string): boolean {
+  return rel === entrada || rel.startsWith(`${entrada}/`);
 }
 
 export function evaluarLectura(ruta: string): Veredicto {
@@ -150,11 +225,18 @@ export function evaluarEscritura(
   if (esArchivoDeSecretos(ruta)) {
     return negar("sin-escribir-secretos", ARREGLOS.escribir);
   }
-  const rel = rutaRelativa(normalizarRuta(ruta), raiz);
-  if (esContratoBase(rel)) {
+  // The editor names one file by its full path, so its test is exact: equal
+  // to an entry or inside it, within the checkout. Kept unresolved here:
+  // `dentroDeRaiz` reads its `..` both ways.
+  const normal = normalizarRuta(ruta);
+  const absoluta = normal.startsWith("/") ? normal : `${raiz}/${normal}`;
+  const rel = dentroDeRaiz(absoluta, raiz);
+  if (rel === null) return PERMITIDO;
+  if (igualODentro(rel, CONTRATO_BASE)) {
     return negar("contrato-base-intocable", ARREGLOS.contrato);
   }
-  if (!esOrquestador(entorno) && esRutaProtegida(rel)) {
+  const protegida = RUTAS_PROTEGIDAS.some((e) => igualODentro(rel, e));
+  if (!esOrquestador(entorno) && protegida) {
     return negar("guardia-no-se-edita-sola", ARREGLOS.guardia);
   }
   return PERMITIDO;
@@ -323,8 +405,19 @@ function escribePorShell(
       (args) => args.some((a) => /^-(?!-)[A-Za-z]*i/.test(a)) && alguna(args),
     ],
     [
-      /\bgit\b[^\n;&|]*?\b(?:rm|mv|restore|checkout|apply|am)\b([^\n;&|]*)/g,
-      alguna,
+      // The verb is the first word. `git restore --staged` (or `-S`) without
+      // `--worktree` (or `-W`) only unstages: the working tree is untouched.
+      /\bgit\b[^\n;&|]*?\b((?:rm|mv|restore|checkout|apply|am)\b[^\n;&|]*)/g,
+      ([verbo, ...args]) => {
+        const indice = args.some(
+          (a) => a === "--staged" || /^-(?!-)[A-Za-z]*S/.test(a),
+        );
+        const arbol = args.some(
+          (a) => a === "--worktree" || /^-(?!-)[A-Za-z]*W/.test(a),
+        );
+        if (verbo === "restore" && indice && !arbol) return false;
+        return alguna(args);
+      },
     ],
     [
       // cp writes only its last argument.
@@ -346,8 +439,9 @@ function escribePorShell(
   return false;
 }
 
-const DESPLIEGA =
-  /(?<![\w./-])vercel\s+(?:deploy|--prod|promote|rollback|redeploy|env|link|pull|alias|domains|remove|rm)\b|(?<![\w./-])vercel\s*(?:$|[;&|)\n'"])/;
+const DESPLIEGA = new RegExp(
+  String.raw`(?<![\w./-])vercel\s+(?:deploy|--prod|promote|rollback|redeploy|env|link|pull|alias|domains|remove|rm)\b|(?<![\w./-])vercel\s*(?:$|[;&|)\n'"])|(?<![\w./-])vercel\b${T}\s--prod\b`,
+);
 const FUSIONA = new RegExp(String.raw`\bgh\b${T}\bpr\s+merge\b`);
 const MIGRA = new RegExp(
   String.raw`\b(?:bun|npm|pnpm|yarn)\b${T}\bdb:(?:migrate|seed)\b|\b(?:bun|node|npx|bunx|tsx)\b${T}scripts\/(?:migrate|seed)\.ts\b`,
@@ -361,7 +455,8 @@ type ReglaDeComando = {
   arreglo: string;
   /** Read by everyone, or only outside the orchestrator session. */
   soloCarriles?: true;
-  detiene: (texto: string) => boolean;
+  /** `raiz` is the checkout the guard runs for, when known. */
+  detiene: (texto: string, raiz?: string) => boolean;
 };
 
 const alguno = (patrones: RegExp[], texto: string) =>
@@ -420,13 +515,13 @@ const REGLAS_DE_COMANDO: ReglaDeComando[] = [
   {
     regla: "contrato-base-intocable",
     arreglo: ARREGLOS.contrato,
-    detiene: (t) => escribePorShell(t, esContratoBase),
+    detiene: (t, raiz) => escribePorShell(t, enLaRaiz(esContratoBase, raiz)),
   },
   {
     regla: "guardia-no-se-edita-sola",
     arreglo: ARREGLOS.guardia,
     soloCarriles: true,
-    detiene: (t) => escribePorShell(t, esRutaProtegida),
+    detiene: (t, raiz) => escribePorShell(t, enLaRaiz(esRutaProtegida, raiz)),
   },
   {
     regla: "despliegue-solo-orquestador",
@@ -442,12 +537,13 @@ const REGLAS_DE_COMANDO: ReglaDeComando[] = [
 export function evaluarComando(
   comando: string,
   entorno: Entorno = process.env,
+  raiz?: string,
 ): Veredicto {
   const formas = [comando, normalizarComando(comando)];
   const orquestador = esOrquestador(entorno);
   for (const r of REGLAS_DE_COMANDO) {
     if (r.soloCarriles && orquestador) continue;
-    if (formas.some((forma) => r.detiene(forma))) {
+    if (formas.some((forma) => r.detiene(forma, raiz))) {
       return negar(r.regla, r.arreglo);
     }
   }
@@ -643,7 +739,7 @@ export function evaluarHerramienta(
       const comando = texto(entrada.command);
       return comando === null
         ? CARGA_INVALIDA
-        : evaluarComando(comando, entorno);
+        : evaluarComando(comando, entorno, raiz);
     }
     case "Read": {
       const ruta = texto(entrada.file_path);
