@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -99,7 +106,6 @@ test("sanearContratos sustituye jurídicos no verificados o con documento y cons
   expect(res.contratos[3].proveedor.id).toBe("900123456");
   expect(JSON.stringify(res.contratos)).not.toContain("CC-12345");
 
-  // Con conjunto RUES: un NIT ausente del registro también se sustituye
   const conRegistro = sanearContratos(
     [
       {
@@ -118,25 +124,42 @@ test("sanearContratos sustituye jurídicos no verificados o con documento y cons
   expect(conRegistro.contratos[1].proveedor.id).toBe("900123456");
 });
 
+test("sanearContratos no colapsa contratos distintos con proveedor.id vacío o en blanco", () => {
+  const res = sanearContratos([
+    {
+      id: "CO1.PCCNTR.002",
+      proveedor: { tipo: "natural", id: "", nombre: "PERSONA B" },
+    },
+    {
+      id: "CO1.PCCNTR.001",
+      proveedor: { tipo: "natural", id: "   ", nombre: "PERSONA A" },
+    },
+  ]);
+  expect(res.reemplazados).toBe(2);
+  expect(res.proveedoresUnicos).toBe(2);
+  expect(res.contratos[1].proveedor.id).toBe("persona-1");
+  expect(res.contratos[0].proveedor.id).toBe("persona-2");
+  expect(res.contratos[0].proveedor.id).not.toBe(res.contratos[1].proveedor.id);
+});
+
 test("sanearDirectorio rechaza publicacion.json malformado y deja contratos.json idéntico byte a byte", async () => {
   for (const contenidoPublicacion of ["{", "{}"]) {
     const dir = await mkdtemp(join(tmpdir(), "cv-sanear-bad-"));
     try {
-      const contratosOriginal =
-        JSON.stringify(
-          [
-            {
-              id: "CO1.PCCNTR.001",
-              proveedor: {
-                tipo: "natural",
-                id: "secop-7000001",
-                nombre: "ANA",
-              },
+      const contratosOriginal = `${JSON.stringify(
+        [
+          {
+            id: "CO1.PCCNTR.001",
+            proveedor: {
+              tipo: "natural",
+              id: "secop-7000001",
+              nombre: "ANA",
             },
-          ],
-          null,
-          2,
-        ) + "\n";
+          },
+        ],
+        null,
+        2,
+      )}\n`;
       await writeFile(join(dir, "contratos.json"), contratosOriginal, "utf8");
       await writeFile(join(dir, "proveedores.json"), "[]\n", "utf8");
       await writeFile(
@@ -155,6 +178,51 @@ test("sanearDirectorio rechaza publicacion.json malformado y deja contratos.json
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  }
+});
+
+test("sanearDirectorio revierte publicacion.json si falla el segundo rename sobre contratos.json", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "cv-sanear-rb-"));
+  try {
+    const contratosOriginal = `${JSON.stringify(
+      [
+        {
+          id: "CO1.PCCNTR.001",
+          proveedor: { tipo: "natural", id: "secop-7000001", nombre: "ANA" },
+        },
+      ],
+      null,
+      2,
+    )}\n`;
+    const publicacionOriginal = `${JSON.stringify(
+      { algoritmo: "sha256", archivos: { "contratos.json": "huella-previa" } },
+      null,
+      2,
+    )}\n`;
+    await writeFile(join(dir, "contratos.json"), contratosOriginal, "utf8");
+    await writeFile(join(dir, "proveedores.json"), "[]\n", "utf8");
+    await writeFile(join(dir, "publicacion.json"), publicacionOriginal, "utf8");
+
+    await expect(
+      sanearDirectorio(dir, {
+        renombrar: async (origen, destino) => {
+          if (destino.endsWith("contratos.json")) {
+            throw new Error("fallo simulado al renombrar contratos.json");
+          }
+          await rename(origen, destino);
+        },
+      }),
+    ).rejects.toThrow("fallo simulado al renombrar contratos.json");
+
+    expect(await readFile(join(dir, "contratos.json"), "utf8")).toBe(
+      contratosOriginal,
+    );
+    expect(await readFile(join(dir, "publicacion.json"), "utf8")).toBe(
+      publicacionOriginal,
+    );
+    expect((await readdir(dir)).filter((f) => f.includes(".tmp."))).toEqual([]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 });
 

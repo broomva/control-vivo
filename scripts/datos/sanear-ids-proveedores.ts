@@ -51,11 +51,17 @@ export interface ContratoConProveedor {
   [clave: string]: unknown;
 }
 
+function claveNoVerificada(contrato: ContratoConProveedor): string {
+  const limpio = contrato.proveedor.id.trim();
+  return limpio || contrato.id;
+}
+
 /**
  * Reemplaza en un corte de contratos todo `proveedor.id` que no corresponda a
  * una persona jurídica verificada según `esProveedorJuridicoVerificado` (el
  * mismo predicado usado por la exportación OCDS) por un ordinal opaco
- * `persona-<n>` ordenado por primer contrato.
+ * `persona-<n>` ordenado por primer contrato. Si `proveedor.id` está vacío o en
+ * blanco, se usa `c.id` como clave para no colapsar contratos distintos.
  */
 export function sanearContratos<T extends ContratoConProveedor>(
   contratos: readonly T[],
@@ -64,14 +70,14 @@ export function sanearContratos<T extends ContratoConProveedor>(
   const entradas: Array<{ contratoId: string; clave: string }> = [];
   for (const c of contratos) {
     if (!esProveedorJuridicoVerificado(c.proveedor, nitsVerificados)) {
-      entradas.push({ contratoId: c.id, clave: c.proveedor.id });
+      entradas.push({ contratoId: c.id, clave: claveNoVerificada(c) });
     }
   }
   const mapa = asignarIdsOpacosProveedores(entradas);
   let reemplazados = 0;
   const saneados = contratos.map((c) => {
     if (esProveedorJuridicoVerificado(c.proveedor, nitsVerificados)) return c;
-    const nuevoId = mapa.get(c.proveedor.id);
+    const nuevoId = mapa.get(claveNoVerificada(c));
     if (!nuevoId) return c;
     reemplazados += 1;
     return {
@@ -97,18 +103,27 @@ function esObjetoPlano(valor: unknown): valor is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
+export interface OpcionesSanearDirectorio {
+  renombrar?: (origen: string, destino: string) => Promise<void>;
+}
+
 /**
  * Lee y valida `contratos.json`, `proveedores.json` y `publicacion.json` antes
  * de escribir nada, genera ambos archivos en temporales del mismo directorio y
- * los reemplaza por `rename` (`contratos.json` al final). Cualquier error de
- * lectura, parseo o escritura deja los originales intactos.
+ * los reemplaza por `rename` (`contratos.json` al final). Si falla el segundo
+ * `rename`, revierte `publicacion.json` a su contenido original y limpia los
+ * temporales para dejar ambos archivos intactos.
  */
-export async function sanearDirectorio(directorio: string): Promise<{
+export async function sanearDirectorio(
+  directorio: string,
+  opciones: OpcionesSanearDirectorio = {},
+): Promise<{
   contratosTotal: number;
   reemplazados: number;
   cambiados: number;
   proveedoresUnicos: number;
 }> {
+  const renombrar = opciones.renombrar ?? rename;
   const rutaContratos = join(directorio, "contratos.json");
   const rutaProveedores = join(directorio, "proveedores.json");
   const rutaPublicacion = join(directorio, "publicacion.json");
@@ -164,15 +179,29 @@ export async function sanearDirectorio(directorio: string): Promise<{
   const sufijo = `${process.pid}.${randomUUID()}`;
   const tmpPublicacion = join(directorio, `.publicacion.json.tmp.${sufijo}`);
   const tmpContratos = join(directorio, `.contratos.json.tmp.${sufijo}`);
+  const tmpRollback = join(directorio, `.publicacion.rollback.tmp.${sufijo}`);
+  let publicacionReemplazada = false;
   try {
     await writeFile(tmpPublicacion, textoPublicacion, "utf8");
     await writeFile(tmpContratos, textoContratos, "utf8");
-    await rename(tmpPublicacion, rutaPublicacion);
-    await rename(tmpContratos, rutaContratos);
+    await renombrar(tmpPublicacion, rutaPublicacion);
+    publicacionReemplazada = true;
+    await renombrar(tmpContratos, rutaContratos);
   } catch (error) {
+    if (publicacionReemplazada) {
+      try {
+        await writeFile(tmpRollback, crudoPublicacion, "utf8");
+        await rename(tmpRollback, rutaPublicacion);
+      } catch {
+        await writeFile(rutaPublicacion, crudoPublicacion, "utf8").catch(
+          () => {},
+        );
+      }
+    }
     await Promise.all([
       rm(tmpPublicacion, { force: true }),
       rm(tmpContratos, { force: true }),
+      rm(tmpRollback, { force: true }),
     ]);
     throw error;
   }
