@@ -58,56 +58,76 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
             </button>
           ))}
         </div>
-        <span>Ubicaciones ilustrativas</span>
+        {puntos.length > 0 && <span>Ubicaciones ilustrativas</span>}
       </div>
       <div className="escena">
         <div className="mapa trama">
-          {/* biome-ignore lint/a11y/useSemanticElements: Los botones del mapa requieren un grupo SVG, no un fieldset HTML. */}
-          <svg
-            role="group"
-            viewBox="-8 0 510 574"
-            aria-label="Colombia por departamento"
-          >
-            {lugares.map(([d, path]) => (
-              <path key={d} d={path} fill="var(--tenue)" />
-            ))}
-            {puntos.map((m) => {
-              const punto = ubicacion(m);
-              if (!punto) return null;
-              const niveles = porLugar(m).map((a) => a.nivel);
-              const clase = incidentes
-                ? niveles.includes("bloqueo")
-                  ? "bloqueo"
-                  : niveles.includes("revision")
-                    ? "revision"
-                    : ""
-                : "ok";
-              return (
-                // biome-ignore lint/a11y/useSemanticElements: El mapa usa controles en coordenadas SVG.
-                <circle
-                  key={m + capa}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={m}
-                  aria-pressed={municipio === m}
-                  className={clase}
-                  cx={punto.x}
-                  cy={punto.y}
-                  r={municipio === m ? 9 : 6}
-                  fill="currentColor"
-                  onClick={() => elegir(m)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      elegir(m);
-                    }
-                  }}
-                >
-                  <title>{m}</title>
-                </circle>
-              );
-            })}
-          </svg>
+          {puntos.length === 0 ? (
+            <div
+              className="grid min-h-48 place-content-center gap-2 p-6 text-center lg:min-h-80"
+              aria-live="polite"
+            >
+              <h2>
+                {municipios.length
+                  ? "Sin coordenadas verificables"
+                  : "Sin registros para ubicar"}
+              </h2>
+              <p className="mx-auto max-w-sm text-sm text-tinta-suave">
+                {municipios.length
+                  ? "El mapa no puede ubicar estos registros. Selecciona un municipio para consultar el detalle."
+                  : "Esta capa todavía no tiene datos para mostrar en el mapa."}
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* biome-ignore lint/a11y/useSemanticElements: Los botones del mapa requieren un grupo SVG, no un fieldset HTML. */}
+              <svg
+                role="group"
+                viewBox="-8 0 510 574"
+                aria-label="Colombia por departamento"
+              >
+                {lugares.map(([d, path]) => (
+                  <path key={d} d={path} fill="var(--tenue)" />
+                ))}
+                {puntos.map((m) => {
+                  const punto = ubicacion(m);
+                  if (!punto) return null;
+                  const niveles = porLugar(m).map((a) => a.nivel);
+                  const clase = incidentes
+                    ? niveles.includes("bloqueo")
+                      ? "bloqueo"
+                      : niveles.includes("revision")
+                        ? "revision"
+                        : ""
+                    : "ok";
+                  return (
+                    // biome-ignore lint/a11y/useSemanticElements: El mapa usa controles en coordenadas SVG.
+                    <circle
+                      key={m + capa}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={m}
+                      aria-pressed={municipio === m}
+                      className={clase}
+                      cx={punto.x}
+                      cy={punto.y}
+                      r={municipio === m ? 9 : 6}
+                      fill="currentColor"
+                      onClick={() => elegir(m)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          elegir(m);
+                        }
+                      }}
+                    >
+                      <title>{m}</title>
+                    </circle>
+                  );
+                })}
+              </svg>
+            </>
+          )}
         </div>
         <aside className="panel">
           <div key={capa} className="entrada">
@@ -117,7 +137,7 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
               <>
                 <p className="nota">
                   {incidentes
-                    ? `${porLugar(municipio).length} alertas · El punto indica el nivel más alto.`
+                    ? `${porLugar(municipio).length} alertas${ubicacion(municipio) ? " · El punto indica el nivel más alto." : ""}`
                     : `${cop(sumarCop(...asignadas.map((a) => a.montoCop)))} asignados`}
                 </p>
                 <select
@@ -129,7 +149,7 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
                     <option key={m}>{m}</option>
                   ))}
                 </select>
-                {!ubicacion(municipio) && (
+                {puntos.length > 0 && !ubicacion(municipio) && (
                   <p className="nota">Sin coordenadas verificables.</p>
                 )}
                 <ul className="lista">

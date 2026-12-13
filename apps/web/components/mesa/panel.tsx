@@ -9,14 +9,16 @@ export function Pie({
   vista = "fondo",
 }: {
   fuente: string;
-  vista?: Vista;
+  vista?: Vista | null;
 }) {
   return (
     <footer className="mv-pie">
       <span>{fuente}</span>
-      <Link prefetch={false} href={`/mesa/atlas?vista=${vista}`}>
-        Ver detalle <span aria-hidden="true">↗</span>
-      </Link>
+      {vista && (
+        <Link prefetch={false} href={`/mesa/atlas?vista=${vista}`}>
+          Ver detalle <span aria-hidden="true">↗</span>
+        </Link>
+      )}
     </footer>
   );
 }
@@ -41,7 +43,7 @@ export function Panel({
   id: string;
   titulo: string;
   fuente: string;
-  vista?: Vista;
+  vista?: Vista | null;
   clase?: string;
   children: ReactNode;
 }) {

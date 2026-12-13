@@ -1,6 +1,6 @@
 {
   "corteDatos": "2026-12-12",
-  "motorCommit": "608f071c1cf1537e3377aa034442cdb4be898115",
+  "motorCommit": "e77c81783f38ef0fe0cb400d4665a7f4a245cfad",
   "rubrosHuella": "ba7114fb9271d318e9b5cc9b007473d7408c6a48",
   "totales": {
     "contratos": 979,
@@ -9,8 +9,8 @@
     "revision": {
       "n": 30,
       "valorCop": "3930357993",
-      "soloPorDatoNoPublico": { "n": 8, "valorCop": "1058475948" },
-      "porRegla": { "n": 22, "valorCop": "2871882045" }
+      "soloPorDatoNoPublico": { "n": 9, "valorCop": "1178375948" },
+      "porRegla": { "n": 21, "valorCop": "2751982045" }
     },
     "bloqueados": { "n": 13, "valorCop": "17849164830" },
     "noEvaluados": {
@@ -34,8 +34,8 @@
     {
       "codigo": "PROVEEDOR_ACTIVIDAD_AJENA",
       "origen": "regla",
-      "n": 22,
-      "valorCop": "2871882045"
+      "n": 21,
+      "valorCop": "2751982045"
     },
     {
       "codigo": "PROVEEDOR_SOBRE_MAXIMO",
@@ -2545,7 +2545,7 @@
       "rubro": "ESCOMBROS",
       "senalesRegistro": [],
       "decision": "revision",
-      "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
+      "alertas": ["PROVEEDOR_EN_REVISION"]
     },
     {
       "id": "CO1.PCCNTR.9932617",

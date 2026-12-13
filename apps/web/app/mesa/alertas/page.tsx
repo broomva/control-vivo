@@ -1,13 +1,17 @@
-import { ListaDatos } from "@/components/datos";
-import { InsigniaNivel } from "@/components/nivel";
+import { AlertasPorOrigen } from "@/components/mesa/alertas";
 import { Refrescar } from "@/components/refrescar";
-import { formatearFecha } from "@/lib/formato";
+import { expedientesDeAlertas } from "@/lib/alertas-mesa";
+import { instantanea } from "@/lib/atlas/instantanea";
 import { leerAlertas } from "@/lib/lecturas";
 import { sesionMesa } from "@/lib/mesa";
 
 export default async function Alertas() {
   const sesion = await sesionMesa();
-  const { filas: alertas, total } = await leerAlertas(sesion.workspaceId);
+  const [{ filas: alertas, total }, expedientes, corte] = await Promise.all([
+    leerAlertas(sesion.workspaceId),
+    expedientesDeAlertas(sesion.workspaceId),
+    instantanea(),
+  ]);
   const leidoEn = new Date().toISOString();
   return (
     <main className="flex flex-col gap-6">
@@ -19,8 +23,8 @@ export default async function Alertas() {
           <span className="text-[14px] text-tinta-suave">
             {total} abiertas
             {total > alertas.length
-              ? `; se muestran las ${alertas.length} más recientes.`
-              : ", la más reciente primero."}
+              ? ` · Se muestran las ${alertas.length} más recientes.`
+              : " · Las más recientes primero en cada grupo."}
           </span>
         </div>
         <Refrescar leidoEn={leidoEn} />
@@ -28,35 +32,20 @@ export default async function Alertas() {
       {alertas.length === 0 ? (
         <p className="text-tinta-suave">No hay alertas abiertas.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-linea border-y border-linea">
-          {alertas.map((alerta) => (
-            <li key={alerta.id} className="flex flex-col gap-2 py-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <InsigniaNivel nivel={alerta.nivel} />
-                {alerta.codigo === "AGENTE_MENSAJE" ? (
-                  <span className="rounded bg-fondo-tenue px-2 py-0.5 font-mono text-[12px] font-medium text-tinta">
-                    Mensaje
-                    {typeof alerta.datos?.canal === "string"
-                      ? ` · ${alerta.datos.canal}`
-                      : ""}
-                    {typeof alerta.datos?.direccion === "string"
-                      ? ` · ${alerta.datos.direccion}`
-                      : ""}
-                  </span>
-                ) : null}
-                <span className="font-mono text-[13px] font-medium">
-                  {alerta.codigo}
-                </span>
-                <span className="font-mono text-[12px] text-tinta-tenue">
-                  {formatearFecha(alerta.creadoEn)}
-                  {alerta.actionId ? ` · ${alerta.actionId}` : ""}
-                </span>
-              </div>
-              <p className="text-[16px]">{alerta.mensaje}</p>
-              <ListaDatos datos={alerta.datos} />
-            </li>
-          ))}
-        </ul>
+        <>
+          {expedientes.size > 0 && corte && (
+            <p className="rounded-lg bg-tenue px-4 py-3 text-sm">
+              <strong>Reproducción del motor</strong> · Contratos reales de
+              SECOP II al {corte.meta.corteDatos}. Las alertas indican qué
+              verificar y los bloqueos corresponden a la simulación.
+            </p>
+          )}
+          <AlertasPorOrigen
+            alertas={alertas}
+            expedientes={expedientes}
+            contratos={corte?.contratos ?? []}
+          />
+        </>
       )}
     </main>
   );
