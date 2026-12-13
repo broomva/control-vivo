@@ -4,7 +4,7 @@ import {
   type Tablero,
   type TableroRubro,
 } from "@control-vivo/ontology";
-import { conInstantanea } from "./db";
+import { conInstantanea, type Tx } from "./db";
 import { totalesFacturados } from "./lecturas/facturado";
 
 /** El cuadre por rubro, recalculado desde el total vigente en cada lectura. */
@@ -12,7 +12,15 @@ export async function leerTablero(
   workspaceId: string,
 ): Promise<Tablero | undefined> {
   // Una sola instantánea: el cuadre por rubro y lo facturado son del mismo momento.
-  return conInstantanea(async (tx) => {
+  return conInstantanea((tx) => leerTableroEn(tx, workspaceId));
+}
+
+/** El tablero dentro de la transacción (e instantánea) de quien llama. */
+export async function leerTableroEn(
+  tx: Tx,
+  workspaceId: string,
+): Promise<Tablero | undefined> {
+  {
     const ws = await tx.query<{
       id: string;
       nombre: string;
@@ -82,5 +90,5 @@ export async function leerTablero(
       alertasAbiertas: Number(alertas.rows[0].total),
       actualizadoEn: new Date().toISOString(),
     };
-  });
+  }
 }

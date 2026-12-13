@@ -647,14 +647,17 @@ describe("constancia y seguimiento del aporte", () => {
       montoCop: "5000000",
       soporte: "Soporte de prueba de tipos",
     });
+    // Todo atado al esquema de esta prueba, no al que esté vigente en el proceso.
+    const actoresDePrueba = `"${base.esquema}".actores`;
     const check = await conTransaccion(async (tx) => {
       const { rows } = await tx.query<{ nombre: string; definicion: string }>(
         `select c.conname as nombre, pg_get_constraintdef(c.oid) as definicion
            from pg_constraint c
            join pg_class t on t.oid = c.conrelid
            join pg_namespace n on n.oid = t.relnamespace
-          where n.nspname = current_schema() and t.relname = 'actores'
+          where n.nspname = $1 and t.relname = 'actores'
             and c.contype = 'c' and pg_get_constraintdef(c.oid) like '%tipo%'`,
+        [base.esquema],
       );
       return { confirmar: false, valor: rows };
     });
@@ -671,10 +674,13 @@ describe("constancia y seguimiento del aporte", () => {
       "persona_juridica",
     ];
     const decisiones: boolean[] = [];
-    await sql(`alter table actores drop constraint ${restriccion}`, []);
+    await sql(
+      `alter table ${actoresDePrueba} drop constraint "${restriccion}"`,
+      [],
+    );
     try {
       for (const tipo of tipos) {
-        await sql("update actores set tipo = $2 where id = $1", [
+        await sql(`update ${actoresDePrueba} set tipo = $2 where id = $1`, [
           actorId,
           tipo,
         ]);
@@ -710,9 +716,11 @@ describe("constancia y seguimiento del aporte", () => {
         });
       }
     } finally {
-      await sql("update actores set tipo = 'ong' where id = $1", [actorId]);
+      await sql(`update ${actoresDePrueba} set tipo = 'ong' where id = $1`, [
+        actorId,
+      ]);
       await sql(
-        `alter table actores add constraint ${restriccion} ${definicion}`,
+        `alter table ${actoresDePrueba} add constraint "${restriccion}" ${definicion}`,
         [],
       );
     }
