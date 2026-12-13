@@ -1,7 +1,13 @@
 import { expect, spyOn, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Emergencia } from "@/components/atlas/emergencia";
 import { Fondos } from "@/components/atlas/fondos";
+import {
+  SIN_MEDIDA_DEL_RETO,
+  SinMedidaDelReto,
+} from "@/components/atlas/meta-del-reto";
 import { Registros } from "@/components/atlas/registros";
 import {
   contratosDeProveedores,
@@ -581,4 +587,15 @@ test("un proveedor con nota y señales se identifica una sola vez en el panel", 
   expect(html).toContain("Registro consultado.");
   expect(html).toContain(empresa.senales[0].detalle);
   expect(html).toContain("Las señales orientan");
+});
+
+test("el Atlas dice que la meta del reto no se mide en los registros públicos y enlaza la Vista ciudadana", () => {
+  const html = renderToStaticMarkup(<SinMedidaDelReto />);
+  expect(html).toContain(SIN_MEDIDA_DEL_RETO);
+  expect(html).toContain('href="/#vista"');
+  const pagina = readFileSync(
+    join(import.meta.dir, "../../app/atlas/page.tsx"),
+    "utf8",
+  );
+  expect(pagina).toContain("<SinMedidaDelReto />");
 });

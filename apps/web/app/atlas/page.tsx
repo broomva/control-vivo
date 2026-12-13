@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Ciudadana } from "@/components/atlas/ciudadana";
 import { Fondos } from "@/components/atlas/fondos";
+import { SinMedidaDelReto } from "@/components/atlas/meta-del-reto";
 import { Territorio } from "@/components/atlas/territorio";
 import { internas, Vistas } from "@/components/atlas/vistas";
 import { instantanea } from "@/lib/atlas/instantanea";
@@ -59,6 +60,7 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
                 })}
                 Corte {datos.meta.corteDatos.slice(0, 10)}
               </p>
+              <SinMedidaDelReto />
             </>
           )
         }
