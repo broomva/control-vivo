@@ -27,7 +27,7 @@ export interface EnlaceAgente {
 function ruta(enlace: EnlaceAgente): string {
   switch (enlace.kind) {
     case "vista":
-      return "/#vista";
+      return "/vista#vista";
     case "vista_rubro":
       return enlaceVista({ rubro: enlace.key ?? undefined });
     case "atlas":
