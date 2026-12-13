@@ -139,3 +139,26 @@ test("un campo de entidad que solo contiene dígitos no se usa como nombre", asy
   );
   expect(publico.flujo.nodos[0].etiqueta).toBe("Sin nombre publicado");
 });
+
+import { cargarRuta, huellaRuta } from "@/components/mesa/recorrido";
+
+test("el desglose exige el mismo corte, total y contratos que el tablero", async () => {
+  const corte = await instantanea();
+  if (!corte) throw Error("Falta el corte");
+  const datos = nombresPublicos(corte);
+  expect((await cargarRuta(huellaRuta(datos)))?.total).toBe(
+    datos.meta.totales.valorCop,
+  );
+  for (const otro of [
+    { ...datos, meta: { ...datos.meta, corteDatos: "otro corte" } },
+    {
+      ...datos,
+      meta: {
+        ...datos.meta,
+        totales: { ...datos.meta.totales, valorCop: "1" },
+      },
+    },
+    { ...datos, contratos: datos.contratos.slice(1) },
+  ])
+    expect((await cargarRuta(huellaRuta(otro))) === null).toBe(true);
+});

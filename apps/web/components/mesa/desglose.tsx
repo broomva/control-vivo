@@ -38,7 +38,8 @@ export function Desglose({ cargar }: { cargar: () => Promise<Datos | null> }) {
       {pendiente && <p aria-live="polite">Consultando el flujo…</p>}
       {error && (
         <p role="alert">
-          No se pudo cargar el flujo.{" "}
+          No se pudo cargar el flujo de este corte. Si el corte cambió,
+          actualiza la página.{" "}
           <button type="button" className="mv-accion" onClick={consultar}>
             Reintentar
           </button>

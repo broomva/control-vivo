@@ -15,9 +15,10 @@ export function CupoSimulado({
   bases: { semana: string; valor: string }[];
   rubros: { nombre: string; bps: number }[];
 }) {
-  const [indice, cambiar] = useState(bases.length - 1);
+  const [seleccion, cambiar] = useState(bases.length - 1);
   const [rubro, elegir] = useState(0);
   if (!bases.length || !rubros.length) return null;
+  const indice = indiceActivo(seleccion, bases.length);
   const { bps } = rubros[rubro] ?? rubros[0];
   const serie = bases.map(({ valor, semana }) => ({
     semana,
@@ -25,7 +26,7 @@ export function CupoSimulado({
     tope: String(topeCop(BigInt(valor), bps)),
   }));
   const final = serie[serie.length - 1];
-  const actual = serie[indice] ?? final;
+  const actual = serie[indice];
   return (
     <div className="mv-simulador">
       <div>
@@ -79,4 +80,8 @@ export function CupoSimulado({
       </div>
     </div>
   );
+}
+
+export function indiceActivo(seleccion: number, cantidad: number) {
+  return Math.max(0, Math.min(seleccion, cantidad - 1));
 }

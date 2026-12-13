@@ -1,6 +1,6 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { enlacePublico } from "@/lib/atlas/sismo";
 import { formatearCop } from "@/lib/formato";
 
@@ -38,10 +38,14 @@ export function Contratos({
     cambiarDesde(0);
   }, [consultaUrl]);
 
+  const primeraActual = useEffectEvent(() => primera);
+  const cargarPagina = useEffectEvent((texto: string, inicio: number) =>
+    cargar(texto, inicio),
+  );
   useEffect(() => {
     fallo(false);
     if (!desde && consulta === inicial) {
-      guardar(primera);
+      guardar(primeraActual());
       esperar(false);
       return;
     }
@@ -50,7 +54,7 @@ export function Contratos({
     const reloj = setTimeout(
       async () => {
         try {
-          const datos = await cargar(consulta, desde);
+          const datos = await cargarPagina(consulta, desde);
           if (!vigente) return;
           if (!datos) throw Error();
           guardar((previa) =>
@@ -74,7 +78,7 @@ export function Contratos({
       vigente = false;
       clearTimeout(reloj);
     };
-  }, [consulta, desde, inicial, primera, cargar, intento]);
+  }, [consulta, desde, inicial, intento]);
   const { total, filas, agotada } = pagina;
   const ocultarLista = !desde && (pendiente || error);
   return (

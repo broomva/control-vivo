@@ -243,7 +243,7 @@ export async function Control({
         )}
       </header>
       {decisiones}
-      {simulacion && bases.length > 0 && (
+      {bases.length > 0 && (
         <Panel
           id="cupo-simulado"
           titulo="¿Cómo cambia el cupo?"

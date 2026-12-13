@@ -184,3 +184,14 @@ test("sin sedes, el índice omite el enlace al panel de territorio", async () =>
   expect(html).not.toContain('id="territorio"');
   expect(html).not.toContain('href="#territorio"');
 });
+
+test("el cupo depende de las bases semanales aunque falte la reproducción", async () => {
+  const datos = { ...(await leerCorte()), reproduccion: undefined };
+  for (const conFondo of [undefined, false, true]) {
+    const html = renderToStaticMarkup(
+      await Control({ datos, fuente: "SECOP", conFondo }),
+    );
+    expect(html.includes("¿Cómo cambia el cupo?")).toBe(!conFondo);
+    expect(html.includes("No hay una reproducción verificada")).toBeTrue();
+  }
+});

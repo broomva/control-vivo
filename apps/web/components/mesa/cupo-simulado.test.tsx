@@ -8,7 +8,7 @@ import informe from "@/public/datos/sismo/reproduccion.json";
 import { huellaRubros } from "../../../../scripts/datos/reproducir";
 import { PERFIL } from "../../../../scripts/datos/rubros";
 import { basesSemanales } from "./corte";
-import { CupoSimulado } from "./cupo-simulado";
+import { CupoSimulado, indiceActivo } from "./cupo-simulado";
 import { rubrosSimulados as rubros } from "./perfil";
 
 const cwd = process.cwd();
@@ -55,4 +55,11 @@ test("sin semanas o sin porcentajes no se presenta un tope", () => {
       <CupoSimulado bases={[{ semana: "2026-W33", valor: "1" }]} rubros={[]} />,
     ),
   ).toBe("");
+});
+
+test("la semana activa sigue dentro de la serie cuando se acorta o llega el primer corte", () => {
+  const seleccion = indiceActivo(4, 5);
+  expect(indiceActivo(seleccion, 2)).toBe(1);
+  expect(indiceActivo(-1, 3)).toBe(0);
+  expect(indiceActivo(1, 3)).toBe(1);
 });

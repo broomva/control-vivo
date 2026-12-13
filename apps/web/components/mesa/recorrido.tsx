@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ReactNode } from "react";
 import { fondos } from "@/lib/atlas/fondos";
 import { instantanea } from "@/lib/atlas/instantanea";
@@ -12,11 +13,26 @@ import { Geografia } from "./territorio";
 import "@/app/atlas/atlas.css";
 import "./mesa.css";
 
-async function cargarRuta() {
+export function huellaRuta(datos: Sismo) {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        datos.meta.corteDatos,
+        datos.meta.totales.valorCop,
+        datos.flujo,
+        datos.contratos,
+      ]),
+    )
+    .digest("hex");
+}
+
+export async function cargarRuta(huella: string) {
   "use server";
   const corte = await instantanea();
   if (!corte) return null;
-  const { flujo, contratos, meta } = nombresPublicos(corte);
+  const datos = nombresPublicos(corte);
+  if (huellaRuta(datos) !== huella) return null;
+  const { flujo, contratos, meta } = datos;
   return {
     red: fondos(flujo, contratos, true),
     capas: flujo.capas,
@@ -41,6 +57,7 @@ export async function recorrido({
   const fuente = fuenteCorte(datos);
   const lugares = sedes(datos);
   const publico = !mesa;
+  const huella = huellaRuta(datos);
   return (
     <>
       <nav className="mv-indice" aria-label="Preguntas del tablero">
@@ -52,7 +69,7 @@ export async function recorrido({
         {publico && <a href="#expedientes">Buscar contratos</a>}
       </nav>
       <Estado datos={datos} fuente={fuente} />
-      <Desglose key={datos.meta.corteDatos} cargar={cargarRuta} />
+      <Desglose key={huella} cargar={cargarRuta.bind(null, huella)} />
       <Geografia
         sedes={lugares}
         fuente={fuente}
