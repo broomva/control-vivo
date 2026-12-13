@@ -54,6 +54,12 @@ export interface SnapshotAlertas {
   alertas: SnapshotAlerta[];
   ultimaNotaAgente: UltimaNotaAgente | null;
   consultadoEn: string;
+  total?: number;
+  devueltas?: number;
+  limite?: number;
+  truncado?: boolean;
+  excluirCodigo?: string | null;
+  nivel?: string | null;
 }
 
 export interface EvaluacionCambioRonda {

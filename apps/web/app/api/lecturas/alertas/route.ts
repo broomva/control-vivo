@@ -1,5 +1,5 @@
 import { conInstantanea } from "@control-vivo/kernel";
-import type { NivelAlerta } from "@control-vivo/ontology";
+import { NIVELES_ALERTA, type NivelAlerta } from "@control-vivo/ontology";
 import { leerNotasAgenteEn } from "@/lib/lecturas";
 import {
   exigirSesionLectura,
@@ -10,13 +10,15 @@ import {
 import { resumirPaginacionAlertas } from "./paginacion";
 
 const ESTADOS_VALIDOS = new Set(["abierta", "resuelta", "todas"]);
+const NIVELES_VALIDOS = new Set<string>(NIVELES_ALERTA);
 const CODIGO_RE = /^[A-Z0-9_]{1,64}$/;
 
 /**
  * Alertas del espacio de trabajo. Por defecto devuelve las alertas abiertas;
- * acepta `?desde=<iso>`, `?excluirCodigo=<CODIGO>` (por ejemplo `AGENTE_NOTA`)
- * y devuelve además `ultimaNotaAgente` (cursor de la última ronda registrada),
- * el `total` real que cumple los filtros, `devueltas`, `limite` y `truncado`.
+ * acepta `?desde=<iso>`, `?nivel=<bloqueo|revision|aviso>`,
+ * `?excluirCodigo=<CODIGO>` (por ejemplo `AGENTE_NOTA`) y devuelve además
+ * `ultimaNotaAgente` (cursor de la última ronda registrada), el `total` real
+ * que cumple los filtros, `devueltas`, `limite` y `truncado`.
  */
 export async function GET(solicitud: Request) {
   const acceso = await exigirSesionLectura(solicitud);
@@ -27,6 +29,7 @@ export async function GET(solicitud: Request) {
   const url = new URL(solicitud.url);
   const desdeTexto = url.searchParams.get("desde");
   const estadoParam = url.searchParams.get("estado") ?? "abierta";
+  const nivelRaw = url.searchParams.get("nivel");
   const limiteParam = url.searchParams.get("limite");
   const excluirCodigoRaw = url.searchParams.get("excluirCodigo");
   const excluirCodigos =
@@ -43,6 +46,19 @@ export async function GET(solicitud: Request) {
       "El parámetro 'estado' debe ser 'abierta', 'resuelta' o 'todas'.",
       400,
     );
+  }
+
+  let nivelFiltro: NivelAlerta | null = null;
+  if (nivelRaw !== null) {
+    const nivelNormalizado = nivelRaw.trim();
+    if (!NIVELES_VALIDOS.has(nivelNormalizado)) {
+      return respuestaError(
+        "PARAMETRO_INVALIDO",
+        "El parámetro 'nivel' debe ser 'bloqueo', 'revision' o 'aviso'.",
+        400,
+      );
+    }
+    nivelFiltro = nivelNormalizado as NivelAlerta;
   }
 
   for (const codigo of excluirCodigos) {
@@ -91,6 +107,11 @@ export async function GET(solicitud: Request) {
       if (estadoParam !== "todas") {
         parametrosFiltro.push(estadoParam);
         condiciones.push(`a.estado = $${parametrosFiltro.length}`);
+      }
+
+      if (nivelFiltro !== null) {
+        parametrosFiltro.push(nivelFiltro);
+        condiciones.push(`a.nivel = $${parametrosFiltro.length}`);
       }
 
       if (excluirCodigos.length > 0) {
@@ -166,6 +187,7 @@ export async function GET(solicitud: Request) {
   return respuestaJson({
     workspaceId,
     estado: estadoParam,
+    nivel: nivelFiltro,
     desde: desdeIso,
     excluirCodigo: excluirCodigos.length > 0 ? excluirCodigos.join(",") : null,
     ...resumirPaginacionAlertas(total, alertas.length, limite),

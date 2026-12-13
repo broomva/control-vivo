@@ -671,6 +671,72 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     expect(cuerpoCompleta.total).toBe(2);
     expect(cuerpoCompleta.truncado).toBe(false);
 
+    const soloBloqueo = await getAlertas(
+      solicitudConSesion(
+        "/api/lecturas/alertas?nivel=bloqueo&excluirCodigo=AGENTE_NOTA",
+      ),
+    );
+    expect(soloBloqueo.status).toBe(200);
+    const cuerpoBloqueo = await soloBloqueo.json();
+    expect(cuerpoBloqueo.nivel).toBe("bloqueo");
+    expect(
+      cuerpoBloqueo.alertas.map((a: { codigo: string }) => a.codigo),
+    ).toEqual(["FACTURA_DUPLICADA"]);
+    expect(cuerpoBloqueo.total).toBe(1);
+    expect(cuerpoBloqueo.devueltas).toBe(1);
+    expect(cuerpoBloqueo.truncado).toBe(false);
+
+    const soloAvisoPaginado = await getAlertas(
+      solicitudConSesion("/api/lecturas/alertas?nivel=aviso&limite=1"),
+    );
+    expect(soloAvisoPaginado.status).toBe(200);
+    const cuerpoAvisoPaginado = await soloAvisoPaginado.json();
+    expect(cuerpoAvisoPaginado.nivel).toBe("aviso");
+    expect(cuerpoAvisoPaginado.alertas).toHaveLength(1);
+    expect(cuerpoAvisoPaginado.alertas[0].nivel).toBe("aviso");
+    expect(cuerpoAvisoPaginado.devueltas).toBe(1);
+    expect(cuerpoAvisoPaginado.total).toBe(2);
+    expect(cuerpoAvisoPaginado.truncado).toBe(true);
+
+    const soloAvisoOperativas = await getAlertas(
+      solicitudConSesion(
+        "/api/lecturas/alertas?nivel=aviso&excluirCodigo=AGENTE_NOTA",
+      ),
+    );
+    expect(soloAvisoOperativas.status).toBe(200);
+    const cuerpoAvisoOperativas = await soloAvisoOperativas.json();
+    expect(
+      cuerpoAvisoOperativas.alertas.map((a: { codigo: string }) => a.codigo),
+    ).toEqual(["ALERTA_ANTERIOR"]);
+    expect(cuerpoAvisoOperativas.total).toBe(1);
+    expect(cuerpoAvisoOperativas.devueltas).toBe(1);
+    expect(cuerpoAvisoOperativas.truncado).toBe(false);
+
+    const soloRevisionAbiertas = await getAlertas(
+      solicitudConSesion("/api/lecturas/alertas?nivel=revision"),
+    );
+    expect(soloRevisionAbiertas.status).toBe(200);
+    const cuerpoRevisionAbiertas = await soloRevisionAbiertas.json();
+    expect(cuerpoRevisionAbiertas.alertas).toEqual([]);
+    expect(cuerpoRevisionAbiertas.total).toBe(0);
+    expect(cuerpoRevisionAbiertas.devueltas).toBe(0);
+    expect(cuerpoRevisionAbiertas.truncado).toBe(false);
+
+    const nivelInvalido = await getAlertas(
+      solicitudConSesion("/api/lecturas/alertas?nivel=critico"),
+    );
+    expect(nivelInvalido.status).toBe(400);
+
+    const nivelEnBlanco = await getAlertas(
+      solicitudConSesion("/api/lecturas/alertas?nivel=%20"),
+    );
+    expect(nivelEnBlanco.status).toBe(400);
+
+    const nivelVacio = await getAlertas(
+      solicitudConSesion("/api/lecturas/alertas?nivel="),
+    );
+    expect(nivelVacio.status).toBe(400);
+
     const invalida = await getAlertas(
       solicitudConSesion("/api/lecturas/alertas?desde=no-es-fecha"),
     );

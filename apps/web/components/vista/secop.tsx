@@ -1,5 +1,6 @@
 import { Ciudadana } from "@/components/atlas/ciudadana";
 import { instantanea } from "@/lib/atlas/instantanea";
+import { explicacionDeAlerta } from "@/lib/atlas/reproduccion";
 import { formatearCop } from "@/lib/formato";
 import facturas from "@/public/datos/sismo/facturas.json";
 import { Contratos } from "./contratos";
@@ -16,6 +17,17 @@ export async function VistaSecop({
   if (!datos)
     return <Ciudadana>El corte de SECOP aún no está disponible.</Ciudadana>;
   const { meta, contratos } = datos;
+  const motor = datos.reproduccion;
+  const alertas = new Map(
+    motor?.contratos.map((e) => [
+      e.id,
+      e.alertas.map((codigo, indice) => ({
+        clave: `${codigo}-${indice}`,
+        codigo,
+        hecho: `En la simulación: ${explicacionDeAlerta(codigo, motor)}`,
+      })),
+    ]),
+  );
   const porContrato = Map.groupBy(
     facturas.fuente.corteDatos === meta.corteDatos ? facturas.registros : [],
     (f) => f.id,
@@ -72,6 +84,7 @@ export async function VistaSecop({
           facturado: c.facturadoCop,
           pagado: c.pagadoCop,
           objeto: c.objeto,
+          alertas: alertas.get(c.id),
           facturas: porContrato.get(c.id),
         }))}
       />
