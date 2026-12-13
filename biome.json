@@ -10,14 +10,15 @@
     "includes": [
       "**",
       "!node_modules",
-      "!.next",
+      "!apps/web/.next",
+      "!**/.turbo",
       "!dist",
       "!build",
-      "!agente/node_modules",
-      "!agente/.eve",
-      "!agente/.output",
-      "!agente/dist",
-      "!agente/.vercel"
+      "!apps/agente/node_modules",
+      "!apps/agente/.eve",
+      "!apps/agente/.output",
+      "!apps/agente/dist",
+      "!apps/agente/.vercel"
     ]
   },
   "formatter": {
