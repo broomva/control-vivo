@@ -169,47 +169,6 @@ export function registrarTexto(e: Evidencia, texto: string) {
   }
 }
 
-export function normalizarCitaWeb(texto: string) {
-  return texto.normalize("NFKC").replace(/\s+/gu, " ").toLowerCase();
-}
-
-// Un límite de cita puede coincidir con el inicio o el fin de un número,
-// pero no separar sus dígitos, sus grupos de miles ni sus decimales.
-function contieneCita(fragmento: string, cita: string) {
-  const primero = fragmento.indexOf(cita);
-  if (primero < 0) return false;
-  const numeros = [
-    ...fragmento.matchAll(
-      /[+−-]?\p{Nd}+(?:[.,:/-]\p{Nd}+| \p{Nd}{3}(?!\p{Nd}))*/gu,
-    ),
-  ];
-  for (
-    let inicio = primero;
-    inicio >= 0;
-    inicio = fragmento.indexOf(cita, inicio + 1)
-  ) {
-    const fin = inicio + cita.length;
-    const cortaNumero = numeros.some((m) => {
-      const extremo = m.index + m[0].length;
-      return (
-        (m.index < inicio && inicio < extremo) ||
-        (m.index < fin && fin < extremo)
-      );
-    });
-    if (!cortaNumero) return true;
-  }
-  return false;
-}
-
-export function omitirCitasWeb(texto: string, fragmentos: ReadonlySet<string>) {
-  return texto.replace(/«([^«»]+)»/gu, (original, contenido: string) => {
-    const cita = normalizarCitaWeb(contenido);
-    return [...fragmentos].some((fragmento) => contieneCita(fragmento, cita))
-      ? original.replace(/\p{Nd}+/gu, " · ")
-      : original;
-  });
-}
-
 export function registrarMedida(
   e: Evidencia,
   crudo: string,

@@ -10,7 +10,7 @@ import { reservarBusqueda } from "../lib/turno-herramientas";
 
 export const herramientaBuscarEnLaWeb = defineTool({
   description:
-    "Busca precios y contexto público externo. Use palabras de búsqueda públicas. Devuelve fuentes y fecha de consulta.",
+    "Busca precios y contexto público externo. Use palabras de búsqueda públicas. Devuelve el título y la URL de cada fuente.",
   inputSchema: z.strictObject({
     consulta: z.string().trim().min(3).max(200),
   }),

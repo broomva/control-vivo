@@ -68,7 +68,7 @@ Todos usan `resolverSesion` (responden `401 SIN_SESION` sin sesión), exigen `wo
 
 | Herramienta | Destino | Rol / Guarda |
 |---|---|---|
-| `buscar_en_la_web` | `POST /api/agente/buscar` | WhatsApp público, funcionario y eve interno. Hasta dos búsquedas por turno. La entrada admite únicamente términos de búsqueda públicos. |
+| `buscar_en_la_web` | `POST /api/agente/buscar` | WhatsApp público, funcionario y eve interno. Hasta dos búsquedas por turno. La entrada admite únicamente términos de búsqueda públicos. Cada resultado aporta título y URL. Las cifras requieren respaldo de las herramientas internas. |
 | `leer_acciones` | `GET /api/lecturas/acciones` | Descubrimiento dinámico de acciones y esquemas |
 | `leer_tablero` | `GET /api/lecturas/tablero` | Solo lectura; alimenta la huella de rubros congelados |
 | `leer_alertas` | `GET /api/lecturas/alertas` | Excluye `AGENTE_NOTA` por defecto; calcula `evaluacionRonda` |

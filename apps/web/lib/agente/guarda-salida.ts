@@ -32,8 +32,6 @@ import {
   campoExcluido,
   cifrasRespaldadas,
   crearEvidenciaNumerica,
-  normalizarCitaWeb,
-  omitirCitasWeb,
   registrarMedida,
   registrarTexto,
   textoSinIndicesDeLista,
@@ -279,7 +277,6 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
     }
   }
   const urlsWeb = new Set<string>();
-  const fragmentosWeb = new Set<string>();
   for (const resultado of resultados) {
     if (
       !resultado ||
@@ -292,14 +289,10 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
     }
     const busqueda = evidenciaBusqueda.safeParse(resultado);
     if (!busqueda.success) continue;
-    const { resultados: paginas, consultadoEn } = busqueda.data.salida;
-    visitar(consultadoEn, "consultadoEn");
-    for (const pagina of paginas) {
+    for (const pagina of busqueda.data.salida.resultados)
       urlsWeb.add(pagina.url);
-      fragmentosWeb.add(normalizarCitaWeb(pagina.fragmento));
-    }
   }
-  return { ...evidencia, identificadoresExactos, urlsWeb, fragmentosWeb };
+  return { ...evidencia, identificadoresExactos, urlsWeb };
 }
 export type EvidenciaHerramientas = ReturnType<
   typeof extraerEvidenciaDeHerramientas
@@ -481,22 +474,7 @@ export function evaluarGuardaSalida(params: {
 
   // La numeración de lista no es un dato. Se conserva en el mensaje enviado y
   // las reglas de privacidad anteriores siguen evaluando la línea completa.
-  // Compare el original antes de NFKC y conserve todas las guardas de privacidad anteriores.
-  let baseNumerica = textoSinIdsNiEnlaces;
-  if (evidencia.fragmentosWeb.size) {
-    const sinCitas = omitirCitasWeb(params.texto, evidencia.fragmentosWeb);
-    const sinUrlsWeb = sinCitas.replace(/\S+/gu, (cita) =>
-      evidencia.urlsWeb.has(cita) ? " · " : cita,
-    );
-    baseNumerica = normalizarTextoGuarda(sinUrlsWeb).replace(
-      PATRON_URL_EXPLICITA,
-      (cita) =>
-        mapaEnlaces.has(limpiarPuntuacionFinalUrl(cita)) ? " · " : cita,
-    );
-    for (const id of evidencia.identificadoresExactos)
-      baseNumerica = baseNumerica.split(id).join(" · ");
-  }
-  let textoParaNumeros = textoSinIndicesDeLista(baseNumerica);
+  let textoParaNumeros = textoSinIndicesDeLista(textoSinIdsNiEnlaces);
   // Para funcionarios, los códigos de rubro permitidos (ej. AGU-01) no deben fallar como cifra suelta "01"
   if (esFuncionario) {
     for (const patron of PATRONES_CODIGO_RUBRO) {

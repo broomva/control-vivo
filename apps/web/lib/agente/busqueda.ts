@@ -26,37 +26,19 @@ export const solicitudBusqueda = z.strictObject({
 export const evidenciaBusqueda = z.object({
   herramienta: z.literal("buscar_en_la_web"),
   salida: z.object({
-    consultadoEn: z.iso.datetime(),
-    resultados: z
-      .array(z.object({ url: urlWeb, fragmento: z.string().max(600) }))
-      .max(5),
+    resultados: z.array(z.object({ url: urlWeb, titulo: z.string() })).max(5),
   }),
 });
 
 const pagina = z.object({
   url: urlWeb,
   title: z.string().nullish(),
-  description: z.string().nullish(),
 });
 const busqueda = z.object({ web: z.array(z.unknown()) });
-function limpio(texto: string, limite: number) {
-  const limpio = texto.replace(/[\p{Cc}\p{Cf}]/gu, " ").trim();
-  if (limpio.length <= limite) return limpio;
-  return limpio.slice(0, limite).replace(/\S*$/u, "").trimEnd();
-}
-
-function resultado(
-  url: string,
-  titulo?: string | null,
-  fragmento?: string | null,
-) {
-  const dominio = new URL(url).hostname;
-  return {
-    titulo: limpio(titulo || dominio, 200),
-    url,
-    dominio,
-    fragmento: limpio(fragmento ?? "", 600),
-  };
+function resultado(url: string, titulo?: string | null) {
+  const texto =
+    titulo?.replace(/[\p{Cc}\p{Cf}]/gu, " ").trim() || new URL(url).hostname;
+  return { titulo: texto.slice(0, 200), url };
 }
 
 export class ErrorBusqueda extends Error {
@@ -96,12 +78,10 @@ export async function buscarEnWeb(
       .parse(cuerpo.data)
       .web.flatMap((item) => {
         const fila = pagina.safeParse(item);
-        return fila.success
-          ? [resultado(fila.data.url, fila.data.title, fila.data.description)]
-          : [];
+        return fila.success ? [resultado(fila.data.url, fila.data.title)] : [];
       })
       .slice(0, 5);
-    return { resultados, consultadoEn: new Date().toISOString() };
+    return { resultados };
   } catch (error) {
     if (error instanceof ErrorBusqueda) throw error;
     throw new ErrorBusqueda("BUSQUEDA_NO_DISPONIBLE", 502);
