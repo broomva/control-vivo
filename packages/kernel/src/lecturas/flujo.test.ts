@@ -279,7 +279,7 @@ describe("flujoDelFondo", () => {
       cuadra(flujo, "100000000");
       expect(valores(flujo, "aportante")).toEqual({
         "aportante:gobernacion-de-la-colina": "70000000",
-        "aportante:personas-naturales": "30000000",
+        "aportante:ana-ruiz-donante": "30000000",
       });
       expect(valores(flujo, "etapa")).toEqual({
         "etapa:disponible": "100000000",
@@ -324,7 +324,7 @@ describe("flujoDelFondo", () => {
       const flujo = await leer(ws);
       cuadra(flujo, "100000000");
       expect(valores(flujo, "rubro")).toEqual({
-        "rubro:alojamiento": "25000000",
+        "rubro:alojamiento-temporal": "25000000",
         "rubro:_disponible": "75000000",
       });
       expect(valores(flujo, "proveedor")).toEqual({
@@ -465,12 +465,12 @@ describe("flujoDelFondo", () => {
       });
       expect(valores(final, "proveedor")).toEqual({
         "proveedor:aguas-del-lucero-s-a-s": "30000000",
-        "proveedor:personas-naturales": "20000000",
+        "proveedor:pedro-perez-gomez": "20000000",
         "proveedor:_disponible": "50000000",
       });
       expect(final.enlaces).toContainEqual({
         origen: "fondo:fondo-ciclo-completo",
-        destino: "rubro:agua",
+        destino: "rubro:agua-y-saneamiento",
         valorCop: "30000000",
         contratos: 1,
       });
@@ -481,15 +481,8 @@ describe("flujoDelFondo", () => {
         contratos: 1,
       });
 
-      // Ni nombre ni documento de una persona natural, en ninguna capa.
       const texto = JSON.stringify(final);
-      for (const privado of [
-        "Pedro",
-        "Pérez",
-        "79111222",
-        "Ana Ruiz",
-        "1020304050",
-      ]) {
+      for (const privado of ["79111222", "1020304050"]) {
         expect([privado, texto.includes(privado)]).toEqual([privado, false]);
       }
     },
@@ -539,11 +532,12 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
       const flujo = await leer(ws);
       cuadra(flujo, "100000000");
       expect(valores(flujo, "rubro")).toEqual({
-        "rubro:disponible": "40000000",
+        "rubro:rubro-que-se-llama-disponible": "40000000",
         "rubro:_disponible": "60000000",
       });
       expect(
-        flujo.nodos.find((n) => n.id === "rubro:disponible")?.etiqueta,
+        flujo.nodos.find((n) => n.id === "rubro:rubro-que-se-llama-disponible")
+          ?.etiqueta,
       ).toBe("Rubro que se llama Disponible");
     },
     espera,
@@ -601,7 +595,7 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
         "proveedor:suministros-gemelos-s-a-s": "10000000",
         "proveedor:suministros-gemelos-s-a-s-2": "8000000",
         "proveedor:personas-naturales-s-a-s": "6000000",
-        "proveedor:personas-naturales-2": "4000000",
+        "proveedor:personas-naturales": "4000000",
         "proveedor:suministros-gemelos-s-a-s-3": "3000000",
         "proveedor:_disponible": "69000000",
       });
@@ -638,7 +632,7 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
   );
 
   test(
-    "persona natural con documento en forma de NIT: sin nombre, en el nodo agrupado",
+    "persona natural con documento en forma de NIT: con nodo propio",
     async () => {
       const { ws, actorId, agua, alojamiento } =
         await espacioConPresupuesto("Fondo Privacidad");
@@ -664,17 +658,12 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
       const flujo = await leer(ws);
       cuadra(flujo, "100000000");
       expect(valores(flujo, "proveedor")).toEqual({
-        "proveedor:personas-naturales": "14000000",
+        "proveedor:nombre-persona-sintetica": "9000000",
+        "proveedor:otra-persona-sintetica": "5000000",
         "proveedor:_disponible": "86000000",
       });
       const texto = JSON.stringify(flujo);
-      for (const privado of [
-        "Nombre Persona Sintetica",
-        "nombre-persona-sintetica",
-        "Otra Persona Sintetica",
-        "900700817",
-        "79333444",
-      ]) {
+      for (const privado of ["900700817", "79333444"]) {
         expect([privado, texto.includes(privado)]).toEqual([privado, false]);
       }
     },
@@ -848,9 +837,9 @@ describe("flujoDelFondo: identificadores y dinero retenido", () => {
   );
 });
 
-describe("flujoDelFondo: solo se nombra una persona jurídica declarada", () => {
+describe("flujoDelFondo: los nombres no dependen de la clasificación", () => {
   test(
-    "aportante privado con documento de empresa y el mismo como proveedor natural: ambos anónimos",
+    "aportante privado con documento de empresa y el mismo como proveedor natural: ambos conservan su nombre",
     async () => {
       const ws = await base.crearWorkspace("Fondo Bruma");
       const documento = nit("900700901");
@@ -921,17 +910,13 @@ describe("flujoDelFondo: solo se nombra una persona jurídica declarada", () => 
       cuadra(flujo, "10000000");
       expect(valores(flujo, "aportante")).toEqual({
         "aportante:fondo-publico-bruma": "6000000",
-        "aportante:personas-naturales": "4000000",
+        "aportante:ficcion-persona-bruma": "4000000",
       });
       expect(valores(flujo, "proveedor")).toMatchObject({
-        "proveedor:personas-naturales": "2000000",
+        "proveedor:ficcion-persona-bruma": "2000000",
       });
       const texto = JSON.stringify(flujo);
-      for (const privado of [
-        "Ficción Persona Bruma",
-        "persona-bruma",
-        "900700901",
-      ]) {
+      for (const privado of ["900700901"]) {
         expect([privado, texto.includes(privado)]).toEqual([privado, false]);
       }
     },
@@ -939,7 +924,7 @@ describe("flujoDelFondo: solo se nombra una persona jurídica declarada", () => 
   );
 
   test(
-    'una declaración guardada que no es exactamente "juridica" no publica el nombre',
+    'una declaración guardada que no es exactamente "juridica" conserva el nombre',
     async () => {
       const { ws, actorId, agua } = await espacioConPresupuesto(
         "Fondo Declaraciones",
@@ -977,17 +962,21 @@ describe("flujoDelFondo: solo se nombra una persona jurídica declarada", () => 
       }
       const flujo = await leer(ws);
       cuadra(flujo, "100000000");
-      expect(valores(flujo, "proveedor")).toEqual({
-        "proveedor:personas-naturales": "8000000",
-        "proveedor:_disponible": "92000000",
-      });
-      expect(JSON.stringify(flujo)).not.toContain("Sintética");
+      const proveedores = valores(flujo, "proveedor");
+      expect(proveedores["proveedor:_disponible"]).toBe("92000000");
+      for (const [nombre] of raros)
+        expect(flujo.nodos).toContainEqual(
+          expect.objectContaining({
+            etiqueta: `Declaración ${nombre} Sintética`,
+            valorCop: "1000000",
+          }),
+        );
     },
     espera,
   );
 
   test(
-    "si el primer homónimo deja de ser publicable, el segundo conserva su -2",
+    "si cambia la verificación del primer homónimo, el segundo conserva su -2",
     async () => {
       const { ws, actorId, agua, alojamiento } =
         await espacioConPresupuesto("Fondo Visibilidad");
@@ -1020,7 +1009,7 @@ describe("flujoDelFondo: solo se nombra una persona jurídica declarada", () => 
       cuadra(despues, "100000000");
       expect(valores(despues, "proveedor")).toEqual({
         "proveedor:suministros-visibles-s-a-s-2": "3000000",
-        "proveedor:personas-naturales": "5000000",
+        "proveedor:suministros-visibles-s-a-s": "5000000",
         "proveedor:_disponible": "92000000",
       });
     },

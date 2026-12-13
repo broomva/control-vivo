@@ -5,10 +5,10 @@
  * una respuesta del espacio equivocado se nota.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { ejecutar } from "@control-vivo/kernel";
 import { digitoVerificacionNit } from "@control-vivo/ontology";
-import type { Catalogo } from "@/lib/agente";
+import { type Catalogo, catalogoAgente } from "@/lib/agente";
 import {
   type LeerSesionReal,
   type Sesion,
@@ -143,6 +143,17 @@ describe("rutas del agente", () => {
       expect(c.headers.get("cache-control")).toBe("no-store");
       expect(r.headers.get("cache-control")).toBe("no-store");
     }
+  });
+
+  test("un UUID sin espacio limita incluso a un rol oficial a SECOP", async () => {
+    const catalogo = await catalogoAgente(
+      { urlBase: PUBLICA, atlas: async () => null },
+      { workspaceId: randomUUID(), rol: "coordinador" },
+    );
+    const ids = catalogo.intenciones.map((i) => i.id);
+    expect(ids).toContain("contratos_sismo");
+    expect(ids).not.toContain("resumen");
+    expect(ids).not.toContain("mis_pendientes");
   });
 
   test("con la credencial: catálogo por rol, sin caché, y un rol desconocido es 400", async () => {

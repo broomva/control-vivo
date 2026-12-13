@@ -37,43 +37,22 @@ function valor(monto: string) {
   };
 }
 
-/**
- * El nombre publicable de cada parte del espacio: `partePublica`, y además
- * oculto si otro registro con el mismo documento no es publicable. Lo usan
- * la exportación OCDS y el agente; no hay un segundo predicado.
- */
+/** La clave identifica al registro, incluso si comparte documento con otra parte. */
 export async function leerPartes(tx: Tx, workspaceId: string) {
-  // Una contradicción en otro registro del mismo documento también oculta
-  // el nombre. El documento solo agrupa registros, nunca decide su tipo.
-  const { rows } = await tx.query<RegistroParte & { nit: string }>(
-    `select 'aportante' as clase, id, nombre, tipo, null::jsonb as verificacion, nit
+  const { rows } = await tx.query<RegistroParte>(
+    `select 'aportante' as clase, id, nombre, tipo, null::jsonb as verificacion
        from actores where workspace_id = $1
      union all
-     select 'proveedor', id, razon_social, null, verificacion, nit
+     select 'proveedor', id, razon_social, null, verificacion
        from proveedores where workspace_id = $1`,
     [workspaceId],
   );
-  const ocultos = new Set<string>();
-  const partes = new Map<string, { claves: string[]; nombre: string }>();
-  for (const registro of rows) {
-    const parte = partePublica(registro);
-    const nit = registro.nit.replace(/[.\s]/g, "");
-    // Sin guion no se distingue el dígito de verificación. Basta que coincidan
-    // los primeros nueve dígitos. Conservar también la coincidencia completa
-    // sin separadores para documentos más cortos escritos de ambas formas.
-    const claves = [nit.split("-", 1)[0].slice(0, 9), nit.replaceAll("-", "")];
-    if (!parte.publica) {
-      for (const clave of claves) ocultos.add(clave);
-    }
-    partes.set(`${registro.clase}:${registro.id}`, {
-      claves,
-      nombre: parte.nombre,
-    });
-  }
+  const partes = new Map(
+    rows.map((r) => [`${r.clase}:${r.id}`, partePublica(r)]),
+  );
   return (clase: RegistroParte["clase"], id: string) => {
     const parte = partes.get(`${clase}:${id}`);
-    if (!parte || parte.claves.some((clave) => ocultos.has(clave))) return {};
-    return { name: parte.nombre };
+    return parte?.publica ? { name: parte.nombre } : {};
   };
 }
 
@@ -211,7 +190,7 @@ export function leerPaqueteOcds(workspaceId: string, uri: string) {
     return {
       uri,
       version: "1.1",
-      publisher: { name: "Control Vivo · datos de demostración ficticios" },
+      publisher: { name: "Control Vivo" },
       publishedDate,
       releases,
     };

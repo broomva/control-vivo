@@ -2,8 +2,7 @@
  * Acceso con Better Auth sobre la misma PostgreSQL, con el driver `pg`.
  *
  * Cada usuario tiene un `rol` de la ontología y un `workspaceId`. No hay
- * registro público: los usuarios de demostración vienen de la migración
- * 030_auth.sql y entran con un clic desde /entrar (ver lib/demo.ts).
+ * registro público. Las sesiones del espacio de pruebas no habilitan la Mesa.
  *
  * Variables: BETTER_AUTH_SECRET y BETTER_AUTH_URL.
  */

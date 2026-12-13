@@ -11,7 +11,6 @@ import {
   esMenosDe12MesesAntes,
   esNitPersonaJuridica,
   evaluarDecisionIdentidad,
-  exigirPrivacidadSalida,
   fechaRuesAIso,
   normalizarObjeto,
   pesosDesdeDecimal,
@@ -69,39 +68,17 @@ describe("pesosDesdeDecimal (solo cadenas decimales, sin flotantes)", () => {
   });
 });
 
-describe("normalizarObjeto (negación por defecto en persona natural · Ley 1581)", () => {
-  test("devuelve null SIEMPRE para persona natural (dirección, nombre, matrícula/documento puntuado)", () => {
-    expect(
-      normalizarObjeto(
-        "Arrendamiento inmueble en Calle 12 # 34-56 Barrio Centro",
-        true,
-      ),
-    ).toBeNull();
-    expect(
-      normalizarObjeto(
-        "Prestación de servicios de Fulano Ficticio Pérez en apoyo logístico",
-        true,
-      ),
-    ).toBeNull();
-    expect(
-      normalizarObjeto(
-        "Contrato con matrícula inmobiliaria 290-12345 y C.C. 1.000.000.001",
-        true,
-      ),
-    ).toBeNull();
-    expect(
-      normalizarObjeto("Apoyo técnico general en el municipio", true),
-    ).toBeNull();
-  });
-
+describe("normalizarObjeto", () => {
+  test("sin objeto no inventa texto", () =>
+    expect(normalizarObjeto(null)).toBeNull());
   test("conserva el texto truncado a 280 caracteres para persona jurídica", () => {
     const largo = "A".repeat(350);
-    const out = normalizarObjeto(largo, false);
+    const out = normalizarObjeto(largo);
     expect(out).not.toBeNull();
     expect(out?.length).toBeLessThanOrEqual(280);
-    expect(
-      normalizarObjeto("Obra civil código 20260810 en Pereira", false),
-    ).toBe("Obra civil código 20260810 en Pereira");
+    expect(normalizarObjeto("Obra civil código 20260810 en Pereira")).toBe(
+      "Obra civil código 20260810 en Pereira",
+    );
   });
 });
 
@@ -239,10 +216,10 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
       tipo_empresa?: string | null;
     }>;
     esperado:
-      | { publicar: true }
+      | { juridicaVerificada: true }
       | {
-          publicar: false;
-          motivoAnonimizacion:
+          juridicaVerificada: false;
+          clasificacion:
             | "persona_natural"
             | "declaraciones_contradictorias"
             | "sin_declaracion_verificada";
@@ -264,7 +241,7 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
           tipo_empresa: "Sociedad por acciones simplificada",
         },
       ],
-      esperado: { publicar: true },
+      esperado: { juridicaVerificada: true },
     },
     {
       nombre:
@@ -278,8 +255,8 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
       ],
       filasSecop: [],
       esperado: {
-        publicar: false,
-        motivoAnonimizacion: "declaraciones_contradictorias",
+        juridicaVerificada: false,
+        clasificacion: "declaraciones_contradictorias",
       },
     },
     {
@@ -298,8 +275,8 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
       ],
       filasSecop: [],
       esperado: {
-        publicar: false,
-        motivoAnonimizacion: "declaraciones_contradictorias",
+        juridicaVerificada: false,
+        clasificacion: "declaraciones_contradictorias",
       },
     },
     {
@@ -316,8 +293,8 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
         { es_entidad: "No", tipo_empresa: "Persona Natural colombiana" },
       ],
       esperado: {
-        publicar: false,
-        motivoAnonimizacion: "declaraciones_contradictorias",
+        juridicaVerificada: false,
+        clasificacion: "declaraciones_contradictorias",
       },
     },
     {
@@ -332,8 +309,8 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
         },
       ],
       esperado: {
-        publicar: false,
-        motivoAnonimizacion: "sin_declaracion_verificada",
+        juridicaVerificada: false,
+        clasificacion: "sin_declaracion_verificada",
       },
     },
     {
@@ -343,8 +320,8 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
       filasRues: [],
       filasSecop: [{ es_entidad: "Sí", tipo_empresa: "" }],
       esperado: {
-        publicar: false,
-        motivoAnonimizacion: "sin_declaracion_verificada",
+        juridicaVerificada: false,
+        clasificacion: "sin_declaracion_verificada",
       },
     },
     {
@@ -354,8 +331,8 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
       filasRues: [],
       filasSecop: [{ es_entidad: "No", tipo_empresa: "Patrimonios Autónomos" }],
       esperado: {
-        publicar: false,
-        motivoAnonimizacion: "sin_declaracion_verificada",
+        juridicaVerificada: false,
+        clasificacion: "sin_declaracion_verificada",
       },
     },
     {
@@ -369,7 +346,7 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
         },
       ],
       filasSecop: [],
-      esperado: { publicar: false, motivoAnonimizacion: "persona_natural" },
+      esperado: { juridicaVerificada: false, clasificacion: "persona_natural" },
     },
     {
       nombre:
@@ -379,7 +356,7 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
       filasSecop: [
         { es_entidad: "No", tipo_empresa: "Persona Natural colombiana" },
       ],
-      esperado: { publicar: false, motivoAnonimizacion: "persona_natural" },
+      esperado: { juridicaVerificada: false, clasificacion: "persona_natural" },
     },
     {
       nombre: "sin fila en RUES ni fila en SECOP -> sin_declaracion_verificada",
@@ -387,8 +364,8 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
       filasRues: [],
       filasSecop: [],
       esperado: {
-        publicar: false,
-        motivoAnonimizacion: "sin_declaracion_verificada",
+        juridicaVerificada: false,
+        clasificacion: "sin_declaracion_verificada",
       },
     },
   ];
@@ -403,8 +380,8 @@ describe("evaluarDecisionIdentidad (regla única por identidad)", () => {
         filasRues: caso.filasRues,
         filasSecop: caso.filasSecop,
       });
-      if (caso.esperado.publicar) {
-        expect(d.publicar).toBe(true);
+      if (caso.esperado.juridicaVerificada) {
+        expect(d.juridicaVerificada).toBe(true);
       } else {
         expect(d).toEqual(caso.esperado);
       }
@@ -501,7 +478,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     },
   ];
 
-  test("anonimiza persona natural, conserva dinero en flujo y produce salida determinista incluso con RUES invertido", () => {
+  test("nombra a la persona natural, conserva dinero en flujo y produce salida determinista incluso con RUES invertido", () => {
     const ruesMulti: RegistroRuesCrudo[] = [
       {
         codigo_camara: "04",
@@ -587,19 +564,17 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       "CO1.PCCNTR.FICT.003",
     ]);
 
-    // Privacidad estricta en persona natural (objeto siempre null y motivo explícito)
     const pn = res.contratos[1];
     expect(pn.proveedor).toEqual({
       tipo: "natural",
-      id: "pn-0001",
-      nombre: null,
-      motivoAnonimizacion: "persona_natural",
+      id: pn.id,
+      nombre: fixtureContratos[0].proveedor_adjudicado ?? null,
+      clasificacion: "persona_natural",
     });
-    expect(pn.objeto).toBeNull();
+    expect(pn.objeto).toBe(fixtureContratos[0].objeto_del_contrato ?? null);
     const texto = JSON.stringify(res);
-    expect(texto).not.toContain("PERSONA FICTICIA UNO");
+    expect(texto).toContain("PERSONA FICTICIA UNO");
     expect(texto).not.toContain(CEDULA_FICTICIA_10);
-    expect(texto).not.toContain("Calle 10");
 
     // DIVIPOLA válido en todos los contratos
     for (const c of res.contratos) {
@@ -645,7 +620,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     );
   });
 
-  test("anonimiza NIT de persona natural, NIT de 10 dígitos con DV inválido y RUES PERSONA NATURAL; no emite EMPRESA_RECIENTE si matrícula es posterior al contrato", () => {
+  test("omite NIT de persona natural, NIT de 10 dígitos con DV inválido y RUES PERSONA NATURAL; no emite EMPRESA_RECIENTE si matrícula es posterior al contrato", () => {
     const res = construirInstantanea({
       extraidoEn: "2026-12-12T19:00:00.000Z",
       corteDatos: "2026-12-12",
@@ -704,16 +679,15 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       sanciones: [],
     });
 
-    // Los 3 primeros contratos quedan anonimizados: 1 persona natural (por RUES) y 2 sin_declaracion_verificada
+    // Los 3 primeros contratos no tienen registro societario confirmado: 1 persona natural (por RUES) y 2 sin_declaracion_verificada
     expect(res.meta.totales.contratosPersonaNatural).toBe(1);
     expect(res.meta.totales.contratosDeclaracionesContradictorias).toBe(0);
     expect(res.meta.totales.contratosSinDeclaracionVerificada).toBe(2);
     expect(res.meta.totales.proveedoresJuridicos).toBe(1);
     for (const c of res.contratos.slice(0, 3)) {
-      expect(c.proveedor.tipo).toBe("natural");
-      expect(c.proveedor.nombre).toBeNull();
-      expect(c.proveedor.id).toMatch(/^pn-\d{4}$/);
-      expect(c.objeto).toBeNull();
+      expect(c.proveedor.tipo).not.toBe("juridica");
+      expect(c.proveedor.nombre).toBeTruthy();
+      expect(c.proveedor.id).not.toMatch(/^pn-\d{4}$/);
     }
 
     const texto = JSON.stringify({
@@ -724,7 +698,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       flujo: res.flujo,
       semanas: res.semanas,
     });
-    expect(texto).not.toContain("COMERCIANTE FICTICIO");
+    expect(texto).toContain("COMERCIANTE FICTICIO");
     expect(texto).not.toContain(CEDULA_FICTICIA_10);
     expect(texto).not.toContain(NIT_EMPRESA_A_DV_MALO);
     expect(texto).not.toContain(NIT_EMPRESA_C);
@@ -736,7 +710,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     );
   });
 
-  test("identidad única entre contratos: un proveedor con un contrato Cédula y otro NIT (mismo código/documento) se anonimiza en ambos; fecha centinela etiqueta 'corte'", () => {
+  test("identidad única entre contratos: un proveedor con un contrato Cédula y otro NIT (mismo código/documento) conserva ambos nombres; fecha centinela etiqueta 'corte'", () => {
     const nitConflictoCcNit = NIT_EMPRESA_A;
     const nitSasLimpia = NIT_EMPRESA_B;
     const nitConflictoSecopPn = NIT_EMPRESA_C;
@@ -746,7 +720,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       corteDatos: "2026-12-12",
       fuentes: [],
       contratosCrudos: [
-        // 1a + 1b) Mismo código de proveedor y documento: un contrato CC y otro NIT -> anonimizado en AMBOS
+        // 1a + 1b) Mismo código de proveedor y documento: un contrato CC y otro NIT -> sin cruce societario en ambos
         {
           ...fixtureContratos[2],
           id_contrato: "CO1.PCCNTR.FICT.401A",
@@ -848,20 +822,17 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       sanciones: [],
     });
 
-    // 1a, 1b y 3 deben anonimizarse por completo con motivo declaraciones_contradictorias
+    // 1a, 1b y 3 conservan nombres con clasificación declaraciones_contradictorias
     for (const idAnon of [
       "CO1.PCCNTR.FICT.401A",
       "CO1.PCCNTR.FICT.401B",
       "CO1.PCCNTR.FICT.403",
     ]) {
       const c = res.contratos.find((x) => x.id === idAnon);
-      expect(c?.proveedor.tipo).toBe("natural");
-      expect(c?.proveedor.motivoAnonimizacion).toBe(
-        "declaraciones_contradictorias",
-      );
-      expect(c?.proveedor.id).toMatch(/^pn-\d{4}$/);
-      expect(c?.proveedor.nombre).toBeNull();
-      expect(c?.objeto).toBeNull();
+      expect(c?.proveedor.tipo).toBe("otro");
+      expect(c?.proveedor.clasificacion).toBe("declaraciones_contradictorias");
+      expect(c?.proveedor.id).not.toMatch(/^pn-\d{4}$/);
+      expect(c?.proveedor.nombre).toBeTruthy();
     }
 
     expect(res.meta.totales.contratosDeclaracionesContradictorias).toBe(3);
@@ -875,7 +846,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     expect(fechaRuesAIso("20260230")).toBeNull();
   });
 
-  test("sin ruta SECOP: proveedores sin RUES se anonimizan como sin_declaracion_verificada y NIT de entidad malformado no se cuenta", () => {
+  test("sin ruta SECOP: proveedores sin RUES se clasifican como sin_declaracion_verificada y NIT de entidad malformado no se cuenta", () => {
     const nitEsal = "800000040";
     const nitSasSinRues = "900000050";
     const nitEntidadPorFlag = "890000070";
@@ -945,12 +916,9 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     expect(res.proveedores).toEqual([]);
     expect(res.meta.totales.contratosSinDeclaracionVerificada).toBe(4);
     for (const c of res.contratos) {
-      expect(c.proveedor.tipo).toBe("natural");
-      expect(c.proveedor.motivoAnonimizacion).toBe(
-        "sin_declaracion_verificada",
-      );
-      expect(c.proveedor.nombre).toBeNull();
-      expect(c.objeto).toBeNull();
+      expect(c.proveedor.tipo).not.toBe("juridica");
+      expect(c.proveedor.clasificacion).toBe("sin_declaracion_verificada");
+      expect(c.proveedor.nombre).toBeTruthy();
     }
 
     // 4 unidades contratantes, pero solo 2 NIT válidos (NO-ES-NIT no se cuenta)
@@ -963,7 +931,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     ).toBe(true);
   });
 
-  test("privacidad cruzada en el generador: anula el objeto de otro contrato que mencione a un proveedor anonimizado y exige cero fugas fuera de campos de entidad contratante", () => {
+  test("el nombre público se conserva también en el objeto de otro contrato", () => {
     const nitAnonComprador = NIT_ENTIDAD_A;
     const nitSas = NIT_EMPRESA_A;
     const nombreAnon = "CONSORCIO ANONIMO SINTETICO";
@@ -974,7 +942,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       corteDatos: "2026-12-12",
       fuentes: [],
       contratosCrudos: [
-        // 1) Proveedor anonimizado (sin_declaracion_verificada) cuyo NIT también es entidad contratante de otro contrato
+        // 1) Proveedor sin verificación (sin_declaracion_verificada) cuyo NIT también es entidad contratante de otro contrato
         {
           ...fixtureContratos[2],
           id_contrato: "CO1.PCCNTR.FICT.501",
@@ -983,7 +951,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
           nombre_entidad: "ENTIDAD CONTRATANTE PUBLICA B",
           documento_proveedor: nitAnonComprador,
           proveedor_adjudicado: nombreAnon,
-          objeto_del_contrato: "Objeto propio del proveedor anonimizado",
+          objeto_del_contrato: "Objeto propio del proveedor sin verificación",
         },
         // 2) Persona natural declarada (Cédula de Ciudadanía)
         {
@@ -1039,33 +1007,12 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     };
     const res = construirInstantanea(entradaBase);
 
-    // El objeto del contrato 503 fue anulado por mencionar a la persona natural anonimizada
-    const c503 = res.contratos.find((c) => c.id === "CO1.PCCNTR.FICT.503");
-    expect(c503?.objeto).toBeNull();
-    expect(
-      res.meta.advertencias.some((a) =>
-        a.includes("1 contratos adicionales tuvieron su objeto omitido"),
-      ),
-    ).toBe(true);
-
-    // Comprobación de mejor esfuerzo sobre bytes crudos: falla con código e índice únicamente (sin ruta ni nombre)
-    let errorPlantado: Error | null = null;
-    try {
-      exigirPrivacidadSalida(
-        {
-          "necesidad.json": JSON.stringify({
-            nota: `Referencia a ${nombrePn}`,
-          }),
-        },
-        [{ nombresNormalizados: [nombrePn], documentos: [] }],
+    for (const c of res.contratos) {
+      const fuente = entradaBase.contratosCrudos.find(
+        (f) => f.id_contrato === c.id,
       );
-    } catch (e) {
-      errorPlantado = e as Error;
+      expect(c.proveedor.nombre).toBe(fuente?.proveedor_adjudicado ?? null);
+      expect(c.objeto).toBe(normalizarObjeto(fuente?.objeto_del_contrato));
     }
-    expect(errorPlantado).not.toBeNull();
-    expect(errorPlantado?.message).toBe("ERR_PRIVACIDAD_SALIDA:#1:nombre:1");
-    expect(errorPlantado?.message).not.toContain("necesidad.json");
-    expect(errorPlantado?.message).not.toContain("nota");
-    expect(errorPlantado?.message).not.toContain(nombrePn);
   });
 });

@@ -640,12 +640,9 @@ test("el Atlas dice que la meta del reto no se mide en los registros públicos, 
   expect(texto).toBe(
     "Aquí no se puede medir qué parte del gasto tiene proveedor validado, rubro aprobado, factura y recibido (el reto lo reporta como «No se mide»). " +
       `De ${ids.size} contratos, el corte publica facturas con identificador de contrato para ${facturas.size} y registros de ejecución para ${entregas.size}; ${ambas} tienen ambos. ` +
-      "Una fecha de entrega publicada no certifica el recibo a satisfacción, y el CUFE de las facturas no se verificó ante la DIAN. " +
-      "Se mide en la Vista ciudadana, sobre la emergencia de demostración.",
+      "Una fecha de entrega publicada no certifica el recibo a satisfacción, y el CUFE de las facturas no se verificó ante la DIAN.",
   );
-  expect(
-    renderToStaticMarkup(<SinMedidaDelReto cobertura={cobertura} />),
-  ).toContain('href="/vista#vista"');
+  expect(texto).not.toContain("demostración");
   const pagina = readFileSync(
     join(import.meta.dir, "../../app/atlas/page.tsx"),
     "utf8",

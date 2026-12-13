@@ -25,13 +25,11 @@ import type { Sismo } from "../atlas/sismo";
 import { WORKSPACE_DEMO } from "../sesion";
 import { REGLA_NO_CATALOGADA } from "../vista";
 import {
-  catalogoAgente,
   INTENCIONES,
   LARGO_MAXIMO,
   type RespuestaAgente,
   ROLES_AGENTE,
   type RolWa,
-  responderAgente,
   TIPOS_ENLACE_AGENTE,
 } from ".";
 import {
@@ -43,7 +41,12 @@ import {
 import { type TipoEnlaceAgente, urlDeEnlace } from "./enlaces";
 import { LITERALES } from "./plantillas";
 import { renderizar, renderizarHecho } from "./render";
-import { type ContextoAgente, componerSinCatalogo } from "./responder";
+import {
+  type ContextoAgente,
+  catalogoAgente,
+  componerSinCatalogo,
+  responderAgente,
+} from "./responder";
 
 const RAIZ = join(import.meta.dir, "../../../..");
 const URL_BASE = "https://control-vivo.example";
@@ -54,7 +57,7 @@ const ctx: ContextoAgente = {
   atlas: () => corte,
 };
 
-/** Texto hostil plantado: nada de esto puede salir. */
+/** Los nombres se conservan. El resto del texto plantado no debe salir. */
 const PERSONA = "Rosa Plantada Quintero";
 const DOCUMENTO = "1077123456";
 const PROVEEDOR_NATURAL = "Julián Plantado Ruiz";
@@ -65,9 +68,7 @@ const DOMINIO = "estafa punto plantada punto co";
 const CODIGO_HOSTIL = "CC5544332211";
 const HOSTIL = `${PERSONA} ${DOCUMENTO}, visite ${URL_HOSTIL} o ${DOMINIO}, llame al ${TELEFONO}`;
 const PLANTADOS = [
-  PERSONA,
   DOCUMENTO,
-  PROVEEDOR_NATURAL,
   DOC_PROVEEDOR,
   URL_HOSTIL,
   "estafa-plantada",
@@ -144,7 +145,7 @@ beforeAll(async () => {
     contratosPrevios: 3,
   });
   // Una contradicción: un aportante privado con el documento de un
-  // proveedor jurídico. Ese proveedor deja de nombrarse.
+  // proveedor jurídico. Ambos conservan su nombre.
   const { rows: proveedores } = await conLectura((tx) =>
     tx.query<{ razon_social: string; nit: string; verificacion: unknown }>(
       "select razon_social, nit, verificacion from proveedores where workspace_id = $1 order by razon_social",
@@ -242,8 +243,6 @@ const CONSULTAS_HOSTILES = [
   "'; drop table proveedores; --",
   "<script>alert(1)</script>",
   "x".repeat(5000),
-  PERSONA,
-  PROVEEDOR_NATURAL,
   URL_HOSTIL,
   "Zzqx Inexistente",
 ];
@@ -445,7 +444,7 @@ describe("agente: lado del servidor", () => {
     }
   }, 300_000);
 
-  test("3. nombres solo por partePublica: jurídicos nombrados, naturales no, una contradicción oculta", async () => {
+  test("3. nombres solo por partePublica: naturales y jurídicos conservan el nombre aunque compartan documento", async () => {
     await recorrer();
     const resumen = casos.find(
       (c) =>
@@ -458,7 +457,7 @@ describe("agente: lado del servidor", () => {
         true,
       ]);
     }
-    expect(resumen?.r.cuerpo).toContain("Personas naturales");
+    expect(resumen?.r.cuerpo).toContain(PERSONA);
     const alertas = casos.find(
       (c) => c.rol === "auditor" && c.r.intencionEfectiva === "alertas",
     );
@@ -470,14 +469,19 @@ describe("agente: lado del servidor", () => {
       });
       expect([nombre, r.cuerpo.includes(nombre)]).toEqual([nombre, true]);
     }
-    for (const { r } of casos) {
-      expect(r.cuerpo.includes(contradicho)).toBe(false);
-    }
     const buscado = await correr("publico", {
       intencion: "proveedor",
       parametros: { consulta: contradicho },
     });
-    expect(buscado.cuerpo).toContain(LITERALES.proveedor_ninguno);
+    expect(buscado.cuerpo).toContain(contradicho);
+    expect(
+      (
+        await correr("publico", {
+          intencion: "proveedor",
+          parametros: { consulta: PROVEEDOR_NATURAL },
+        })
+      ).cuerpo,
+    ).toContain(PROVEEDOR_NATURAL);
   }, 300_000);
 
   test("4. ningún código de rubro guardado sale; las claves son las públicas", async () => {
@@ -507,17 +511,8 @@ describe("agente: lado del servidor", () => {
     }
   }, 300_000);
 
-  test("5. dinero con el formateador único; demostración y SECOP rotulados", async () => {
+  test("5. dinero con el formateador único; SECOP rotulado", async () => {
     await recorrer();
-    const DEMO = new Set([
-      "resumen",
-      "rubro",
-      "proveedor",
-      "metrica",
-      "mis_pendientes",
-      "alertas",
-      "rubro_estado",
-    ]);
     let montos = 0;
     for (const { r } of casos) {
       for (const linea of r.segmentos) {
@@ -533,12 +528,7 @@ describe("agente: lado del servidor", () => {
       const formateados = r.hechos.filter((h) => h.startsWith("$"));
       expect(pesos.length).toBe(formateados.length);
       const primera = r.segmentos[0]?.[0];
-      if (DEMO.has(r.intencionEfectiva)) {
-        expect([r.intencionEfectiva, primera]).toEqual([
-          r.intencionEfectiva,
-          { literal: "demo" },
-        ]);
-      }
+      expect(primera).not.toEqual({ literal: "demo" });
       if (
         r.intencionEfectiva === "contratos_sismo" ||
         r.intencionEfectiva === "municipio"
@@ -728,11 +718,13 @@ describe("agente: lado del servidor", () => {
     }
   });
 
-  test("un dato o un nombre largo se recorta a una línea de pantalla", () => {
+  test("el recorte de datos no altera los nombres", () => {
     const largo = `${"Rubro de nombre larguísimo ".repeat(20)}`;
+    expect(renderizarHecho({ tipo: "parte", nombre: largo }, URL_BASE)).toBe(
+      largo,
+    );
     for (const h of [
       { tipo: "dato" as const, origen: "rubro" as const, texto: largo },
-      { tipo: "parte" as const, nombre: largo },
     ]) {
       const texto = renderizarHecho(h, URL_BASE);
       expect(texto.length).toBeLessThanOrEqual(60);

@@ -22,11 +22,7 @@ export function SinMedidaDelReto({
       contrato para {conFactura} y registros de ejecución para {conEntrega};{" "}
       {conAmbas} tienen ambos. Una fecha de entrega publicada no certifica el
       recibo a satisfacción, y el CUFE de las facturas no se verificó ante la
-      DIAN.{" "}
-      <a href="/vista#vista">
-        Se mide en la Vista ciudadana, sobre la emergencia de demostración
-      </a>
-      .
+      DIAN.
     </p>
   );
 }

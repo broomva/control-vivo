@@ -177,7 +177,7 @@ async function sesionSinNormalizar(
   return {
     usuario: { id: `demo-${rol}`, rol },
     workspaceId: cabeceras.get("x-workspace-id") ?? WORKSPACE_DEMO,
-    nombre: `Demo ${rol}`,
+    nombre: rol,
     procedencia: "demo",
   };
 }
@@ -198,6 +198,8 @@ export async function sesionDesdeCabeceras(
     return undefined;
   }
   const workspaceId = normalizarWorkspace(sesion.workspaceId);
+  if (workspaceId === WORKSPACE_DEMO && sesion.procedencia === "navegador")
+    return undefined;
   return workspaceId ? { ...sesion, workspaceId } : undefined;
 }
 
@@ -209,5 +211,6 @@ export async function resolverSesion(
 
 /** La sesión de la petición en curso, para componentes de servidor. */
 export async function sesionActual(): Promise<Sesion | undefined> {
-  return sesionDesdeCabeceras(await headers());
+  const sesion = await sesionDesdeCabeceras(await headers());
+  return sesion?.workspaceId === WORKSPACE_DEMO ? undefined : sesion;
 }

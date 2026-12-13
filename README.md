@@ -1,14 +1,14 @@
 # Control Vivo
 
-Control Vivo comprueba si una compra de emergencia cabe en el presupuesto antes de asignarle recursos. Antes de registrar un pago, exige una factura que cuadre con la asignación y una constancia de lo recibido. La ciudadanía puede consultar cuánto queda en cada rubro de la demostración y explorar, en un atlas aparte, registros públicos de contratación.
+Control Vivo comprueba si una compra de emergencia cabe en el presupuesto antes de asignarle recursos. Antes de registrar un pago, exige una factura que cuadre con la asignación y una constancia de lo recibido. La ciudadanía puede consultar contratos, facturas y pagos publicados en SECOP II.
 
 ## Probar el prototipo
 
 | Enlace público | Qué se puede ver sin cuenta |
 | --- | --- |
-| [Vista ciudadana](https://control-vivo.vercel.app/) | El total comprometido en la emergencia ficticia. Cada rubro muestra su tope en pesos, cuánto se usó y cuánto queda disponible. |
+| [Vista ciudadana](https://control-vivo.vercel.app/) | Busca por proveedor, entidad, municipio o contrato. Consulta los montos, abre el expediente de SECOP II o [descarga el corte en OCDS](docs/datos-abiertos-ocds.md). |
 | [Atlas de datos](https://control-vivo.vercel.app/atlas) | En **Flujo**, selecciona una fuente de financiación para seguir los recursos hasta lo facturado y pagado según SECOP II. **Territorio** y **Proveedores** permiten explorar el corte por municipio y por proveedor. |
-| [Entrada a la Mesa de Control](https://control-vivo.vercel.app/entrar) | El selector de roles de demostración. La Mesa requiere sesión. Según el rol, permite simular o confirmar acciones, consultar alertas y revisar la cadena de eventos de un escenario ficticio. |
+| [Entrada a la Mesa de Control](https://control-vivo.vercel.app/entrar) | La Mesa y las constancias de aportes requieren una sesión institucional de un espacio operativo. |
 
 La [guía del jurado](docs/entrega/criterios.md) enlaza cada criterio del reto con una pantalla y una prueba.
 
@@ -26,26 +26,25 @@ La [guía del jurado](docs/entrega/criterios.md) enlaza cada criterio del reto c
 
 El Atlas usa contratos públicos de SECOP II firmados desde el sismo del 10 de agosto de 2026 cuyo objeto o descripción contiene «sismo» o «terremoto». El filtro textual admite falsos positivos. La fecha de corte, el filtro exacto y los totales se pueden consultar en los campos `corteDatos`, `filtro` y `totales` de [meta.json](apps/web/public/datos/sismo/meta.json). Las señales describen hechos de registros públicos y por sí solas no prueban una irregularidad.
 
-El censo y la pobreza multidimensional del DANE aportan contexto por municipio. El municipio corresponde a la entidad contratante y puede diferir del lugar de entrega. El corte usa identificadores opacos para proveedores personas naturales y omite su nombre, documento y objeto contractual como medida de protección de datos personales (Ley 1581). [Fuentes, cruces y límites](docs/fuentes-de-datos.md).
+El censo y la pobreza multidimensional del DANE aportan contexto por municipio. El municipio corresponde a la entidad contratante y puede diferir del lugar de entrega. Los nombres de entidades y proveedores se conservan tal como los publica SECOP II. [Fuentes, cruces y límites](docs/fuentes-de-datos.md).
 
 **RUES y DIAN.** El motor selecciona el simulador si falta `CROMA_API_KEY`, si `CONTROL_VIVO_VERIFICADOR=simulado`, si `NODE_ENV=test`, si `CI` tiene un valor no vacío o si `CONTROL_VIVO_SCHEMA` empieza por `test_`. En los demás casos selecciona Croma. Solo una confirmación humana para una persona jurídica puede iniciar una consulta de red con cuota disponible. Una consulta puede reutilizar evidencia vigente en caché. Si la fuente falla, el resultado queda pendiente de revisión. [Selector](packages/kernel/src/verificaciones/puerto.ts) · [Consulta y caché](packages/kernel/src/verificaciones/consulta.ts) · [Permisos de red](packages/kernel/src/ejecutor.ts).
 
-En simulación, la comprobación DIAN valida solo el formato del CUFE. Con respuesta de DIAN vía Croma, el motor contrasta emisor e importe y bloquea si difieren. Si el CUFE no aparece, la factura queda en revisión. El prototipo complementa a SECOP y al régimen de contratación. Los giros del escenario son registros de demostración. [Comprobación de la factura](packages/kernel/src/handlers/compras/facturas.ts).
+En simulación, la comprobación DIAN valida solo el formato del CUFE. Con respuesta de DIAN vía Croma, el motor contrasta emisor e importe y bloquea si difieren. Si el CUFE no aparece, la factura queda en revisión. El prototipo complementa a SECOP y al régimen de contratación. [Comprobación de la factura](packages/kernel/src/handlers/compras/facturas.ts).
 
 ## Ejecutar en local
 
-Desde la raíz del monorepo, usa Bun 1.4.2 (Node 24 para el agente) y prepara PostgreSQL local siguiendo [.env.example](.env.example). Copia la plantilla y configura en tu copia privada `DATABASE_URL`, `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL` (la URL local de la aplicación). Para habilitar el selector de roles, usa `CONTROL_VIVO_INGRESO_DEMO=1`. Puedes dejar vacía la clave de Croma para trabajar en simulación.
+Desde la raíz del monorepo, usa Bun 1.4.2 (Node 24 para el agente) y prepara PostgreSQL local siguiendo [.env.example](.env.example). Copia la plantilla y configura en tu copia privada `DATABASE_URL`, `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL` (la URL local de la aplicación). Puedes dejar vacía la clave de Croma para trabajar en simulación.
 
 ```sh
 bun install
 cp .env.example .env.local
 # Configura las variables locales antes de migrar.
 bun run db:migrate
-bun run db:seed
 bun run dev
 ```
 
-Para cargar el [recorrido completo de una compra](scripts/demo/escenario.ts), ejecuta `bun run demo:escenario` en una base local recién migrada y sembrada, antes de registrar movimientos. Usa verificaciones simuladas incluso si hay una clave de Croma.
+El [escenario de pruebas](scripts/demo/escenario.ts) usa datos ficticios y queda fuera de las rutas públicas. La Vista ciudadana y el Atlas leen el corte publicado sin necesidad de sembrar la base.
 
 Abre [localhost](http://localhost:3000). Para verificar la instalación, ejecuta `bun run check`, `bun test` y `bun run build`. Las pruebas del motor crean esquemas temporales en PostgreSQL. [Comandos del proyecto](package.json) · [Verificación en CI](.github/workflows/ci.yml).
 

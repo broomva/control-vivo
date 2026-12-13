@@ -20,10 +20,6 @@ import {
   resolve,
   sep,
 } from "node:path";
-import {
-  exigirPrivacidadSalida,
-  type IdentidadAnonimizada,
-} from "./transformar";
 
 const REPO_RAIZ_DEFECTO = resolve(import.meta.dir, "../..");
 
@@ -56,12 +52,6 @@ export interface OpcionesPublicacion {
   stagingDir?: string;
   publicDir?: string;
   repoRoot?: string;
-}
-
-interface ManifiestoIdentidades {
-  corteDatos: string;
-  contratosSha256: string;
-  identidades: IdentidadAnonimizada[];
 }
 
 export interface LibroMayorPublicacion {
@@ -161,7 +151,6 @@ function resolverDirectorios(opciones?: OpcionesPublicacion) {
     repoRoot,
     stagingDir,
     salidaDir: join(stagingDir, SUBDIR_SALIDA),
-    identidadesPath: join(stagingDir, ARCHIVO_IDENTIDADES),
     publicDir,
   };
 }
@@ -217,62 +206,6 @@ export async function escribirEnStaging(
   const destino = join(salidaDir, nombre);
   await Bun.write(destino, contenido);
   return destino;
-}
-
-/**
- * Persiste el conjunto de identidades anonimizadas en staging (fuera del
- * repositorio, modo 0600, atado al SHA-256 de `contratos.json`).
- */
-export async function guardarIdentidadesAnonimizadas(
-  identidades: readonly IdentidadAnonimizada[],
-  contratosJson: string | Uint8Array,
-  corteDatos: string,
-  opciones?: OpcionesPublicacion,
-): Promise<void> {
-  const { stagingDir, identidadesPath } = resolverDirectorios(opciones);
-  await asegurarDirectorioPrivado(stagingDir);
-  const manifiesto: ManifiestoIdentidades = {
-    corteDatos,
-    contratosSha256: sha256(contratosJson),
-    identidades: [...identidades],
-  };
-  await Bun.write(identidadesPath, JSON.stringify(manifiesto));
-  await chmod(identidadesPath, 0o600);
-}
-
-function cargarManifiestoIdentidades(
-  identidadesPath: string,
-  candidatoDir: string,
-): ManifiestoIdentidades {
-  if (!existsSync(identidadesPath)) {
-    throw new Error("ERR_MANIFIESTO_AUSENTE");
-  }
-  let manifiesto: ManifiestoIdentidades;
-  try {
-    manifiesto = JSON.parse(
-      readFileSync(identidadesPath, "utf8"),
-    ) as ManifiestoIdentidades;
-  } catch {
-    throw new Error("ERR_MANIFIESTO_INVALIDO");
-  }
-  if (
-    !manifiesto ||
-    typeof manifiesto.contratosSha256 !== "string" ||
-    !Array.isArray(manifiesto.identidades) ||
-    manifiesto.identidades.length === 0
-  ) {
-    throw new Error("ERR_MANIFIESTO_INVALIDO");
-  }
-
-  const rutaContratos = join(candidatoDir, "contratos.json");
-  if (!existsSync(rutaContratos)) {
-    throw new Error("ERR_CONTRATOS_AUSENTE");
-  }
-  if (sha256(readFileSync(rutaContratos)) !== manifiesto.contratosSha256) {
-    throw new Error("ERR_MANIFIESTO_HASH");
-  }
-
-  return manifiesto;
 }
 
 /**
@@ -367,7 +300,7 @@ async function esperarEnFaseSiPrueba(faseActual: string): Promise<void> {
 export async function publicarDesdeStaging(
   opciones?: OpcionesPublicacion,
 ): Promise<number> {
-  const { repoRoot, stagingDir, salidaDir, identidadesPath, publicDir } =
+  const { repoRoot, stagingDir, salidaDir, publicDir } =
     resolverDirectorios(opciones);
 
   if (existeManifiestoEnCheckout(repoRoot)) {
@@ -423,21 +356,11 @@ export async function publicarDesdeStaging(
       throw new Error("ERR_CANDIDATO_VACIO");
     }
 
-    const manifiesto = cargarManifiestoIdentidades(
-      identidadesPath,
-      candidatoDir,
-    );
-
-    const bytesPorArchivo: Record<string, Uint8Array> = {};
     const hashes: Record<string, string> = {};
     for (const nombre of entradasCandidato) {
       const bytes = readFileSync(join(candidatoDir, nombre));
-      bytesPorArchivo[nombre] = bytes;
       hashes[nombre] = sha256(bytes);
     }
-
-    // Comprobación de mejor esfuerzo sobre bytes crudos y nombres de archivo.
-    exigirPrivacidadSalida(bytesPorArchivo, manifiesto.identidades);
 
     await mkdir(publicDir, { recursive: true });
 

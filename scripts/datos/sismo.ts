@@ -1,9 +1,5 @@
 import { DIVIPOLA } from "@control-vivo/ontology";
-import {
-  escribirEnStaging,
-  guardarIdentidadesAnonimizadas,
-  publicarDesdeStaging,
-} from "./publicar";
+import { escribirEnStaging, publicarDesdeStaging } from "./publicar";
 import {
   consultarConteo,
   consultarPaginado,
@@ -13,7 +9,7 @@ import {
 import {
   type ContratoCrudo,
   canonicalizarNitJuridico,
-  construirInstantaneaConIdentidades,
+  construirInstantanea,
   FILTRO_CORE,
   type FuenteMeta,
   type ProveedorSecopCrudo,
@@ -339,17 +335,16 @@ async function main() {
   }
 
   // Toda transformación y verificación termina en memoria antes de escribir en staging.
-  const { instantanea, identidadesAnonimizadas } =
-    construirInstantaneaConIdentidades({
-      extraidoEn,
-      corteDatos,
-      fuentes,
-      contratosCrudos,
-      proveedoresSecop: [...secopUnicos.values()],
-      registrosRues,
-      sanciones,
-      advertenciasExtra,
-    });
+  const instantanea = construirInstantanea({
+    extraidoEn,
+    corteDatos,
+    fuentes,
+    contratosCrudos,
+    proveedoresSecop: [...secopUnicos.values()],
+    registrosRues,
+    sanciones,
+    advertenciasExtra,
+  });
 
   const contratosJson = serializarDeterminista(instantanea.contratos);
   await Promise.all([
@@ -368,11 +363,6 @@ async function main() {
       "semanas.json",
       serializarDeterminista(instantanea.semanas),
     ),
-    guardarIdentidadesAnonimizadas(
-      identidadesAnonimizadas,
-      contratosJson,
-      corteDatos,
-    ),
   ]);
 
   await publicarDesdeStaging();
@@ -384,7 +374,7 @@ async function main() {
     }
   }
 
-  console.log("\nInstantánea publicada vía compuerta de privacidad:");
+  console.log("\nInstantánea publicada con libro SHA-256:");
   console.log("Totales:", instantanea.meta.totales);
   console.log(
     "Señales de proveedores jurídicos:",

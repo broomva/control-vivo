@@ -1,3 +1,4 @@
+export { catalogoAgente, responderAgente } from "../agente-publico";
 export {
   type Catalogo,
   CONSULTA_MAX,
@@ -21,9 +22,7 @@ export {
   LARGO_MAXIMO,
   type SegmentoEnviado,
 } from "./render";
-export {
-  type ContextoAgente,
-  catalogoAgente,
-  type RespuestaAgente,
-  responderAgente,
+export type {
+  ContextoAgente,
+  RespuestaAgente,
 } from "./responder";

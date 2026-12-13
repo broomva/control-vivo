@@ -12,6 +12,7 @@ export {
   type WorkspaceBloqueado,
 } from "./ejecutor";
 export { type VerificacionEspina, verificarEspina } from "./espina";
+export * from "./lecturas/agente";
 export * from "./lecturas/compras";
 export * from "./lecturas/constancia";
 export * from "./lecturas/facturado";
