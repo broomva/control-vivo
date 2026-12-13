@@ -1,6 +1,14 @@
-import type { EtapaVista, MontosPorEtapa } from "@control-vivo/kernel";
+import type {
+  EtapaVista,
+  MetricaReto,
+  MontosPorEtapa,
+} from "@control-vivo/kernel";
 import Link from "next/link";
-import { formatearCop, proporcionBps } from "@/lib/formato";
+import {
+  formatearCop,
+  formatearPorcentaje,
+  proporcionBps,
+} from "@/lib/formato";
 import {
   type AlertaPublica,
   type CompraPublica,
@@ -134,6 +142,121 @@ export function Elegido({ datos }: { datos: VistaCiudadana }) {
         </Link>
       </li>
     </ul>
+  );
+}
+
+/** Descarga pública de las compras de la emergencia en OCDS 1.1. */
+export const ENLACE_OCDS = "/api/publico/ocds";
+
+export function DescargaOcds() {
+  return (
+    <p className="text-[14px] text-tinta-suave">
+      <a href={ENLACE_OCDS} download className={ENLACE}>
+        Descargar compras en OCDS 1.1 (JSON)
+      </a>{" "}
+      · las compras de esta emergencia de demostración en el estándar de datos
+      de contratación abierta.
+    </p>
+  );
+}
+
+/** La meta del reto, con su redacción. */
+export const TITULO_METRICA =
+  "Porcentaje del gasto asociado a un proveedor validado, un rubro aprobado, una factura y un recibido";
+
+const CAUSAS: { clave: keyof MetricaReto["faltante"]; nombre: string }[] = [
+  { clave: "sinFacturaCop", nombre: "sin factura" },
+  {
+    clave: "compraEnRevisionCop",
+    nombre: "compra retenida en revisión antes de facturar",
+  },
+  { clave: "facturaEnRevisionCop", nombre: "factura retenida en revisión" },
+  { clave: "sinRecibidoCop", nombre: "facturado sin recibido" },
+  { clave: "proveedorNoValidadoCop", nombre: "proveedor no validado" },
+  { clave: "rubroCongeladoCop", nombre: "rubro congelado sobre su tope" },
+];
+
+/**
+ * La métrica de éxito del reto sobre la selección. La calcula el kernel
+ * (`metricaDelReto`); aquí solo se escribe. Sin gasto, un estado neutro.
+ */
+export function MetricaDelReto({ datos }: { datos: VistaCiudadana }) {
+  const { metrica, filtro } = datos.vista;
+  const filtrada = Boolean(filtro.aportante || filtro.rubro || filtro.estado);
+  const causas = CAUSAS.filter((c) => BigInt(metrica.faltante[c.clave]) > 0n);
+  return (
+    <div className="flex max-w-3xl flex-col gap-2 rounded-ficha bg-tenue/60 px-4 py-4">
+      <p className={ETIQUETA_GRUPO}>Meta del reto</p>
+      <h3 className="text-[15px] font-semibold leading-snug">
+        {TITULO_METRICA}
+      </h3>
+      {metrica.porcentajeBps === null ? (
+        <p className="text-[15px] text-tinta-suave">
+          No hay gasto registrado en esta selección: no hay nada que medir.
+        </p>
+      ) : (
+        <>
+          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span
+              className="cifra text-3xl font-semibold tracking-tight"
+              data-metrica={metrica.porcentajeBps}
+            >
+              {formatearPorcentaje(metrica.porcentajeBps)}
+            </span>
+            <span className="text-[14px] text-tinta-suave">
+              <span className="cifra">
+                {formatearCop(metrica.vinculadoCop)}
+              </span>{" "}
+              de{" "}
+              <span className="cifra">{formatearCop(metrica.asignadoCop)}</span>{" "}
+              asignados tienen los cuatro vínculos.
+            </span>
+          </p>
+          {BigInt(metrica.pagado.totalCop) > 0n ? (
+            <p className="text-[13px] text-tinta-suave">
+              <span className="cifra">
+                {formatearCop(metrica.pagado.vinculadoCop)}
+              </span>{" "}
+              de{" "}
+              <span className="cifra">
+                {formatearCop(metrica.pagado.totalCop)}
+              </span>{" "}
+              pagados tienen los cuatro vínculos.
+            </p>
+          ) : null}
+          {causas.length ? (
+            <p className="text-[13px] text-tinta-suave">
+              Lo que falta, por causa:{" "}
+              {causas.map((c, i) => (
+                <span key={c.clave}>
+                  {i ? " · " : ""}
+                  {c.nombre}{" "}
+                  <span className="cifra">
+                    {formatearCop(metrica.faltante[c.clave])}
+                  </span>
+                </span>
+              ))}
+              .
+            </p>
+          ) : null}
+        </>
+      )}
+      {filtrada ? (
+        <p className="text-[13px] text-tinta-suave">
+          Calculado solo sobre la selección elegida.
+        </p>
+      ) : null}
+      <p className="text-[12px] text-tinta-suave">
+        Mide los registros de esta plataforma en el espacio de demostración, con
+        datos ficticios; no es una cifra del gasto público real. Lo recibido se
+        cuenta sobre lo facturado con soporte validado, con la misma regla con
+        la que se paga una entrega parcial. En los registros públicos del Atlas
+        no se puede medir: la cobertura de facturas y entregas publicadas con
+        identificador de contrato es parcial, una fecha de entrega publicada no
+        certifica un recibido y el CUFE de las facturas no se verificó ante la
+        DIAN.
+      </p>
+    </div>
   );
 }
 

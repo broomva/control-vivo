@@ -37,7 +37,12 @@ function valor(monto: string) {
   };
 }
 
-async function leerPartes(tx: Tx, workspaceId: string) {
+/**
+ * El nombre publicable de cada parte del espacio: `partePublica`, y además
+ * oculto si otro registro con el mismo documento no es publicable. Lo usan
+ * la exportación OCDS y el agente; no hay un segundo predicado.
+ */
+export async function leerPartes(tx: Tx, workspaceId: string) {
   // Una contradicción en otro registro del mismo documento también oculta
   // el nombre. El documento solo agrupa registros, nunca decide su tipo.
   const { rows } = await tx.query<RegistroParte & { nit: string }>(

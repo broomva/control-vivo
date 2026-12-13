@@ -13,6 +13,36 @@ import { GET as getFlujo } from "./route";
 
 const sinCookieNavegador: LeerSesionReal = async () => null;
 
+/**
+ * La identidad de servicio solo sale del token, nunca de `x-demo-rol`. En
+ * estas pruebas el token de servicio de prueba trae su espacio en
+ * `x-workspace-id`, como si el agente estuviera configurado para ese espacio.
+ */
+const credencialServicio = randomBytes(24).toString("hex");
+const resolvedorDePrueba = (solicitud: Request) => {
+  const deServicio =
+    solicitud.headers.get("authorization") === `Bearer ${credencialServicio}`;
+  return sesionDesdeCabeceras(
+    solicitud.headers,
+    sinCookieNavegador,
+    deServicio
+      ? {
+          ...process.env,
+          CONTROL_VIVO_AGENTE_TOKEN: credencialServicio,
+          CONTROL_VIVO_AGENTE_WORKSPACE:
+            solicitud.headers.get("x-workspace-id") ?? undefined,
+        }
+      : process.env,
+  );
+};
+const cabecerasDeSesion = (
+  rol: string,
+  wsId: string,
+): Record<string, string> =>
+  rol === "service_agent"
+    ? { authorization: `Bearer ${credencialServicio}`, "x-workspace-id": wsId }
+    : { "x-demo-rol": rol, "x-workspace-id": wsId };
+
 let base: BaseDePrueba;
 let workspaceId: string;
 let otroWorkspaceId: string;
@@ -22,7 +52,7 @@ function solicitudConSesion(
   wsId = workspaceId,
 ): Request {
   return new Request("http://localhost/api/lecturas/flujo", {
-    headers: { "x-demo-rol": rol, "x-workspace-id": wsId },
+    headers: cabecerasDeSesion(rol, wsId),
   });
 }
 
@@ -58,9 +88,7 @@ async function comprometer(ws: string, nombre: string, montoCop: string) {
 }
 
 function restaurarResolvedorDemo() {
-  usarResolvedorSesionEnPruebas((solicitud) =>
-    sesionDesdeCabeceras(solicitud.headers, sinCookieNavegador, process.env),
-  );
+  usarResolvedorSesionEnPruebas(resolvedorDePrueba);
 }
 
 beforeAll(async () => {

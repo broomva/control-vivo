@@ -32,6 +32,7 @@ import { createHash } from "node:crypto";
 import {
   ACCIONES,
   buscarAccion,
+  estadoCupo,
   nombrePublicable,
   partePublica,
   type Tablero,
@@ -47,6 +48,7 @@ import {
   type Etapa,
   slugFlujo,
 } from "./flujo";
+import { type MetricaReto, metricaDelReto } from "./metrica";
 
 /** Etapas que se pueden elegir: todas las del flujo menos «disponible». */
 export const ETAPAS_VISTA = ETAPAS_FLUJO.filter(
@@ -161,6 +163,8 @@ export interface VistaPublica {
     /** Alertas abiertas de la selección, por nivel. */
     alertas: Record<AlertaVista["nivel"], number>;
   };
+  /** La métrica de éxito del reto sobre las compras de la selección. */
+  metrica: MetricaReto;
   porRubro: GrupoRubro[];
   compras: CompraVista[];
   alertas: AlertaVista[];
@@ -355,8 +359,14 @@ async function leer(
     id: string;
     nombre: string;
     frente: string;
+    tope_bps: number;
+    apartada_cop: string;
+    contratada_cop: string;
+    pagada_cop: string;
   }>(
-    `select id, nombre, frente from rubros where workspace_id = $1
+    `select id, nombre, frente, tope_bps, apartada_cop::text,
+            contratada_cop::text, pagada_cop::text
+       from rubros where workspace_id = $1
       order by es_reserva, urgencia, nombre, id`,
     [workspaceId],
   );
@@ -524,6 +534,30 @@ async function leer(
     (!rubro || a.rubro_id === rubro.id) &&
     (!estado || (a.etapas.get(estado) ?? 0n) > 0n);
   const seleccion = asignaciones.filter(enSeleccion);
+  // Congelado al leer: el mismo cálculo del tablero (`estadoCupo`).
+  const totalFondo = BigInt(ws.total_comprometido_cop);
+  const congelados = new Set(
+    rubros.rows
+      .filter(
+        (r) =>
+          estadoCupo(totalFondo, {
+            topeBps: r.tope_bps,
+            apartadaCop: BigInt(r.apartada_cop),
+            contratadaCop: BigInt(r.contratada_cop),
+            pagadaCop: BigInt(r.pagada_cop),
+          }).congelado,
+      )
+      .map((r) => r.id),
+  );
+  // Las facturas validadas de cada compra, una por una: la meta aplica la
+  // regla del giro factura por factura.
+  const facturasValidadas = new Map<string, bigint[]>();
+  for (const f of facturas.rows) {
+    if (!f.validada) continue;
+    const lista = facturasValidadas.get(f.asignacion_id) ?? [];
+    lista.push(BigInt(f.monto_cop));
+    facturasValidadas.set(f.asignacion_id, lista);
+  }
   const idsSeleccion = new Set(seleccion.map((a) => a.id));
 
   const etapas = ceros();
@@ -679,6 +713,13 @@ async function leer(
           etapas: texto(g.etapas),
         };
       }),
+    metrica: metricaDelReto(
+      seleccion.map((a) => ({
+        ...a,
+        facturasValidadasCop: facturasValidadas.get(a.id) ?? [],
+      })),
+      congelados,
+    ),
     compras,
     alertas: alertasVista,
   };
@@ -699,28 +740,38 @@ export async function leerPaginaPublica(
   workspaceId: string,
   filtro: FiltroVista = {},
 ): Promise<PaginaPublica | undefined> {
-  return conInstantanea(async (tx) => {
-    const tablero = await leerTableroEn(tx, workspaceId);
-    if (!tablero) return undefined;
-    const vista = await leer(tx, workspaceId, filtro);
-    const {
-      rows: [espina],
-    } = await tx.query<{ bloqueados: number; ultima: Date | null }>(
-      `select count(*) filter (where decision = 'bloqueado')::int as bloqueados,
+  return conInstantanea((tx) => leerPaginaPublicaEn(tx, workspaceId, filtro));
+}
+
+/**
+ * La misma página dentro de una instantánea abierta por quien llama, para
+ * que otras consultas del mismo turno vean el mismo momento (el agente).
+ */
+export async function leerPaginaPublicaEn(
+  tx: Tx,
+  workspaceId: string,
+  filtro: FiltroVista = {},
+): Promise<PaginaPublica | undefined> {
+  const tablero = await leerTableroEn(tx, workspaceId);
+  if (!tablero) return undefined;
+  const vista = await leer(tx, workspaceId, filtro);
+  const {
+    rows: [espina],
+  } = await tx.query<{ bloqueados: number; ultima: Date | null }>(
+    `select count(*) filter (where decision = 'bloqueado')::int as bloqueados,
               max(creado_en) as ultima
          from spine_events where workspace_id = $1`,
-      [workspaceId],
-    );
-    if (!vista) return undefined;
-    return {
-      tablero,
-      resumen: {
-        intentosBloqueados: espina.bloqueados,
-        ultimaAccion: espina.ultima ? espina.ultima.toISOString() : null,
-      },
-      vista,
-    };
-  });
+    [workspaceId],
+  );
+  if (!vista) return undefined;
+  return {
+    tablero,
+    resumen: {
+      intentosBloqueados: espina.bloqueados,
+      ultimaAccion: espina.ultima ? espina.ultima.toISOString() : null,
+    },
+    vista,
+  };
 }
 
 /** La Vista Ciudadana filtrada; undefined si el espacio no existe. */

@@ -1,6 +1,6 @@
 import "./handlers";
 
-export { conLectura, conTransaccion, type Tx } from "./db";
+export { conInstantanea, conLectura, conTransaccion, type Tx } from "./db";
 export {
   type ContextoAccion,
   ejecutar,
@@ -17,6 +17,7 @@ export * from "./lecturas/compras";
 export * from "./lecturas/constancia";
 export * from "./lecturas/facturado";
 export * from "./lecturas/flujo";
+export * from "./lecturas/metrica";
 export * from "./lecturas/necesidades";
 export * from "./lecturas/ocds";
 export * from "./lecturas/presupuesto";

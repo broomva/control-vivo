@@ -1,7 +1,10 @@
 import { expect, spyOn, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Emergencia } from "@/components/atlas/emergencia";
 import { Fondos } from "@/components/atlas/fondos";
+import { SinMedidaDelReto } from "@/components/atlas/meta-del-reto";
 import { Registros } from "@/components/atlas/registros";
 import {
   contratosDeProveedores,
@@ -12,6 +15,7 @@ import { sumarCop } from "@/lib/formato";
 import { muestra } from "./__fixtures__/sismo";
 import { cobertura, fondos, pagosInformados } from "./fondos";
 import { instantanea } from "./instantanea";
+import { leerCoberturaDeLaMeta } from "./meta-del-reto";
 import { validarProveedores } from "./opcionales";
 import { textoPublico } from "./reproduccion";
 import type { ContratoSecop, Reproduccion, Sismo } from "./sismo";
@@ -313,26 +317,46 @@ test("un pago reportado en cero sobre contratos de valor cero tiene avance cero"
   });
 });
 
-test("una señal muestra el día del registro junto a su fuente solo si lo trae", () => {
+test("una señal muestra 'registro actualizado el' solo para fecha de fila y 'corte del' para fecha de corte", () => {
   const senal = {
     codigo: "REGISTRO_SECOP_POSTERIOR",
-    detalle: "Registro posterior al sismo.",
+    detalle:
+      "Registrado en SECOP II el 2026-08-20, en o después de la fecha del sismo.",
     fuente: "qmzu-gj57",
   };
-  for (const fechaFuente of [undefined, "2025-03-18"]) {
+  for (const [fechaFuente, tipoFechaFuente, esperada] of [
+    [undefined, undefined, null],
+    [
+      "2025-03-18",
+      "registro" as const,
+      "SECOP II · Proveedores registrados, registro actualizado el 2025-03-18",
+    ],
+    [
+      "2026-12-12",
+      "corte" as const,
+      "SECOP II · Proveedores registrados, corte del 2026-12-12",
+    ],
+  ] as const) {
     const datos = {
       ...muestra,
       proveedores: [
-        { ...muestra.proveedores[0], senales: [{ ...senal, fechaFuente }] },
+        {
+          ...muestra.proveedores[0],
+          senales: [{ ...senal, fechaFuente, tipoFechaFuente }],
+        },
       ],
     };
     const html = renderToStaticMarkup(<Territorio datos={datos} senales />);
-    expect(
-      html.includes(
-        "SECOP II · Proveedores registrados, registro del 2025-03-18",
-      ),
-    ).toBe(!!fechaFuente);
-    if (!fechaFuente) expect(html).not.toContain("registro del");
+    expect(html).not.toContain("registro del ");
+    if (esperada) {
+      expect(html).toContain(esperada);
+      if (tipoFechaFuente === "corte") {
+        expect(html).not.toContain("registro actualizado el 2026-12-12");
+      }
+    } else {
+      expect(html).not.toContain("registro actualizado el");
+      expect(html).not.toContain("corte del");
+    }
   }
 });
 
@@ -520,7 +544,9 @@ test("el lector conserva la señal sin fechas inventadas ni tipos incorrectos", 
     const html = renderToStaticMarkup(
       <Territorio datos={{ ...muestra, proveedores }} senales />,
     );
-    expect(html.includes("registro del")).toBe(fechaFuente === "2024-02-29");
+    expect(html.includes("corte del 2024-02-29")).toBe(
+      fechaFuente === "2024-02-29",
+    );
     expect(html).toContain(p.senales[0].detalle);
   }
 });
@@ -581,4 +607,48 @@ test("un proveedor con nota y señales se identifica una sola vez en el panel", 
   expect(html).toContain("Registro consultado.");
   expect(html).toContain(empresa.senales[0].detalle);
   expect(html).toContain("Las señales orientan");
+});
+
+test("el Atlas dice que la meta del reto no se mide en los registros públicos, con conteos de los archivos", async () => {
+  const carpeta = join(import.meta.dir, "../../public/datos/sismo");
+  const json = (archivo: string) =>
+    JSON.parse(readFileSync(join(carpeta, `${archivo}.json`), "utf8"));
+  // Los conteos esperados, calculados aquí de los archivos publicados.
+  const ids = new Set((json("contratos") as { id: string }[]).map((c) => c.id));
+  const unidos = (archivo: string) =>
+    new Set(
+      (json(archivo).registros as { id: string }[])
+        .map((r) => r.id)
+        .filter((id) => ids.has(id)),
+    );
+  const facturas = unidos("facturas");
+  const entregas = unidos("entregas");
+  const ambas = [...facturas].filter((id) => entregas.has(id)).length;
+  const cobertura = await leerCoberturaDeLaMeta(async (archivo) =>
+    readFileSync(join(carpeta, `${archivo}.json`), "utf8"),
+  );
+  expect(cobertura).toEqual({
+    contratos: ids.size,
+    conFactura: facturas.size,
+    conEntrega: entregas.size,
+    conAmbas: ambas,
+  });
+  if (!cobertura) throw new Error("sin corte");
+  const texto = renderToStaticMarkup(<SinMedidaDelReto cobertura={cobertura} />)
+    .replace(/<!-- -->/g, "")
+    .replace(/<[^>]+>/g, "");
+  expect(texto).toBe(
+    "Aquí no se puede medir qué parte del gasto tiene proveedor validado, rubro aprobado, factura y recibido (el reto lo reporta como «No se mide»). " +
+      `De ${ids.size} contratos, el corte publica facturas con identificador de contrato para ${facturas.size} y registros de ejecución para ${entregas.size}; ${ambas} tienen ambos. ` +
+      "Una fecha de entrega publicada no certifica el recibo a satisfacción, y el CUFE de las facturas no se verificó ante la DIAN. " +
+      "Se mide en la Vista ciudadana, sobre la emergencia de demostración.",
+  );
+  expect(
+    renderToStaticMarkup(<SinMedidaDelReto cobertura={cobertura} />),
+  ).toContain('href="/#vista"');
+  const pagina = readFileSync(
+    join(import.meta.dir, "../../app/atlas/page.tsx"),
+    "utf8",
+  );
+  expect(pagina).toContain("<SinMedidaDelReto cobertura={cobertura} />");
 });

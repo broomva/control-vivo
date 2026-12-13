@@ -12,6 +12,8 @@
     "start": "bun run --cwd apps/web start",
     "check": "turbo run check",
     "format": "biome check --write .",
+    "hooks:instalar": "bun scripts/instalar-hooks.ts",
+    "hooks:quitar": "bun scripts/instalar-hooks.ts quitar",
     "db:migrate": "bun packages/kernel/scripts/migrate.ts",
     "db:seed": "bun packages/kernel/scripts/seed.ts",
     "db:precios": "bun packages/kernel/scripts/precios/cargar.ts",
