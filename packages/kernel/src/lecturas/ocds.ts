@@ -53,8 +53,7 @@ function valor(monto: string) {
   };
 }
 
-/** La clave identifica al registro, incluso si comparte documento con otra parte. */
-export async function leerPartes(tx: Tx, workspaceId: string) {
+async function cargarPartes(tx: Tx, workspaceId: string) {
   const { rows } = await tx.query<RegistroParte>(
     `select 'aportante' as clase, id, nombre, tipo, null::jsonb as verificacion
        from actores where workspace_id = $1
@@ -63,12 +62,27 @@ export async function leerPartes(tx: Tx, workspaceId: string) {
        from proveedores where workspace_id = $1`,
     [workspaceId],
   );
-  const partes = new Map(
+  return new Map(
     rows.map((r) => [
       `${r.clase}:${r.id}`,
       { ...partePublica(r), juridica: esPersonaJuridica(r) },
     ]),
   );
+}
+
+/** La clave identifica al registro, incluso si comparte documento con otra parte.
+ * Devuelve `{}` cuando el nombre no es publicable (por ejemplo un documento). */
+export async function leerPartes(tx: Tx, workspaceId: string) {
+  const partes = await cargarPartes(tx, workspaceId);
+  return (clase: RegistroParte["clase"], id: string) => {
+    const parte = partes.get(`${clase}:${id}`);
+    return parte?.publica ? { name: parte.nombre } : {};
+  };
+}
+
+/** Solo para exportación OCDS: sustituye nombres rechazados por una etiqueta neutra. */
+async function leerPartesOcds(tx: Tx, workspaceId: string) {
+  const partes = await cargarPartes(tx, workspaceId);
   return (clase: RegistroParte["clase"], id: string) => {
     const parte = partes.get(`${clase}:${id}`);
     if (!parte) return {};
@@ -125,7 +139,7 @@ export function leerPaqueteOcds(workspaceId: string, uri: string) {
       [workspaceId],
     );
     if (!compras.length) return undefined;
-    const nombre = await leerPartes(tx, workspaceId);
+    const nombre = await leerPartesOcds(tx, workspaceId);
     // Una fila por hecho, sin multiplicar los pagos por el número de recibidos.
     const { rows } = await tx.query<Movimiento>(
       `select 'factura' as clase, f.asignacion_id, f.id, f.creado_en, null::bigint as monto_cop

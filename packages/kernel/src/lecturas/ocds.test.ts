@@ -2,9 +2,11 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
 import { Validator } from "jsonschema";
 import {
+  conLectura,
   conTransaccion,
   ejecutar,
   leerPaqueteOcds,
+  leerPartes,
   leerTablero,
   simulado,
 } from "../index";
@@ -288,4 +290,13 @@ test.each([
   const [compra] = paquete.releases;
   expect(compra.parties[1].name).toBe("Persona natural");
   expect(JSON.stringify(paquete)).not.toContain(nombreRechazado);
+  const directa = await conLectura(async (tx) => {
+    const { rows } = await tx.query<{ id: string }>(
+      "select id from proveedores where workspace_id = $1",
+      [espacio],
+    );
+    const resolver = await leerPartes(tx, espacio);
+    return resolver("proveedor", rows[0].id);
+  });
+  expect(directa).toEqual({});
 });
