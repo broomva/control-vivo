@@ -59,6 +59,7 @@ export interface SnapshotAlertas {
   limite?: number;
   truncado?: boolean;
   excluirCodigo?: string | null;
+  nivel?: string | null;
 }
 
 export interface EvaluacionCambioRonda {

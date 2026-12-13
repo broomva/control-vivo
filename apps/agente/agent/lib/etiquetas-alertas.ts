@@ -166,10 +166,20 @@ export function limpiarAlertasParaConversacion(
   opciones: OpcionesLimpiarAlertas = {},
 ): SnapshotAlertasLimpias {
   const filtroNivel = opciones.nivel ?? null;
-  const operativas = snapshot.alertas.filter(
+  const sinTrazas = snapshot.alertas.filter(
     (a) => !CODIGOS_RUIDO_AGENTE.has(a.codigo.trim().toUpperCase()),
   );
-  const descartadasEnCliente = snapshot.alertas.length - operativas.length;
+  const descartadasPorTraza = snapshot.alertas.length - sinTrazas.length;
+  const servidorConfirmoNivel =
+    filtroNivel === null ||
+    (typeof snapshot.nivel === "string" &&
+      snapshot.nivel.trim().toLowerCase() === filtroNivel);
+  const operativas =
+    filtroNivel !== null
+      ? sinTrazas.filter((a) => a.nivel.trim().toLowerCase() === filtroNivel)
+      : sinTrazas;
+  const descartadasPorNivel = sinTrazas.length - operativas.length;
+  const descartadasEnCliente = descartadasPorTraza + descartadasPorNivel;
 
   const conteo = new Map<string, number>();
   const alertas: AlertaOperativaLimpia[] = operativas.map((a) => {
@@ -204,11 +214,13 @@ export function limpiarAlertasParaConversacion(
 
   if (
     servidorTruncado &&
-    (descartadasEnCliente > 0 || !servidorExcluyoTrazas)
+    (descartadasEnCliente > 0 ||
+      !servidorExcluyoTrazas ||
+      !servidorConfirmoNivel)
   ) {
-    // Si la página está truncada y el servidor no confirmó la exclusión de todas
-    // las trazas internas (o alguna llegó en la página), las filas no devueltas
-    // pueden incluir trazas del agente y el total no es confiable.
+    // Si la página está truncada y el servidor no confirmó todos los filtros
+    // solicitados (exclusión de trazas o nivel) o filtramos filas en cliente,
+    // las filas no devueltas pueden no cumplir el filtro y el total no es confiable.
     totalAlertasOperativas = null;
     totalConfiable = false;
     cotaSuperiorAlertasOperativas =
@@ -243,7 +255,13 @@ export function limpiarAlertasParaConversacion(
     : "totalAlertasOperativas cuenta las alertas operativas abiertas (excluye las trazas internas del agente); alertasAbiertas del tablero cuenta todas las alertas abiertas, incluidas las trazas internas del agente, por lo que puede ser mayor.";
 
   let notaEstado: string;
-  if (!totalConfiable && descartadasEnCliente > 0) {
+  if (!totalConfiable && (!servidorConfirmoNivel || descartadasPorNivel > 0)) {
+    const detalleCota =
+      cotaSuperiorAlertasOperativas !== null
+        ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
+        : "No hay total operativo exacto disponible";
+    notaEstado = `Conteo total no confiable: el servidor no confirmó el filtro de nivel ${filtroNivel} en una página truncada (se filtraron las filas recibidas en cliente), por lo que las filas no devueltas pueden incluir otros niveles. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (!totalConfiable && descartadasPorTraza > 0) {
     const detalleCota =
       cotaSuperiorAlertasOperativas !== null
         ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`

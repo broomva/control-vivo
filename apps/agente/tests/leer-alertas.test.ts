@@ -8,6 +8,7 @@ import { evaluarGuardaSalida } from "../../web/lib/agente/guarda-salida";
 import {
   LIMITE_LECTURA_ALERTAS,
   limpiarAlertasParaConversacion,
+  type NivelFiltroAlertas,
 } from "../agent/lib/etiquetas-alertas";
 import { prechequearRondaAntesDelModelo } from "../agent/lib/limites";
 import { construirAuthWhatsApp } from "../agent/lib/permisos-sesion";
@@ -28,11 +29,14 @@ const ENV_PRUEBA = {
   CONTROL_VIVO_AGENTE_WORKSPACE: "ws-prueba-alertas",
 };
 
-function generarAlertasOperativas(cantidad: number): SnapshotAlerta[] {
+function generarAlertasOperativas(
+  cantidad: number,
+  nivelFijo?: NivelFiltroAlertas,
+): SnapshotAlerta[] {
   return Array.from({ length: cantidad }, (_, i) => ({
     id: `alerta-${i + 1}`,
     codigo: i % 2 === 0 ? "CUPO_EXCEDIDO" : "FACTURA_DUPLICADA",
-    nivel: i % 2 === 0 ? "bloqueo" : "revision",
+    nivel: nivelFijo ?? (i % 2 === 0 ? "bloqueo" : "revision"),
     mensaje: `Alerta operativa ${i + 1}`,
     creadoEn: `2026-12-13T09:${String(i % 60).padStart(2, "0")}:00.000Z`,
   }));
@@ -76,7 +80,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(JSON.stringify(limpias)).not.toContain("AGENTE_NOTA");
     expect(JSON.stringify(limpias)).not.toContain("AGENTE_MENSAJE");
 
-    // La guarda numérica de salida debe respaldar tanto 135 como 100 (via mostrados).
+    // La guarda numérica de salida debe respaldar tanto 135 como 100 (via mostrados/devueltas).
     const guarda = evaluarGuardaSalida({
       texto:
         "Hoy hay 135 alertas operativas abiertas. El desglose por regla es parcial y cubre las 100 más recientes.",
@@ -87,7 +91,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(guarda.ok).toBe(true);
   });
 
-  test("no confía en total=201 con página truncada limpia si excluirCodigo es null o incompleto", () => {
+  test("no confía en total=201 con página truncada limpia si excluirCodigo es null o incompleto, y la guarda solo acepta 201 con calificador de cota", () => {
     // Contraejemplo exacto: 200 alertas operativas en página 1, fila 201 no devuelta es AGENTE_NOTA.
     const sinExclusion: SnapshotAlertas = {
       alertas: generarAlertasOperativas(200),
@@ -114,16 +118,51 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(JSON.stringify(limpiasSinExclusion)).not.toContain("AGENTE_NOTA");
     expect(JSON.stringify(limpiasSinExclusion)).not.toContain("AGENTE_MENSAJE");
 
-    const guarda201 = evaluarGuardaSalida({
-      texto:
-        "No hay total operativo exacto: hay hasta 201 alertas operativas abiertas y el desglose parcial cubre las 200 devueltas.",
-      resultadosHerramientas: [
-        { ok: true, status: 200, datos: limpiasSinExclusion },
-      ],
+    const herramientas = [
+      { ok: true, status: 200, datos: limpiasSinExclusion },
+    ];
+    for (const calificador of [
+      "hasta",
+      "como máximo",
+      "a lo sumo",
+      "no más de",
+    ]) {
+      const okCalificada = evaluarGuardaSalida({
+        texto: `No hay total operativo exacto: hay ${calificador} 201 alertas operativas abiertas y el desglose parcial cubre las 200 devueltas.`,
+        resultadosHerramientas: herramientas,
+        urlBase: "https://controlvivo.example",
+        rol: "coordinador",
+      });
+      expect(okCalificada.ok).toBe(true);
+    }
+
+    // Afirmar la cota superior como conteo exacto debe rechazarse con NUMERO_NO_RESPALDADO.
+    const rechazadaExacta = evaluarGuardaSalida({
+      texto: "Hay 201 alertas operativas abiertas.",
+      resultadosHerramientas: herramientas,
       urlBase: "https://controlvivo.example",
       rol: "coordinador",
     });
-    expect(guarda201.ok).toBe(true);
+    expect(rechazadaExacta.ok).toBe(false);
+    if (!rechazadaExacta.ok) {
+      expect(rechazadaExacta.violaciones.map((v) => v.codigo)).toContain(
+        "NUMERO_NO_RESPALDADO",
+      );
+    }
+
+    // Un «hasta» lejos del número tampoco habilita afirmarlo como exacto.
+    const rechazadaLejos = evaluarGuardaSalida({
+      texto: "Hasta hoy hay 201 alertas operativas abiertas.",
+      resultadosHerramientas: herramientas,
+      urlBase: "https://controlvivo.example",
+      rol: "coordinador",
+    });
+    expect(rechazadaLejos.ok).toBe(false);
+    if (!rechazadaLejos.ok) {
+      expect(rechazadaLejos.violaciones.map((v) => v.codigo)).toContain(
+        "NUMERO_NO_RESPALDADO",
+      );
+    }
 
     // Exclusión parcial (falta AGENTE_MENSAJE) en página truncada tampoco es confiable.
     const exclusionParcial = limpiarAlertasParaConversacion({
@@ -150,7 +189,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(paginaCompleta.truncado).toBe(false);
   });
 
-  test("si llegan trazas del agente en una página truncada, omite total exacto y reporta cota superior no confiable", () => {
+  test("si llegan trazas del agente en una página truncada, omite total exacto y la guarda solo acepta la cota calificada", () => {
     const snapshot: SnapshotAlertas = {
       alertas: [
         {
@@ -184,15 +223,104 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     );
     expect(JSON.stringify(limpias)).not.toContain("AGENTE_NOTA");
 
-    // Extremo a extremo (limpiador → guarda de salida): citar «hasta 9» debe quedar respaldado.
-    const guarda = evaluarGuardaSalida({
+    // Extremo a extremo (limpiador → guarda de salida): citar «hasta 9» pasa; exacto «9» se rechaza.
+    const guardaCalificada = evaluarGuardaSalida({
       texto:
         "No hay total operativo exacto: hay hasta 9 alertas operativas abiertas y el desglose parcial cubre las 2 devueltas.",
       resultadosHerramientas: [{ ok: true, status: 200, datos: limpias }],
       urlBase: "https://controlvivo.example",
       rol: "coordinador",
     });
-    expect(guarda.ok).toBe(true);
+    expect(guardaCalificada.ok).toBe(true);
+
+    const guardaExacta = evaluarGuardaSalida({
+      texto:
+        "Hay 9 alertas operativas abiertas y el desglose parcial cubre las 2 devueltas.",
+      resultadosHerramientas: [{ ok: true, status: 200, datos: limpias }],
+      urlBase: "https://controlvivo.example",
+      rol: "coordinador",
+    });
+    expect(guardaExacta.ok).toBe(false);
+    if (!guardaExacta.ok) {
+      expect(guardaExacta.violaciones.map((v) => v.codigo)).toContain(
+        "NUMERO_NO_RESPALDADO",
+      );
+    }
+  });
+
+  test("si el servidor no confirma el filtro nivel (despliegue mixto), filtra localmente y exige página completa para totalConfiable", () => {
+    // Contraejemplo de despliegue: API ignora ?nivel=bloqueo, responde aviso+bloqueo sin eco de nivel.
+    const despliegueCompleto: SnapshotAlertas = {
+      alertas: [
+        {
+          id: "a-aviso",
+          codigo: "SOBREPRECIO",
+          nivel: "aviso",
+          mensaje: "Aviso",
+          creadoEn: "2026-12-13T09:41:00.000Z",
+        },
+        {
+          id: "a-bloqueo",
+          codigo: "CUPO_EXCEDIDO",
+          nivel: "bloqueo",
+          mensaje: "Bloqueo",
+          creadoEn: "2026-12-13T09:42:00.000Z",
+        },
+      ],
+      total: 2,
+      devueltas: 2,
+      truncado: false,
+      excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    };
+
+    const limpiasCompleto = limpiarAlertasParaConversacion(despliegueCompleto, {
+      nivel: "bloqueo",
+    });
+    expect(limpiasCompleto.devueltas).toBe(1);
+    expect(limpiasCompleto.alertas.map((a) => a.id)).toEqual(["a-bloqueo"]);
+    expect(limpiasCompleto.totalAlertasOperativas).toBe(1);
+    expect(limpiasCompleto.totalConfiable).toBe(true);
+    expect(limpiasCompleto.cotaSuperiorAlertasOperativas).toBeNull();
+    expect(limpiasCompleto.truncado).toBe(false);
+
+    // Mismo escenario pero con página truncada (total=10): totalConfiable debe ser false.
+    const despliegueTruncado: SnapshotAlertas = {
+      ...despliegueCompleto,
+      total: 10,
+      truncado: true,
+    };
+    const limpiasTruncado = limpiarAlertasParaConversacion(despliegueTruncado, {
+      nivel: "bloqueo",
+    });
+    expect(limpiasTruncado.devueltas).toBe(1);
+    expect(limpiasTruncado.alertas.map((a) => a.id)).toEqual(["a-bloqueo"]);
+    expect(limpiasTruncado.totalAlertasOperativas).toBeNull();
+    expect(limpiasTruncado.totalConfiable).toBe(false);
+    expect(limpiasTruncado.cotaSuperiorAlertasOperativas).toBe(9);
+    expect(limpiasTruncado.truncado).toBe(true);
+    expect(limpiasTruncado.notaConteo.toLowerCase()).toContain("no confiable");
+    expect(limpiasTruncado.notaConteo).toContain("hasta 9");
+
+    // Incluso si todas las filas devueltas en la página truncada son bloqueo, sin eco de `nivel` no se confía en `total`.
+    const sinEcoNivelTruncado = limpiarAlertasParaConversacion(
+      {
+        alertas: generarAlertasOperativas(2, "bloqueo"),
+        total: 10,
+        devueltas: 2,
+        truncado: true,
+        excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+        nivel: null,
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-13T09:43:00.000Z",
+      },
+      { nivel: "bloqueo" },
+    );
+    expect(sinEcoNivelTruncado.devueltas).toBe(2);
+    expect(sinEcoNivelTruncado.totalAlertasOperativas).toBeNull();
+    expect(sinEcoNivelTruncado.totalConfiable).toBe(false);
+    expect(sinEcoNivelTruncado.cotaSuperiorAlertasOperativas).toBe(10);
   });
 
   test("en una página completa con trazas del agente, filtra en cliente y mantiene el total exacto", () => {
@@ -236,13 +364,15 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
             : input.url,
       );
       urls.push(url);
+      const nivel = url.searchParams.get("nivel") as NivelFiltroAlertas | null;
       return Response.json({
-        alertas: generarAlertasOperativas(100),
+        alertas: generarAlertasOperativas(100, nivel ?? undefined),
         total: 135,
         devueltas: 100,
         limite: LIMITE_LECTURA_ALERTAS,
         truncado: true,
         excluirCodigo: url.searchParams.get("excluirCodigo"),
+        nivel,
         ultimaNotaAgente: null,
         consultadoEn: "2026-12-13T09:43:00.000Z",
       });
@@ -264,6 +394,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(filtrada.ok).toBe(true);
     if (filtrada.ok) {
       expect(filtrada.datos.totalAlertasOperativas).toBe(135);
+      expect(filtrada.datos.totalConfiable).toBe(true);
       expect(filtrada.datos.devueltas).toBe(100);
       expect(filtrada.datos.truncado).toBe(true);
       expect(filtrada.datos.resumenPorReglaParcial).toBe(true);
@@ -308,16 +439,18 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
       limite: LIMITE_LECTURA_ALERTAS,
       truncado: false,
       excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      nivel: null,
       ultimaNotaAgente: null,
       consultadoEn: "2026-12-13T09:00:00.000Z",
     };
     const snapshotBloqueo: SnapshotAlertas = {
-      alertas: [generarAlertasOperativas(1)[0]],
+      alertas: generarAlertasOperativas(1, "bloqueo"),
       total: 1,
       devueltas: 1,
       limite: LIMITE_LECTURA_ALERTAS,
       truncado: false,
       excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      nivel: "bloqueo",
       ultimaNotaAgente: null,
       consultadoEn: "2026-12-13T09:43:00.000Z",
     };
@@ -328,6 +461,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
       limite: LIMITE_LECTURA_ALERTAS,
       truncado: false,
       excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+      nivel: null,
       ultimaNotaAgente: null,
       consultadoEn: "2026-12-13T09:45:00.000Z",
     };
@@ -461,6 +595,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
         limite: LIMITE_LECTURA_ALERTAS,
         truncado: false,
         excluirCodigo: url.searchParams.get("excluirCodigo"),
+        nivel: null,
         ultimaNotaAgente: null,
         consultadoEn: "2026-12-13T09:43:00.000Z",
       });
@@ -482,11 +617,12 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
   test("todas las claves emitidas por limpiarAlertasParaConversacion están en clavesPublicas de diagnostico-guarda", () => {
     const limpias = limpiarAlertasParaConversacion(
       {
-        alertas: generarAlertasOperativas(2),
+        alertas: generarAlertasOperativas(2, "bloqueo"),
         total: 10,
         devueltas: 2,
         truncado: true,
         excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+        nivel: "bloqueo",
         ultimaNotaAgente: null,
         consultadoEn: "2026-12-13T09:43:00.000Z",
       },

@@ -81,7 +81,6 @@ const camposConteo = new Set([
   "alertas",
   "alertasAbiertas",
   "totalAlertasOperativas",
-  "cotaSuperiorAlertasOperativas",
   "devueltas",
   "compras",
   "asignacionesVivas",
@@ -112,6 +111,9 @@ const totalesSecop = new Set([
 const montoParaRelacion = /^(facturado|pagado|valor)(TotalCoincidencias)?Cop$/;
 
 const campoPorcentaje = /(?:porcentaje|percent|percentage|pct)$/i;
+const camposCotaSuperior = new Set(["cotaSuperiorAlertasOperativas"]);
+const calificadorCotaSuperior =
+  /\b(?:hasta|como\s+m[aá]ximo|a\s+lo\s+sumo|no\s+m[aá]s\s+de)\s*[*_`]*\s*$/i;
 
 function decimal(crudo: string) {
   return crudo
@@ -146,6 +148,7 @@ export function crearEvidenciaNumerica() {
     fechasExactas: new Set<string>(),
     cifrasTexto: new Set<string>(),
     magnitudes: new Set<string>(),
+    cotasSuperiores: new Set<string>(),
     grupos: [] as Medida[][],
     montosPorObjeto: [] as bigint[][],
     montosPorColumna: [] as bigint[][],
@@ -188,6 +191,8 @@ export function registrarMedida(
     if (montoParaRelacion.test(clave))
       grupo?.push({ clave, ...fraccionDecimal(canonico) });
     if (/^[1-9]\d*$/.test(canonico)) return BigInt(canonico);
+  } else if (camposCotaSuperior.has(clave)) {
+    e.cotasSuperiores.add(canonico);
   } else if (
     camposConteo.has(clave) ||
     (padre === "contextoNecesidad" && contextoNecesidad.has(clave)) ||
@@ -379,6 +384,11 @@ export function cifrasRespaldadas(
     } else if (prefijo || unidad) {
       if (!e.numeros.cop.has(valor) && !montoDerivado(e, valor))
         return rechazar(resto, m.index, m[0]);
+    } else if (
+      calificadorCotaSuperior.test(antes) &&
+      e.cotasSuperiores.has(valor)
+    ) {
+      // Cota superior: solo respalda la cifra si viene precedida por calificador de cota.
     } else if (
       /^(?:19|20)\d{2}$/.test(crudo) &&
       !/^\s+(?:contratos|habitantes|hogares|proveedores|entidades)\b/i.test(
