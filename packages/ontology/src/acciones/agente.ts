@@ -13,19 +13,36 @@ export const ESTADOS_MENSAJE_AGENTE = [
   "en_proceso",
   "enviando",
   "respondido",
+  "entrega_incierta",
   "rechazado_limite",
   "fallido",
 ] as const;
 
 export type EstadoMensajeAgente = (typeof ESTADOS_MENSAJE_AGENTE)[number];
 
-/** Etiquetas cerradas de intención / resultado (nunca texto libre). */
+/**
+ * Etiquetas cerradas de intención / resultado (nunca texto libre):
+ * las 11 intenciones del catálogo de WhatsApp (`apps/web/lib/agente`, PR #54)
+ * más las etiquetas operativas de admisión, cuota, expiración y entrega.
+ */
 export const INTENCIONES_MENSAJE_AGENTE = [
+  "ayuda",
+  "resumen",
+  "rubro",
+  "contratos_sismo",
+  "municipio",
+  "proveedor",
+  "metrica",
+  "fuera_de_alcance",
+  "mis_pendientes",
+  "alertas",
+  "rubro_estado",
   "consulta_publica",
   "consulta_mesa",
   "limite_tasa",
   "mensaje_antiguo",
   "arrendamiento_expirado",
+  "presupuesto_agotado",
   "sin_respuesta",
   "error_entrega",
 ] as const;
@@ -33,31 +50,47 @@ export const INTENCIONES_MENSAJE_AGENTE = [
 export type IntencionMensajeAgente =
   (typeof INTENCIONES_MENSAJE_AGENTE)[number];
 
-/** Lista blanca cerrada de clases de enlace construidas por código. */
+/**
+ * Tipos cerrados de enlace de Control Vivo — alineados 1:1 con
+ * `apps/web/lib/agente/enlaces.ts` (PR #54). `key` es null para todos salvo
+ * `vista_rubro`, donde lleva la clave pública del rubro construida por el servidor.
+ */
 export const TIPOS_ENLACE_AGENTE = [
-  "inicio",
-  "inicio_rubro",
-  "inicio_aportante",
-  "inicio_estado",
-  "constancia",
-  "seguimiento",
+  "vista",
+  "vista_rubro",
   "atlas",
-  "atlas_flujo",
   "atlas_territorio",
-  "atlas_proveedores",
   "mesa",
-  "mesa_alertas",
   "mesa_acciones",
-  "mesa_espina",
-  "mesa_atlas",
+  "mesa_alertas",
 ] as const;
 
 export type TipoEnlaceAgente = (typeof TIPOS_ENLACE_AGENTE)[number];
 
+/** Largo máximo de un cuerpo de WhatsApp renderizado por el servidor (espejo de `LARGO_MAXIMO`). */
+export const LARGO_MAXIMO_MENSAJE_AGENTE = 1200;
+
+const HASH_SHA256_HEX = /^[0-9a-f]{64}$/i;
+
+const parEnlaceSchema = z
+  .object({
+    kind: z.enum(TIPOS_ENLACE_AGENTE),
+    key: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .regex(/^[a-z0-9][a-z0-9-]*$/, "Clave de enlace inválida.")
+      .nullable(),
+  })
+  .strict()
+  .refine((v) => (v.kind === "vista_rubro" ? v.key !== null : v.key === null), {
+    message: "Solo `vista_rubro` lleva `key`; los demás enlaces llevan null.",
+  });
+
 /**
- * Nota de control del agente siempre activo. Solo `service_agent` puede
- * escribirla; deja un evento encadenado en la espina y una alerta `aviso`
- * con el resumen (excluida de la detección de cambios de la siguiente ronda).
+ * Nota operativa registrada por el agente siempre activo en la espina y en
+ * alertas de revisión (nivel `aviso`) sin tocar montos ni dinero.
  */
 export const agenteNota = definirAccion({
   id: "agente.nota",
@@ -77,27 +110,18 @@ export const agenteNota = definirAccion({
     .strict(),
 });
 
-const HASH_SHA256_HEX = /^[0-9a-f]{64}$/i;
-
-const parEnlaceSchema = z
-  .object({
-    kind: z.enum(TIPOS_ENLACE_AGENTE),
-    key: z.string().trim().min(1).max(120).nullable(),
-  })
-  .strict();
-
 /**
- * Registro auditable y máquina de estados durable de cada mensaje en canales
- * externos (WhatsApp). Prohibido incluir texto escrito por personas, texto
- * generado por el modelo o URLs crudas: únicamente metadatos cerrados,
- * longitud, SHA-256 de la respuesta y pares `(kind, key)` construidos por
- * código a partir de lecturas reales del servidor.
+ * Traza durable de un mensaje de canal externo (WhatsApp).
+ * Nunca admite texto libre de usuarios ni de un modelo: solo metadatos
+ * cerrados, hash SHA-256 del remitente, pares `(kind, key)` del servidor,
+ * longitud y hash SHA-256 de la respuesta renderizada por el servidor, y
+ * el cuerpo determinista de plantilla en la transición `enviando`.
  */
 export const agenteMensaje = definirAccion({
   id: "agente.mensaje",
   titulo: "Registrar mensaje del agente",
   descripcion:
-    "Admite, reclama con arrendamiento o cierra en estado terminal un mensaje de canal externo con metadatos cerrados, hash de destinatario, SHA-256 de respuesta y pares (kind, key).",
+    "Admite, reclama con arrendamiento, registra intención de envío o cierra un mensaje de canal externo con metadatos cerrados, hash de destinatario, SHA-256 de respuesta y pares (kind, key).",
   pieza: 6,
   roles: ["service_agent"],
   entrada: z
@@ -129,6 +153,16 @@ export const agenteMensaje = definirAccion({
       idSalidaProveedor: z.string().trim().min(1).max(160).optional(),
       tokenReclamo: z.string().trim().min(8).max(120).optional(),
       arrendamientoMs: z.number().int().min(100).max(600_000).optional(),
+      plantilla: z.string().trim().min(1).max(80).optional(),
+      versionPlantilla: z.string().trim().min(1).max(40).optional(),
+      parametros: z.record(z.string().max(40), z.string().max(120)).optional(),
+      hechos: z.record(z.string().max(80), z.unknown()).optional(),
+      cuerpoRenderizado: z
+        .string()
+        .min(1)
+        .max(LARGO_MAXIMO_MENSAJE_AGENTE)
+        .optional(),
+      usoModelo: z.boolean().optional(),
     })
     .strict(),
 });

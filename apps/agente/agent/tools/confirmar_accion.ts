@@ -66,7 +66,7 @@ export const herramientaConfirmarAccion = defineTool({
 export default defineDynamic((ctx) =>
   herramientaPermitidaParaAlcance(
     "confirmar_accion",
-    resolverAlcanceSesion(ctx.session.auth.current),
+    resolverAlcanceSesion(ctx.session.auth.current, ctx.session.schedule),
   )
     ? herramientaConfirmarAccion
     : null,

@@ -14,7 +14,6 @@ import {
   prepararBaseDePrueba,
 } from "../../../../../packages/kernel/src/pruebas";
 import { construirCabeceras } from "../../../../agente/agent/lib/cliente";
-import { formatearRespuestaWhatsApp } from "../../../../agente/agent/lib/enlaces";
 import { GET as getAcciones } from "./acciones/route";
 import { GET as getAlertas } from "./alertas/route";
 import { usarResolvedorSesionEnPruebas } from "./compartido";
@@ -405,32 +404,6 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     expect(textoProv).not.toContain(fixtureJuridica.nit);
     expect(textoProv).not.toContain(fixtureNatural.nit);
     expect(textoProv).not.toContain(fixtureSinDeclaracion.nit);
-
-    // Pasando el resumen real al formateador de WhatsApp para funcionario:
-    // solo sobrevive el nombre jurídico y el enlace de la Mesa, cero documentos ni personas naturales.
-    const resumenOficial = filasPendientes
-      .map(
-        (f: { proveedorNombre: string; montoCop: string }) =>
-          `${f.proveedorNombre}: ${f.montoCop} COP`,
-      )
-      .join("; ");
-    const salidaWa = formatearRespuestaWhatsApp(resumenOficial, "funcionario", {
-      conjunto: {
-        rubros: new Set(),
-        aportantes: new Set(),
-        estados: new Set(),
-        vistasSugeridas: [{ kind: "mesa_acciones", key: null }],
-      },
-      env: { CONTROL_VIVO_URL: "https://control-vivo.example" },
-    });
-    expect(salidaWa.texto).toContain(fixtureJuridica.nombre);
-    expect(salidaWa.texto).toContain("Personas naturales");
-    expect(salidaWa.texto).not.toContain(fixtureNatural.nombre);
-    expect(salidaWa.texto).not.toContain(fixtureSinDeclaracion.nombre);
-    expect(salidaWa.texto).not.toContain(fixtureJuridica.nit);
-    expect(salidaWa.enlaces).toEqual([
-      "https://control-vivo.example/mesa/acciones",
-    ]);
   });
 
   test("GET /api/lecturas/proveedores aplica lista blanca a verificacion sin nombres de representantes ni propietarios ni NIT", async () => {

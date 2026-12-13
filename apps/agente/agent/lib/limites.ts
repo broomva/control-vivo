@@ -71,11 +71,13 @@ export function evaluarLimitePasos(params: {
 }): ResultadoPasoModelo {
   const limite = params.esProgramada
     ? MAX_PASOS_TURNO_PROGRAMADO
-    : params.alcance === "whatsapp_publico"
-      ? MAX_PASOS_TURNO_WA_PUBLICO
-      : params.alcance === "whatsapp_funcionario"
-        ? MAX_PASOS_TURNO_WA_FUNCIONARIO
-        : MAX_PASOS_TURNO_INTERACTIVO;
+    : params.alcance === "denegado"
+      ? 0
+      : params.alcance === "whatsapp_publico"
+        ? MAX_PASOS_TURNO_WA_PUBLICO
+        : params.alcance === "whatsapp_funcionario"
+          ? MAX_PASOS_TURNO_WA_FUNCIONARIO
+          : MAX_PASOS_TURNO_INTERACTIVO;
   const pasos = params.pasosActuales + 1;
   if (pasos > limite) {
     return {

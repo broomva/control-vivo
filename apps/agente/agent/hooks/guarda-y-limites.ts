@@ -28,7 +28,10 @@ export default defineHook({
     "model.requested"(_event, ctx) {
       manejarSolicitudModelo({
         schedule: ctx.session.schedule,
-        alcance: resolverAlcanceSesion(ctx.session.auth.current),
+        alcance: resolverAlcanceSesion(
+          ctx.session.auth.current,
+          ctx.session.schedule,
+        ),
         estado: estadoAgente.get(),
         actualizarEstado: (fn) => estadoAgente.update(fn),
         control: ctx,

@@ -38,7 +38,7 @@ const herramienta = defineTool({
 export default defineDynamic((ctx) =>
   herramientaPermitidaParaAlcance(
     "simular_accion",
-    resolverAlcanceSesion(ctx.session.auth.current),
+    resolverAlcanceSesion(ctx.session.auth.current, ctx.session.schedule),
   )
     ? herramienta
     : null,

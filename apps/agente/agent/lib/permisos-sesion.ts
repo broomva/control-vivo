@@ -1,21 +1,26 @@
 /**
- * Control de acceso por sesión aplicado en código (nunca solo en instrucciones).
+ * Control de acceso por sesión aplicado en código (fail-closed, nunca solo en
+ * instrucciones).
  *
- * - `whatsapp_publico`: únicamente `leer_atlas_publico` (cero herramientas del
- *   espacio de trabajo).
- * - `whatsapp_funcionario`: herramientas de lectura y simulación del espacio de
- *   trabajo + Atlas público; `confirmar_accion` queda deshabilitada en código
- *   en WhatsApp.
- * - `interno` (canal `eve` y rondas programadas): todas las herramientas.
+ * - `interno`: rondas programadas (`schedule !== undefined`) o sesiones
+ *   interactivas autenticadas del canal interno de `eve` (autenticador no
+ *   WhatsApp presente).
+ * - `whatsapp_publico`: cero herramientas del espacio de trabajo (WhatsApp
+ *   opera además fuera del bucle conversacional mediante `clasificador.ts` +
+ *   `POST /api/agente/envio`).
+ * - `whatsapp_funcionario`: solo lectura/simulación; `confirmar_accion`
+ *   deshabilitada en código.
+ * - `denegado`: falla cerrado (cero herramientas) cuando falta autenticación
+ *   y no hay ejecución programada.
  */
 
 export type AlcanceSesion =
   | "interno"
   | "whatsapp_publico"
-  | "whatsapp_funcionario";
+  | "whatsapp_funcionario"
+  | "denegado";
 
 export type NombreHerramientaAgente =
-  | "leer_atlas_publico"
   | "leer_tablero"
   | "leer_alertas"
   | "leer_pendientes"
@@ -32,6 +37,7 @@ export interface AuthActualMinima {
 
 export function resolverAlcanceSesion(
   authCurrent: AuthActualMinima | null | undefined,
+  schedule?: unknown,
 ): AlcanceSesion {
   const attrs = authCurrent?.attributes;
   if (attrs?.channel === "whatsapp") {
@@ -40,7 +46,20 @@ export function resolverAlcanceSesion(
     }
     return "whatsapp_publico";
   }
-  return "interno";
+
+  if (schedule !== undefined) {
+    return "interno";
+  }
+
+  if (
+    typeof authCurrent?.authenticator === "string" &&
+    authCurrent.authenticator.trim() !== ""
+  ) {
+    return "interno";
+  }
+
+  // Falla cerrado ante sesión sin autenticador ni contexto programado.
+  return "denegado";
 }
 
 export function resolverRolEnSesion(
@@ -50,22 +69,12 @@ export function resolverRolEnSesion(
   return typeof rol === "string" && rol.trim() !== "" ? rol.trim() : "publico";
 }
 
-/** Identificador único del turno activo (`TurnoAgente`), aislado por turno. */
-export function resolverTurnoIdEnSesion(
-  authCurrent: AuthActualMinima | null | undefined,
-): string | undefined {
-  const turnoId = authCurrent?.attributes?.turnoId;
-  return typeof turnoId === "string" && turnoId.trim() !== ""
-    ? turnoId.trim()
-    : undefined;
-}
-
 export function herramientaPermitidaParaAlcance(
   herramienta: NombreHerramientaAgente,
   alcance: AlcanceSesion,
 ): boolean {
-  if (alcance === "whatsapp_publico") {
-    return herramienta === "leer_atlas_publico";
+  if (alcance === "denegado" || alcance === "whatsapp_publico") {
+    return false;
   }
   if (alcance === "whatsapp_funcionario") {
     return herramienta !== "confirmar_accion";
@@ -77,7 +86,6 @@ export function construirAuthWhatsApp(params: {
   destinatarioHash: string;
   alcance: "publico" | "funcionario";
   rol: string;
-  turnoId?: string;
 }) {
   return {
     authenticator: "whatsapp-kapso",
@@ -88,7 +96,6 @@ export function construirAuthWhatsApp(params: {
       waScope: params.alcance,
       waRol: params.rol,
       recipientHash: params.destinatarioHash.toLowerCase(),
-      ...(params.turnoId ? { turnoId: params.turnoId } : {}),
     },
   } as const;
 }

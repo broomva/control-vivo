@@ -81,7 +81,7 @@ const herramienta = defineTool({
 export default defineDynamic((ctx) =>
   herramientaPermitidaParaAlcance(
     "leer_alertas",
-    resolverAlcanceSesion(ctx.session.auth.current),
+    resolverAlcanceSesion(ctx.session.auth.current, ctx.session.schedule),
   )
     ? herramienta
     : null,
