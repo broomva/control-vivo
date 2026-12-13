@@ -462,6 +462,17 @@ export function evaluarGuardaSalida(params: {
   };
 }
 
+/** Adapta el borrador aprobado sin modificar el contenido entre delimitadores. */
+function formatearNegritaWhatsApp(texto: string): string {
+  const negrita = /(?<![\\*])\*\*(?![\s*])(.+?)(?<![\s*\\])\*\*(?!\*)/g;
+  return texto.replace(/[^\r\n]+/g, (linea) => {
+    const titulo = /^( {0,3})#{1,6}[ \t]+(\S.*?)([ \t]*)$/.exec(linea);
+    if (!titulo) return linea.replace(negrita, "*$1*");
+    const [, sangria, contenido, espacios] = titulo;
+    return `${sangria}*${contenido.replace(negrita, "$1")}*${espacios}`;
+  });
+}
+
 /**
  * Divide un texto largo respetando el límite legible de WhatsApp sin cortar
  * URLs ni palabras a la mitad.
@@ -470,7 +481,7 @@ export function partirMensajeWhatsApp(
   texto: string,
   maxLargo = LIMITE_PARTE_WHATSAPP,
 ): string[] {
-  const limpio = texto.trim();
+  const limpio = formatearNegritaWhatsApp(texto).trim();
   if (!limpio) return [];
   if (limpio.length <= maxLargo) return [limpio];
 
