@@ -174,8 +174,8 @@ export function registrarMedida(
   crudo: string,
   clave: string,
   padre: string,
+  montos: Map<bigint, number>,
   grupo?: Medida[],
-  montos?: Map<bigint, number>,
 ) {
   if (!/^-?\d+(?:[.,]\d+)?$/.test(crudo)) return;
   const canonico = decimal(crudo);
@@ -184,7 +184,7 @@ export function registrarMedida(
   else if (campoPorcentaje.test(clave)) e.numeros.porcentaje.add(canonico);
   else if (campoCop.test(clave)) {
     e.numeros.cop.add(canonico);
-    if (montos && /^\d+$/.test(canonico) && BigInt(canonico) > 0n) {
+    if (/^[1-9]\d*$/.test(canonico)) {
       const monto = BigInt(canonico);
       montos.set(monto, (montos.get(monto) ?? 0) + 1);
     }
@@ -241,14 +241,16 @@ function montoEscalado(e: Evidencia, cifra: string, ceros: number) {
     )
       return true;
   }
-  return false;
+  const exacto = citado * escala;
+  return (
+    exacto % precision === 0n && montoDerivado(e, String(exacto / precision))
+  );
 }
 
 // Un monto derivado solo se acepta si es la suma o la diferencia exacta de dos
-// montos distintos del mismo resultado de herramienta. No hay sumas de tres ni
+// campos COP del mismo resultado de herramienta. No hay sumas de tres ni
 // redondeos: la cifra citada debe coincidir peso a peso.
 function esParDerivado(montos: Map<bigint, number>, citado: bigint) {
-  if (citado <= 0n) return false;
   const hay = (b: bigint, a: bigint) =>
     b > 0n && (montos.get(b) ?? 0) >= (b === a ? 2 : 1);
   for (const a of montos.keys()) {
