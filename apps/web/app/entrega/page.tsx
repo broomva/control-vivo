@@ -63,7 +63,7 @@ const ENLACES: readonly EnlaceJurado[] = [
     nombre: "Atlas de datos",
     href: "/atlas",
     rutaVisible: "/atlas",
-    mirar: `En Flujo, seleccione una fuente de financiación para rastrear los ${VALOR_COP} contratados hasta los ${FACTURADO_COP} facturados y ${PAGADO_COP} pagados según SECOP II. Cambie a Territorio y Proveedores para explorar los ${MUNICIPIOS} municipios y ${PROVEEDORES_JURIDICOS} proveedores jurídicos.`,
+    mirar: `En Flujo, revise los totales del corte SECOP II (${VALOR_COP} contratados, ${FACTURADO_COP} facturados y ${PAGADO_COP} pagados) y seleccione una fuente de financiación para seguirla hasta sus contratos (en contratos con varias fuentes, el avance de pago corresponde al contrato). Cambie a Territorio y Proveedores para explorar los ${MUNICIPIOS} municipios y ${PROVEEDORES_JURIDICOS} proveedores jurídicos.`,
     criterios: ["Impacto público 30 %", "Solución técnica 25 %"],
   },
   {
@@ -200,9 +200,9 @@ const PASOS: readonly PasoRecorrido[] = [
     numero: "Paso 06",
     titulo: "La alerta cuando no cuadra",
     lectura:
-      "Solo lectura (cuenta de evaluación): abra /mesa/alertas para revisar las alertas abiertas agrupadas por origen con nivel, fecha y motivo; en /mesa (Cupo por rubro) confirme que los intentos bloqueados no descuentan saldo; y en /mesa/espina verifique la fila bloqueada (acción, autor, rol, decisión, hora, secuencia y hash) junto con ✓ Cadena íntegra sobre la cadena de eventos.",
+      "Solo lectura (cuenta de evaluación): abra /mesa/alertas para revisar las alertas abiertas agrupadas por origen con nivel, fecha y motivo; en /mesa/espina confirme las filas con decisión bloqueado (acción, autor, rol, decisión, hora, secuencia y hash) junto con ✓ Cadena íntegra sobre la cadena de eventos; y consulte en /mesa (Cupo por rubro) el saldo vigente.",
     escritura:
-      "Escritura (cuenta ordenador bajo solicitud): en /mesa/acciones reintente Registrar factura (factura.registrar) duplicada o excedida, o ejecute Apartar cupo (asignacion.crear) sobre el disponible o al superar el umbral de bloqueo de un artículo comparable (packages/ontology/src/precios.ts distingue umbral de revisión p75 + 10 % frente a umbral de bloqueo 2× mediana).",
+      "Escritura (cuenta ordenador bajo solicitud): anote primero el saldo disponible del rubro en /mesa (Cupo por rubro); luego en /mesa/acciones reintente Registrar factura (factura.registrar) duplicada o excedida, o ejecute Apartar cupo (asignacion.crear) sobre el disponible o al superar el umbral de bloqueo de un artículo comparable (packages/ontology/src/precios.ts distingue umbral de revisión p75 + 10 % frente a umbral de bloqueo 2× mediana). Compruebe el bloqueo y vuelva a anotar el mismo saldo sin cambios en /mesa.",
     alerta: true,
     pantallas: [
       { etiqueta: "/mesa/alertas", href: "/mesa/alertas" },
