@@ -2,6 +2,8 @@
 
 Control Vivo comprueba si una compra de emergencia cabe en el presupuesto antes de asignarle recursos. Antes de registrar un pago, exige una factura que cuadre con la asignación y una constancia de lo recibido. La ciudadanía puede consultar contratos, facturas y pagos publicados en SECOP II.
 
+**Entrega para el jurado:** todos los enlaces y el recorrido guiado de 5 minutos en una sola URL en [control-vivo.vercel.app/entrega](https://control-vivo.vercel.app/entrega) ([tabla y guía en el repositorio](docs/entrega/enlaces.md)).
+
 ## Consultar Control Vivo
 
 | Entrada | Qué puede consultar |
