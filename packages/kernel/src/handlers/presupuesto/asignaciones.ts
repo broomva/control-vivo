@@ -117,6 +117,30 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
       "ASIGNACION_A_RESERVA",
       "Reasigne el porcentaje de la reserva a un rubro antes de apartar recursos.",
     );
+  const consulta = await tx.query<{
+    estado: string;
+    en_lista_restrictiva: boolean;
+    actividad_ciiu: string;
+    monto_maximo_cop: string;
+    asignado: string;
+    ingresos: string | null;
+    activos: string | null;
+  }>(
+    `select p.estado, p.en_lista_restrictiva, p.actividad_ciiu, p.monto_maximo_cop,
+            p.verificacion->>'ingresosCop' as ingresos, p.verificacion->>'activosCop' as activos,
+            (select coalesce(sum(a.monto_cop),0)::text from asignaciones a
+              where a.workspace_id = p.workspace_id and a.proveedor_id = p.id and a.estado <> 'anulada') as asignado
+       from proveedores p where p.workspace_id = $1 and p.id = $2`,
+    [workspace.id, proveedorId],
+  );
+  const proveedor = consulta.rows[0];
+  const inhabilitado = bloqueoPorEstadoProveedor(
+    proveedor?.estado,
+    proveedor?.en_lista_restrictiva,
+    "habilitado",
+  );
+  if (inhabilitado)
+    return bloqueo(inhabilitado.codigo, inhabilitado.mensaje, { proveedorId });
   const total = workspace.totalComprometidoCop;
   const cupo = evaluarAsignacion(total, rubro, monto);
   if (!cupo.permitido) {
@@ -150,28 +174,6 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
       "ACTOR_NO_ENCONTRADO",
       "El actor no está registrado en este espacio.",
     );
-  const consulta = await tx.query<{
-    estado: string;
-    actividad_ciiu: string;
-    monto_maximo_cop: string;
-    asignado: string;
-    ingresos: string | null;
-    activos: string | null;
-  }>(
-    `select p.estado, p.actividad_ciiu, p.monto_maximo_cop,
-            p.verificacion->>'ingresosCop' as ingresos, p.verificacion->>'activosCop' as activos,
-            (select coalesce(sum(a.monto_cop),0)::text from asignaciones a
-              where a.workspace_id = p.workspace_id and a.proveedor_id = p.id and a.estado <> 'anulada') as asignado
-       from proveedores p where p.workspace_id = $1 and p.id = $2`,
-    [workspace.id, proveedorId],
-  );
-  const proveedor = consulta.rows[0];
-  if (!proveedor || proveedor.estado === "rechazado") {
-    return bloqueo(
-      "PROVEEDOR_NO_HABILITADO",
-      "El proveedor no está habilitado en este espacio.",
-    );
-  }
   if (BigInt(proveedor.asignado) + monto > BigInt(proveedor.monto_maximo_cop)) {
     return bloqueo(
       "PROVEEDOR_SOBRE_MAXIMO",
@@ -271,13 +273,14 @@ async function bloquearAsignacion(
     rubro_id: string;
     proveedor_id: string;
     estado_proveedor: string | null;
+    en_lista_restrictiva: boolean | null;
     estado: string;
     solicitada_por: string;
     monto_cop: string;
     pagado_cop: string;
   }>(
     `select a.rubro_id, a.estado, a.solicitada_por, a.monto_cop, a.pagado_cop,
-            a.proveedor_id, p.estado as estado_proveedor
+            a.proveedor_id, p.estado as estado_proveedor, p.en_lista_restrictiva
        from asignaciones a join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
        left join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
       where a.workspace_id = $1 and a.id = $2 for update of a,r`,
@@ -294,17 +297,20 @@ registrarHandler(asignacionAprobar, async (ctx, { asignacionId }) => {
       "ASIGNACION_NO_APARTADA",
       "Solo se puede aprobar una asignación apartada.",
     );
-  if (a.solicitada_por === usuario.id)
-    return bloqueo(
-      "SEGREGACION_DE_FUNCIONES",
-      "Quien solicita la asignación no puede aprobarla.",
-    );
-  const alerta = bloqueoPorEstadoProveedor(a.estado_proveedor);
+  const alerta = bloqueoPorEstadoProveedor(
+    a.estado_proveedor,
+    a.en_lista_restrictiva,
+  );
   if (alerta)
     return bloqueo(alerta.codigo, alerta.mensaje, {
       asignacionId,
       proveedorId: a.proveedor_id,
     });
+  if (a.solicitada_por === usuario.id)
+    return bloqueo(
+      "SEGREGACION_DE_FUNCIONES",
+      "Quien solicita la asignación no puede aprobarla.",
+    );
   // La reserva de cupo se hizo al apartar, incluso si el total bajó después.
   await tx.query(
     "update asignaciones set estado = 'contratada', aprobada_por = $3 where workspace_id = $1 and id = $2",
