@@ -4,13 +4,23 @@ import {
   type Tablero,
   type TableroRubro,
 } from "@control-vivo/ontology";
-import { conLectura } from "./db";
+import { conInstantanea, type Tx } from "./db";
+import { totalesFacturados } from "./lecturas/facturado";
 
 /** El cuadre por rubro, recalculado desde el total vigente en cada lectura. */
 export async function leerTablero(
   workspaceId: string,
 ): Promise<Tablero | undefined> {
-  return conLectura(async (tx) => {
+  // Una sola instantánea: el cuadre por rubro y lo facturado son del mismo momento.
+  return conInstantanea((tx) => leerTableroEn(tx, workspaceId));
+}
+
+/** El tablero dentro de la transacción (e instantánea) de quien llama. */
+export async function leerTableroEn(
+  tx: Tx,
+  workspaceId: string,
+): Promise<Tablero | undefined> {
+  {
     const ws = await tx.query<{
       id: string;
       nombre: string;
@@ -64,11 +74,7 @@ export async function leerTablero(
         congelado: estado.congelado,
       };
     });
-    const facturado = await tx.query<{ total: string }>(
-      `select coalesce(sum(monto_cop), 0)::text as total from facturas
-        where workspace_id = $1 and estado <> 'rechazada'`,
-      [workspaceId],
-    );
+    const facturado = await totalesFacturados(tx, workspaceId);
     const alertas = await tx.query<{ total: string }>(
       "select count(*)::text as total from alertas where workspace_id = $1 and estado = 'abierta'",
       [workspaceId],
@@ -79,9 +85,10 @@ export async function leerTablero(
       perfil: workspace.perfil,
       totalComprometidoCop: total.toString(),
       rubros,
-      facturadoCop: facturado.rows[0].total,
+      facturadoCop: facturado.facturadoCop.toString(),
+      facturadoEnRevisionCop: facturado.enRevisionCop.toString(),
       alertasAbiertas: Number(alertas.rows[0].total),
       actualizadoEn: new Date().toISOString(),
     };
-  });
+  }
 }

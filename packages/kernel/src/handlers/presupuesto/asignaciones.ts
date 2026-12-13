@@ -1,19 +1,94 @@
 import {
   type Alerta,
   alertaActividadProveedor,
+  alertaDePrecio,
   asignacionAnular,
   asignacionAprobar,
   asignacionCrear,
+  bloqueoPorEstadoProveedor,
   estadoCupo,
   evaluarAsignacion,
+  evaluarPrecio,
   proponerRescate,
 } from "@control-vivo/ontology";
 import { type ContextoAccion, registrarHandler } from "../../ejecutor";
+import { normalizarItem, normalizarUnidad } from "../../precios/catalogo";
+import { buscarBanda } from "../../precios/lecturas";
+import { alertaCapacidadFinanciera } from "../../verificaciones/capacidad";
 import { bloqueo, existeActor, leerRubros, resultado } from "./comun";
 
 function milesimas(cantidad: string) {
   const [entera, decimal = ""] = cantidad.split(".");
   return BigInt(entera + decimal.padEnd(3, "0"));
+}
+
+/**
+ * Precio de referencia, leído en la transacción de la acción y sin red.
+ *
+ * Invariante: el precio que se compara con la banda sale siempre del dinero
+ * que se aparta, monto / cantidad. El `precioUnitarioCop` declarado nunca se
+ * compara; solo debe cuadrar con monto y cantidad (MONTO_NO_CUADRA).
+ *
+ * Regla: si el concepto está en la tabla curada, la asignación se compara con
+ * su banda o lleva PRECIO_SIN_COMPARAR diciendo por qué no se pudo. Dejar un
+ * campo en blanco nunca apaga el control para un ítem listado. Un concepto
+ * fuera de la tabla no se juzga por precio.
+ */
+async function controlarPrecio(
+  tx: ContextoAccion["tx"],
+  entrada: {
+    concepto: string;
+    unidad?: string;
+    cantidad?: string;
+    monto: bigint;
+  },
+): Promise<Alerta | null> {
+  const itemClave = normalizarItem(entrada.concepto);
+  if (!itemClave) return null;
+  const unidadBanda =
+    entrada.unidad === undefined ? null : normalizarUnidad(entrada.unidad);
+  const cantidadMilesimas =
+    entrada.cantidad === undefined ? 0n : milesimas(entrada.cantidad);
+  // Monto / cantidad en milésimas, entero y hacia abajo: sin flotantes.
+  const precio =
+    cantidadMilesimas > 0n ? (entrada.monto * 1000n) / cantidadMilesimas : null;
+  const faltan: string[] = [];
+  if (entrada.unidad === undefined) faltan.push("la unidad");
+  else if (!unidadBanda)
+    faltan.push(`una unidad conocida («${entrada.unidad}»)`);
+  if (entrada.cantidad === undefined) faltan.push("la cantidad");
+  else if (precio === null) faltan.push("una cantidad mayor que cero");
+  const resultado =
+    unidadBanda && precio !== null
+      ? evaluarPrecio({
+          precioUnitarioCop: precio,
+          banda: await buscarBanda(tx, itemClave, unidadBanda),
+        })
+      : null;
+  const origen = {
+    precioDerivado: true,
+    montoCop: entrada.monto.toString(),
+    cantidad: entrada.cantidad ?? null,
+  };
+  if (!resultado || resultado.nivel === "sin_referencia") {
+    const motivo = resultado
+      ? `no hay una referencia con suficientes compras para ese ítem en ${unidadBanda}`
+      : `falta ${faltan.join(" y ")}`;
+    return {
+      nivel: "revision",
+      codigo: "PRECIO_SIN_COMPARAR",
+      mensaje: `El precio no se comparó con la referencia: ${motivo}.`,
+      datos: {
+        itemClave,
+        unidad: unidadBanda,
+        precioUnitarioCop: precio?.toString() ?? null,
+        motivo: resultado ? resultado.motivo : "FALTAN_DATOS",
+        ...origen,
+      },
+    };
+  }
+  const alerta = alertaDePrecio(resultado);
+  return alerta && { ...alerta, datos: { ...alerta.datos, ...origen } };
 }
 
 registrarHandler(asignacionCrear, async (ctx, entrada) => {
@@ -42,6 +117,30 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
       "ASIGNACION_A_RESERVA",
       "Reasigne el porcentaje de la reserva a un rubro antes de apartar recursos.",
     );
+  const consulta = await tx.query<{
+    estado: string;
+    en_lista_restrictiva: boolean;
+    actividad_ciiu: string;
+    monto_maximo_cop: string;
+    asignado: string;
+    ingresos: string | null;
+    activos: string | null;
+  }>(
+    `select p.estado, p.en_lista_restrictiva, p.actividad_ciiu, p.monto_maximo_cop,
+            p.verificacion->>'ingresosCop' as ingresos, p.verificacion->>'activosCop' as activos,
+            (select coalesce(sum(a.monto_cop),0)::text from asignaciones a
+              where a.workspace_id = p.workspace_id and a.proveedor_id = p.id and a.estado <> 'anulada') as asignado
+       from proveedores p where p.workspace_id = $1 and p.id = $2`,
+    [workspace.id, proveedorId],
+  );
+  const proveedor = consulta.rows[0];
+  const inhabilitado = bloqueoPorEstadoProveedor(
+    proveedor?.estado,
+    proveedor?.en_lista_restrictiva,
+    "habilitado",
+  );
+  if (inhabilitado)
+    return bloqueo(inhabilitado.codigo, inhabilitado.mensaje, { proveedorId });
   const total = workspace.totalComprometidoCop;
   const cupo = evaluarAsignacion(total, rubro, monto);
   if (!cupo.permitido) {
@@ -75,25 +174,6 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
       "ACTOR_NO_ENCONTRADO",
       "El actor no está registrado en este espacio.",
     );
-  const consulta = await tx.query<{
-    estado: string;
-    actividad_ciiu: string;
-    monto_maximo_cop: string;
-    asignado: string;
-  }>(
-    `select p.estado, p.actividad_ciiu, p.monto_maximo_cop,
-            (select coalesce(sum(a.monto_cop),0)::text from asignaciones a
-              where a.workspace_id = p.workspace_id and a.proveedor_id = p.id and a.estado <> 'anulada') as asignado
-       from proveedores p where p.workspace_id = $1 and p.id = $2`,
-    [workspace.id, proveedorId],
-  );
-  const proveedor = consulta.rows[0];
-  if (!proveedor || proveedor.estado === "rechazado") {
-    return bloqueo(
-      "PROVEEDOR_NO_HABILITADO",
-      "El proveedor no está habilitado en este espacio.",
-    );
-  }
   if (BigInt(proveedor.asignado) + monto > BigInt(proveedor.monto_maximo_cop)) {
     return bloqueo(
       "PROVEEDOR_SOBRE_MAXIMO",
@@ -109,6 +189,19 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     proveedor.actividad_ciiu,
     rubro.codigo,
   );
+  const alertaPrecio = await controlarPrecio(tx, {
+    concepto,
+    unidad,
+    cantidad,
+    monto,
+  });
+  if (alertaPrecio?.nivel === "bloqueo") {
+    return bloqueo(alertaPrecio.codigo, alertaPrecio.mensaje, {
+      ...alertaPrecio.datos,
+      rubroId,
+      proveedorId,
+    });
+  }
   const asignacion = await tx.query<{ id: string }>(
     `insert into asignaciones (workspace_id,rubro_id,actor_id,proveedor_id,concepto,municipio,
           monto_cop,cantidad,unidad,precio_unitario_cop,solicitada_por,estado)
@@ -133,6 +226,16 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
   );
   const asignacionId = asignacion.rows[0].id;
   const alertas: Alerta[] = [];
+  const capacidad = alertaCapacidadFinanciera(
+    monto,
+    proveedor.ingresos,
+    proveedor.activos,
+  );
+  if (capacidad)
+    alertas.push({
+      ...capacidad,
+      datos: { ...capacidad.datos, proveedorId, asignacionId },
+    });
   if (proveedor.estado === "nuevo_en_revision") {
     alertas.push({
       nivel: "revision",
@@ -145,6 +248,12 @@ registrarHandler(asignacionCrear, async (ctx, entrada) => {
     alertas.push({
       ...actividad,
       datos: { ...actividad.datos, proveedorId, asignacionId, rubroId },
+    });
+  }
+  if (alertaPrecio) {
+    alertas.push({
+      ...alertaPrecio,
+      datos: { ...alertaPrecio.datos, proveedorId, asignacionId, rubroId },
     });
   }
   return resultado(
@@ -162,13 +271,18 @@ async function bloquearAsignacion(
 ) {
   const filas = await tx.query<{
     rubro_id: string;
+    proveedor_id: string;
+    estado_proveedor: string | null;
+    en_lista_restrictiva: boolean | null;
     estado: string;
     solicitada_por: string;
     monto_cop: string;
     pagado_cop: string;
   }>(
-    `select a.rubro_id, a.estado, a.solicitada_por, a.monto_cop, a.pagado_cop
+    `select a.rubro_id, a.estado, a.solicitada_por, a.monto_cop, a.pagado_cop,
+            a.proveedor_id, p.estado as estado_proveedor, p.en_lista_restrictiva
        from asignaciones a join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
+       left join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
       where a.workspace_id = $1 and a.id = $2 for update of a,r`,
     [workspace.id, asignacionId],
   );
@@ -183,6 +297,15 @@ registrarHandler(asignacionAprobar, async (ctx, { asignacionId }) => {
       "ASIGNACION_NO_APARTADA",
       "Solo se puede aprobar una asignación apartada.",
     );
+  const alerta = bloqueoPorEstadoProveedor(
+    a.estado_proveedor,
+    a.en_lista_restrictiva,
+  );
+  if (alerta)
+    return bloqueo(alerta.codigo, alerta.mensaje, {
+      asignacionId,
+      proveedorId: a.proveedor_id,
+    });
   if (a.solicitada_por === usuario.id)
     return bloqueo(
       "SEGREGACION_DE_FUNCIONES",

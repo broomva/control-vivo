@@ -1,0 +1,480 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
+import {
+  conLectura,
+  ejecutar,
+  leerTablero,
+  verificarEspina,
+} from "@control-vivo/kernel";
+import { RUBROS } from "../../packages/kernel/scripts/seed";
+import {
+  type BaseDePrueba,
+  llaveDePrueba,
+  prepararBaseDePrueba,
+} from "../../packages/kernel/src/pruebas";
+import { huellaRubros, reproducir, validarDestino } from "./reproducir";
+import { type Contrato, origen, resumir } from "./reproducir-resumen";
+import { PERFIL, rubroDe } from "./rubros";
+import type { ProveedorInstantanea } from "./transformar";
+
+let base: BaseDePrueba;
+beforeAll(async () => {
+  validarDestino(process.env.DATABASE_URL);
+  base = await prepararBaseDePrueba();
+});
+afterAll(async () => await base?.cerrar());
+
+test("rechaza antes de conectar una base remota, ambigua o sin host", () => {
+  for (const url of [
+    undefined,
+    "",
+    "postgres:///base",
+    "postgres://remota.invalid/db",
+    "postgres://localhost/db?host=remota.invalid",
+    "postgres://127.0.0.1/db?hostaddr=192.0.2.1",
+  ]) {
+    expect(() => validarDestino(url)).toThrow();
+  }
+  validarDestino("postgresql://127.0.0.1/db");
+  validarDestino("postgres://localhost:5432/db");
+  validarDestino("postgres://remota.invalid/db", true);
+});
+
+test("el perfil de reproducción coincide con los rubros de la semilla", () => {
+  const porCodigo = (a: { codigo: string }, b: { codigo: string }) =>
+    a.codigo.localeCompare(b.codigo);
+  const semilla = RUBROS.map((r) => ({
+    ...r,
+    esReserva: r.esReserva ?? false,
+  }));
+  const perfil = PERFIL.map(
+    ([codigo, nombre, frente, urgencia, pisoBps, topeBps]) => ({
+      codigo,
+      nombre,
+      frente,
+      urgencia,
+      pisoBps,
+      topeBps,
+      esReserva: codigo === "RESERVA",
+    }),
+  );
+  expect(semilla.sort(porCodigo)).toEqual(perfil.sort(porCodigo));
+});
+
+test("clasifica por prefijo más específico, luego tipo, sin enviar sobrantes a reserva", () => {
+  for (const [unspsc, esperado] of [
+    ["V1.83101500", "AGUA"],
+    ["83112506", "SERVICIOS"],
+    ["V1.72141510", "ESCOMBROS"],
+    ["72141003", "VIAS"],
+    ["86100000", "EDUCACION"],
+    ["V1.50100000", "ALIMENTACION"],
+    ["V1.90111500", "ALOJAMIENTO"],
+    ["56100000", "AYUDA_NO_ALIMENTARIA"],
+    ["85100000", "SALUD"],
+    ["78100000", "LOGISTICA"],
+    ["99100000", "SIN_MAPEO"],
+  ])
+    expect(rubroDe({ unspsc, tipoContrato: "Otro" })).toBe(esperado);
+  expect(
+    rubroDe({ unspsc: "", tipoContrato: "Arrendamiento de inmuebles" }),
+  ).toBe("ALOJAMIENTO");
+  for (const prefijo of [
+    "15",
+    "22",
+    "26",
+    "27",
+    "30",
+    "31",
+    "39",
+    "43",
+    "721214",
+    "721417",
+    "80",
+    "81",
+    "82",
+    "84",
+    "99",
+  ]) {
+    expect(
+      rubroDe({ unspsc: prefijo.padEnd(8, "0"), tipoContrato: "Consultoría" }),
+    ).toBe("SIN_MAPEO");
+  }
+});
+
+test("separa alertas de datos ausentes de las reglas de asignación", () => {
+  for (const codigo of ["PROVEEDOR_EN_REVISION", "PRECIO_SIN_COMPARAR"])
+    expect(origen(codigo)).toBe("dato_no_publico");
+  for (const codigo of [
+    "PROVEEDOR_ACTIVIDAD_AJENA",
+    "CUPO_EXCEDIDO",
+    "PROVEEDOR_SOBRE_MAXIMO",
+    "NIT_INVALIDO",
+  ])
+    expect(origen(codigo)).toBe("regla");
+});
+
+const normal: ProveedorInstantanea = {
+  nit: "900123456",
+  nombre: "Mercados del Valle Azul SAS",
+  contratos: 1,
+  valorCop: "100",
+  pagadoCop: "0",
+  secopRegistradoEn: "2020-01-01",
+  ruesMatriculadoEn: "2018-01-01",
+  ciiu: "4711",
+  estadoMatricula: "ACTIVA",
+  ultimoAnoRenovado: 2026,
+  senales: [],
+};
+const normalConDv = { ...normal, nit: "9001234568" };
+const tarde: ProveedorInstantanea = {
+  ...normal,
+  nit: "9001234550",
+  secopRegistradoEn: "2026-08-20",
+  senales: [
+    { codigo: "REGISTRO_SECOP_POSTERIOR", detalle: "Registro posterior" },
+  ],
+};
+const reciente: ProveedorInstantanea = {
+  ...normal,
+  nit: "900123459",
+  ruesMatriculadoEn: "2026-05-01",
+  ciiu: "4111",
+  senales: [{ codigo: "EMPRESA_RECIENTE", detalle: "Matrícula reciente" }],
+};
+const inactiva: ProveedorInstantanea = {
+  ...normal,
+  nit: "900123460",
+  estadoMatricula: "CANCELADA",
+  senales: [{ codigo: "MATRICULA_NO_ACTIVA", detalle: "Matrícula no activa" }],
+};
+const sinDatos: ProveedorInstantanea = {
+  ...normal,
+  nit: "900123461",
+  ciiu: null,
+  ruesMatriculadoEn: null,
+  senales: [{ codigo: "SIN_REGISTRO_ABIERTO", detalle: "Sin cruce" }],
+};
+
+function contrato(
+  id: string,
+  p = normal,
+  cambios: Partial<Contrato> = {},
+): Contrato {
+  return {
+    id,
+    firmadoEn: "2026-08-21",
+    entidad: {
+      nit: "800000001",
+      nombre: "Municipio de Valle Azul",
+      municipio: "Valle Azul",
+    },
+    proveedor: { id: p.nit, nombre: p.nombre, tipo: "juridica" },
+    valorCop: "100",
+    unspsc: "V1.50100000",
+    tipoContrato: "Suministros",
+    objeto: "Mercados para albergues",
+    ...cambios,
+  };
+}
+
+const entrada = {
+  corteDatos: "2026-09-01",
+  motorCommit: "motor de prueba",
+  proveedores: [normal, normalConDv, tarde, reciente, inactiva, sinDatos],
+  contratos: [
+    contrato("L", normal, { valorCop: "500000001" }),
+    contrato("J", normal, { valorCop: "0" }),
+    contrato("K", sinDatos),
+    contrato("I", normal, { unspsc: "V1.99100000" }),
+    contrato("H", inactiva),
+    contrato("G", reciente),
+    contrato("F", tarde),
+    contrato("E", tarde, { unspsc: "" }),
+    contrato("D", normalConDv, {
+      entidad: { ...contrato("A").entidad, nombre: "Secretaría de Valle Azul" },
+    }),
+    contrato("C"),
+    contrato("B", normal, {
+      valorCop: "9007199254740993",
+      proveedor: { tipo: "natural", nombre: null, id: "pn-0001" },
+    }),
+    contrato("Z", normal, { firmadoEn: "2026-08-10" }),
+  ],
+};
+
+function comprobarTotales(
+  t: Awaited<ReturnType<typeof reproducir>>["totales"],
+) {
+  const grupos = [t.permitidos, t.revision, t.bloqueados, t.noEvaluados];
+  expect(grupos.reduce((n, g) => n + g.n, 0)).toBe(t.contratos);
+  expect(grupos.reduce((v, g) => v + BigInt(g.valorCop), 0n)).toBe(
+    BigInt(t.valorCop),
+  );
+  const motivos = Object.values(t.noEvaluados.porMotivo);
+  expect(motivos.reduce((n, m) => n + m.n, 0)).toBe(t.noEvaluados.n);
+  expect(motivos.reduce((v, m) => v + BigInt(m.valorCop), 0n)).toBe(
+    BigInt(t.noEvaluados.valorCop),
+  );
+  const { soloPorDatoNoPublico: a, porRegla: b } = t.revision;
+  expect(a.n + b.n).toBe(t.revision.n);
+  expect(BigInt(a.valorCop) + BigInt(b.valorCop)).toBe(
+    BigInt(t.revision.valorCop),
+  );
+}
+
+test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión y bloqueo", async () => {
+  const ws = randomUUID();
+  const r = await reproducir(entrada, ws);
+  comprobarTotales(r.totales);
+  expect(r.contratos.map((c) => c.id).join("")).toBe("ZBCDEFGHIJKL");
+  expect(r.contratos[0].alertas).toEqual(["PROVEEDOR_EN_REVISION"]);
+  const orden = await conLectura(
+    async (tx) =>
+      (
+        await tx.query(
+          `select action_id, payload->>'soporte' as soporte from spine_events
+     where workspace_id=$1 and action_id in ('presupuesto.comprometer','asignacion.crear') order by seq`,
+          [ws],
+        )
+      ).rows,
+  );
+  expect(
+    orden
+      .slice(0, 11)
+      .map((f) => f.soporte)
+      .join(""),
+  ).toBe("ZBCDEFGHIKL");
+  expect(orden.slice(11).every((f) => f.action_id === "asignacion.crear")).toBe(
+    true,
+  );
+  expect(
+    r.limites.some((l) =>
+      l.includes("bloqueó 1 contrato por $500.000.001 COP"),
+    ),
+  ).toBe(true);
+  expect(r.contratos.at(-1)?.alertas).toEqual(["PROVEEDOR_SOBRE_MAXIMO"]);
+  expect(r.contratos[1]).toMatchObject({
+    decision: "no_evaluado",
+    motivo: "PERSONA_NATURAL",
+    valorCop: "9007199254740993",
+    senalesRegistro: [],
+    alertas: [],
+  });
+  expect(r.contratos[4]).toMatchObject({
+    motivo: "SIN_MAPEO",
+    senalesRegistro: ["REGISTRO_SECOP_POSTERIOR"],
+  });
+  expect(r.contratos[5]).toMatchObject({
+    alertas: ["PROVEEDOR_EN_REVISION"],
+    senalesRegistro: ["REGISTRO_SECOP_POSTERIOR"],
+  });
+  expect(r.contratos[6]).toMatchObject({
+    alertas: ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"],
+    senalesRegistro: ["EMPRESA_RECIENTE"],
+  });
+  expect(r.contratos[7]).toMatchObject({
+    alertas: ["PROVEEDOR_EN_REVISION"],
+    senalesRegistro: ["MATRICULA_NO_ACTIVA"],
+  });
+  expect(r.contratos[9]).toMatchObject({ motivo: "MONTO_CERO", valorCop: "0" });
+  expect(r.contratos[10]).toMatchObject({
+    motivo: "REGISTRO_INCOMPLETO",
+    senalesRegistro: ["SIN_REGISTRO_ABIERTO"],
+  });
+  expect(r.totales.noEvaluados.porMotivo).toEqual({
+    PERSONA_NATURAL: { n: 1, valorCop: "9007199254740993" },
+    SIN_MAPEO: { n: 2, valorCop: "200" },
+    REGISTRO_INCOMPLETO: { n: 1, valorCop: "100" },
+    MONTO_CERO: { n: 1, valorCop: "0" },
+  });
+  expect(r.limites).toContain(
+    "El motor evaluó 7 de 12 contratos y dejó 5 sin evaluar (1 por anonimización de personas naturales, 2 por falta de un rubro compatible, 1 por datos de registro incompletos y 1 por valor cero).",
+  );
+  expect(r.totales.revision).toEqual({
+    n: 6,
+    valorCop: "600",
+    soloPorDatoNoPublico: { n: 5, valorCop: "500" },
+    porRegla: { n: 1, valorCop: "100" },
+  });
+  expect(r.porAlerta).toContainEqual({
+    codigo: "PROVEEDOR_ACTIVIDAD_AJENA",
+    origen: "regla",
+    n: 1,
+    valorCop: "100",
+  });
+  expect(r.porEntidad).toHaveLength(2);
+  expect(r.porSemana.map((s) => s.bloqueados)).toEqual([0, 1]);
+  expect(process.env.CONTROL_VIVO_SCHEMA).toBe(base.esquema);
+  const tablero = await leerTablero(ws);
+  expect(tablero?.perfil).toBe("fondo_milagro");
+  expect(tablero?.totalComprometidoCop).toBe(
+    entrada.contratos.reduce((v, c) => v + BigInt(c.valorCop), 0n).toString(),
+  );
+  expect(
+    tablero?.rubros.find((r) => r.codigo === "ALIMENTACION"),
+  ).toMatchObject({ topeBps: 1500, apartadaCop: "600" });
+  const espina = await conLectura((tx) => verificarEspina(tx, ws));
+  expect(espina).toMatchObject({
+    integra: true,
+    eventos: PERFIL.length + 1 + 1 + 4 + 11 + 7,
+  });
+  const registros = await conLectura(
+    async (tx) =>
+      (
+        await tx.query(
+          "select payload from spine_events where workspace_id=$1 and action_id='proveedor.inscribir' order by seq",
+          [ws],
+        )
+      ).rows,
+  );
+  expect(registros).toHaveLength(4);
+  expect(registros[0].payload.nit).toBe("900123456-8");
+  expect(registros[1].payload).toMatchObject({
+    nit: "900123455-0",
+    contratosPrevios: 1,
+    beneficiariosFinales: [],
+  });
+  expect(registros[2].payload).toMatchObject({
+    actividadCiiu: reciente.ciiu,
+    fechaConstitucion: reciente.ruesMatriculadoEn,
+  });
+  await expect(reproducir(entrada, ws)).rejects.toMatchObject({
+    code: "23505",
+  });
+  expect(await conLectura((tx) => verificarEspina(tx, ws))).toEqual(espina);
+  expect(
+    JSON.stringify(
+      await reproducir({
+        ...entrada,
+        contratos: [...entrada.contratos].reverse(),
+      }),
+    ),
+  ).toBe(JSON.stringify(r));
+});
+
+// La instantánea nunca trae beneficiarios. Probamos la ruta permitida con
+// un expediente ficticio completo, fuera de la reproducción publicada.
+test("una asignación sin alertas se contabiliza como permitida", async () => {
+  const workspaceId = randomUUID();
+  const c = contrato("A");
+  await reproducir(
+    { ...entrada, contratos: [contrato("B", normal, { valorCop: "10000" })] },
+    workspaceId,
+  );
+  const { actorId, rubroId } = await conLectura(
+    async (tx) =>
+      (
+        await tx.query(
+          'select a.id as "actorId", r.id as "rubroId" from actores a join rubros r using (workspace_id) where a.workspace_id=$1 and r.codigo=$2',
+          [workspaceId, "ALIMENTACION"],
+        )
+      ).rows[0],
+  );
+  const proveedor = await ejecutar({
+    workspaceId,
+    actionId: "proveedor.inscribir",
+    mode: "commit",
+    idempotencyKey: llaveDePrueba("completo"),
+    usuario: { id: "prueba", rol: "coordinador" },
+    payload: {
+      nit: "900123455-0",
+      razonSocial: "Mercados de Prueba SAS",
+      actividadCiiu: "4711",
+      fechaConstitucion: "2010-01-01",
+      representanteLegal: "Representante de prueba",
+      beneficiariosFinales: ["Beneficiario de prueba"],
+      contratosPrevios: 1,
+    },
+  });
+  const r = await ejecutar({
+    workspaceId,
+    actionId: "asignacion.crear",
+    mode: "simulate",
+    idempotencyKey: llaveDePrueba("permitida"),
+    usuario: { id: "prueba", rol: "ordenador" },
+    payload: {
+      actorId,
+      rubroId,
+      proveedorId: proveedor.datos.proveedorId,
+      concepto: c.objeto,
+      municipio: c.entidad.municipio,
+      montoCop: c.valorCop,
+    },
+  });
+  expect(r.decision).toBe("permitido");
+  expect(r.alertas).toEqual([]);
+  const resumen = resumir(
+    [
+      {
+        contrato: c,
+        evaluacion: {
+          id: c.id,
+          decision: r.decision,
+          rubro: rubroDe(c),
+          alertas: [],
+          senalesRegistro: [],
+        },
+      },
+    ],
+    entrada.corteDatos,
+    entrada.motorCommit,
+    huellaRubros(),
+  );
+  expect(resumen.totales.permitidos).toEqual({ n: 1, valorCop: c.valorCop });
+  comprobarTotales(resumen.totales);
+});
+
+test("el archivo publicado concilia cada contrato, sus señales y las dos particiones en COP", async () => {
+  const leer = (archivo: string) =>
+    Bun.file(
+      `${import.meta.dir}/../../apps/web/public/datos/sismo/${archivo}.json`,
+    ).json();
+  const r: Awaited<ReturnType<typeof reproducir>> = await leer("reproduccion");
+  const contratos: Contrato[] = await leer("contratos");
+  const proveedores: ProveedorInstantanea[] = await leer("proveedores");
+  const meta = await leer("meta");
+  const senales = new Map(
+    proveedores.map((p) => [p.nit, p.senales.map((s) => s.codigo)]),
+  );
+  const porId = new Map(contratos.map((c) => [c.id, c]));
+  expect(r.corteDatos).toBe(meta.corteDatos);
+  expect(r.motorCommit).toMatch(/^[a-f0-9]{40}$/);
+  expect(r.rubrosHuella).toBe(huellaRubros());
+  expect(r.totales.permitidos).toEqual({ n: 0, valorCop: "0" });
+  expect(
+    r.limites.some((l) =>
+      l.includes(
+        "Por eso ningún contrato puede resultar permitido en esta reproducción.",
+      ),
+    ),
+  ).toBe(true);
+  expect(r.totales.contratos).toBe(meta.totales.contratos);
+  expect(r.totales.valorCop).toBe(meta.totales.valorCop);
+  expect(r.porEntidad).toHaveLength(meta.totales.entidades);
+  comprobarTotales(r.totales);
+  const filas = r.contratos.map((evaluacion) => {
+    const contrato = porId.get(evaluacion.id);
+    if (!contrato)
+      throw new Error(`Contrato ausente o repetido: ${evaluacion.id}`);
+    porId.delete(evaluacion.id);
+    expect(evaluacion.rubro).toBe(rubroDe(contrato));
+    expect(evaluacion.senalesRegistro).toEqual(
+      senales.get(contrato.proveedor.id) ?? [],
+    );
+    if (evaluacion.decision === "no_evaluado") {
+      expect(evaluacion.valorCop).toBe(contrato.valorCop);
+      expect(evaluacion.alertas).toEqual([]);
+      expect(evaluacion.motivo).toBeTruthy();
+    }
+    if (contrato.proveedor.tipo === "natural")
+      expect(evaluacion.decision).toBe("no_evaluado");
+    return { contrato, evaluacion };
+  });
+  expect(porId.size).toBe(0);
+  expect(r.limites.some((l) => l.includes("motorCommit"))).toBe(true);
+  expect(resumir(filas, r.corteDatos, r.motorCommit, r.rubrosHuella)).toEqual(
+    r,
+  );
+});

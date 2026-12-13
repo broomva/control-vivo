@@ -7,7 +7,19 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!node_modules", "!.next", "!dist", "!build"]
+    "includes": [
+      "**",
+      "!node_modules",
+      "!apps/web/.next",
+      "!**/.turbo",
+      "!dist",
+      "!build",
+      "!apps/agente/node_modules",
+      "!apps/agente/.eve",
+      "!apps/agente/.output",
+      "!apps/agente/dist",
+      "!apps/agente/.vercel"
+    ]
   },
   "formatter": {
     "enabled": true,

@@ -1,0 +1,1093 @@
+{
+  "fuente": {
+    "corteDatos": "2026-12-12",
+    "extraidoEn": "2026-12-12T22:59:43.433Z",
+    "plataforma": "SECOP II",
+    "conjuntos": [
+      {
+        "id": "a86w-fh92",
+        "nombre": "Solicitudes de CDP",
+        "url": "https://www.datos.gov.co/d/a86w-fh92"
+      }
+    ]
+  },
+  "limites": [
+    "Solo se publica detalle de personas jurídicas. Para personas naturales se cuentan filas y contratos por fuente y se suman los importes informados, sin identificadores ni fechas. La falta de registros no prueba ausencia de actividad.",
+    "SECOP informa el estado de la solicitud. No se verificó directamente la disponibilidad presupuestal en SIIF."
+  ],
+  "total": { "filas": 953, "contratos": 917 },
+  "personasNaturales": { "filas": 739, "contratos": 714, "sumaFilasCop": null },
+  "contratosConRegistro": 203,
+  "registros": [
+    {
+      "id": "CO1.PCCNTR.10000738",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10001711",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10003051",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10008006",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10011442",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10015891",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10020685",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10023584",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10025307",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10028965",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10029603",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10029721",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10030297",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10037520",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10038721",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10043602",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10044137",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10049270",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10050161",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10052646",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10056340",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10057773",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10057773",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10071847",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10072303",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10079055",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10079630",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10083932",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10083932",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10083932",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10083932",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10084802",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10085765",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10088002",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10099221",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10101968",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10103197",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10104962",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10105144",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10108866",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10111885",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10112550",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10112638",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10114944",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10118521",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10118901",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10119273",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10120826",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10128875",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10131547",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10132919",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10133808",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10135298",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10140250",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10146541",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10147611",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10148602",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10150739",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10151386",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10155415",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10161439",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10163731",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10165415",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10165710",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10167218",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10167218",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10168969",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10172054",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10172054",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10172923",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10172923",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10175061",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10175182",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10178534",
+      "registradoEnSiif": true,
+      "estadoSiif": "Generado"
+    },
+    {
+      "id": "CO1.PCCNTR.10180626",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10183463",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10183588",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10186960",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10188733",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10194290",
+      "registradoEnSiif": true,
+      "estadoSiif": "Generado"
+    },
+    {
+      "id": "CO1.PCCNTR.10197100",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10198255",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10198255",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10199594",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10200228",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10200967",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10200967",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10202428",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10203608",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10205957",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10209616",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10212965",
+      "registradoEnSiif": true,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10214340",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10214376",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10214773",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10215318",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10215602",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10218829",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10220704",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10220913",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10221121",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10224035",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10224035",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10225935",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10226134",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10229057",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10231031",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10233423",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10233956",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10234989",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10236178",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10236930",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10237074",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10237424",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10251846",
+      "registradoEnSiif": true,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10252517",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10254446",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.10254666",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.10254780",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9792776",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9811905",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9817885",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9818408",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9820479",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9820572",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9820578",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9826228",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9826499",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9826534",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9826578",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9826742",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9826836",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9826915",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9827656",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9833279",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9834539",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9836638",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9836638",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9836678",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9836803",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9836853",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9843135",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9843640",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9844977",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9846057",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9853261",
+      "registradoEnSiif": true,
+      "estadoSiif": "Con compromiso"
+    },
+    {
+      "id": "CO1.PCCNTR.9853704",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9868340",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9870238",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9874066",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9874680",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9875752",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9875800",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9877675",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9883100",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9883233",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9886774",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9888936",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9892727",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9898014",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9899723",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9900826",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9900928",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9901294",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9901756",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9901961",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9902147",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9903198",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9904983",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9905539",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9915421",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9919079",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9920118",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9921103",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9922992",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9923754",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9926229",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9933537",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9934380",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9934669",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9936235",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9936711",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9937352",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9938972",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9940510",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9940512",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9940708",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9940713",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9940802",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9946346",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9947524",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9947708",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9947737",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9948959",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9953731",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9960741",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9960774",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9961352",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9964246",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9964898",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9965953",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9973776",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9976144",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9976579",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9977309",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9978057",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9978265",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9978550",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9980138",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9983735",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9985846",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    },
+    {
+      "id": "CO1.PCCNTR.9987231",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9988262",
+      "registradoEnSiif": false,
+      "estadoSiif": "No iniciado"
+    },
+    {
+      "id": "CO1.PCCNTR.9988828",
+      "registradoEnSiif": false,
+      "estadoSiif": "No definido"
+    }
+  ]
+}

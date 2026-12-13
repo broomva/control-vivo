@@ -3,36 +3,37 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
+    "apps/*",
     "packages/*"
   ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "check": "biome check . && next typegen && tsc --noEmit",
+    "dev": "turbo run dev --filter=@control-vivo/web",
+    "build": "turbo run build --filter=@control-vivo/web",
+    "start": "bun run --cwd apps/web start",
+    "check": "turbo run check",
     "format": "biome check --write .",
     "db:migrate": "bun packages/kernel/scripts/migrate.ts",
-    "db:seed": "bun packages/kernel/scripts/seed.ts"
+    "db:seed": "bun packages/kernel/scripts/seed.ts",
+    "db:precios": "bun packages/kernel/scripts/precios/cargar.ts",
+    "db:precios:migrar": "bun packages/kernel/scripts/precios/migrar.ts",
+    "datos:reproducir": "bun scripts/datos/reproducir.ts",
+    "datos:necesidad": "bun scripts/datos/necesidad.ts",
+    "datos:sismo": "bun scripts/datos/sismo.ts",
+    "demo:escenario": "bun scripts/demo/escenario.ts",
+    "lint": "biome check .",
+    "test": "turbo run test"
   },
   "dependencies": {
     "@control-vivo/kernel": "workspace:*",
     "@control-vivo/ontology": "workspace:*",
-    "next": "16.5.1",
-    "pg": "^8.13.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.2",
-    "@tailwindcss/turbopack": "4.3.3",
     "@types/bun": "latest",
-    "@types/node": "^20",
     "@types/pg": "^8.11.0",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "jsonschema": "^1.5.0",
+    "turbo": "2.11.14"
   },
   "packageManager": "bun@1.4.2",
   "trustedDependencies": [
