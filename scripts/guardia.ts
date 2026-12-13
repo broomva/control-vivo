@@ -409,6 +409,39 @@ function git(args: string[]): { ok: boolean; salida: string } {
   return { ok: r.status === 0, salida: r.stdout ?? "" };
 }
 
+/**
+ * Runs git and hands each line of its output to `cadaLinea` as it arrives.
+ * Nothing is buffered whole, so the size of the output does not matter.
+ * True when git exited 0.
+ */
+async function lineasDeGit(
+  args: string[],
+  cadaLinea: (linea: string) => void,
+): Promise<boolean> {
+  const proceso = Bun.spawn(["git", ...args], {
+    stdout: "pipe",
+    stderr: "ignore",
+  });
+  try {
+    const decodificador = new TextDecoder();
+    let resto = "";
+    const lector = proceso.stdout.getReader();
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      resto += decodificador.decode(value, { stream: true });
+      const lineas = resto.split("\n");
+      resto = lineas.pop() ?? "";
+      for (const linea of lineas) cadaLinea(linea);
+    }
+    resto += decodificador.decode();
+    if (resto !== "") cadaLinea(resto);
+    return (await proceso.exited) === 0;
+  } finally {
+    proceso.kill();
+  }
+}
+
 function raizDelRepositorio(): string {
   const r = git(["rev-parse", "--show-toplevel"]);
   return r.ok
@@ -455,31 +488,55 @@ async function principal(
   }
 
   if (modo === "pre-commit") {
-    // A scan that could not read the staged changes is a failed scan, not a clean one.
-    const nombres = git([
-      "diff",
-      "--cached",
-      "--name-only",
-      "--diff-filter=ACMR",
-    ]);
-    const diff = git(["diff", "--cached", "-U0"]);
-    if (!nombres.ok || !diff.ok) {
+    // A scan that could not read the staged changes is a failed scan, not a
+    // clean one. git's output is read as a stream, line by line, so a large
+    // staged change has no output buffer to overflow.
+    const nombres: string[] = [];
+    const listados = await lineasDeGit(
+      ["diff", "--cached", "--name-only", "--diff-filter=ACMR"],
+      (linea) => {
+        if (linea !== "") nombres.push(linea);
+      },
+    );
+    if (!listados) {
       rechazarCommit(
         "git could not list the staged changes, so nothing was scanned. Run `git status` and fix what it reports.",
       );
     }
-    const secretos = nombres.salida
-      .split("\n")
-      .filter((n) => n !== "" && esArchivoDeSecretos(n));
+    const secretos = nombres.filter(esArchivoDeSecretos);
     if (secretos.length > 0) {
       rechazarCommit(
         `Unstage ${secretos.join(", ")}: env files never enter the repository.`,
       );
     }
-    const hallados = reglas.secretos(diff.salida);
-    if (hallados.length > 0) {
+    // The built-in patterns run on each added line of each staged path.
+    const hallados = new Map<string, Set<string>>();
+    let ruta = "";
+    const leidos = await lineasDeGit(
+      ["diff", "--cached", "-U0", "--no-color", "--no-ext-diff"],
+      (linea) => {
+        if (linea.startsWith("+++ ")) {
+          ruta = linea.replace(/^\+\+\+ (?:b\/)?/, "");
+          return;
+        }
+        for (const nombre of reglas.secretos(linea)) {
+          const rutas = hallados.get(nombre) ?? new Set<string>();
+          rutas.add(ruta);
+          hallados.set(nombre, rutas);
+        }
+      },
+    );
+    if (!leidos) {
       rechazarCommit(
-        `The staged changes look like they contain: ${hallados.join(", ")}. Remove the value and read it from process.env.`,
+        "git could not read the staged changes, so nothing was scanned. Run `git status` and fix what it reports.",
+      );
+    }
+    if (hallados.size > 0) {
+      const detalle = [...hallados]
+        .map(([nombre, rutas]) => `${nombre} (${[...rutas].join(", ")})`)
+        .join("; ");
+      rechazarCommit(
+        `The staged changes look like they contain: ${detalle}. Remove the value and read it from process.env.`,
       );
     }
     // Finding the program and running it are two questions: once it is found,

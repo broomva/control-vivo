@@ -1,5 +1,7 @@
 #!/bin/sh
-# Secret scan before every commit. Rules: scripts/guardia.ts, AGENTS.md "Safe autonomy".
+# Secret scan before a commit, once the hooks are turned on (bun run hooks:instalar).
+# git does not run it for a merge commit that `git merge` creates on its own; CI
+# scans those. Rules: scripts/guardia.ts, AGENTS.md "Safe autonomy".
 ROOT="$(git rev-parse --show-toplevel)" || exit 1
 if ! command -v bun >/dev/null 2>&1; then
   echo "guardia: bun is not installed, so the commit check cannot run. Install bun (https://bun.sh) and retry." >&2

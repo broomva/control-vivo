@@ -1,11 +1,16 @@
 #!/usr/bin/env bun
 /**
- * Runs after `bun install`. Points git at `.githooks/` only on a machine
- * that has no hooks of its own: an existing hooks path, or executable hooks
- * in the default hooks folder, are left alone and the reason is printed.
- * Never fails the install. It acts only when this package is the top of
- * its own git checkout: outside a checkout (a Vercel build, a tarball) or in
- * a copy that sits inside some other repository, it changes nothing.
+ * Turns the repository's git hooks on or off. Nothing runs it on install:
+ *
+ *   bun run hooks:instalar   point git at `.githooks/`
+ *   bun run hooks:quitar     remove that setting
+ *
+ * It acts only when this package is the top of its own git checkout: outside
+ * a checkout, or in a copy inside some other repository, it changes nothing.
+ * Linked worktrees share one configuration file, so in a worktree the setting
+ * reaches the primary checkout and every sibling; the command says so before
+ * it writes. An existing hooks path, or executable hooks in the default hooks
+ * folder, are left alone and the reason is printed.
  */
 import { spawnSync } from "node:child_process";
 import { accessSync, constants, readdirSync, realpathSync } from "node:fs";
@@ -13,6 +18,7 @@ import { join, resolve } from "node:path";
 
 /** The folder that holds this package's package.json. */
 const RAIZ_DEL_PAQUETE = resolve(import.meta.dir, "..");
+const RUTA = ".githooks";
 
 function git(args: string[]): { ok: boolean; salida: string } {
   const r = spawnSync("git", args, {
@@ -47,33 +53,105 @@ function hooksPropios(carpeta: string): string[] {
   }
 }
 
-function instalar(): string {
+/** Why this package cannot be configured, or null when it can. */
+function fueraDeSuCheckout(): string | null {
   const arriba = git(["rev-parse", "--show-toplevel"]);
   if (!arriba.ok || arriba.salida === "") {
-    return "not inside a git checkout; hooks not set.";
+    return "not inside a git checkout; nothing changed.";
   }
   if (real(arriba.salida) !== real(RAIZ_DEL_PAQUETE)) {
-    return `this package is not the top of its git checkout (that is ${arriba.salida}); hooks left as is.`;
+    return `this package is not the top of its git checkout (that is ${arriba.salida}); nothing changed.`;
+  }
+  return null;
+}
+
+/** The warning for a linked worktree, whose configuration is shared. */
+function avisoDeWorktree(): string | null {
+  const comun = git(["rev-parse", "--git-common-dir"]);
+  const propia = git(["rev-parse", "--git-dir"]);
+  if (!comun.ok || !propia.ok) return null;
+  const compartida = real(resolve(RAIZ_DEL_PAQUETE, comun.salida));
+  if (compartida === real(resolve(RAIZ_DEL_PAQUETE, propia.salida))) {
+    return null;
+  }
+  return `this is a linked worktree: the setting lives in ${join(compartida, "config")}, shared by the primary checkout and every worktree of this repository.`;
+}
+
+function instalar(decir: (linea: string) => void): number {
+  const fuera = fueraDeSuCheckout();
+  if (fuera !== null) {
+    decir(fuera);
+    return 0;
   }
   const actual = git(["config", "--get", "core.hooksPath"]).salida;
-  if (actual === ".githooks") return "";
+  if (actual === RUTA) {
+    decir(`git hooks already active from ${RUTA}/`);
+    return 0;
+  }
   if (actual !== "") {
-    return `this machine already uses its own git hooks (${actual}); left as is. The repository's checks still run in CI.`;
+    decir(
+      `this machine already uses its own git hooks (${actual}); left as is. The repository's checks still run in CI.`,
+    );
+    return 0;
   }
   const porDefecto = git(["rev-parse", "--git-path", "hooks"]).salida;
   const propios = hooksPropios(resolve(RAIZ_DEL_PAQUETE, porDefecto));
   if (propios.length > 0) {
-    return `this checkout already has its own hooks (${propios.join(", ")}); left as is. To use the repository's, run: git config core.hooksPath .githooks`;
+    decir(
+      `this checkout already has its own hooks (${propios.join(", ")}); left as is.`,
+    );
+    return 0;
   }
-  git(["config", "core.hooksPath", ".githooks"]);
-  return git(["config", "--get", "core.hooksPath"]).salida === ".githooks"
-    ? "git hooks active from .githooks/"
-    : "could not activate the git hooks; run: git config core.hooksPath .githooks";
+  const aviso = avisoDeWorktree();
+  if (aviso !== null) decir(aviso);
+  git(["config", "--local", "core.hooksPath", RUTA]);
+  if (git(["config", "--get", "core.hooksPath"]).salida !== RUTA) {
+    decir(
+      `could not activate the git hooks; run: git config core.hooksPath ${RUTA}`,
+    );
+    return 1;
+  }
+  decir(
+    `git hooks active from ${RUTA}/. To turn them off: bun run hooks:quitar`,
+  );
+  return 0;
 }
 
-try {
-  const mensaje = instalar();
-  if (mensaje !== "") console.log(`guardia: ${mensaje}`);
-} catch {
-  // An install must not fail because hooks could not be set.
+function quitar(decir: (linea: string) => void): number {
+  const fuera = fueraDeSuCheckout();
+  if (fuera !== null) {
+    decir(fuera);
+    return 0;
+  }
+  const local = git(["config", "--local", "--get", "core.hooksPath"]).salida;
+  if (local === "") {
+    decir("this repository sets no hooks path; nothing to remove.");
+    return 0;
+  }
+  if (local !== RUTA) {
+    decir(
+      `the hooks path here is ${local}, not set by hooks:instalar; left as is.`,
+    );
+    return 0;
+  }
+  const aviso = avisoDeWorktree();
+  if (aviso !== null) decir(aviso);
+  git(["config", "--local", "--unset", "core.hooksPath"]);
+  if (git(["config", "--local", "--get", "core.hooksPath"]).salida !== "") {
+    decir(
+      "could not remove the setting; run: git config --unset core.hooksPath",
+    );
+    return 1;
+  }
+  decir(`git hooks from ${RUTA}/ turned off.`);
+  return 0;
+}
+
+if (import.meta.main) {
+  const decir = (linea: string) => console.log(`guardia: ${linea}`);
+  const orden = process.argv[2];
+  if (orden === undefined) process.exit(instalar(decir));
+  if (orden === "quitar") process.exit(quitar(decir));
+  console.error("usage: instalar-hooks.ts [quitar]");
+  process.exit(64);
 }

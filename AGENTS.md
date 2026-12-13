@@ -106,21 +106,28 @@ company or person in seed data; state a number the running system did not comput
 
 | Rule | Where it is enforced |
 |---|---|
-| No secret reaches the repository | `scripts/guardia.ts pre-commit` (env files, known key shapes, gitleaks when installed) and the CI secret scan over the whole history |
-| No secret reaches a transcript | nothing machine-enforces this by default. The pre-commit scan, the CI secret scan and GitHub push protection cover commits and pushes, not a transcript. The opt-in Claude Code hook (below), when wired, refuses to open, search or print env files and to echo secret variables |
-| Hooks are not skipped | not enforced locally: `--no-verify` or a changed hooks path still skips the git hooks. What they would have caught is checked again where no local flag reaches: the CI secret scan (gitleaks over the branch history) in the required `ci` check, and GitHub push protection. The opt-in hook, when wired, refuses `--no-verify` and a changed hooks path |
-| `main` moves only by pull request with green CI | GitHub branch protection (pull request required, `ci` required, no force push, no deletion, admins included), set by the orchestrator when this section merged; check it with `gh api repos/broomva/control-vivo/branches/main/protection`. Also `scripts/guardia.ts pre-push` |
-| Lint, types, tests against PostgreSQL and the build pass | `.github/workflows/ci.yml` on every pull request |
+| No secret reaches the repository | by default, two checks. The secret-scan step of the `ci` job of `.github/workflows/ci.yml` runs gitleaks 8.30.1 over every commit reachable from the pull request (main's history plus the branch) and on every push to `main`; branch protection requires that job to merge. GitHub push protection refuses a push holding a secret in a format it recognises. The opt-in pre-commit hook (below) is a local aid: env file names, a few known key shapes, and gitleaks when installed |
+| No secret reaches a transcript | nothing machine-enforces this by default. CI's secret scan and GitHub push protection cover commits and pushes, not a transcript. The opt-in Claude Code hook (below), when wired, refuses to open, search or print env files and to echo secret variables |
+| Hooks are not skipped | nothing enforces this: the git hooks are off on a fresh clone, and once on, `--no-verify` or a changed hooks path skips them. The default checks do not depend on them: CI's secret scan runs on every pull request and push protection on every push, whatever happened locally. They do not cover the same ground as the local hook: CI runs gitleaks alone, without the hook's env-file-name and built-in pattern checks. The opt-in Claude Code hook, when wired, refuses `--no-verify` and a changed hooks path |
+| `main` moves only by pull request with green CI | GitHub branch protection (pull request required, `ci` required, no force push, no deletion, admins included), set by the orchestrator when this section merged; check it with `gh api repos/broomva/control-vivo/branches/main/protection`. The opt-in `pre-push` hook also refuses a push to `main` |
+| Lint, types, tests against PostgreSQL and the build pass | the `ci` job of `.github/workflows/ci.yml` on every pull request and every push to `main`, required by branch protection |
 | A gate is not edited by the agent it gates (`guardia-no-se-edita-sola`): `.githooks/`, `.claude/settings.json`, `scripts/guardia*.ts`, `scripts/instalar-hooks.ts`, `.github/workflows/`, `.gitleaks.toml` | no machine check by default: the orchestrator reads the diff of every pull request before merging (branch protection requires a pull request, not an approving review). The opt-in hook, when wired, refuses the edit outside the orchestrator session |
 | The base schema is not edited | no machine check by default: what protects `001_base.sql` today is the orchestrator reading that path in every pull request's diff. The opt-in hook, when wired, refuses writes to it for everyone, the orchestrator included, through the editor and through the shell |
-| No destructive git, wide delete or destructive SQL from a shell | nothing local by default. On GitHub, branch protection refuses a force push to `main` and its deletion. The opt-in hook, when wired, refuses them (`sin-destruir-trabajo`, `sin-borrado-amplio`, `sql-destructivo`) |
+| No destructive git, wide delete or destructive SQL from a shell | nothing local by default. On GitHub, branch protection refuses a force push to `main` and its deletion. The opt-in Claude Code hook, when wired, refuses selected forms only: destructive git (`reset --hard`, `clean -f`, `branch -D`, `worktree remove` or `prune`, `stash drop` or `clear`, `checkout .`, `restore .`), recursive deletes of wide or outside targets, and selected SQL statements sent through `psql`, `clickhouse`, `mysql` or `pg_restore` (`DROP SCHEMA` or `DROP DATABASE` except `test_` schemas, `DROP TABLE`, `TRUNCATE`, `DELETE` or `UPDATE` on `spine_events`) |
 | Deploy, merge and shared-database migration are the orchestrator's | who holds the Vercel and database credentials; a merge also needs a pull request with green `ci` (branch protection). The opt-in hook, when wired, refuses outside the orchestrator session: `vercel` (bare, or with `deploy`, `--prod`, `promote`, `rollback`, `redeploy`, `env`, `link`, `pull`, `alias`, `domains`, `remove`, `rm`), `gh pr merge`, `bun`/`npm`/`pnpm`/`yarn` running `db:migrate` or `db:seed`, and `bun`/`node`/`npx`/`bunx`/`tsx` running `scripts/migrate.ts` or `scripts/seed.ts`; migrate and seed pass when the command itself names a local `DATABASE_URL`. The prices entry points (`db:precios:migrar`, `db:precios`, `packages/kernel/scripts/precios/`) are outside the matcher |
 | Every money write obeys the cap, for people and agents alike | the kernel: `POST /api/actions/:actionId` is the only write endpoint; the executor checks the role and locks the workspace, and `asignacion.crear` refuses an amount above the rubro's cupo (`CUPO_EXCEDIDO`, `RUBRO_CONGELADO`) inside that transaction (`packages/kernel/src/handlers/presupuesto/presupuesto.test.ts`) |
-| The product's own agent cannot move money alone | the executor's role check: `service_agent` may run only `agente.nota`, `proveedor.inscribir`, `factura.registrar` and `sistema.ping`; every other action, assigning, approving, receiving and paying included, refuses it with `ROL_NO_AUTORIZADO` (pinned for `recibido.registrar` in `compras.test.ts`). There is no separate human-approval step for the agent |
+| The product's own agent cannot move money alone | two separate checks. The kernel's role check: `service_agent` may run only `agente.nota`, `proveedor.inscribir`, `factura.registrar` and `sistema.ping`; every other action, assigning, approving, receiving and paying included, refuses it with `ROL_NO_AUTORIZADO` (pinned for `recibido.registrar` in `packages/kernel/src/handlers/compras/compras.test.ts`). The product agent's confirmation policy, in `agente/`: it commits only an action it simulated first, with a one-use key bound to that payload; in an interactive session each commit needs a person's approval (`user-approval`), and a scheduled round may commit only `agente.nota` (`agente/tests/reglas.test.ts`) |
 
 What is not enforced by a machine: staying inside your file scope, fictional seed data,
 and "no number the system did not compute". Those are checked when the pull request is
 read.
+
+The git hooks are an opt-in local aid, off on a fresh clone; nothing runs them on
+install. `bun run hooks:instalar` points this checkout at `.githooks/` and
+`bun run hooks:quitar` removes that setting. In a linked worktree the setting is shared by
+the primary checkout and every worktree of the repository, and the command says so before
+it writes. The pre-commit hook does not run on a merge commit that `git merge` creates on
+its own; CI scans those.
 
 The Claude Code hook is opt-in and not wired by default. To use it in your own session,
 add a `PreToolUse` hook to your local, untracked `.claude/settings.local.json` with
@@ -129,9 +136,10 @@ matcher `Bash|Read|Grep|Edit|Write|MultiEdit|NotebookEdit` and command
 as one string and refuses any command that merely mentions a marker: a commit message
 naming a forced push or a push to `main`, a heredoc writing that text into a test,
 `bun run db:migrate` against a local database that was exported earlier or is named
-without a user. It decides only
-the tools in that matcher; any other tool name passes. It is a guard against mistakes,
-not a security boundary. If it fails it refuses with exit 2 and a message.
+without a user. It decides only the tools in that matcher; any other tool name passes. An
+error inside the hook refuses with exit 2 and a message, but a failure before it starts,
+such as Bun missing from `PATH`, does not refuse: Claude Code lets the call through. It is
+a guard against mistakes, not a security boundary.
 
 `CONTROL_VIVO_ORQUESTADOR=1` marks the orchestrator's session for the hook. It is a
 role label, not a lock.

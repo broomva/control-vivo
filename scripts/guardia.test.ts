@@ -5,6 +5,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -515,9 +516,11 @@ function conArchivoPreparado(nombre: string): string {
 }
 
 /** A PATH holding git and, when given, a program named gitleaks. */
-function pathCon(gitleaks?: string): string {
+function pathCon(gitleaks?: string, gitleaksReal?: string): string {
   const bin = carpeta("bin");
   symlinkSync(GIT, join(bin, "git"));
+  if (gitleaksReal !== undefined)
+    symlinkSync(gitleaksReal, join(bin, "gitleaks"));
   if (gitleaks !== undefined) {
     writeFileSync(join(bin, "gitleaks"), gitleaks);
     chmodSync(join(bin, "gitleaks"), 0o755);
@@ -623,7 +626,14 @@ describe("instalador de hooks", () => {
   function copiaDelPaquete(dentroDe: string): string {
     const copia = join(dentroDe, "control-vivo");
     mkdirSync(join(copia, "scripts"), { recursive: true });
-    writeFileSync(join(copia, "package.json"), "{}\n");
+    // The real scripts, so a `prepare` added back to package.json shows up here.
+    const { scripts } = JSON.parse(
+      readFileSync(join(import.meta.dir, "..", "package.json"), "utf8"),
+    ) as { scripts: Record<string, string> };
+    writeFileSync(
+      join(copia, "package.json"),
+      `${JSON.stringify({ name: "copia", private: true, scripts }, null, 2)}\n`,
+    );
     copyFileSync(INSTALADOR, join(copia, "scripts", "instalar-hooks.ts"));
     return copia;
   }
@@ -666,4 +676,136 @@ describe("instalador de hooks", () => {
     expect(r.codigo).toBe(0);
     expect(r.salida).toContain("not inside a git checkout");
   });
+
+  /** A primary checkout of the package with one commit and a linked worktree. */
+  function conWorktree(): { primario: string; worktree: string } {
+    const primario = copiaDelPaquete(carpeta("primario"));
+    const enRepo = (args: string[]) =>
+      expect(
+        correr(
+          [
+            GIT,
+            "-c",
+            "user.name=Prueba",
+            "-c",
+            "user.email=prueba@example.invalid",
+            ...args,
+          ],
+          { cwd: primario },
+        ).codigo,
+      ).toBe(0);
+    enRepo(["init", "-q"]);
+    enRepo(["add", "-A"]);
+    enRepo(["commit", "-q", "-m", "inicio"]);
+    const worktree = join(carpeta("linea"), "control-vivo");
+    enRepo(["worktree", "add", "-q", worktree]);
+    return { primario, worktree };
+  }
+
+  test("bun install en un worktree enlazado deja intacta la configuración compartida", () => {
+    const { primario, worktree } = conWorktree();
+    const config = join(primario, ".git", "config");
+    const antes = readFileSync(config);
+    const r = correr([BUN, "install"], { cwd: worktree });
+    expect(r.codigo).toBe(0);
+    expect(readFileSync(config).equals(antes)).toBe(true);
+    expect(hooksPath(primario)).toBeNull();
+  });
+
+  test("hooks:instalar en un worktree avisa que la configuración es compartida y la escribe; hooks:quitar la quita", () => {
+    const { primario, worktree } = conWorktree();
+    const instalador = join(worktree, "scripts", "instalar-hooks.ts");
+    const puesto = correr([BUN, instalador], { cwd: worktree });
+    expect(puesto.codigo).toBe(0);
+    expect(puesto.salida).toContain("linked worktree");
+    expect(puesto.salida).toContain("shared by the primary checkout");
+    expect(puesto.salida.indexOf("linked worktree")).toBeLessThan(
+      puesto.salida.indexOf("git hooks active"),
+    );
+    expect(hooksPath(primario)).toBe(".githooks");
+    expect(hooksPath(worktree)).toBe(".githooks");
+
+    const quitado = correr([BUN, instalador, "quitar"], { cwd: worktree });
+    expect(quitado.codigo).toBe(0);
+    expect(quitado.salida).toContain("linked worktree");
+    expect(quitado.salida).toContain("turned off");
+    expect(hooksPath(primario)).toBeNull();
+
+    const otraVez = correr([BUN, instalador, "quitar"], { cwd: worktree });
+    expect(otraVez.salida).toContain("nothing to remove");
+  });
+
+  test("hooks:quitar no toca una ruta de hooks que no puso hooks:instalar", () => {
+    const { primario } = conWorktree();
+    correr([GIT, "-C", primario, "config", "core.hooksPath", "/otra/ruta"]);
+    const r = correr(
+      [BUN, join(primario, "scripts", "instalar-hooks.ts"), "quitar"],
+      { cwd: primario },
+    );
+    expect(r.codigo).toBe(0);
+    expect(r.salida).toContain("left as is");
+    expect(hooksPath(primario)).toBe("/otra/ruta");
+  });
+});
+
+describe("pre-commit con cambios grandes", () => {
+  const MIB = 1024 * 1024;
+  /** About two MiB of ordinary JSON lines, as large data files are. */
+  function filas(): string[] {
+    const lineas: string[] = [];
+    for (let i = 0; lineas.join("\n").length < 2 * MIB; i += 1) {
+      const bloque = Array.from(
+        { length: 1000 },
+        (_, j) =>
+          `{"fila": ${i * 1000 + j}, "municipio": "Municipio de prueba", "valorCop": "${(i * 1000 + j) * 1000}"},`,
+      );
+      lineas.push(...bloque);
+    }
+    return lineas;
+  }
+
+  function preparado(nombre: string, contenido: string): string {
+    const ruta = repositorio(nombre);
+    writeFileSync(join(ruta, "datos.json"), contenido);
+    expect(correr([GIT, "add", "datos.json"], { cwd: ruta }).codigo).toBe(0);
+    return ruta;
+  }
+
+  test("un cambio limpio de más de 1 MiB pasa", () => {
+    const contenido = `${filas().join("\n")}\n`;
+    expect(contenido.length).toBeGreaterThan(MIB);
+    const r = correr([BUN, GUARDIA, "pre-commit"], {
+      cwd: preparado("grande-limpio", contenido),
+      entorno: entornoAislado(pathCon()),
+    });
+    expect(r.error).not.toContain("sin-commitear-secretos");
+    expect(r.codigo).toBe(0);
+  });
+
+  test("una credencial sintética dentro de un archivo grande se rechaza", () => {
+    const lineas = filas();
+    const clave = ["sk", "ant", `api03-${"Z9y8X7w6V5u4T3s2R1q0P9o8"}`].join(
+      "-",
+    );
+    lineas.splice(Math.floor(lineas.length / 2), 0, `{"nota": "${clave}"},`);
+    const r = correr([BUN, GUARDIA, "pre-commit"], {
+      cwd: preparado("grande-con-clave", `${lineas.join("\n")}\n`),
+      entorno: entornoAislado(pathCon()),
+    });
+    expect(r.codigo).toBe(2);
+    expect(r.error).toContain("sin-commitear-secretos");
+    expect(r.error).toContain("clave de Anthropic (datos.json)");
+  });
+
+  const gitleaks = Bun.which("gitleaks");
+  test.if(gitleaks !== null)(
+    "con gitleaks instalado, el cambio limpio de más de 1 MiB también pasa",
+    () => {
+      const r = correr([BUN, GUARDIA, "pre-commit"], {
+        cwd: preparado("grande-gitleaks", `${filas().join("\n")}\n`),
+        entorno: entornoAislado(pathCon(undefined, gitleaks ?? undefined)),
+      });
+      expect(r.codigo).toBe(0);
+    },
+  );
 });
