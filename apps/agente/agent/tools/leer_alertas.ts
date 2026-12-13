@@ -6,6 +6,7 @@ import { estadoAgente } from "../lib/estado";
 import {
   LIMITE_LECTURA_ALERTAS,
   limpiarAlertasParaConversacion,
+  type NivelFiltroAlertas,
 } from "../lib/etiquetas-alertas";
 import {
   herramientaPermitidaParaAlcance,
@@ -17,7 +18,7 @@ import {
 } from "../lib/simulacion";
 
 export async function consultarAlertasOperativas(
-  input: { nivel?: "aviso" | "revision" | "bloqueo" },
+  input: { nivel?: NivelFiltroAlertas },
   http: OpcionesHttp = {},
 ) {
   const respuesta = await leerLectura<SnapshotAlertas>(
@@ -35,7 +36,9 @@ export async function consultarAlertasOperativas(
       ok: true as const,
       status: respuesta.status,
       snapshot: respuesta.datos,
-      datos: limpiarAlertasParaConversacion(respuesta.datos),
+      datos: limpiarAlertasParaConversacion(respuesta.datos, {
+        nivel: input.nivel,
+      }),
       enlaceMesa: enlace,
     };
   }
@@ -47,7 +50,7 @@ export async function consultarAlertasOperativas(
 
 const herramienta = defineTool({
   description:
-    "Consulta las alertas operativas abiertas del espacio de trabajo (GET /api/lecturas/alertas) filtrables por nivel (`aviso`, `revision`, `bloqueo`). Excluye en el servidor las trazas internas del agente (`AGENTE_NOTA` y `AGENTE_MENSAJE`) y pide hasta 200 filas. `totalAlertasOperativas` es el total real de alertas operativas abiertas; `alertasAbiertas` en `leer_tablero` incluye además las trazas internas del agente, así que puede ser mayor (explique esa diferencia si compara ambos números). Si `truncado` es `true`, `resumenPorReglaDeLasDevueltas` y `alertas` cubren solo las primeras `devueltas` alertas más recientes y el desglose es parcial: aclárelo siempre al responder.",
+    "Consulta las alertas operativas abiertas del espacio de trabajo (GET /api/lecturas/alertas), filtrables opcionalmente por nivel (`aviso`, `revision`, `bloqueo`). Excluye en el servidor las trazas internas del agente (`AGENTE_NOTA` y `AGENTE_MENSAJE`) y pide hasta 200 filas. Sin filtro de nivel, `totalAlertasOperativas` es el total real de alertas operativas abiertas y `alertasAbiertas` en `leer_tablero` puede ser mayor porque incluye además las trazas internas del agente. Con filtro `nivel`, el conteo corresponde solo a ese nivel y no es comparable con el total general de `leer_tablero` (no atribuya esa diferencia a trazas internas; indique que el listado está filtrado por nivel). Si `totalConfiable` es `false`, `totalAlertasOperativas` es `null` porque el servidor devolvió trazas internas en una página truncada: no afirme un total exacto y use `cotaSuperiorAlertasOperativas` como cota superior («hasta N»). Si `truncado` es `true`, `resumenPorReglaDeLasDevueltas` y `alertas` cubren solo las primeras `devueltas` alertas más recientes y el desglose es parcial: aclárelo siempre al responder.",
   inputSchema: z.object({
     nivel: z
       .enum(["aviso", "revision", "bloqueo"])

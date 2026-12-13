@@ -111,13 +111,24 @@ export interface AlertaOperativaLimpia {
   creadoEn: string;
 }
 
+export type NivelFiltroAlertas = "aviso" | "revision" | "bloqueo";
+
+export interface OpcionesLimpiarAlertas {
+  nivel?: NivelFiltroAlertas;
+}
+
 export interface SnapshotAlertasLimpias {
-  totalAlertasOperativas: number;
+  /** Total exacto de alertas operativas, o `null` cuando el conteo del servidor no es confiable. */
+  totalAlertasOperativas: number | null;
+  /** Cota superior («hasta N») cuando la página está truncada y el servidor no aplicó la exclusión; `null` si el total es exacto. */
+  cotaSuperiorAlertasOperativas: number | null;
+  totalConfiable: boolean;
   devueltas: number;
   /** Alias de `devueltas` respaldado por la guarda numérica de salida. */
   mostrados: number;
   truncado: boolean;
   resumenPorReglaParcial: boolean;
+  filtroNivel: NivelFiltroAlertas | null;
   notaConteo: string;
   resumenPorReglaDeLasDevueltas: Array<{ regla: string; cantidad: number }>;
   alertas: AlertaOperativaLimpia[];
@@ -127,12 +138,14 @@ export interface SnapshotAlertasLimpias {
 /**
  * Excluye `AGENTE_MENSAJE` y `AGENTE_NOTA` del listado de alertas como red de
  * seguridad, preserva el conteo real del servidor (`total`, `devueltas`,
- * `truncado`) y traduce cada código técnico en MAYÚSCULAS a su etiqueta
- * legible en español.
+ * `truncado`) cuando es confiable y traduce cada código técnico en MAYÚSCULAS
+ * a su etiqueta legible en español.
  */
 export function limpiarAlertasParaConversacion(
   snapshot: SnapshotAlertas,
+  opciones: OpcionesLimpiarAlertas = {},
 ): SnapshotAlertasLimpias {
+  const filtroNivel = opciones.nivel ?? null;
   const operativas = snapshot.alertas.filter(
     (a) => !CODIGOS_RUIDO_AGENTE.has(a.codigo.trim().toUpperCase()),
   );
@@ -152,32 +165,81 @@ export function limpiarAlertasParaConversacion(
   });
 
   const devueltas = alertas.length;
-  const totalAlertasOperativas =
+  const totalServidor =
     typeof snapshot.total === "number" &&
     Number.isFinite(snapshot.total) &&
     snapshot.total >= 0
-      ? Math.max(devueltas, Math.trunc(snapshot.total) - descartadasEnCliente)
-      : devueltas;
+      ? Math.trunc(snapshot.total)
+      : null;
+  const servidorTruncado =
+    Boolean(snapshot.truncado) ||
+    (totalServidor !== null && totalServidor > snapshot.alertas.length);
+
+  let totalAlertasOperativas: number | null;
+  let cotaSuperiorAlertasOperativas: number | null = null;
+  let totalConfiable = true;
+
+  if (servidorTruncado && descartadasEnCliente > 0) {
+    // Si llegaron trazas internas en una página truncada, el servidor no aplicó
+    // `excluirCodigo` y las filas no devueltas pueden incluir más trazas.
+    totalAlertasOperativas = null;
+    totalConfiable = false;
+    cotaSuperiorAlertasOperativas =
+      totalServidor !== null
+        ? Math.max(devueltas, totalServidor - descartadasEnCliente)
+        : null;
+  } else if (servidorTruncado && totalServidor === null) {
+    totalAlertasOperativas = null;
+    totalConfiable = false;
+  } else if (servidorTruncado && totalServidor !== null) {
+    totalAlertasOperativas = Math.max(devueltas, totalServidor);
+  } else {
+    totalAlertasOperativas =
+      totalServidor !== null
+        ? Math.max(devueltas, totalServidor - descartadasEnCliente)
+        : devueltas;
+  }
+
   const truncado =
-    Boolean(snapshot.truncado) || totalAlertasOperativas > devueltas;
+    servidorTruncado ||
+    (totalAlertasOperativas !== null && totalAlertasOperativas > devueltas);
 
   const resumenPorReglaDeLasDevueltas = [...conteo.entries()]
     .map(([regla, cantidad]) => ({ regla, cantidad }))
     .sort((a, b) => b.cantidad - a.cantidad || a.regla.localeCompare(b.regla));
 
-  const notaDefinicion =
-    "totalAlertasOperativas cuenta las alertas operativas abiertas (excluye las trazas internas del agente); alertasAbiertas del tablero cuenta todas las alertas abiertas, incluidas las trazas internas del agente, por lo que puede ser mayor.";
-  const notaConteo = truncado
-    ? `${notaDefinicion} Listado truncado: resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas más recientes devueltas de ${totalAlertasOperativas}.`
-    : `${notaDefinicion} Listado completo: resumenPorReglaDeLasDevueltas cubre todas las ${devueltas} alertas operativas abiertas.`;
+  const alcance = filtroNivel
+    ? `alertas abiertas de nivel ${filtroNivel}`
+    : "alertas operativas abiertas";
+  const notaDefinicion = filtroNivel
+    ? `Filtro aplicado: ${alcance} (excluye las trazas internas del agente). Este conteo filtrado por nivel no es comparable con alertasAbiertas del tablero, que cuenta todas las alertas abiertas sin filtro de nivel e incluye las trazas internas del agente.`
+    : "totalAlertasOperativas cuenta las alertas operativas abiertas (excluye las trazas internas del agente); alertasAbiertas del tablero cuenta todas las alertas abiertas, incluidas las trazas internas del agente, por lo que puede ser mayor.";
+
+  let notaEstado: string;
+  if (!totalConfiable && descartadasEnCliente > 0) {
+    const detalleCota =
+      cotaSuperiorAlertasOperativas !== null
+        ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
+        : "No hay total operativo exacto disponible";
+    notaEstado = `Conteo total no confiable: llegaron trazas internas del agente en una página truncada (el servidor no aplicó el filtro de exclusión), por lo que las filas no devueltas pueden contener más trazas. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (!totalConfiable) {
+    notaEstado = `Conteo total no confiable: el listado está truncado y el servidor no informó el total. resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+  } else if (truncado) {
+    notaEstado = `Listado truncado: resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} ${alcance} más recientes devueltas de ${totalAlertasOperativas}.`;
+  } else {
+    notaEstado = `Listado completo: resumenPorReglaDeLasDevueltas cubre todas las ${devueltas} ${alcance}.`;
+  }
 
   return {
     totalAlertasOperativas,
+    cotaSuperiorAlertasOperativas,
+    totalConfiable,
     devueltas,
     mostrados: devueltas,
     truncado,
     resumenPorReglaParcial: truncado,
-    notaConteo,
+    filtroNivel,
+    notaConteo: `${notaDefinicion} ${notaEstado}`,
     resumenPorReglaDeLasDevueltas,
     alertas,
     ultimaNotaAgente: snapshot.ultimaNotaAgente,

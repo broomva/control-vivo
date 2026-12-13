@@ -44,10 +44,13 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     const limpias = limpiarAlertasParaConversacion(snapshot);
 
     expect(limpias.totalAlertasOperativas).toBe(135);
+    expect(limpias.cotaSuperiorAlertasOperativas).toBeNull();
+    expect(limpias.totalConfiable).toBe(true);
     expect(limpias.devueltas).toBe(100);
     expect(limpias.mostrados).toBe(100);
     expect(limpias.truncado).toBe(true);
     expect(limpias.resumenPorReglaParcial).toBe(true);
+    expect(limpias.filtroNivel).toBeNull();
     expect(
       limpias.resumenPorReglaDeLasDevueltas.reduce(
         (acc, r) => acc + r.cantidad,
@@ -57,7 +60,9 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(limpias.notaConteo.toLowerCase()).toContain("parcial");
     expect(limpias.notaConteo).toContain("100");
     expect(limpias.notaConteo).toContain("135");
+    expect(limpias.notaConteo).toContain("alertas operativas abiertas");
     expect(limpias.notaConteo).toContain("alertasAbiertas");
+    expect(limpias.notaConteo).not.toContain("no es comparable");
     expect(JSON.stringify(limpias)).not.toContain("AGENTE_NOTA");
     expect(JSON.stringify(limpias)).not.toContain("AGENTE_MENSAJE");
 
@@ -72,7 +77,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(guarda.ok).toBe(true);
   });
 
-  test("mantiene la red de seguridad cliente-servidor si llegan trazas del agente", () => {
+  test("si llegan trazas del agente en una página truncada, omite total exacto y reporta cota superior no confiable", () => {
     const snapshot: SnapshotAlertas = {
       alertas: [
         {
@@ -93,13 +98,49 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
 
     const limpias = limpiarAlertasParaConversacion(snapshot);
     expect(limpias.devueltas).toBe(2);
-    expect(limpias.totalAlertasOperativas).toBe(9);
+    expect(limpias.totalAlertasOperativas).toBeNull();
+    expect(limpias.totalConfiable).toBe(false);
+    expect(limpias.cotaSuperiorAlertasOperativas).toBe(9);
     expect(limpias.truncado).toBe(true);
     expect(limpias.resumenPorReglaParcial).toBe(true);
+    expect(limpias.notaConteo.toLowerCase()).toContain("no confiable");
+    expect(limpias.notaConteo).toContain("hasta 9");
+    expect(limpias.notaConteo.toLowerCase()).toContain(
+      "no hay total operativo exacto",
+    );
     expect(JSON.stringify(limpias)).not.toContain("AGENTE_NOTA");
   });
 
-  test("leer_alertas envía excluirCodigo=AGENTE_NOTA,AGENTE_MENSAJE y limite=200", async () => {
+  test("en una página completa con trazas del agente, filtra en cliente y mantiene el total exacto", () => {
+    const snapshot: SnapshotAlertas = {
+      alertas: [
+        {
+          id: "a-ruido",
+          codigo: "AGENTE_MENSAJE",
+          nivel: "aviso",
+          mensaje: "Traza WhatsApp",
+          creadoEn: "2026-12-13T09:40:00.000Z",
+        },
+        ...generarAlertasOperativas(2),
+      ],
+      total: 3,
+      devueltas: 3,
+      truncado: false,
+      ultimaNotaAgente: null,
+      consultadoEn: "2026-12-13T09:43:00.000Z",
+    };
+
+    const limpias = limpiarAlertasParaConversacion(snapshot);
+    expect(limpias.devueltas).toBe(2);
+    expect(limpias.totalAlertasOperativas).toBe(2);
+    expect(limpias.totalConfiable).toBe(true);
+    expect(limpias.cotaSuperiorAlertasOperativas).toBeNull();
+    expect(limpias.truncado).toBe(false);
+    expect(limpias.resumenPorReglaParcial).toBe(false);
+    expect(JSON.stringify(limpias)).not.toContain("AGENTE_MENSAJE");
+  });
+
+  test("leer_alertas envía excluirCodigo=AGENTE_NOTA,AGENTE_MENSAJE y limite=200 y distingue nota filtrada vs sin filtro", async () => {
     const urls: URL[] = [];
     const fetchImpl = (async (input: string | URL | Request) => {
       const url = new URL(
@@ -121,7 +162,7 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
       });
     }) as typeof fetch;
 
-    const resultado = await consultarAlertasOperativas(
+    const filtrada = await consultarAlertasOperativas(
       { nivel: "bloqueo" },
       { env: ENV_PRUEBA, fetchImpl },
     );
@@ -134,16 +175,46 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(urls[0].searchParams.get("limite")).toBe("200");
     expect(urls[0].searchParams.get("nivel")).toBe("bloqueo");
 
-    expect(resultado.ok).toBe(true);
-    if (resultado.ok) {
-      expect(resultado.datos.totalAlertasOperativas).toBe(135);
-      expect(resultado.datos.devueltas).toBe(100);
-      expect(resultado.datos.truncado).toBe(true);
-      expect(resultado.datos.resumenPorReglaParcial).toBe(true);
+    expect(filtrada.ok).toBe(true);
+    if (filtrada.ok) {
+      expect(filtrada.datos.totalAlertasOperativas).toBe(135);
+      expect(filtrada.datos.devueltas).toBe(100);
+      expect(filtrada.datos.truncado).toBe(true);
+      expect(filtrada.datos.resumenPorReglaParcial).toBe(true);
+      expect(filtrada.datos.filtroNivel).toBe("bloqueo");
+      expect(filtrada.datos.notaConteo).toContain(
+        "alertas abiertas de nivel bloqueo",
+      );
+      expect(filtrada.datos.notaConteo).toContain("no es comparable");
+      expect(filtrada.datos.notaConteo).not.toContain(
+        "alertas operativas abiertas",
+      );
+    }
+
+    const sinFiltro = await consultarAlertasOperativas(
+      {},
+      { env: ENV_PRUEBA, fetchImpl },
+    );
+
+    expect(urls).toHaveLength(2);
+    expect(urls[1].searchParams.get("nivel")).toBeNull();
+    expect(urls[1].searchParams.get("excluirCodigo")).toBe(
+      "AGENTE_NOTA,AGENTE_MENSAJE",
+    );
+    expect(urls[1].searchParams.get("limite")).toBe("200");
+
+    expect(sinFiltro.ok).toBe(true);
+    if (sinFiltro.ok) {
+      expect(sinFiltro.datos.filtroNivel).toBeNull();
+      expect(sinFiltro.datos.notaConteo).toContain(
+        "alertas operativas abiertas",
+      );
+      expect(sinFiltro.datos.notaConteo).toContain("alertasAbiertas");
+      expect(sinFiltro.datos.notaConteo).not.toContain("no es comparable");
     }
   });
 
-  test("la descripción de la herramienta leer_alertas explica truncado y la diferencia con el tablero", () => {
+  test("la descripción de la herramienta leer_alertas explica truncado, conteo no confiable y diferencia con filtro de nivel", () => {
     const destinatarioHash = randomBytes(32).toString("hex");
     const env = {
       CONTROL_VIVO_WA_FUNCIONARIOS: `${destinatarioHash}:auditor`,
@@ -162,7 +233,10 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(herramienta?.description).toContain("truncado");
     expect(herramienta?.description).toContain("totalAlertasOperativas");
     expect(herramienta?.description).toContain("resumenPorReglaDeLasDevueltas");
+    expect(herramienta?.description).toContain("totalConfiable");
+    expect(herramienta?.description).toContain("cotaSuperiorAlertasOperativas");
     expect(herramienta?.description).toContain("leer_tablero");
+    expect(herramienta?.description).toContain("no es comparable");
   });
 
   test("prechequearRondaAntesDelModelo también pide limite=200 junto con excluirCodigo", async () => {
