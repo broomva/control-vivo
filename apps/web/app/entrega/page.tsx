@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WHATSAPP } from "@/components/landing/relato";
+import { formatearCop } from "@/lib/formato";
+import meta from "@/public/datos/sismo/meta.json";
 import "./entrega.css";
 
 export const dynamic = "force-static";
@@ -12,6 +14,13 @@ export const metadata: Metadata = {
 };
 
 const REPO_URL = "https://github.com/broomva/control-vivo";
+const CORTE_DATOS = meta.corteDatos;
+const CONTRATOS = meta.totales.contratos;
+const MUNICIPIOS = meta.totales.municipios;
+const PROVEEDORES_JURIDICOS = meta.totales.proveedoresJuridicos;
+const VALOR_COP = formatearCop(meta.totales.valorCop);
+const FACTURADO_COP = formatearCop(meta.totales.facturadoCop);
+const PAGADO_COP = formatearCop(meta.totales.pagadoCop);
 
 const CRITERIOS = [
   { nombre: "Impacto público", peso: "30 %" },
@@ -39,8 +48,7 @@ const ENLACES: readonly EnlaceJurado[] = [
     nombre: "Portada",
     href: "/",
     rutaVisible: "control-vivo.vercel.app",
-    mirar:
-      "Recorra las escenas con el corte SECOP II al 2026-12-12 (979 contratos en 74 municipios), la regla visual del cupo dinámico (Tope = fondo vigente × porcentaje del rubro) y la marca de verificaciones DIAN y RUES simuladas.",
+    mirar: `Recorra las escenas con el corte SECOP II al ${CORTE_DATOS} (${CONTRATOS} contratos en ${MUNICIPIOS} municipios), la regla visual del cupo dinámico (Tope = fondo vigente × porcentaje del rubro) y la marca de verificaciones DIAN y RUES simuladas.`,
     criterios: ["Pitch 10 %", "Viabilidad 15 %", "Impacto público 30 %"],
   },
   {
@@ -55,8 +63,7 @@ const ENLACES: readonly EnlaceJurado[] = [
     nombre: "Atlas de datos",
     href: "/atlas",
     rutaVisible: "/atlas",
-    mirar:
-      "En Flujo, seleccione una fuente de financiación para rastrear los $ 237.978.857.557 contratados hasta los $ 27.443.916.214 facturados y $ 20.177.191.226 pagados según SECOP II. Cambie a Territorio y Proveedores para explorar los 74 municipios y 143 proveedores jurídicos.",
+    mirar: `En Flujo, seleccione una fuente de financiación para rastrear los ${VALOR_COP} contratados hasta los ${FACTURADO_COP} facturados y ${PAGADO_COP} pagados según SECOP II. Cambie a Territorio y Proveedores para explorar los ${MUNICIPIOS} municipios y ${PROVEEDORES_JURIDICOS} proveedores jurídicos.`,
     criterios: ["Impacto público 30 %", "Solución técnica 25 %"],
   },
   {
@@ -125,12 +132,13 @@ const PASOS: readonly PasoRecorrido[] = [
     numero: "Paso 01",
     titulo: "Proveedor validado",
     lectura:
-      "Solo lectura (cuenta de evaluación): en /mesa (Actores y recorrido del dinero) y /mesa/atlas (Ontología) revise actores y proveedores registrados; en /mesa/alertas y /mesa/espina verifique los eventos proveedor.inscribir y proveedor.verificar con su origen declarado (simulado o real).",
+      "Solo lectura (cuenta de evaluación): en /mesa (Actores y recorrido del dinero) y /mesa/atlas (Ontología) revise proveedores y relaciones; en /mesa/alertas consulte alertas abiertas con nivel, fecha y motivo; en /mesa/espina verifique filas proveedor.inscribir y proveedor.verificar (acción, autor, rol, decisión, hora, secuencia y hash). El origen simulado o real no se muestra en /mesa/espina: aparece en el resultado de Verificar proveedor por fuente y en la etiqueta superior de /mesa/acciones.",
     escritura:
-      "Escritura (cuentas coordinador, ordenador y aprobador bajo solicitud): en /mesa/acciones ejecute Inscribir proveedor, Verificar proveedor por fuente y Resolver revisión del proveedor. Un dígito de verificación inválido del NIT (módulo 11 de la DIAN, sin que esto acredite el RUT) o una lista restrictiva simulada se rechazan; falta de experiencia (menor a 12 meses) o de beneficiarios deja el caso en revisión.",
+      "Escritura (cuentas coordinador, ordenador y aprobador bajo solicitud): en /mesa/acciones ejecute Inscribir proveedor (proveedor.inscribir), Verificar proveedor por fuente (proveedor.verificar) y Resolver revisión del proveedor (proveedor.resolver). Un dígito de verificación inválido del NIT (módulo 11 de la DIAN, sin que esto acredite el RUT) o una lista restrictiva simulada se rechazan; falta de experiencia (menor a 12 meses) o de beneficiarios deja el caso en revisión.",
     pantallas: [
       { etiqueta: "/mesa", href: "/mesa" },
       { etiqueta: "/mesa/atlas", href: "/mesa/atlas" },
+      { etiqueta: "/mesa/alertas", href: "/mesa/alertas" },
       { etiqueta: "/mesa/espina", href: "/mesa/espina" },
       { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
     ],
@@ -139,9 +147,9 @@ const PASOS: readonly PasoRecorrido[] = [
     numero: "Paso 02",
     titulo: "Rubro con tope",
     lectura:
-      "Solo lectura (cuenta de evaluación): en /mesa consulte el tope vigente, lo usado, lo disponible y el eventual saldo sin respaldo por rubro; en /mesa/espina revise los eventos rubro.crear, rubro.definir_topes y rubro.reasignar_porcentaje con motivo y autor.",
+      "Solo lectura (cuenta de evaluación): en /mesa (Cupo por rubro) consulte porcentaje vigente, tope, pagada, contratada, apartada, libre y eventual saldo sin respaldo por rubro; en /mesa/espina confirme las filas rubro.crear, topes.definir y topes.reasignar (acción, autor, rol, decisión, hora, secuencia y hash; esa tabla no muestra el motivo del traslado).",
     escritura:
-      "Escritura (cuenta coordinador bajo solicitud): en /mesa/acciones ejecute Registrar actor, Comprometer presupuesto, Crear rubro, Definir topes (puntos básicos que suman 10 000, es decir 100 %) y Reasignar porcentaje con motivo obligatorio respetando piso y gasto usado.",
+      "Escritura (cuenta coordinador bajo solicitud): en /mesa/acciones ejecute Registrar actor (actor.registrar), Comprometer presupuesto (presupuesto.comprometer), Crear rubro (rubro.crear), Definir topes (topes.definir, puntos básicos que suman 10 000, es decir 100 %) y Reasignar porcentaje (topes.reasignar, exige motivo obligatorio y protege piso y gasto usado).",
     pantallas: [
       { etiqueta: "/mesa", href: "/mesa" },
       { etiqueta: "/mesa/espina", href: "/mesa/espina" },
@@ -152,9 +160,9 @@ const PASOS: readonly PasoRecorrido[] = [
     numero: "Paso 03",
     titulo: "Asignación respetando el cupo dinámico",
     lectura:
-      "Solo lectura (cuenta de evaluación): en /mesa (Flujo del fondo de la Mesa) y /mesa/atlas (Fondo) compruebe el recálculo del tope al peso entero floor(total × bps / 10 000) y el bloqueo de nuevas asignaciones cuando un retiro deja exceso sin respaldo; en /mesa/espina confirme usuarios distintos en asignacion.apartar y asignacion.aprobar.",
+      "Solo lectura (cuenta de evaluación): en /mesa (Cupo por rubro y Flujo del fondo de la Mesa) y /mesa/atlas (Fondo) compruebe el tope floor(total × bps / 10 000), rubros congelados y saldo sin respaldo; para seguir una compra puntual abra Actores y recorrido del dinero en /mesa. En /mesa/espina revise filas asignacion.crear y asignacion.aprobar (acción, autor, rol, decisión, hora, secuencia y hash; esa tabla no incluye identificador de compra).",
     escritura:
-      "Escritura (cuentas ordenador, aprobador y coordinador bajo solicitud): en /mesa/acciones simule y confirme Apartar cupo, apruebe con otra persona en Aprobar asignación y simule Retirar compromiso sobre un aporte vigente para ver el recálculo inmediato del cupo.",
+      "Escritura (cuentas ordenador, aprobador y coordinador bajo solicitud): en /mesa/acciones simule y confirme Apartar cupo (asignacion.crear), apruebe con otra persona en Aprobar asignación (asignacion.aprobar) y simule Retirar compromiso (presupuesto.retirar) sobre un aporte vigente para ver el recálculo inmediato del cupo.",
     pantallas: [
       { etiqueta: "/mesa", href: "/mesa" },
       { etiqueta: "/mesa/atlas", href: "/mesa/atlas" },
@@ -166,10 +174,11 @@ const PASOS: readonly PasoRecorrido[] = [
     numero: "Paso 04",
     titulo: "Factura",
     lectura:
-      "Solo lectura (cuenta de evaluación): en /mesa/espina recorra los eventos factura.registrar (aceptados o bloqueados) y en /mesa contraste lo contratado y facturado del corte.",
+      "Solo lectura (cuenta de evaluación): en /mesa revise Facturado con soporte validado en Cupo por rubro y las facturas por caso en Actores y recorrido del dinero; en /mesa/espina revise las filas factura.registrar (acción, autor, rol, decisión, hora, secuencia y hash).",
     escritura:
-      "Escritura (cuenta ordenador bajo solicitud): en /mesa/acciones ejecute Registrar factura sobre la asignación aprobada. Exige coincidencia de emisor con el proveedor contratado, formato de CUFE en simulación (o verificación real ante la DIAN si está autorizada), unicidad y acumulado dentro de lo asignado.",
+      "Escritura (cuenta ordenador bajo solicitud): en /mesa/acciones ejecute Registrar factura (factura.registrar) sobre la asignación aprobada. Exige coincidencia de emisor con el proveedor contratado, formato de CUFE en simulación (o verificación real ante la DIAN si está autorizada), unicidad y acumulado dentro de lo asignado.",
     pantallas: [
+      { etiqueta: "/mesa", href: "/mesa" },
       { etiqueta: "/mesa/espina", href: "/mesa/espina" },
       { etiqueta: "/mesa/acciones", href: "/mesa/acciones" },
     ],
@@ -178,9 +187,9 @@ const PASOS: readonly PasoRecorrido[] = [
     numero: "Paso 05",
     titulo: "Recibido y pago proporcional",
     lectura:
-      "Solo lectura (cuenta de evaluación): en /mesa/espina verifique que recibido.registrar proviene de una persona distinta de quien solicitó y aprobó la compra, y revise los eventos pago.registrar y el grafo de actores en /mesa.",
+      "Solo lectura (cuenta de evaluación): en /mesa consulte Actores y recorrido del dinero para ver las entregas registradas por compra (cantidad recibida de cantidad esperada unidades) y sus pagos, y en Cupo por rubro el total Pagado por la Mesa. En /mesa/espina revise las filas recibido.registrar y pago.girar (acción, autor, rol, decisión, hora, secuencia y hash; esa tabla no enlaza eventos por compra).",
     escritura:
-      "Escritura (cuentas receptor y aprobador bajo solicitud): en /mesa/acciones ejecute Registrar recibido con entrega parcial y luego Girar pago. Sin recibido el pago se bloquea. Ningún tablero muestra el saldo retenido: el monto retenido aparece directamente en el resultado de la acción Girar pago en el campo retenidoCop.",
+      "Escritura (cuentas receptor y aprobador bajo solicitud): en /mesa/acciones ejecute Registrar recibido (recibido.registrar) con entrega parcial y luego Girar pago (pago.girar). Sin recibido el pago se bloquea. Ningún tablero muestra el saldo retenido: el monto retenido aparece directamente en el resultado de la acción Girar pago en el campo retenidoCop.",
     pantallas: [
       { etiqueta: "/mesa", href: "/mesa" },
       { etiqueta: "/mesa/espina", href: "/mesa/espina" },
@@ -191,9 +200,9 @@ const PASOS: readonly PasoRecorrido[] = [
     numero: "Paso 06",
     titulo: "La alerta cuando no cuadra",
     lectura:
-      "Solo lectura (cuenta de evaluación): abra /mesa/alertas para revisar las alertas abiertas agrupadas por origen con el motivo exacto; en /mesa confirme que los intentos bloqueados no descuentan saldo; y en /mesa/espina verifique el evento bloqueado y la marca ✓ Cadena íntegra sobre la cadena de eventos.",
+      "Solo lectura (cuenta de evaluación): abra /mesa/alertas para revisar las alertas abiertas agrupadas por origen con nivel, fecha y motivo; en /mesa (Cupo por rubro) confirme que los intentos bloqueados no descuentan saldo; y en /mesa/espina verifique la fila bloqueada (acción, autor, rol, decisión, hora, secuencia y hash) junto con ✓ Cadena íntegra sobre la cadena de eventos.",
     escritura:
-      "Escritura (cuenta ordenador bajo solicitud): en /mesa/acciones reintente Registrar factura duplicada o excedida, o ejecute Apartar cupo sobre el disponible o al superar el umbral de bloqueo de un artículo comparable (packages/ontology/src/precios.ts distingue umbral de revisión p75 + 10 % frente a umbral de bloqueo 2× mediana).",
+      "Escritura (cuenta ordenador bajo solicitud): en /mesa/acciones reintente Registrar factura (factura.registrar) duplicada o excedida, o ejecute Apartar cupo (asignacion.crear) sobre el disponible o al superar el umbral de bloqueo de un artículo comparable (packages/ontology/src/precios.ts distingue umbral de revisión p75 + 10 % frente a umbral de bloqueo 2× mediana).",
     alerta: true,
     pantallas: [
       { etiqueta: "/mesa/alertas", href: "/mesa/alertas" },
@@ -332,8 +341,8 @@ export default function Entrega() {
             </p>
             <h2 id="titulo-enlaces">Enlaces para el jurado</h2>
             <p>
-              Las consultas públicas sobre el corte real de SECOP II (corte
-              2026-12-12) no requieren sesión. El acceso ciudadano con código
+              Las consultas públicas sobre el corte real de SECOP II (corte{" "}
+              {CORTE_DATOS}) no requieren sesión. El acceso ciudadano con código
               por WhatsApp y Google está en vivo en /entrar. La Mesa de Control
               usa la cuenta de evaluación de solo lectura entregada por
               separado.
@@ -462,8 +471,9 @@ export default function Entrega() {
                 className="ev-enlace-titulo"
               >
                 /mesa/espina
-              </Link>
-              . Si desea ejecutar las acciones de escritura en{" "}
+              </Link>{" "}
+              (cada fila de la espina muestra #, hora, acción, autor, rol,
+              decisión y hash). Si desea ejecutar las acciones de escritura en{" "}
               <Link
                 href="/mesa/acciones"
                 prefetch={false}

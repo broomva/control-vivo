@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { ACCIONES } from "@control-vivo/ontology";
 import { renderToStaticMarkup } from "react-dom/server";
 import { WHATSAPP } from "@/components/landing/relato";
 import { formatearCop } from "@/lib/formato";
@@ -8,6 +9,24 @@ import meta from "@/public/datos/sismo/meta.json";
 import Entrega from "./page";
 
 const APP_DIR = resolve(import.meta.dir, "..");
+const REPO_DIR = resolve(import.meta.dir, "../../../..");
+const ENLACES_MD = join(REPO_DIR, "docs/entrega/enlaces.md");
+
+const EXTENSIONES_Y_DOMINIOS = new Set([
+  "ts",
+  "tsx",
+  "css",
+  "md",
+  "json",
+  "com",
+  "app",
+  "me",
+  "gov",
+  "co",
+  "vercel",
+]);
+
+const NO_SON_ACCIONES = new Set(["sesion.usuario", "usuario.rol"]);
 
 function existeRutaEnApp(pathname: string): boolean {
   const limpio = pathname.replace(/\/+$/, "");
@@ -24,6 +43,29 @@ function extraerSeccion(html: string, id: string): string {
   );
   expect(match).not.toBeNull();
   return match?.[0] ?? "";
+}
+
+function extraerActionIds(texto: string): string[] {
+  const sinUrls = texto
+    .replace(/https?:\/\/[^\s)"<>]+/g, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/[a-z0-9_./-]+\.(?:ts|tsx|css|md|json)\b/g, " ");
+  const encontrados = new Set<string>();
+  for (const match of sinUrls.matchAll(
+    /(?<![a-z0-9_/-])([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)(?![a-z0-9_])/g,
+  )) {
+    const token = match[1];
+    const [prefijo, sufijo] = token.split(".");
+    if (
+      EXTENSIONES_Y_DOMINIOS.has(sufijo) ||
+      EXTENSIONES_Y_DOMINIOS.has(prefijo) ||
+      NO_SON_ACCIONES.has(token)
+    ) {
+      continue;
+    }
+    encontrados.add(token);
+  }
+  return [...encontrados].sort();
 }
 
 test("/entrega renderiza cifras del meta.json comprometido, enlaces en vivo y recorrido sin prometer escrituras con solo lectura", () => {
@@ -107,6 +149,26 @@ test("WhatsApp y Google figura en vivo en #enlaces y los tres pendientes viven d
   for (const pendiente of items) {
     expect(seccionEnlaces).not.toContain(pendiente);
   }
+});
+
+test("cada actionId nombrado en /entrega y en docs/entrega/enlaces.md existe en el registro de la ontología", () => {
+  const idsValidos = new Set(ACCIONES.map((accion) => accion.id));
+  const textoPagina = renderToStaticMarkup(<Entrega />).replace(
+    /<[^>]+>/g,
+    " ",
+  );
+  const textoMarkdown = readFileSync(ENLACES_MD, "utf8");
+
+  const idsPagina = extraerActionIds(textoPagina);
+  const idsMarkdown = extraerActionIds(textoMarkdown);
+
+  expect(idsPagina.length).toBeGreaterThan(0);
+  expect(idsMarkdown.length).toBeGreaterThan(0);
+
+  const invalidos = [...new Set([...idsPagina, ...idsMarkdown])].filter(
+    (id) => !idsValidos.has(id),
+  );
+  expect(invalidos).toEqual([]);
 });
 
 test("cada href interno de /entrega corresponde a una ruta real en apps/web/app", () => {
