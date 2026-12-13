@@ -18,6 +18,7 @@ import {
 import { Ejecucion } from "./ejecucion";
 import { Estado } from "./estado";
 import { Participantes } from "./participantes";
+import { recorrido } from "./recorrido";
 import { Geografia } from "./territorio";
 
 async function leerCorte() {
@@ -174,4 +175,12 @@ test("el registro mercantil abierto y las sanciones de SECOP I tienen rótulos d
   expect(html).toContain("Sin coincidencia en el registro mercantil abierto");
   expect(html).toContain("Sanción previa registrada en SECOP I");
   expect(html).not.toContain("Otra señal publicada");
+});
+
+test("sin sedes, el índice omite el enlace al panel de territorio", async () => {
+  const datos = { ...(await leerCorte()), territorio: [] };
+  const html = renderToStaticMarkup(await recorrido({ datos, grafo: null }));
+  expect(html).toContain('href="#actores"');
+  expect(html).not.toContain('id="territorio"');
+  expect(html).not.toContain('href="#territorio"');
 });

@@ -39,12 +39,13 @@ export async function recorrido({
   };
 }) {
   const fuente = fuenteCorte(datos);
+  const lugares = sedes(datos);
   const publico = !mesa;
   return (
     <>
       <nav className="mv-indice" aria-label="Preguntas del tablero">
         <a href="#dinero">Dinero</a>
-        <a href="#territorio">Territorio</a>
+        {lugares.length > 0 && <a href="#territorio">Territorio</a>}
         <a href="#actores">Actores</a>
         <a href="#revision">Alertas y cupo</a>
         <a href="#motor">Motor</a>
@@ -53,7 +54,7 @@ export async function recorrido({
       <Estado datos={datos} fuente={fuente} />
       <Desglose key={datos.meta.corteDatos} cargar={cargarRuta} />
       <Geografia
-        sedes={sedes(datos)}
+        sedes={lugares}
         fuente={fuente}
         censo={datos.necesidad?.fuente.nombre}
         ampliado={Boolean(mesa?.detalleMunicipal)}
