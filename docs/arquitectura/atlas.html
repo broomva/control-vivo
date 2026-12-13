@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Atlas de Topología y Arquitectura — Estilo Croma + Liquid Glass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Victor+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Geist", var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif);
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-optical-sizing: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== CROMA REVERSE-ENGINEERED DUAL-MODE TOKENS ===== */
+  .atlas {
+    /* Default light tokens (exact usecroma.com/en :root) */
+    --c-bg: #fdfcfc;
+    --c-subtle: #faf8f8;
+    --c-raised: #f5f3f1;
+    --c-tile: rgba(245, 243, 241, 0.62);
+    --c-card: #ffffff;
+    --c-fg: #09090b;
+    --c-muted: #59544f;
+    --c-muted-2: #a59f97;
+    --c-line: #ebe8e4;
+    --c-line-soft: #f0edea;
+    --c-line-strong: #d7d2cc;
+    --c-accent: #09090b;
+    --c-accent-fg: #fdfcfc;
+    --c-agent: #5967e8;
+    --c-danger: #dc2626;
+    --c-warn: #b45309;
+    --c-ok: #15803d;
+    --c-ring: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.03);
+    --c-glass-bg: linear-gradient(155deg, rgba(255,255,255,0.72) 0%, rgba(250,248,248,0.44) 52%, rgba(255,255,255,0.68) 100%);
+    --c-glass-bdr: rgba(9, 9, 11, 0.14);
+    --c-glass-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(14, 165, 233, 0.18),
+      inset 2px 0 6px rgba(89, 103, 232, 0.18),
+      inset -2px 0 6px rgba(14, 165, 233, 0.18),
+      0 14px 30px -12px rgba(9, 9, 11, 0.16);
+    --c-tick-dim: rgba(9, 9, 11, 0.11);
+    --c-tick-hi: rgba(9, 9, 11, 0.36);
+
+    width: 100%;
+    max-width: 712px;
+    margin: 0 auto;
+    color: var(--c-fg);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Auto-follow host dark mode unless user explicitly picks a mode */
+  @media (prefers-color-scheme: dark) {
+    .atlas:not([data-mode="light"]) {
+      --c-bg: #09090b;
+      --c-subtle: #0e0e11;
+      --c-raised: #18181b;
+      --c-tile: rgba(24, 24, 27, 0.72);
+      --c-card: #131316;
+      --c-fg: #fafafa;
+      --c-muted: #a1a1aa;
+      --c-muted-2: #71717a;
+      --c-line: #27272a;
+      --c-line-soft: #1f1f23;
+      --c-line-strong: #3f3f46;
+      --c-accent: #fafafa;
+      --c-accent-fg: #09090b;
+      --c-agent: #8b95f5;
+      --c-danger: #f87171;
+      --c-warn: #fbbf24;
+      --c-ok: #4ade80;
+      --c-ring: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.28);
+      --c-glass-bg: linear-gradient(155deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 52%, rgba(255,255,255,0.08) 100%);
+      --c-glass-bdr: rgba(255, 255, 255, 0.22);
+      --c-glass-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+        inset 0 -1px 0 rgba(56, 189, 248, 0.26),
+        inset 2.5px 0 7px rgba(139, 149, 245, 0.24),
+        inset -2.5px 0 7px rgba(56, 189, 248, 0.24),
+        0 16px 36px rgba(0, 0, 0, 0.52);
+      --c-tick-dim: rgba(250, 250, 250, 0.12);
+      --c-tick-hi: rgba(250, 250, 250, 0.52);
+    }
+  }
+  .atlas[data-mode="dark"] {
+    --c-bg: #09090b;
+    --c-subtle: #0e0e11;
+    --c-raised: #18181b;
+    --c-tile: rgba(24, 24, 27, 0.72);
+    --c-card: #131316;
+    --c-fg: #fafafa;
+    --c-muted: #a1a1aa;
+    --c-muted-2: #71717a;
+    --c-line: #27272a;
+    --c-line-soft: #1f1f23;
+    --c-line-strong: #3f3f46;
+    --c-accent: #fafafa;
+    --c-accent-fg: #09090b;
+    --c-agent: #8b95f5;
+    --c-danger: #f87171;
+    --c-warn: #fbbf24;
+    --c-ok: #4ade80;
+    --c-ring: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.28);
+    --c-glass-bg: linear-gradient(155deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 52%, rgba(255,255,255,0.08) 100%);
+    --c-glass-bdr: rgba(255, 255, 255, 0.22);
+    --c-glass-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+      inset 0 -1px 0 rgba(56, 189, 248, 0.26),
+      inset 2.5px 0 7px rgba(139, 149, 245, 0.24),
+      inset -2.5px 0 7px rgba(56, 189, 248, 0.24),
+      0 16px 36px rgba(0, 0, 0, 0.52);
+    --c-tick-dim: rgba(250, 250, 250, 0.12);
+    --c-tick-hi: rgba(250, 250, 250, 0.52);
+  }
+
+  /* ===== CROMA ARCHITECTURAL SHELL (HAIRLINE RAILS + CORNER DOTS) ===== */
+  .croma-shell {
+    position: relative;
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+  }
+
+  /* Top nav bar (Croma style: minimal wordmark + pill badge + Light/Dark pill switch) */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--c-line);
+    position: relative;
+  }
+  .topbar::before,
+  .topbar::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    width: 3px;
+    height: 3px;
+    background: var(--c-fg);
+    opacity: 0.45;
+  }
+  .topbar::before { left: 10px; }
+  .topbar::after { right: 10px; }
+
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--c-fg);
+  }
+  .dot-matrix {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--c-raised);
+    border: 1px solid var(--c-line);
+    color: var(--c-muted);
+  }
+  .mode-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--c-raised);
+    border: 1px solid var(--c-line);
+    gap: 2px;
+  }
+  .mode-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--c-muted);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease, transform 90ms ease;
+  }
+  .mode-btn:active { transform: scale(0.96); }
+  .mode-btn[aria-pressed="true"] {
+    background: var(--c-accent);
+    color: var(--c-accent-fg);
+  }
+
+  /* Hero section with Croma ASCII tick-field + Apple Liquid Glass Capsule */
+  .hero {
+    position: relative;
+    padding: 18px 16px 16px;
+    border-bottom: 1px solid var(--c-line);
+    overflow: hidden;
+  }
+  .tick-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 14px;
+    align-items: center;
+  }
+  .event-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 7px;
+    border-radius: 999px;
+    background: var(--c-card);
+    border: 1px solid var(--c-line);
+    box-shadow: var(--c-ring);
+    font-size: 11px;
+    color: var(--c-muted);
+    margin-bottom: 10px;
+  }
+  .event-pill strong { color: var(--c-fg); font-weight: 600; }
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-agent { background: var(--c-agent); }
+  .dot-danger { background: var(--c-danger); }
+  .dot-warn { background: var(--c-warn); }
+  .dot-ok { background: var(--c-ok); }
+
+  .hero h1 {
+    margin: 0 0 6px;
+    font-size: 23px;
+    line-height: 1.08;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    color: var(--c-fg);
+  }
+  .hero p {
+    margin: 0;
+    font-size: 12.4px;
+    color: var(--c-muted);
+    line-height: 1.5;
+  }
+
+  /* Optical Liquid Glass Refraction Capsule (real SVG feDisplacementMap rim + specular bevel) */
+  .liquid-lens {
+    position: relative;
+    border-radius: 24px;
+    padding: 15px 16px;
+    background: var(--c-glass-bg);
+    backdrop-filter: blur(18px) saturate(190%);
+    -webkit-backdrop-filter: blur(18px) saturate(190%);
+    border: 1px solid var(--c-glass-bdr);
+    box-shadow: var(--c-glass-shadow);
+    text-align: center;
+    overflow: hidden;
+  }
+  .liquid-lens::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,0.22) 0%, transparent 58%);
+    pointer-events: none;
+  }
+  .lens-kicker {
+    font-family: "Victor Mono", var(--font-mono, monospace);
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-muted);
+    margin-bottom: 3px;
+  }
+  .lens-metric {
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    color: var(--c-fg);
+  }
+  .lens-sub {
+    margin-top: 4px;
+    font-size: 10.6px;
+    color: var(--c-muted);
+    line-height: 1.32;
+  }
+
+  /* ===== CROMA MONOCHROME INVERTED CAPSULE TABS (32px height, 9999px radius) ===== */
+  .tab-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--c-line);
+    background: var(--c-bg);
+  }
+  .tab-btn {
+    appearance: none;
+    height: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--c-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 0 12px;
+    border-radius: 9999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), background 140ms ease, color 140ms ease;
+  }
+  .tab-btn:active { transform: scale(0.96); }
+  .tab-btn:hover { color: var(--c-fg); background: var(--c-tile); }
+  .tab-btn .cnt {
+    font-family: "Victor Mono", var(--font-mono, monospace);
+    font-size: 10px;
+    opacity: 0.62;
+  }
+  .tab-btn[aria-selected="true"] {
+    background: var(--c-accent);
+    color: var(--c-accent-fg);
+    font-weight: 600;
+  }
+  .tab-btn[aria-selected="true"] .cnt { opacity: 0.72; }
+
+  /* ===== CONTENT STAGE ===== */
+  .stage {
+    padding: 16px;
+  }
+  .panel {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel.active {
+    display: flex;
+    animation: fadeUp 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Section header */
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .sec-head h2 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--c-fg);
+  }
+  .sec-desc {
+    margin: 3px 0 0;
+    font-size: 12.2px;
+    color: var(--c-muted);
+  }
+
+  /* 1) Single Elevated Hairline Sheet (16px radius, 1px hairline + bevel ring) */
+  .c-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: var(--c-ring);
+  }
+
+  /* 2) Croma Borderless Tinted Tile (0px border, 0 shadow, 14px radius, 14px 16px pad) */
+  .c-subcard {
+    background: var(--c-tile);
+    border: 0;
+    box-shadow: none;
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .c-subcard h3 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--c-fg);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .c-subcard p, .c-subcard li {
+    margin: 0;
+    font-size: 11.9px;
+    color: var(--c-muted);
+    line-height: 1.46;
+  }
+  .c-subcard ul {
+    margin: 4px 0 0;
+    padding-left: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Concentric 8px inner tags inside 14px borderless tiles (14 - 6 = 8px!) */
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .qtag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--c-card);
+    border: 1px solid var(--c-line);
+    color: var(--c-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .mono {
+    font-family: "Victor Mono", var(--font-mono, ui-monospace, monospace);
+    font-size: 10.6px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+  .svg-wrap { width: 100%; overflow-x: auto; }
+  svg.diag { width: 100%; height: auto; display: block; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+  th, td {
+    text-align: left;
+    padding: 8px 8px;
+    border-bottom: 1px solid var(--c-line-soft);
+    vertical-align: top;
+  }
+  th {
+    font-family: "Victor Mono", var(--font-mono, monospace);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--c-muted-2);
+    font-weight: 600;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* Borderless tinted summary band (ZERO left ribbon!) */
+  .arch-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--c-tile);
+    border: 0;
+    font-size: 12px;
+    color: var(--c-muted);
+  }
+  .arch-note strong { color: var(--c-fg); font-weight: 600; }
+
+  /* Stepper (borderless 14px tinted tiles, concentric 8px step badge) */
+  .step-list { display: flex; flex-direction: column; gap: 10px; }
+  .step {
+    display: grid;
+    grid-template-columns: 86px 1fr;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--c-tile);
+    border: 0;
+    border-radius: 14px;
+  }
+  .step-num {
+    font-family: "Victor Mono", var(--font-mono, monospace);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 6px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--c-line);
+    background: var(--c-card);
+    color: var(--c-fg);
+    text-align: center;
+    align-self: start;
+    line-height: 1.3;
+  }
+  .step-body strong { display: block; font-size: 13px; letter-spacing: -0.02em; color: var(--c-fg); margin-bottom: 3px; }
+  .step-body p { margin: 0 0 8px; font-size: 11.9px; color: var(--c-muted); line-height: 1.46; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel.active { animation: none; }
+    .tab-btn, .mode-btn, .croma-shell { transition: none; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .liquid-lens { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--c-card); }
+  }
+  @media (max-width: 620px) {
+    .hero-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .step { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="atlas" id="atlasRoot">
+  <div class="croma-shell">
+    <!-- ===== TOP BAR ===== -->
+    <div class="topbar">
+      <div class="wordmark">
+        <span>CONTROL VIVO</span>
+        <span class="dot-matrix">TRACK 3 · RECONSTRUCCIÓN</span>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Tema">
+        <button class="mode-btn" id="btnLight" aria-pressed="false" type="button">Light</button>
+        <button class="mode-btn" id="btnDark" aria-pressed="false" type="button">Dark</button>
+      </div>
+    </div>
+
+    <!-- ===== HERO STAGE (CROMA TICK FIELD + APPLE LIQUID GLASS CAPSULE) ===== -->
+    <div class="hero">
+      <svg class="tick-bg" viewBox="0 0 712 190" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <pattern id="tkDim" width="12" height="14" patternUnits="userSpaceOnUse">
+            <rect x="2" y="2" width="1.2" height="9" fill="var(--c-tick-dim)"/>
+            <rect x="6" y="2" width="1.2" height="9" fill="var(--c-tick-dim)" opacity="0.65"/>
+            <rect x="10" y="2" width="1.2" height="9" fill="var(--c-tick-dim)"/>
+          </pattern>
+          <pattern id="tkHi" width="12" height="14" patternUnits="userSpaceOnUse">
+            <rect x="2" y="2" width="1.4" height="9" fill="var(--c-tick-hi)"/>
+            <rect x="6" y="2" width="1.4" height="9" fill="var(--c-tick-hi)" opacity="0.75"/>
+            <rect x="10" y="2" width="1.4" height="9" fill="var(--c-tick-hi)"/>
+          </pattern>
+          <clipPath id="tkCurve">
+            <path d="M 380 190 L 455 158 L 520 116 L 595 66 L 665 28 L 712 10 L 712 190 Z"/>
+          </clipPath>
+          <clipPath id="lensMask">
+            <rect x="430" y="26" width="262" height="136" rx="26"/>
+          </clipPath>
+          <filter id="liquidRefract" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.014 0.028" numOctaves="2" seed="7" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+        </defs>
+        <rect width="712" height="190" fill="url(#tkDim)"/>
+        <rect width="712" height="190" fill="url(#tkHi)" clip-path="url(#tkCurve)"/>
+        <!-- Optical refractive bending zone directly beneath the Liquid Glass capsule -->
+        <g clip-path="url(#lensMask)" filter="url(#liquidRefract)" opacity="0.92">
+          <rect width="712" height="190" fill="url(#tkHi)"/>
+        </g>
+      </svg>
+
+      <div class="hero-grid">
+        <div>
+          <div class="event-pill">
+            <span class="status-dot dot-agent"></span>
+            <strong>GovTech Hackathon</strong> · Reto 3 Reconstrucción · PNUD · ClickHouse
+          </div>
+          <h1>Atlas de Topología, Ontología y Flujo Operativo</h1>
+          <p>Cooperación técnica PNUD con control antes de comprometer y antes de pagar, al peso exacto: <strong>un solo motor con 3 perfiles de norma</strong> (UNGRD/FNGRD · Fondo Milagro · PNUD POPP), <strong>Ontología Cinética</strong>, <strong>3 cerebros</strong> (TypeSafe Jev 1.14 sobre texto + agente Claude + Núcleo PostgreSQL), analítica en ClickHouse y firmas atribuidas con <strong>Better Auth</strong>. Las reglas deciden, la IA explica, y solo el pago con triple cotejo bajo un techo sale sin firma.</p>
+        </div>
+
+        <div class="liquid-lens">
+          <div class="lens-kicker">Fondo Milagro · El Tiempo, 10 dic 2026</div>
+          <div class="lens-metric">260 → 60</div>
+          <div class="lens-sub">personas de planta, según lo anunciado · proyección 2027: 10.000 viviendas y 50.000 mejoramientos · ODS 16.5</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CROMA MONOCHROME INVERTED CAPSULE TABS ===== -->
+    <div class="tab-strip" role="tablist" aria-label="Vistas del atlas">
+      <button class="tab-btn" role="tab" aria-selected="true" data-tab="resumen">Resumen</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="topologia">Topología <span class="cnt">4</span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="ontologia">Ontología <span class="cnt">4</span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="linaje">Linaje <span class="cnt">4</span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="problema">Flujo PNUD <span class="cnt">5</span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="personas">Personas <span class="cnt">5</span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="features">Features <span class="cnt">24h</span></button>
+    </div>
+
+    <!-- ===== CONTENT STAGE ===== -->
+    <div class="stage">
+
+      <!-- ==================== TAB 0: SOLUTION OVERVIEW (FIRST PAGE) ==================== -->
+      <section class="panel active" id="panel-resumen" role="tabpanel">
+        <div class="sec-head">
+          <div>
+            <h2>Qué estamos construyendo (y por qué no es un chatbot)</h2>
+            <p class="sec-desc">Esto <strong>no es un chat al que toca preguntarle cosas</strong>: es un <strong>sistema de control siempre activo</strong> que revisa cada evento del fondo cuando ocurre, opera sobre los canales donde ya trabaja la gente y deja a las personas las decisiones que requieren firma. Las reglas probadas deciden; la IA explica y señala.</p>
+          </div>
+          <span class="qtag"><span class="status-dot dot-ok"></span>Always-On</span>
+        </div>
+
+        <!-- 3-pillar borderless tinted tiles -->
+        <div class="grid-3">
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-danger"></span>1. El cuello de botella</h3>
+              <p>Con una planta que, según lo anunciado, pasará de 260 a 60 personas y con 10.000 viviendas más 50.000 mejoramientos proyectados para 2027, nadie puede revisar a mano cada cotización, entrega y factura sin dejar pasar sobrecostos y duplicados.</p>
+            </div>
+            <div class="tag-row"><span class="qtag">Antes del pago</span><span class="qtag">Cero papel</span></div>
+          </div>
+
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-agent"></span>2. Sistema siempre activo</h3>
+              <p>Corre ante cada evento (no espera prompts): <strong>Jev 1.14</strong> juzga coherencia sobre texto, el <strong>agente Claude</strong> lee fotos, explica alertas y simula rescates, y <strong>PostgreSQL</strong> fija los topes. Solo el pago con triple cotejo bajo el techo sale sin firma. Las latencias se publican cuando se midan el sábado.</p>
+            </div>
+            <div class="tag-row"><span class="qtag">No es chatbot</span><span class="qtag">Autonomía acotada</span></div>
+          </div>
+
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-ok"></span>3. Dos canales + Better Auth</h3>
+              <p><strong>Mesa Web</strong> con <strong>Better Auth</strong> (roles reales, aprobador separado de quien solicita y acceso demo en 1 clic para el jurado) + <strong>WhatsApp (Kapso)</strong> en vivo para las constancias de recibido en territorio.</p>
+            </div>
+            <div class="tag-row"><span class="qtag">Better Auth RBAC</span><span class="qtag">Web + WhatsApp</span></div>
+          </div>
+        </div>
+
+        <!-- Plain-Spanish Technology Glossary (single elevated 16px hairline sheet) -->
+        <div class="c-card">
+          <div class="sec-head" style="margin-bottom: 8px;">
+            <div>
+              <h2 style="font-size: 13.8px;">Cómo encaja cada pieza (glosario para leer las siguientes pestañas)</h2>
+            </div>
+            <span class="qtag">8 Piezas</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th style="width: 24%;">Pieza</th><th style="width: 34%;">Qué hace en palabras simples</th><th style="width: 42%;">Por qué la elegimos (el "por qué")</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Ontología Cinética</strong><br><span class="mono">packages/ontology</span></td>
+                <td>El reglamento único con 3 perfiles intercambiables (<span class="mono">UNGRD/FNGRD</span> · <span class="mono">Fondo Milagro</span> · <span class="mono">PNUD POPP</span>): acciones, rubros, guardias, unidades y procedencia.</td>
+                <td>Las reglas cambian según quién ejecuta (Art. 32 prelación de cooperantes), pero el motor de control es el mismo — replicable desde Colombia a otros países de la región.</td>
+              </tr>
+              <tr>
+                <td><strong>Better Auth (RBAC)</strong><br><span class="mono">PostgreSQL</span></td>
+                <td>Autentica usuarios y roles (<span class="mono">ordenador</span>, <span class="mono">aprobador</span>, <span class="mono">receptor</span>, <span class="mono">auditor</span>) + acceso demo en 1 clic y <strong>Vista Ciudadana</strong> pública de solo lectura.</td>
+                <td>Garantiza trazabilidad real de <strong>quién firmó, cuándo y con qué permiso</strong>, y aplica segregación de funciones: nadie firma lo que él mismo solicitó, y las excepciones las firma el aprobador.</td>
+              </tr>
+              <tr>
+                <td><strong>PostgreSQL ACID</strong><br><span class="mono">Railway</span></td>
+                <td>La caja fuerte del presupuesto: guarda los <strong>10 rubros de norma + Reserva</strong> (agrupados en 5 frentes visuales), cascada de recortes, constancias y facturas.</td>
+                <td>Hace imposible gastar más del cupo (aun con 2 clics a la vez) o pagar dos veces la misma factura. Ninguna IA puede saltárselo.</td>
+              </tr>
+              <tr>
+                <td><strong>ClickHouse Cloud</strong><br><span class="mono">Patrocinador</span></td>
+                <td>El radar analítico: calcula bandas comparables de precio (<span class="mono">p50/p75</span>) y patrones de riesgo.</td>
+                <td>Muestra al jurado la consulta SQL exacta detrás de cada alerta, con el tiempo de servidor medido en cada ejecución. No está en la ruta de escritura del dinero.</td>
+              </tr>
+              <tr>
+                <td><strong>TypeSafe Jev 1.14</strong><br><span class="mono">Solo texto</span></td>
+                <td>El juicio rápido tipado sobre texto: responde sí/no y opción múltiple con probabilidad (¿el proveedor encaja con el rubro?).</td>
+                <td>Devuelve probabilidades estructuradas sin inventar texto: señala "empresa de sillas haciendo casas". Es asesor: abre revisión, nunca bloquea. Imágenes y <span class="mono">Box</span> quedan fuera: el proveedor aún no las declara listas para producción.</td>
+              </tr>
+              <tr>
+                <td><strong>Agente Claude</strong><br><span class="mono">Anthropic API</span></td>
+                <td>Lee fotos de entregas y actas, redacta el motivo de cada alerta y simula rescates.</td>
+                <td>Multimodal y solo asesor: no bloquea ni paga. Llave dedicada con tope de gasto; si tarda o falla, el caso pasa a revisión humana.</td>
+              </tr>
+              <tr>
+                <td><strong>Kapso + @ui-sdk</strong><br><span class="mono">+1 205-351-5343</span></td>
+                <td>Mesa de control web para humanos/agentes y canal real de WhatsApp en terreno.</td>
+                <td>En territorio nadie usa un ERP; el receptor confirma entregas por WhatsApp y el aprobador firma excepciones fuera del chat. Número productivo en vivo; el webhook que ese número tenía antes quedó desactivado el 11 dic.</td>
+              </tr>
+              <tr>
+                <td><strong>Croma</strong><br><span class="mono">usecroma.com · P2</span></td>
+                <td>Precios de contratos SECOP, agregados por ítem, para apoyar la banda de sobreprecio.</td>
+                <td>Entra solo después del núcleo. Solo la copia consultable de SECOP y PEP llevan fecha de corte (<span class="mono">as_of</span>); el resto son consultas en vivo por entidad. Cuota por defecto de 100 consultas cada 24 h (medida en agosto). Sin nombrar empresas reales y nunca bloquea.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Quick navigation into the 6 visual views -->
+        <div class="arch-note" style="flex-direction: column; gap: 8px;">
+          <div><strong>Cómo recorrer este atlas:</strong> haz clic en cualquier pestaña superior (o aquí abajo) para ver el plano detallado de cada capa.</div>
+          <div class="tag-row">
+            <button class="qtag" type="button" data-jump="topologia" style="cursor:pointer;">1. Topología (4 capas) →</button>
+            <button class="qtag" type="button" data-jump="ontologia" style="cursor:pointer;">2. Ontología Cinética →</button>
+            <button class="qtag" type="button" data-jump="linaje" style="cursor:pointer;">3. Datos y Linaje →</button>
+            <button class="qtag" type="button" data-jump="problema" style="cursor:pointer;">4. Flujo PNUD (Pasos 0–4) →</button>
+            <button class="qtag" type="button" data-jump="personas" style="cursor:pointer;">5. Personas y Perfiles →</button>
+            <button class="qtag" type="button" data-jump="features" style="cursor:pointer;">6. Plan 24h y Decisiones →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 1: TOPOLOGY ==================== -->
+      <section class="panel" id="panel-topologia" role="tabpanel">
+        <div class="sec-head">
+          <div>
+            <h2>Topología: 3 Cerebros + Ontología Cinética</h2>
+            <p class="sec-desc">Una sola definición tipada sincroniza interfaces, perfiles de norma (<span class="mono">UNGRD · Fondo Milagro · PNUD POPP</span>), juicio rápido de Jev 1.14 sobre texto, lectura de fotos y rescates del agente, y bloqueos ACID en PostgreSQL.</p>
+          </div>
+          <span class="qtag"><span class="status-dot dot-agent"></span>UI → Kernel</span>
+        </div>
+
+        <div class="c-card">
+          <div class="svg-wrap">
+            <svg class="diag" viewBox="0 0 656 492" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-muted-2)"/>
+                </marker>
+              </defs>
+
+              <!-- 1. SURFACES -->
+              <text x="4" y="12" font-size="9.2" font-weight="600" fill="var(--c-muted-2)" letter-spacing="0.9">1 · SUPERFICIES POR PERSONA (BETTER AUTH RBAC + WHATSAPP)</text>
+              <rect x="4" y="19" width="316" height="72" rx="10" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <circle cx="18" cy="34" r="3" fill="var(--c-agent)"/>
+              <text x="27" y="37" font-size="11.2" font-weight="600" fill="var(--c-fg)">Mesa de Control Web (@ui-sdk + Better Auth)</text>
+              <text x="16" y="53" font-size="9.6" fill="var(--c-muted)">• 10 rubros de norma + perfil UNGRD / Fondo Milagro / PNUD POPP</text>
+              <text x="16" y="67" font-size="9.6" fill="var(--c-muted)">• Roles RBAC, acceso demo 1 clic y Vista Ciudadana solo lectura</text>
+              <text x="16" y="81" font-size="9.1" fill="var(--c-muted-2)">Sesión Better Auth verifica user_id + rol en cada firma</text>
+
+              <rect x="336" y="19" width="316" height="72" rx="10" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <circle cx="350" cy="34" r="3" fill="var(--c-ok)"/>
+              <text x="359" y="37" font-size="11.2" font-weight="600" fill="var(--c-fg)">Canal de Territorio (WhatsApp · Kapso)</text>
+              <text x="348" y="53" font-size="9.6" fill="var(--c-muted)">• Número productivo (+1 205-351-5343) + enlace móvil /recibido</text>
+              <text x="348" y="67" font-size="9.6" fill="var(--c-muted)">• Fotos de entrega / actas + confirmación de mínimos</text>
+              <text x="348" y="81" font-size="9.1" fill="var(--c-muted-2)">Sin ERP ni claves · espejo 100% operable en navegador</text>
+
+              <line x1="162" y1="91" x2="162" y2="114" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar)"/>
+              <line x1="494" y1="91" x2="494" y2="114" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar)"/>
+
+              <!-- 2. KINETIC ONTOLOGY -->
+              <text x="4" y="128" font-size="9.2" font-weight="600" fill="var(--c-muted-2)" letter-spacing="0.9">2 · PEGAMENTO META-DEFINITORIO</text>
+              <rect x="4" y="135" width="648" height="56" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)" stroke-dasharray="4 3"/>
+              <circle cx="18" cy="151" r="3" fill="var(--c-fg)"/>
+              <text x="27" y="154" font-size="11.3" font-weight="600" fill="var(--c-fg)">Ontología Cinética — packages/ontology/emergency-fund.ts (nace el sábado; congela 13:45)</text>
+              <text x="16" y="170" font-size="9.6" fill="var(--c-muted)">Unidades obligatorias (COP, unidad, m², ración — falla cerrado) · Procedencia (observed | seed) ·</text>
+              <text x="16" y="183" font-size="9.6" fill="var(--c-muted)">Modo (commit | simulate) · Transiciones (Acción → Guardia → Efecto) · Polaridad (bloqueo duro vs. revisión asesora)</text>
+
+              <line x1="112" y1="191" x2="112" y2="215" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar)"/>
+              <line x1="328" y1="191" x2="328" y2="215" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar)"/>
+              <line x1="544" y1="191" x2="544" y2="215" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar)"/>
+
+              <!-- 3. THREE BRAINS -->
+              <text x="4" y="229" font-size="9.2" font-weight="600" fill="var(--c-muted-2)" letter-spacing="0.9">3 · LOS TRES CEREBROS (AUTONOMÍA ACOTADA)</text>
+
+              <rect x="4" y="236" width="208" height="118" rx="10" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <circle cx="17" cy="251" r="3" fill="var(--c-agent)"/>
+              <text x="25" y="254" font-size="11" font-weight="600" fill="var(--c-fg)">Sistema 1 · TypeSafe Jev 1.14</text>
+              <text x="14" y="268" font-size="9.1" fill="var(--c-muted-2)">Juicio tipado sobre texto (asesor)</text>
+              <text x="14" y="284" font-size="9.3" fill="var(--c-muted)">• Noul: coherencia CIIU vs rubro</text>
+              <text x="14" y="298" font-size="9.3" fill="var(--c-muted)">• Choice + Companion Noul: match</text>
+              <text x="20" y="310" font-size="9" fill="var(--c-muted-2)">catálogo ClickHouse o abstención</text>
+              <text x="14" y="325" font-size="9.3" fill="var(--c-muted)">• Umbral por pregunta, sobre</text>
+              <text x="20" y="337" font-size="9" fill="var(--c-muted-2)">probabilidad · sin Images ni Box</text>
+
+              <rect x="224" y="236" width="208" height="118" rx="10" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <circle cx="237" cy="251" r="3" fill="var(--c-warn)"/>
+              <text x="245" y="254" font-size="11" font-weight="600" fill="var(--c-fg)">Sistema 2 · Agente Claude</text>
+              <text x="234" y="268" font-size="9.1" fill="var(--c-muted-2)">Casos escalados y fotos (asesor)</text>
+              <text x="234" y="284" font-size="9.3" fill="var(--c-muted)">• Lee fotos y estructura WhatsApp</text>
+              <text x="234" y="298" font-size="9.3" fill="var(--c-muted)">• Corre acciones en modo simulate</text>
+              <text x="240" y="310" font-size="9" fill="var(--c-muted-2)">para proponer rescates válidos</text>
+              <text x="234" y="325" font-size="9.3" fill="var(--c-muted)">• Challenger (P2): objeta antes</text>
+              <text x="240" y="337" font-size="9" fill="var(--c-muted-2)">de la firma de una excepción</text>
+
+              <rect x="444" y="236" width="208" height="118" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="457" cy="251" r="3" fill="var(--c-danger)"/>
+              <text x="465" y="254" font-size="11" font-weight="600" fill="var(--c-fg)">Monitor · packages/kernel</text>
+              <text x="454" y="268" font-size="9.1" fill="var(--c-muted-2)">Jaula matemática (código decide)</text>
+              <text x="454" y="284" font-size="9.3" fill="var(--c-muted)">• Tope atómico (FOR UPDATE)</text>
+              <text x="454" y="298" font-size="9.3" fill="var(--c-muted)">• 4 estados + cajón sin_respaldo</text>
+              <text x="454" y="312" font-size="9.3" fill="var(--c-muted)">• DEFICIT_FREEZE ante recortes</text>
+              <text x="454" y="326" font-size="9.3" fill="var(--c-muted)">• UNIQUE(workspace, nit, inv#, tipo)</text>
+              <text x="454" y="340" font-size="9.3" fill="var(--c-muted)">• Idempotencia + espina encadenada</text>
+
+              <line x1="212" y1="295" x2="222" y2="295" stroke="var(--c-line-strong)" stroke-width="1.1" marker-end="url(#ar)"/>
+              <line x1="432" y1="295" x2="442" y2="295" stroke="var(--c-line-strong)" stroke-width="1.1" marker-end="url(#ar)"/>
+
+              <line x1="112" y1="354" x2="112" y2="380" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar)"/>
+              <line x1="328" y1="354" x2="328" y2="380" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar)"/>
+              <line x1="544" y1="354" x2="544" y2="380" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar)"/>
+
+              <!-- 4. DATA SUBSTRATE -->
+              <text x="4" y="394" font-size="9.2" font-weight="600" fill="var(--c-muted-2)" letter-spacing="0.9">4 · SUBSTRATO DE DATOS Y ENRIQUECIMIENTO</text>
+
+              <rect x="4" y="401" width="208" height="84" rx="10" fill="var(--c-card)" stroke="var(--c-line)"/>
+              <text x="14" y="418" font-size="10.8" font-weight="600" fill="var(--c-fg)">PostgreSQL (Railway)</text>
+              <text x="14" y="433" font-size="9.2" fill="var(--c-muted)">Verdad ACID por workspace:</text>
+              <text x="14" y="446" font-size="9.1" fill="var(--c-muted-2)">rubro_wallet, allocations,</text>
+              <text x="14" y="459" font-size="9.1" fill="var(--c-muted-2)">receipts, invoices, spine_events,</text>
+              <text x="14" y="472" font-size="9.1" fill="var(--c-muted-2)">evidence_blob, watchdog_jobs</text>
+
+              <rect x="224" y="401" width="208" height="84" rx="10" fill="var(--c-card)" stroke="var(--c-line)"/>
+              <text x="234" y="418" font-size="10.8" font-weight="600" fill="var(--c-fg)">ClickHouse Cloud</text>
+              <text x="234" y="433" font-size="9.2" fill="var(--c-muted)">Motor forense (tiempo medido):</text>
+              <text x="234" y="446" font-size="9.1" fill="var(--c-muted-2)">price_benchmarks (p50/p75/n),</text>
+              <text x="234" y="459" font-size="9.1" fill="var(--c-muted-2)">vendor_signals, spend_events,</text>
+              <text x="234" y="472" font-size="9.1" fill="var(--c-muted-2)">barridos de fraccionamiento</text>
+
+              <rect x="444" y="401" width="208" height="84" rx="10" fill="var(--c-card)" stroke="var(--c-line)" stroke-dasharray="4 3"/>
+              <text x="454" y="418" font-size="10.8" font-weight="600" fill="var(--c-fg)">Croma (usecroma.com) · P2</text>
+              <text x="454" y="433" font-size="9.2" fill="var(--c-muted)">Precios SECOP agregados:</text>
+              <text x="454" y="446" font-size="9.1" fill="var(--c-muted-2)">solo la copia SECOP y PEP llevan</text>
+              <text x="454" y="459" font-size="9.1" fill="var(--c-muted-2)">as_of; lo demás es consulta viva</text>
+              <text x="454" y="472" font-size="9.1" fill="var(--c-muted-2)">cuota 100/24 h · fuera de ruta crítica</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="arch-note">
+          <span class="status-dot dot-agent" style="margin-top:6px;"></span>
+          <div><strong>Por qué responde a la rúbrica:</strong> rigor presupuestal verificable (PostgreSQL ACID, cuadre al peso, aprobador separado de quien solicita y cada control anclado a un artículo del Manual de Contratación del Fondo Milagro); ClickHouse, el aliado que las reglas nombran para el Reto 3 junto con el PNUD, con la consulta visible y el tiempo medido; e interfaz clara pensada para operar bajo presión. Jev, Kapso y Croma son herramientas del equipo, no criterios del jurado.</div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: KINETIC ONTOLOGY ==================== -->
+      <section class="panel" id="panel-ontologia" role="tabpanel">
+        <div class="sec-head">
+          <div>
+            <h2>Ontología Cinética: Entidades y Transiciones</h2>
+            <p class="sec-desc">Declara cómo cambia el dinero, qué unidades son comparables, de dónde viene cada dato (<span class="mono">observed</span> | <span class="mono">seed</span>) y en qué modo corre cada acción (<span class="mono">commit</span> | <span class="mono">simulate</span>).</p>
+          </div>
+          <span class="qtag">packages/ontology</span>
+        </div>
+
+        <div class="c-card">
+          <div class="svg-wrap">
+            <svg class="diag" viewBox="0 0 656 226" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-muted-2)"/>
+                </marker>
+              </defs>
+              <text x="4" y="12" font-size="9.2" font-weight="600" fill="var(--c-muted-2)" letter-spacing="0.8">INVARIANTE: LIBRE + APARTADA + CONTRATADA + PAGADA = CUPO + SIN_RESPALDO, AL PESO</text>
+
+              <rect x="4" y="26" width="136" height="64" rx="10" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <circle cx="20" cy="43" r="3" fill="var(--c-ok)"/>
+              <text x="29" y="46" font-size="11" font-weight="600" fill="var(--c-fg)">1. Libre</text>
+              <text x="16" y="62" font-size="9.3" fill="var(--c-muted)">Cupo disponible</text>
+              <text x="16" y="75" font-size="9" fill="var(--c-muted-2)">en rubro_wallet</text>
+
+              <line x1="140" y1="58" x2="174" y2="58" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar2)"/>
+              <text x="157" y="50" text-anchor="middle" font-size="8.4" fill="var(--c-muted-2)">Apartar</text>
+
+              <rect x="178" y="26" width="136" height="64" rx="10" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <circle cx="194" cy="43" r="3" fill="var(--c-agent)"/>
+              <text x="203" y="46" font-size="11" font-weight="600" fill="var(--c-fg)">2. Apartada</text>
+              <text x="190" y="62" font-size="9.3" fill="var(--c-muted)">Reservada: en revisión</text>
+              <text x="190" y="75" font-size="9" fill="var(--c-muted-2)">o esperando firma</text>
+
+              <line x1="314" y1="58" x2="348" y2="58" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar2)"/>
+              <text x="331" y="50" text-anchor="middle" font-size="8.4" fill="var(--c-muted-2)">Asignar</text>
+
+              <rect x="352" y="26" width="140" height="64" rx="10" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <circle cx="368" cy="43" r="3" fill="var(--c-warn)"/>
+              <text x="377" y="46" font-size="11" font-weight="600" fill="var(--c-fg)">3. Contratada</text>
+              <text x="364" y="62" font-size="9.3" fill="var(--c-muted)">Compromiso firme</text>
+              <text x="364" y="75" font-size="9" fill="var(--c-muted-2)">esperando PoD</text>
+
+              <line x1="492" y1="58" x2="526" y2="58" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar2)"/>
+              <text x="509" y="50" text-anchor="middle" font-size="8.4" fill="var(--c-muted-2)">PoD+Fact</text>
+
+              <rect x="530" y="26" width="122" height="64" rx="10" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="546" cy="43" r="3" fill="var(--c-fg)"/>
+              <text x="555" y="46" font-size="11" font-weight="600" fill="var(--c-fg)">4. Pagada</text>
+              <text x="542" y="62" font-size="9.3" fill="var(--c-muted)">Cerrada al peso</text>
+              <text x="542" y="75" font-size="9" fill="var(--c-muted-2)">intocable</text>
+
+              <rect x="4" y="124" width="316" height="94" rx="10" fill="var(--c-card)" stroke="var(--c-line)"/>
+              <circle cx="18" cy="141" r="3" fill="var(--c-danger)"/>
+              <text x="27" y="144" font-size="11" font-weight="600" fill="var(--c-fg)">Cascada de Recorte → DEFICIT_FREEZE</text>
+              <text x="16" y="160" font-size="9.4" fill="var(--c-muted)">• 1) Reserva → 2) Libre de menor urgencia (pisos Agua/Comida/Salud)</text>
+              <text x="16" y="174" font-size="9.4" fill="var(--c-muted)">• Nunca borra Contratada ni Pagada; si nuevo cupo &lt; comprometido:</text>
+              <text x="22" y="187" font-size="9.4" fill="var(--c-muted)">acepta recorte, muestra faltante en sin_respaldo y congela nuevos</text>
+              <text x="16" y="204" font-size="9" fill="var(--c-muted-2)">Plata nueva llena primero sin_respaldo y cola de mayor urgencia</text>
+
+              <rect x="336" y="124" width="316" height="94" rx="10" fill="var(--c-card)" stroke="var(--c-line)" stroke-dasharray="4 3"/>
+              <circle cx="350" cy="141" r="3" fill="var(--c-agent)"/>
+              <text x="359" y="144" font-size="11" font-weight="600" fill="var(--c-fg)">Modo simulate: misma transacción, revertida</text>
+              <text x="348" y="160" font-size="9.4" fill="var(--c-muted)">• Ante un bloqueo, Sistema 2 corre las mismas acciones en</text>
+              <text x="354" y="173" font-size="9.4" fill="var(--c-muted)">simulate: la misma TX de PostgreSQL, siempre con rollback</text>
+              <text x="348" y="187" font-size="9.4" fill="var(--c-muted)">• Solo propuestas válidas llegan al diálogo de firma</text>
+              <text x="348" y="204" font-size="9" fill="var(--c-muted-2)">La firma humana ejecuta la acción en commit; nada se "promueve"</text>
+
+              <line x1="72" y1="90" x2="72" y2="122" stroke="var(--c-line-strong)" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#ar2)"/>
+              <line x1="422" y1="90" x2="422" y2="122" stroke="var(--c-line-strong)" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#ar2)"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-danger"></span>Unidades Obligatorias</h3>
+              <p>Cada monto o cantidad nace con unidad (<span class="mono">COP</span>, <span class="mono">unidad</span>, <span class="mono">m²</span>, <span class="mono">ración</span>). Comparar <span class="mono">COP/caja</span> vs <span class="mono">COP/unidad</span> falla cerrado.</p>
+            </div>
+            <div class="tag-row"><span class="qtag">Fail-Closed</span><span class="qtag">Unidades tipadas</span></div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-agent"></span>Procedencia y Modo</h3>
+              <p>Son dos campos distintos. <span class="mono">provenance</span>: <span class="mono">observed</span> (ledger o fuente fechada) o <span class="mono">seed</span> (semilla demo). <span class="mono">mode</span>: <span class="mono">commit</span> o <span class="mono">simulate</span> (un what-if que nunca escribe).</p>
+            </div>
+            <div class="tag-row"><span class="qtag">Procedencia</span><span class="qtag">Honestidad</span></div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-warn"></span>3 Niveles + 3 Perfiles</h3>
+              <p><strong>Bloqueo:</strong> tope, factura única, constancia, autofirma. <strong>Revisión:</strong> CIIU, p75, RUD inflado, entrega parcial. <strong>Aviso:</strong> proveedor nuevo o señal temprana. Perfiles intercambiables: <span class="mono">UNGRD</span> · <span class="mono">Fondo Milagro</span> · <span class="mono">PNUD POPP</span>.</p>
+            </div>
+            <div class="tag-row"><span class="qtag">Bloqueo</span><span class="qtag">Revisión</span><span class="qtag">Aviso</span></div>
+          </div>
+        </div>
+
+        <!-- 1-Endpoint Kinetic API Execution Glue -->
+        <div class="c-card">
+          <div class="sec-head" style="margin-bottom: 8px;">
+            <div>
+              <h2 style="font-size: 13.6px;">Un solo ejecutor de API gobierna todos los canales</h2>
+              <p class="sec-desc">Mesa Web, Kapso WhatsApp y el agente llaman al mismo contrato: <span class="mono">POST /api/actions/:actionId { payload, mode: "commit" | "simulate", idempotencyKey }</span></p>
+            </div>
+            <span class="qtag"><span class="status-dot dot-agent"></span>4 Rutas Total</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th style="width: 18%;">Paso</th><th style="width: 30%;">Qué lee de la Ontología</th><th style="width: 52%;">Qué ejecuta (cero reglas duplicadas)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>1. Identidad</strong></td><td><span class="mono">allowedRoles</span> + <span class="mono">separationOfDuties</span></td><td><strong>Better Auth</strong> valida sesión y rol (<span class="mono">ordenador</span> / <span class="mono">aprobador</span> / <span class="mono">receptor</span> / <span class="mono">auditor</span>) y rechaza <span class="mono">403</span> si alguien intenta firmar lo que él mismo solicitó. El principal de máquina <span class="mono">service_agent</span> entra con <span class="mono">X-Agent-Token</span> (falla cerrado) y solo puede ejecutar el pago con triple cotejo bajo el techo.</td></tr>
+              <tr><td><strong>2. Unidades</strong></td><td><span class="mono">inputSchema</span> + <span class="mono">unit</span></td><td>Valida COP enteros y compatibilidad de unidades antes de consultar precios (falla cerrado ante caja vs. unidad).</td></tr>
+              <tr><td><strong>3. Evidencia</strong></td><td><span class="mono">jevQuestions[]</span> + <span class="mono">clickhouseQuery</span></td><td>Antes de abrir la transacción: compila 1 llamada a <strong>TypeSafe Jev 1.14</strong> (<span class="mono">Noul/Choice/Score</span>, solo texto) y consulta bandas <span class="mono">p50/p75/n</span> en <strong>ClickHouse</strong>. Ambas con tiempo límite: sin respuesta, el caso pasa a revisión y nunca se bloquea por eso.</td></tr>
+              <tr><td><strong>4. Modo</strong></td><td><span class="mono">hardGuards</span> + <span class="mono">effect()</span></td><td>En <span class="mono">simulate</span> corre la misma transacción y la revierte; en <span class="mono">commit</span> abre TX <span class="mono">FOR UPDATE</span> en PostgreSQL (sin llamadas de red dentro del bloqueo), exige en las excepciones la firma de un <span class="mono">aprobador</span> con sesión verificada en el servidor y sella la fila en <span class="mono">spine_events</span>. La misma <span class="mono">idempotencyKey</span> devuelve el mismo resultado.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="arch-note">
+          <span class="status-dot dot-agent" style="margin-top:6px;"></span>
+          <div><strong>Salvaguarda de la ontología declarativa:</strong> el contrato (acciones, guardias, efectos, códigos de error) se congela a las 13:45. Si a las 16:00 el intérprete no pasa el libro dorado al peso, una acción puede registrar un manejador escrito a mano en el mismo registro, sin cambiar el endpoint ni el contrato.</div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: DATA FLOW & LINEAGE ==================== -->
+      <section class="panel" id="panel-linaje" role="tabpanel">
+        <div class="sec-head">
+          <div>
+            <h2>Flujo de Datos y Linaje Completo</h2>
+            <p class="sec-desc">La ruta crítica vive solo en PostgreSQL. ClickHouse, Jev, el agente y Croma aportan evidencia con tiempo límite y nunca detienen un commit.</p>
+          </div>
+          <span class="qtag"><span class="status-dot dot-ok"></span>Trazabilidad</span>
+        </div>
+
+        <div class="c-card">
+          <div class="svg-wrap">
+            <svg class="diag" viewBox="0 0 656 288" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-muted-2)"/>
+                </marker>
+              </defs>
+
+              <text x="4" y="12" font-size="9" font-weight="600" fill="var(--c-muted-2)" letter-spacing="0.7">A · ENTRADAS</text>
+              <rect x="4" y="20" width="144" height="70" rx="9" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <text x="13" y="36" font-size="10.2" font-weight="600" fill="var(--c-fg)">Operación en Vivo</text>
+              <text x="13" y="50" font-size="9" fill="var(--c-muted)">• Pedidos y recortes UI</text>
+              <text x="13" y="63" font-size="9" fill="var(--c-muted)">• Fotos/textos WhatsApp</text>
+              <text x="13" y="76" font-size="9" fill="var(--c-muted)">• Facturas y constancias</text>
+
+              <rect x="4" y="100" width="144" height="78" rx="9" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <text x="13" y="116" font-size="10.2" font-weight="600" fill="var(--c-fg)">Bandas Etiquetadas</text>
+              <text x="13" y="130" font-size="9" fill="var(--c-muted)">• Obra Civil (2019–22)</text>
+              <text x="13" y="143" font-size="9" fill="var(--c-muted)">• SISMED (2017–19)</text>
+              <text x="13" y="156" font-size="9" fill="var(--c-muted)">• Catálogo sintético 2026</text>
+              <text x="13" y="169" font-size="8.7" fill="var(--c-muted-2)">Con fecha y n explícitos</text>
+
+              <rect x="4" y="188" width="144" height="90" rx="9" fill="var(--c-card)" stroke="var(--c-line)" stroke-dasharray="4 3"/>
+              <text x="13" y="204" font-size="10.2" font-weight="600" fill="var(--c-fg)">Croma + datos.gov</text>
+              <text x="13" y="218" font-size="9" fill="var(--c-muted)">• Croma (P2): SECOP as_of</text>
+              <text x="13" y="231" font-size="9" fill="var(--c-muted)">• datos.gov.co con fecha</text>
+              <text x="13" y="244" font-size="9" fill="var(--c-muted)">• Sin consultas vivas en demo</text>
+              <text x="13" y="264" font-size="8.6" font-weight="600" fill="var(--c-muted-2)">FUERA DE RUTA CRÍTICA</text>
+
+              <text x="174" y="12" font-size="9" font-weight="600" fill="var(--c-muted-2)" letter-spacing="0.7">B · INFERENCIA + SQL</text>
+              <rect x="174" y="20" width="146" height="118" rx="9" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <circle cx="185" cy="33" r="2.8" fill="var(--c-agent)"/>
+              <text x="193" y="36" font-size="10.2" font-weight="600" fill="var(--c-fg)">TypeSafe Jev 1.14</text>
+              <text x="183" y="51" font-size="9" fill="var(--c-muted)">1 pase paralelo / evento:</text>
+              <text x="183" y="64" font-size="9" fill="var(--c-muted)">• Solo texto (sin Box)</text>
+              <text x="183" y="77" font-size="9" fill="var(--c-muted)">• Noul: CIIU vs. rubro</text>
+              <text x="183" y="90" font-size="9" fill="var(--c-muted)">• Choice + Companion:</text>
+              <text x="189" y="102" font-size="8.8" fill="var(--c-muted-2)">catálogo o abstención</text>
+              <text x="183" y="123" font-size="8.6" fill="var(--c-muted-2)">Tiempo límite → revisión</text>
+
+              <rect x="174" y="148" width="146" height="130" rx="9" fill="var(--c-subtle)" stroke="var(--c-line)"/>
+              <circle cx="185" cy="161" r="2.8" fill="var(--c-warn)"/>
+              <text x="193" y="164" font-size="10.2" font-weight="600" fill="var(--c-fg)">ClickHouse Cloud</text>
+              <text x="183" y="179" font-size="9" fill="var(--c-muted)">Tablas MergeTree:</text>
+              <text x="183" y="193" font-size="9" fill="var(--c-muted)">• price_benchmarks</text>
+              <text x="189" y="205" font-size="8.7" fill="var(--c-muted-2)">quantile(0.5, 0.75) + n</text>
+              <text x="183" y="219" font-size="9" fill="var(--c-muted)">• vendor_signals (caché)</text>
+              <text x="183" y="233" font-size="9" fill="var(--c-muted)">• spend_events (espejo)</text>
+              <text x="183" y="254" font-size="8.7" font-weight="600" fill="var(--c-fg)">SQL auditable · ms medidos</text>
+              <text x="183" y="268" font-size="8.5" fill="var(--c-muted-2)">No bloquea commit ACID</text>
+
+              <text x="346" y="12" font-size="9" font-weight="600" fill="var(--c-muted-2)" letter-spacing="0.7">C · VERDAD Y ESPINA</text>
+              <rect x="346" y="20" width="148" height="258" rx="9" fill="var(--c-subtle)" stroke="var(--c-line-strong)"/>
+              <circle cx="357" cy="33" r="2.8" fill="var(--c-danger)"/>
+              <text x="365" y="36" font-size="10.3" font-weight="600" fill="var(--c-fg)">PostgreSQL ACID</text>
+              <text x="355" y="50" font-size="8.9" fill="var(--c-muted-2)">Verdad única del dinero</text>
+
+              <rect x="355" y="59" width="130" height="56" rx="6" fill="var(--c-card)" stroke="var(--c-line)"/>
+              <text x="362" y="73" font-size="9.3" font-weight="600" fill="var(--c-fg)">rubro_wallet</text>
+              <text x="362" y="85" font-size="8.5" fill="var(--c-muted)">FOR UPDATE · COP enteros</text>
+              <text x="362" y="97" font-size="8.5" fill="var(--c-muted)">4 estados + sin_respaldo</text>
+              <text x="362" y="108" font-size="8.5" fill="var(--c-muted-2)">aislado por workspace_id</text>
+
+              <rect x="355" y="123" width="130" height="58" rx="6" fill="var(--c-card)" stroke="var(--c-line)"/>
+              <text x="362" y="137" font-size="9.3" font-weight="600" fill="var(--c-fg)">invoices + receipts</text>
+              <text x="362" y="149" font-size="8.5" fill="var(--c-muted)">UNIQUE(ws, nit, inv#, tipo)</text>
+              <text x="362" y="161" font-size="8.5" fill="var(--c-muted)">mínimos vs recibidos</text>
+              <text x="362" y="172" font-size="8.5" fill="var(--c-muted-2)">+ foto en evidence_blob</text>
+
+              <rect x="355" y="189" width="130" height="80" rx="6" fill="var(--c-card)" stroke="var(--c-line-strong)"/>
+              <text x="362" y="203" font-size="9.3" font-weight="600" fill="var(--c-fg)">spine_events</text>
+              <text x="362" y="216" font-size="8.5" fill="var(--c-muted)">Append-only · cada fila:</text>
+              <text x="362" y="228" font-size="8.4" fill="var(--c-muted-2)">• event_id + prev_hash</text>
+              <text x="362" y="240" font-size="8.4" fill="var(--c-muted-2)">• user_id + rol (Better Auth)</text>
+              <text x="362" y="252" font-size="8.4" fill="var(--c-muted-2)">• evidencia Jev/ClickHouse</text>
+              <text x="362" y="264" font-size="8.4" fill="var(--c-muted-2)">• motivo + timestamp</text>
+
+              <text x="520" y="12" font-size="9" font-weight="600" fill="var(--c-muted-2)" letter-spacing="0.7">D · SALIDAS</text>
+              <rect x="520" y="20" width="132" height="78" rx="9" fill="var(--c-card)" stroke="var(--c-line)"/>
+              <text x="529" y="36" font-size="10.1" font-weight="600" fill="var(--c-fg)">Cuadre al Peso</text>
+              <text x="529" y="50" font-size="8.9" fill="var(--c-muted)">Reproducido desde la</text>
+              <text x="529" y="62" font-size="8.9" fill="var(--c-muted)">espina · 0 doble conteo</text>
+              <text x="529" y="81" font-size="8.7" font-weight="600" fill="var(--c-fg)">Export CSV / JSON</text>
+
+              <rect x="520" y="108" width="132" height="80" rx="9" fill="var(--c-card)" stroke="var(--c-line)"/>
+              <text x="529" y="124" font-size="10.1" font-weight="600" fill="var(--c-fg)">Monitor Activo</text>
+              <text x="529" y="138" font-size="8.9" fill="var(--c-muted)">Recibo de cada barrido:</text>
+              <text x="529" y="150" font-size="8.9" fill="var(--c-muted)">hora, ms, reglas, qué</text>
+              <text x="529" y="162" font-size="8.9" fill="var(--c-muted)">cubrió y qué NO cubrió</text>
+              <text x="529" y="179" font-size="8.6" fill="var(--c-muted-2)">Cero silencio ciego</text>
+
+              <rect x="520" y="198" width="132" height="80" rx="9" fill="var(--c-card)" stroke="var(--c-line)"/>
+              <text x="529" y="214" font-size="10.1" font-weight="600" fill="var(--c-fg)">Kapso WhatsApp</text>
+              <text x="529" y="228" font-size="8.9" fill="var(--c-muted)">Respuestas (ventana 24 h)</text>
+              <text x="529" y="240" font-size="8.9" fill="var(--c-muted)">y enlace /recibido/&lt;token&gt;</text>
+              <text x="529" y="264" font-size="8.6" fill="var(--c-muted-2)">Móvil + espejo Web</text>
+
+              <line x1="148" y1="55" x2="172" y2="55" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar3)"/>
+              <line x1="148" y1="139" x2="172" y2="188" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar3)"/>
+              <line x1="148" y1="232" x2="172" y2="232" stroke="var(--c-line-strong)" stroke-width="1.1" stroke-dasharray="3 2" marker-end="url(#ar3)"/>
+              <line x1="320" y1="80" x2="344" y2="80" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar3)"/>
+              <line x1="320" y1="214" x2="344" y2="214" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar3)"/>
+              <line x1="494" y1="59" x2="518" y2="59" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar3)"/>
+              <line x1="494" y1="148" x2="518" y2="148" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar3)"/>
+              <line x1="494" y1="238" x2="518" y2="238" stroke="var(--c-line-strong)" stroke-width="1.2" marker-end="url(#ar3)"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="c-card">
+          <table>
+            <thead>
+              <tr><th>Capa de dato</th><th>Fuente</th><th>Ruta crítica</th><th>Garantía de honestidad</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Saldos y topes</strong></td><td>PostgreSQL (<span class="mono">rubro_wallet</span>)</td><td><span class="qtag"><span class="status-dot dot-ok"></span>Sí · local</span></td><td><span class="mono">observed</span> por workspace aislado</td></tr>
+              <tr><td><strong>Bandas de precio</strong></td><td>ClickHouse (<span class="mono">price_benchmarks</span>)</td><td><span class="qtag"><span class="status-dot dot-warn"></span>No · asesor</span></td><td>Unidad, fecha, <span class="mono">n</span>, sello histórico/sintético y tiempo de servidor medido</td></tr>
+              <tr><td><strong>Juicio tipado (texto)</strong></td><td>TypeSafe <span class="mono">jev-1.14.0</span></td><td><span class="qtag"><span class="status-dot dot-warn"></span>No · asesor</span></td><td>Probabilidad por pregunta con el número de opciones declarado; sin respuesta, revisión humana</td></tr>
+              <tr><td><strong>Lectura de fotos y motivos</strong></td><td>Claude (<span class="mono">Anthropic API</span>)</td><td><span class="qtag"><span class="status-dot dot-warn"></span>No · asesor</span></td><td>Marcado como leído por IA; llave con tope de gasto y tiempo límite; nunca libera un pago</td></tr>
+              <tr><td><strong>Constancia de recibido</strong></td><td>Kapso WhatsApp + espejo web</td><td><span class="qtag"><span class="status-dot dot-ok"></span>Sí · con espejo</span></td><td>Webhook con firma HMAC; teléfono ligado a un workspace; respuestas dentro de la ventana de 24 h</td></tr>
+              <tr><td><strong>Precios SECOP (P2)</strong></td><td>Croma (<span class="mono">usecroma.com</span>)</td><td><span class="qtag"><span class="status-dot dot-warn"></span>No · caché</span></td><td>Agregado por ítem con sello <span class="mono">as_of</span>; nunca bloquea</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: PROBLEM FLOW ==================== -->
+      <section class="panel" id="panel-problema" role="tabpanel">
+        <div class="sec-head">
+          <div>
+            <h2>Flujo del Problema: Pasos 0–4 PNUD + Pruebas de Fuego</h2>
+            <p class="sec-desc">El jurado inicia sesión Better Auth en 1 clic por rol (<span class="mono">ordenador</span> / <span class="mono">aprobador</span> / <span class="mono">receptor</span> / <span class="mono">auditor</span> + Vista Ciudadana) dentro de su workspace aislado, elige el perfil de norma (<span class="mono">UNGRD/FNGRD</span> · <span class="mono">Fondo Milagro</span> · <span class="mono">PNUD POPP</span>) y dispara el ciclo completo.</p>
+          </div>
+          <span class="qtag"><span class="status-dot dot-danger"></span>Pasos 0–4</span>
+        </div>
+
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num">PASO 0<br>Pedido RUD</div>
+            <div class="step-body">
+              <strong>Origen del pedido y control de demanda contra el RUD</strong>
+              <p>Alcaldía o coordinación territorial registra el pedido vinculado a hogares damnificados en el <strong>RUD</strong> (Res. UNGRD 0765 arts. 9 y 15 · Ley 1523 art. 61 · Decreto 1379 arts. 8–9). Antes de apartar un peso, el motor cruza cantidad pedida contra familias registradas (ej. <em>500 colchonetas para 80 familias</em> → alerta <strong>Revisión</strong> previa a contratar).</p>
+              <div class="tag-row"><span class="qtag"><span class="status-dot dot-warn"></span>RUD vs. Pedido</span><span class="qtag">Pre-reserva</span></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">PASO 1<br>Proveedor</div>
+            <div class="step-body">
+              <strong>Banco de Proveedores + validación semántica CIIU</strong>
+              <p>Modelo de emergencia (Res. 075/2020 y Decreto 440/2020 art. 5): proveedores <span class="mono">precalificados</span> pasan ágilmente sin frenar la emergencia; un proveedor nuevo (<span class="mono">nuevo_en_revision</span>, ej. <em>Muebles &amp; Sillas del Pacífico SAS</em> cotizando techos en <em>Obra</em>) recibe <strong>Aviso</strong> y evaluación de <strong>Jev 1.14 (<span class="mono">Noul</span>)</strong> + historial en <strong>ClickHouse</strong>. Abre <strong>Revisión Humana</strong> con evidencia exacta sin descalificación ilegal automática.</p>
+              <div class="tag-row"><span class="qtag"><span class="status-dot dot-ok"></span>Banco Proveedores</span><span class="qtag"><span class="status-dot dot-agent"></span>Jev Noul</span><span class="qtag"><span class="status-dot dot-warn"></span>Revisión asesora</span></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">PASO 2<br>Tope Rubro</div>
+            <div class="step-body">
+              <strong>Bloqueo atómico, cascada de recorte y rescate simulado</strong>
+              <p>Pedido por $150M con $100M libres en <em>Agua</em> → <strong>PostgreSQL (<span class="mono">FOR UPDATE</span>) bloquea duro</strong> (aun en 2 clics simultáneos) y <strong>Sistema 2</strong> simula rescates válidos. Ante un recorte, la cascada drena primero <strong>Reserva</strong>, luego saldo libre de menor urgencia protegiendo pisos de <em>Agua, Alimentación y Salud</em>; si el cupo cae bajo lo ya comprometido, acepta el recorte, preserva contratos y pagos, muestra el faltante en <span class="mono">sin_respaldo</span> y activa <strong><span class="mono">DEFICIT_FREEZE</span></strong>. La plata nueva llena primero <span class="mono">sin_respaldo</span> y la cola de mayor urgencia.</p>
+              <div class="tag-row"><span class="qtag"><span class="status-dot dot-danger"></span>Bloqueo duro</span><span class="qtag"><span class="status-dot dot-agent"></span>Modo simulate</span><span class="qtag"><span class="status-dot dot-ok"></span>Cascada viva</span></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">PASO 3<br>Precio + PoD</div>
+            <div class="step-body">
+              <strong>Banda ClickHouse + constancia WhatsApp + entrega parcial + factura única</strong>
+              <p><strong>ClickHouse</strong> compara bienes uniformes por misma unidad (<span class="mono">p50/p75</span>, <span class="mono">n</span>, fecha) y responde <em>"sin referencia comparable"</em> en obras no uniformes. En campo, el receptor confirma <strong>24 de 30 colchonetas</strong> vía <strong>WhatsApp (Kapso)</strong> o vista móvil y sube foto (el <strong>agente Claude</strong> la lee y anota como asesor). Regla de entrega parcial: <strong>se paga únicamente lo recibido verificado (24/30) y se retiene la diferencia (6/30)</strong>, admitiendo anticipos pactados tipados (Manual Fondo Milagro arts. 54–55). Con triple cotejo completo bajo el techo y sin alertas, el pago sale solo; sobre el techo o con alerta firma el aprobador. Factura repetida falla duro en <strong><span class="mono">UNIQUE(workspace, nit, inv#, tipo)</span></strong>.</p>
+              <div class="tag-row"><span class="qtag"><span class="status-dot dot-warn"></span>ClickHouse p75</span><span class="qtag"><span class="status-dot dot-ok"></span>Paga 24 · Retiene 6</span><span class="qtag"><span class="status-dot dot-ok"></span>Kapso WhatsApp</span><span class="qtag"><span class="status-dot dot-danger"></span>Duplicado bloqueado</span></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">PASO 4<br>Cuadre</div>
+            <div class="step-body">
+              <strong>Cuadre al peso (10 rubros de norma) + Vista Ciudadana + Exportación</strong>
+              <p>Reconstruye desde la espina inmutable <span class="mono">Cupo · Apartado · Contratado · Pagado · Disponible · Sin respaldo</span> sobre los <strong>10 rubros de norma + Reserva</strong> (Manual UNGRD caps. 4, 6, 7, 8, 9 · Decreto 1379 art. 3 · Res. 0765/2026), agrupados visualmente en 5 frentes claros sin perder <em>Alimentación</em> ni <em>Ayuda No Alimentaria</em>. Incluye <strong>Vista Ciudadana</strong> pública de solo lectura (ODS 16.5), cajón <em>"Ver SQL ClickHouse"</em> con tiempo de servidor medido y descarga CSV/JSON.</p>
+              <div class="tag-row"><span class="qtag">10 Rubros + Reserva</span><span class="qtag">Vista Ciudadana</span><span class="qtag">SQL Inspector</span><span class="qtag">CSV / JSON</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: PERSONAS ==================== -->
+      <section class="panel" id="panel-personas" role="tabpanel">
+        <div class="sec-head">
+          <div>
+            <h2>Personas, Perfiles de Fondo y Límites de Autoridad</h2>
+            <p class="sec-desc">Un mismo motor con <strong>3 perfiles de norma</strong> (<strong>UNGRD/FNGRD</strong> emergencia, <strong>Fondo Milagro</strong> reconstrucción y <strong>PNUD POPP</strong> ejecución directa bajo Art. 32), pensado para cooperación técnica regional (ODS 16.5) y una planta que pasa de 260 a 60 personas (El Tiempo, 10 dic 2026).</p>
+          </div>
+          <span class="qtag">5 Vistas · 3 Perfiles</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-agent"></span>Ordenador + Paso 0 Territorial (<span class="mono">ordenador</span>)</h3>
+              <ul>
+                <li><strong>Canal:</strong> Mesa de Control Web (<span class="mono">@ui-sdk</span> + Better Auth).</li>
+                <li><strong>Permisos:</strong> Radica pedidos vinculados al <strong>RUD</strong> (Paso 0), consulta el <strong>Banco de Proveedores</strong>, asigna recursos dentro del tope y firma contratos; <strong>no</strong> firma excepciones sobre lo que él mismo solicitó.</li>
+                <li><strong>Valor:</strong> Las reglas del perfil activo (<span class="mono">UNGRD</span> / <span class="mono">Fondo Milagro</span> / <span class="mono">PNUD POPP</span>) aparecen con artículo exacto en cada alerta (<span class="mono">Bloqueo / Revisión / Aviso</span>).</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="qtag">Paso 0 RUD</span><span class="qtag">Banco Proveedores</span><span class="qtag">Better Auth</span></div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-danger"></span>Aprobador (<span class="mono">aprobador</span>)</h3>
+              <ul>
+                <li><strong>Canal:</strong> Mesa de Control Web (Better Auth).</li>
+                <li><strong>Permisos:</strong> Firma excepciones (precio, CIIU, RUD inflado, entrega parcial, anticipos arts. 54–55), pagos sobre el techo y traslados que levantan un <span class="mono">DEFICIT_FREEZE</span>; <strong>no</strong> radica pedidos.</li>
+                <li><strong>Regla dura:</strong> el núcleo responde <span class="mono">403</span> si quien firma es quien solicitó.</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="qtag">Firma Excepción</span><span class="qtag">Segregado</span></div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-ok"></span>Receptor Campo (<span class="mono">receptor</span>)</h3>
+              <ul>
+                <li><strong>Canal:</strong> WhatsApp vía <strong>Kapso</strong> (<span class="mono">+1 205-351-5343</span>) + enlace firmado <span class="mono">/recibido</span>.</li>
+                <li><strong>Permisos:</strong> Confirma cantidades recibidas (ej. 24/30) y sube foto; <strong>no</strong> toca cupos ni facturas.</li>
+                <li><strong>Acción:</strong> Su constancia activa la regla de pago sobre lo recibido y retención del faltante. El agente lee la foto y anota como asesor, sin liberar plata.</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="qtag">WhatsApp</span><span class="qtag">Paga 24 · Retiene 6</span></div>
+          </div>
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-warn"></span>Auditor y Ciudadano (<span class="mono">auditor</span> + vista pública)</h3>
+              <ul>
+                <li><strong>Canal:</strong> Cuadre en vivo + Inspector SQL ClickHouse + <strong>Vista Ciudadana</strong> pública de solo lectura (sin login) + Export CSV/JSON.</li>
+                <li><strong>Permisos:</strong> Audita los 10 rubros de norma, <span class="mono">sin_respaldo</span>, cada <span class="mono">user_id</span>, rol y firma; <strong>cero</strong> escritura sobre dinero (ODS 16.5).</li>
+                <li><strong>Demo (1 clic):</strong> El jurado alterna roles Better Auth, cambia de perfil (<span class="mono">UNGRD · Fondo Milagro · PNUD POPP</span>) y reinicia su workspace aislado.</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="qtag">Vista Ciudadana</span><span class="qtag">ODS 16.5</span><span class="qtag">Demo 1 Clic</span></div>
+          </div>
+        </div>
+
+        <div class="c-card">
+          <table>
+            <thead>
+              <tr><th>Acción</th><th>Agente (Jev + Sistema 2)</th><th>Núcleo (PostgreSQL)</th><th>Humano</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Evaluar CIIU, precio, foto, patrones</td><td><span class="qtag"><span class="status-dot dot-ok"></span>Solo asesora</span></td><td>Lee datos</td><td>Recibe evidencia</td></tr>
+              <tr><td>Pagar con triple cotejo bajo el techo</td><td><span class="qtag"><span class="status-dot dot-agent"></span>service_agent pide</span></td><td><span class="qtag"><span class="status-dot dot-ok"></span>Verifica y ejecuta</span></td><td>Supervisa tablero</td></tr>
+              <tr><td>Reservar, contratar o pagar sobre el techo</td><td>Prepara evidencia</td><td>Exige firma</td><td><span class="qtag"><span class="status-dot dot-warn"></span>Ordenador firma</span></td></tr>
+              <tr><td>Bloquear sobrecupo o factura repetida</td><td>Simula rescate</td><td><span class="qtag"><span class="status-dot dot-danger"></span>Bloqueo duro</span></td><td>No viola tope</td></tr>
+              <tr><td>Aprobar excepción (precio / CIIU / parcial)</td><td>Challenger objeta (P2)</td><td>Exige firma + motivo; <span class="mono">403</span> si firma quien solicitó</td><td><span class="qtag"><span class="status-dot dot-warn"></span>Aprobador firma</span></td></tr>
+              <tr><td>Confirmar constancia de recibido</td><td>Lee la foto y anota</td><td>Registra el tercer cotejo</td><td><span class="qtag"><span class="status-dot dot-ok"></span>Receptor firma</span></td></tr>
+              <tr><td>Levantar un <span class="mono">DEFICIT_FREEZE</span></td><td>Simula traslados</td><td>Exige traslado firmado</td><td>Aprobador firma el traslado</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="arch-note">
+          <span class="status-dot dot-agent" style="margin-top:6px;"></span>
+          <div><strong>Autodespacho acotado (decisión del 11 dic):</strong> el único paso sin firma humana es el pago que cumple todo esto a la vez: contrato firmado, factura única, constancia de recibido completa, dentro del tope del rubro, monto por debajo del techo del rubro, acumulado del proveedor en la ventana por debajo del mismo techo (anti-fraccionamiento) y cero alertas. Reservar y contratar siempre llevan firma. El valor del techo lo trae Juan Sebastián y el artículo del Manual que lo respalda lo trae Carlos P., antes del sábado 1 p. m.</div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 6: FEATURE MAP ==================== -->
+      <section class="panel" id="panel-features" role="tabpanel">
+        <div class="sec-head">
+          <div>
+            <h2>Mapa de Features · Plan de 24 Horas</h2>
+            <p class="sec-desc">Construcción desde cero arrancando el sábado a la 1:00 p. m., priorizada por peso en la rúbrica del jurado.</p>
+          </div>
+          <span class="qtag">Sáb 13:00 → Dom 13:00</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-danger"></span>P0 · Núcleo Innegociable (Sáb 13–17h)</h3>
+              <ul>
+                <li><strong>Ontología + Better Auth + Postgres ACID:</strong> <strong>10 rubros de norma + Reserva</strong> (agrupados en 5 frentes visuales), <strong>3 perfiles de fondo</strong> (<span class="mono">UNGRD/FNGRD</span> · <span class="mono">Fondo Milagro</span> · <span class="mono">PNUD POPP</span>), cascada de recorte + <span class="mono">DEFICIT_FREEZE</span> con <span class="mono">sin_respaldo</span>, Paso 0 RUD, Banco de Proveedores, 3 niveles de alerta (<span class="mono">Bloqueo / Revisión / Aviso</span>) y roles Better Auth segregados.</li>
+                <li><strong>Factura Única + PoD:</strong> <span class="mono">UNIQUE(workspace, nit, inv#, tipo)</span>, <span class="mono">idempotencyKey</span> y regla de entrega parcial (paga 24/30, retiene 6/30 + anticipos arts. 54–55).</li>
+                <li><strong>Mesa de Control Web (@ui-sdk) + Vista Ciudadana:</strong> acceso demo 1 clic por rol, selector de perfil, Vista Ciudadana pública de solo lectura y despliegue Railway.</li>
+                <li><strong>Compuertas:</strong> 16:00, un tope bloquea con 50 reservas en paralelo (entra solo una); 19:00, flujo completo en la URL pública solo con PostgreSQL.</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="qtag">Better Auth</span><span class="qtag">10 Rubros</span><span class="qtag">Railway</span></div>
+          </div>
+
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-agent"></span>P1 · Cerebros, ClickHouse y WhatsApp (Sáb 17–23h)</h3>
+              <ul>
+                <li><strong>ClickHouse Cloud:</strong> bandas <span class="mono">p50/p75/n</span>, barridos de fraccionamiento y cajón <em>"Ver SQL"</em> con el tiempo de servidor medido.</li>
+                <li><strong>TypeSafe Jev 1.14 (solo texto):</strong> <span class="mono">Noul</span> CIIU, <span class="mono">Choice + Companion Noul</span> catálogo y umbral por pregunta, tras una prueba de 15 minutos con nuestra llave.</li>
+                <li><strong>Agente Claude + Kapso:</strong> lectura de fotos, motivos de cada alerta y rescates en modo <span class="mono">simulate</span>; WhatsApp en vivo en <span class="mono">+1 205-351-5343</span> con webhook nuevo el sábado.</li>
+                <li><strong>Autodespacho acotado:</strong> pago con triple cotejo bajo el techo, con acumulado por proveedor en PostgreSQL; sin ese acumulado no se enciende.</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="qtag">Jev 1.14</span><span class="qtag">ClickHouse</span><span class="qtag">Kapso</span></div>
+          </div>
+
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-ok"></span>P2 · Blindaje, Pruebas y Video (Dom 00–12:30)</h3>
+              <ul>
+                <li><strong>Suite adversarial (Juan Carlos T1–T15):</strong> concurrencia en topes, factura duplicada cambiando $1, recorte con déficit, segregación de roles y cobertura del Monitor Activo.</li>
+                <li><strong>Congelación (08:00, como en el plan de Juan Carlos) y Video (10:30):</strong> prueba en incógnito sobre la URL pública en Railway, grabación en vivo de 115 s sin humo y entrega antes de las 12:30.</li>
+                <li><strong>Extras, solo con el núcleo ya desplegado:</strong> precios SECOP vía Croma, Challenger y estilo Liquid Glass + WebMCP. WebMCP exige un flag de Chromium, así que solo se muestra en el video.</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="qtag">QA T1–T15</span><span class="qtag">Video 115 s</span></div>
+          </div>
+
+          <div class="c-subcard">
+            <div>
+              <h3><span class="status-dot dot-warn"></span>Anti-Scope (Cortado Explícito)</h3>
+              <ul>
+                <li><strong>Cero APIs externas en ruta crítica:</strong> sin Croma vivo obligatorio, sin SIIF/Quantum/DIAN en línea ni scraping SECOP durante la demo.</li>
+                <li><strong>Sin bloat ni teatro:</strong> sin SSO/LDAP empresarial ni verificación por correo bloqueante para el jurado, sin GPS, QR ni modo sin conexión, sin empresas reales nombradas, sin Images ni Box de Jev, sin plantillas proactivas de WhatsApp y sin servidor MCP aparte.</li>
+                <li><strong>Sin cifras sin medir:</strong> latencias y porcentajes solo aparecen cuando salen de una medición del sábado.</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="qtag">Disciplina 24h</span><span class="qtag">Ruta crítica local</span></div>
+          </div>
+        </div>
+
+        <div class="c-card">
+          <div class="sec-head" style="margin-bottom: 8px;">
+            <div>
+              <h2 style="font-size: 13.6px;">Decisiones del 11 de diciembre (actualizado con aportes de Juan Carlos)</h2>
+              <p class="sec-desc">Lo que quedó cerrado hoy entre el equipo, incorporando los 6 puntos con fuente normativa y el encuadre de 3 perfiles PNUD.</p>
+            </div>
+            <span class="qtag">11 Decisiones</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th style="width: 17%;">Tema</th><th style="width: 45%;">Qué queda</th><th style="width: 38%;">Qué cambia y frente a qué</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Papel de la IA</strong></td><td>Las reglas deciden; la IA explica y señala. Un solo paso sale sin firma: el pago con triple cotejo bajo un techo.</td><td>Alineado con el plan de Juan Carlos: el pago automático lo ejecuta una regla, nunca un juicio libre de IA.</td></tr>
+              <tr><td><strong>Perfiles PNUD</strong></td><td>Un motor con 3 perfiles de norma: <span class="mono">UNGRD/FNGRD</span>, <span class="mono">Fondo Milagro</span> y <span class="mono">PNUD POPP</span> (Art. 32 prelación cooperantes). Cooperación técnica regional (ODS 16.5).</td><td>Incorporado de la nota de Juan Carlos: la ontología cambia las citas y reglas por ejecutor sin multiplicar el código.</td></tr>
+              <tr><td><strong>Rubros y alertas</strong></td><td><strong>10 rubros de norma + Reserva</strong> (agrupados visualmente en 5 frentes) y <strong>3 niveles de alerta</strong> (<span class="mono">Bloqueo / Revisión / Aviso</span>) + <strong>Vista Ciudadana</strong> solo lectura.</td><td>Recuperados de Juan Carlos: vuelve <em>Alimentación</em> y <em>Ayuda No Alimentaria</em> (caso 24/30) como filas de datos sin añadir complejidad.</td></tr>
+              <tr><td><strong>Paso 0 + Proveedores</strong></td><td>Paso 0 cruza pedido contra <strong>RUD</strong> (Res. 0765 arts. 9 y 15). <strong>Banco de Proveedores</strong> (<span class="mono">precalificado</span> vs. <span class="mono">nuevo_en_revision</span>, Res. 075/2020 y Dto. 440 art. 5).</td><td>Recuperados de Juan Carlos: un atributo en proveedor y un chequeo de ratio antes de apartar cupo.</td></tr>
+              <tr><td><strong>Cascada de recorte</strong></td><td>1) Reserva → 2) Libre de menor urgencia protegiendo pisos de <em>Agua, Alimentación y Salud</em> → faltante a <span class="mono">sin_respaldo</span> + <span class="mono">DEFICIT_FREEZE</span>. Plata nueva llena primero <span class="mono">sin_respaldo</span> y cola urgente.</td><td>Línea base lista para que Juan Sebastián valide/ajuste el ejemplo al peso en vez de empezar de cero.</td></tr>
+              <tr><td><strong>Entrega parcial</strong></td><td>Se paga únicamente lo recibido verificado (24/30) y se retiene la diferencia (6/30); admite anticipos pactados tipados (arts. 54–55).</td><td>Alineado explícitamente con Juan Carlos y el Manual del Fondo Milagro.</td></tr>
+              <tr><td><strong>WhatsApp</strong></td><td>En vivo sobre <span class="mono">+1 205-351-5343</span>. Webhook anterior desactivado el 11 dic; el del hackathon se crea el sábado.</td><td>Número productivo dedicado listo para constancias en campo.</td></tr>
+              <tr><td><strong>Roles</strong></td><td>Better Auth desde la primera hora, con aprobador separado de quien solicita + Vista Ciudadana sin login.</td><td>Segregación real verificada en servidor + 1 clic por rol para el jurado.</td></tr>
+              <tr><td><strong>Capa de acciones</strong></td><td>Ontología declarativa, con salvaguarda a las 16:00.</td><td>Mismo contrato de 4 rutas; salida de emergencia si se atrasa el intérprete.</td></tr>
+              <tr><td><strong>Fotos y modelo</strong></td><td>Jev solo sobre texto. Fotos leídas por agente Claude (API Anthropic, llave con tope de gasto), solo asesor.</td><td>Eliminada dependencia de Jev Box (no listo para producción).</td></tr>
+              <tr><td><strong>Cupo 6:45 p. m.</strong></td><td><strong>Juan Carlos confirmado como titular</strong> para Reconstrucción a las 6:45 p. m. (Plan B: Empleabilidad); se pide suplente en el grupo.</td><td>Resuelto por Juan Carlos hoy en el grupo.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="c-card">
+          <div class="sec-head" style="margin-bottom: 8px;">
+            <div>
+              <h2 style="font-size: 13.6px;">Contratos que se congelan el sábado de 13:00 a 13:45</h2>
+              <p class="sec-desc">Lo que todavía no está definido. Lo que traen Juan Sebastián, Carlos P. y Juan Carlos llega en prosa antes de la 1 p. m.; no es código.</p>
+            </div>
+            <span class="qtag">12 Contratos</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th style="width: 22%;">Contrato</th><th style="width: 56%;">Qué hay que definir</th><th style="width: 22%;">Quién lo trae</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Cascada de recorte y adición</strong></td><td>Validar la cascada base (Reserva → menor urgencia → pisos Agua/Alimentación/Salud → <span class="mono">sin_respaldo</span>) con un ejemplo al peso exacto.</td><td>Juan Sebastián</td></tr>
+              <tr><td><strong>Techo de autodespacho</strong></td><td>Valor por rubro, ventana del acumulado por proveedor y artículo del Manual que lo respalda (por perfil: UNGRD / Fondo Milagro / POPP).</td><td>Juan Sebastián y Carlos P.</td></tr>
+              <tr><td><strong>Anclaje normativo</strong></td><td>Qué artículo del Manual del Fondo Milagro, Res. 0765 o PNUD POPP respalda cada control.</td><td>Carlos P. y Juan Carlos</td></tr>
+              <tr><td><strong>Resultados esperados</strong></td><td>Resultado esperado de T1–T15 sobre los 10 rubros de norma + Reserva (incluye Paso 0 RUD y entrega 24/30).</td><td>Juan Carlos</td></tr>
+              <tr><td><strong>Duplicado parecido</strong></td><td>Casos del nivel de revisión: mismo NIT, monto y fecha cercana abren revisión, no bloqueo.</td><td>Juan Carlos</td></tr>
+              <tr><td><strong>Bandas de precio</strong></td><td><span class="mono">n</span> mínimo, niveles y cuándo se responde sin referencia comparable.</td><td>Juan Sebastián y Carlos E.</td></tr>
+              <tr><td><strong>Lista de acciones</strong></td><td>Identificadores, entradas, sobre de resultado, códigos de error e <span class="mono">idempotencyKey</span>.</td><td>Carlos E.</td></tr>
+              <tr><td><strong>Workspace</strong></td><td><span class="mono">workspace_id</span> propio, distinto de la sesión de Better Auth; 4 usuarios semilla por workspace; Reiniciar y expiración.</td><td>Carlos E.</td></tr>
+              <tr><td><strong>Umbrales de Jev</strong></td><td>Por pregunta, sobre probabilidad y con el número de opciones declarado; tiempo límite que manda a revisión.</td><td>Carlos E., tras la prueba de 15 min</td></tr>
+              <tr><td><strong>WhatsApp</strong></td><td>Teléfono ligado a un workspace en el primer mensaje; respuestas dentro de 24 h; sobre nativo de Kapso v2 con firma HMAC; cuota de 2.000 mensajes al mes.</td><td>Carlos E.</td></tr>
+              <tr><td><strong>Agente Claude</strong></td><td>Modelo, tope de gasto, tiempo límite y dónde viven las fotos (<span class="mono">evidence_blob</span>).</td><td>Carlos E.</td></tr>
+              <tr><td><strong>PostgreSQL a ClickHouse</strong></td><td>Bandeja de salida con inserción por lotes y <span class="mono">workspace_id</span>; Reiniciar filtra por workspace en vez de borrar.</td><td>Carlos E.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('atlasRoot');
+  var btnLight = document.getElementById('btnLight');
+  var btnDark = document.getElementById('btnDark');
+
+  function syncModeButtons() {
+    var mode = root.getAttribute('data-mode');
+    if (!mode) {
+      mode = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    btnLight.setAttribute('aria-pressed', mode === 'light' ? 'true' : 'false');
+    btnDark.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+    if (document.body.dataset.standalone === '1') {
+      document.body.style.background = mode === 'dark' ? '#09090b' : '#fdfcfc';
+    }
+  }
+  btnLight.addEventListener('click', function () { root.setAttribute('data-mode', 'light'); syncModeButtons(); });
+  btnDark.addEventListener('click', function () { root.setAttribute('data-mode', 'dark'); syncModeButtons(); });
+  syncModeButtons();
+
+  var btns = document.querySelectorAll('.tab-btn');
+  var panels = document.querySelectorAll('.panel');
+  function selectTab(id) {
+    btns.forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === id ? 'true' : 'false'); });
+    panels.forEach(function (p) { p.classList.toggle('active', p.id === 'panel-' + id); });
+  }
+  btns.forEach(function (btn) {
+    btn.addEventListener('click', function () { selectTab(btn.getAttribute('data-tab')); });
+  });
+  document.querySelectorAll('[data-jump]').forEach(function (el) {
+    el.addEventListener('click', function () { selectTab(el.getAttribute('data-jump')); });
+  });
+})();
+</script>
+</body>
+</html>
