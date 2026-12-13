@@ -320,3 +320,22 @@ test("sanearContratos retiene nombres con número de documento y conserva Constr
   expect(res.contratos[0].proveedor.nombre).toBe("Persona natural");
   expect(res.contratos[1].proveedor.nombre).toBe("Constructora 2020 SAS");
 });
+
+test("sanearContratos asigna ordinal opaco cuando existe esPersonaJuridica: false en raíz pese a pertenecer a RUES", () => {
+  const res = sanearContratos(
+    [
+      {
+        id: "CO1.PCCNTR.NEG1",
+        proveedor: {
+          id: "900123456",
+          tipo: "juridica",
+          tipoDocumento: "NIT",
+          esPersonaJuridica: false,
+        },
+      },
+    ],
+    new Set(["900123456"]),
+  );
+  expect(res.reemplazados).toBe(1);
+  expect(res.contratos[0].proveedor.id).toBe("persona-1");
+});

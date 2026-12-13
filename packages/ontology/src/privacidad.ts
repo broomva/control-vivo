@@ -165,6 +165,8 @@ export function normalizarNitPublico(valor: string | undefined): string | null {
 }
 
 const CLAVE_TIPO_DOCUMENTO = /tipo.?doc|document.?type|tipo.?identificacion/i;
+const CLAVE_ES_JURIDICA = /^es_?persona_?juridica$/i;
+const CLAVE_TIPO_PERSONA = /^tipo_?persona$/i;
 
 function normalizarTipoDocumentoNit(valor: unknown): boolean {
   if (typeof valor !== "string") return false;
@@ -176,11 +178,25 @@ function normalizarTipoDocumentoNit(valor: unknown): boolean {
   return limpio === "NIT";
 }
 
-function recolectarMarcadoresDocumento(
+interface EvidenciaRecolectada {
+  documentos: unknown[];
+  esJuridica: unknown[];
+  tiposPersona: unknown[];
+  tipos: unknown[];
+  clasificaciones: unknown[];
+}
+
+function recolectarEvidenciaProveedor(
   raiz: unknown,
   profundidadMax = 3,
-): unknown[] {
-  const marcadores: unknown[] = [];
+): EvidenciaRecolectada {
+  const salida: EvidenciaRecolectada = {
+    documentos: [],
+    esJuridica: [],
+    tiposPersona: [],
+    tipos: [],
+    clasificaciones: [],
+  };
   const visitados = new WeakSet<object>();
 
   function recorrer(nodo: unknown, profundidad: number) {
@@ -198,8 +214,12 @@ function recolectarMarcadoresDocumento(
     for (const [clave, valor] of Object.entries(
       nodo as Record<string, unknown>,
     )) {
-      if (CLAVE_TIPO_DOCUMENTO.test(clave) && valor !== undefined) {
-        marcadores.push(valor);
+      if (valor !== undefined) {
+        if (CLAVE_TIPO_DOCUMENTO.test(clave)) salida.documentos.push(valor);
+        if (CLAVE_ES_JURIDICA.test(clave)) salida.esJuridica.push(valor);
+        if (CLAVE_TIPO_PERSONA.test(clave)) salida.tiposPersona.push(valor);
+        if (clave === "tipo") salida.tipos.push(valor);
+        if (clave === "clasificacion") salida.clasificaciones.push(valor);
       }
       if (
         profundidad < profundidadMax &&
@@ -212,32 +232,16 @@ function recolectarMarcadoresDocumento(
   }
 
   recorrer(raiz, 0);
-  return marcadores;
-}
-
-function esClasificacionJuridica(valor: unknown): boolean {
-  return valor === undefined || valor === "juridica_verificada";
-}
-
-function elegirMarcador<T>(
-  valores: readonly unknown[],
-  esValido: (valor: unknown) => boolean,
-): T | undefined {
-  let valido: unknown;
-  for (const valor of valores) {
-    if (valor === undefined) continue;
-    if (!esValido(valor)) return valor as T;
-    valido = valor;
-  }
-  return valido as T | undefined;
+  return salida;
 }
 
 /**
  * Predicado único compartido entre el saneador de instantáneas y la exportación
- * OCDS: recorre el proveedor hasta profundidad 3 recolectando toda clave de tipo
- * de documento (`/tipo.?doc|document.?type|tipo.?identificacion/i`), falla
- * cerrado si no existe al menos un marcador o si alguno no normaliza a `NIT`,
- * y exige que la evidencia RUES y de persona jurídica se cumpla.
+ * OCDS: recorre el proveedor hasta profundidad 3 recolectando toda evidencia de
+ * tipo de documento, tipo de persona, clasificación y `esPersonaJuridica`. Falla
+ * cerrado ante cualquier marcador negativo o contradictorio en raíz o anidado
+ * (incluso si el NIT figura en RUES), exige al menos un marcador de documento
+ * normalizable a `NIT` y requiere evidencia RUES cuando se suministra el conjunto.
  */
 export function esProveedorJuridicoVerificado(
   proveedor: ProveedorVerificable,
@@ -256,47 +260,36 @@ export function esProveedorJuridicoVerificado(
     return false;
   }
 
-  const marcadores = recolectarMarcadoresDocumento(proveedor, 3);
+  const evidencia = recolectarEvidenciaProveedor(proveedor, 3);
   if (
-    marcadores.length === 0 ||
-    !marcadores.every(normalizarTipoDocumentoNit)
+    evidencia.documentos.length === 0 ||
+    !evidencia.documentos.every(normalizarTipoDocumentoNit)
   ) {
+    return false;
+  }
+  if (evidencia.esJuridica.some((v) => v !== true)) return false;
+  if (evidencia.tiposPersona.some((v) => v !== "juridica")) return false;
+  if (evidencia.tipos.some((v) => v !== "juridica")) return false;
+  if (evidencia.clasificaciones.some((v) => v !== "juridica_verificada")) {
     return false;
   }
 
   const extra =
     (proveedor.verificacion as Record<string, unknown> | null | undefined) ??
     {};
-  const clasificacion = elegirMarcador(
-    [proveedor.clasificacion, extra.clasificacion],
-    esClasificacionJuridica,
-  );
-  const evidencia: Record<string, unknown> = {
-    ...extra,
-    tipoDocumento: "NIT",
-    tipo_documento: "NIT",
-    document_type: "NIT",
-    tipoPersona:
-      extra.tipoPersona !== undefined && extra.tipoPersona !== "juridica"
-        ? extra.tipoPersona
-        : proveedor.tipo,
-    tipo:
-      extra.tipo !== undefined && extra.tipo !== "juridica"
-        ? extra.tipo
-        : proveedor.tipo,
-    ...(clasificacion !== undefined ? { clasificacion } : {}),
-    esPersonaJuridica:
-      "esPersonaJuridica" in extra &&
-      extra.esPersonaJuridica !== undefined &&
-      extra.esPersonaJuridica !== true
-        ? extra.esPersonaJuridica
-        : enRegistroVerificado,
-  };
   return esPersonaJuridica({
     clase: "proveedor",
     id: proveedor.id,
     nombre: proveedor.nombre ?? "",
-    verificacion: evidencia,
+    verificacion: {
+      ...extra,
+      tipoDocumento: "NIT",
+      tipo_documento: "NIT",
+      document_type: "NIT",
+      tipoPersona: proveedor.tipo,
+      tipo: proveedor.tipo,
+      esPersonaJuridica: enRegistroVerificado,
+    },
   });
 }
 

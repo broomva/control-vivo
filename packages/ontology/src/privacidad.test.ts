@@ -506,3 +506,93 @@ test("esProveedorJuridicoVerificado exige al menos un marcador NIT y falla cerra
     ),
   ).toBe(false);
 });
+
+test("esProveedorJuridicoVerificado falla cerrado ante cualquier marcador negativo en raíz o anidado pese a pertenecer al registro", () => {
+  const rues = new Set(["900123456"]);
+  // Reproducción exacta del hallazgo: esPersonaJuridica: false en raíz
+  expect(
+    esProveedorJuridicoVerificado(
+      {
+        id: "900123456",
+        tipo: "juridica",
+        tipoDocumento: "NIT",
+        esPersonaJuridica: false,
+      },
+      rues,
+    ),
+  ).toBe(false);
+
+  // Marcadores negativos anidados y contradictorios en tipo / tipoPersona / clasificacion / tipoDocumento
+  const contradictorios = [
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { esPersonaJuridica: false },
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { fuente: { esPersonaJuridica: false } },
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      es_persona_juridica: false,
+    },
+    {
+      id: "900123456",
+      tipo: "natural",
+      tipoDocumento: "NIT",
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoPersona: "natural",
+      tipoDocumento: "NIT",
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { tipo: "natural" },
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { tipoPersona: "natural" },
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "CC",
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { fuente: { clasificacion: "no_verificada" } },
+    },
+  ];
+  for (const registro of contradictorios) {
+    expect([registro, esProveedorJuridicoVerificado(registro, rues)]).toEqual([
+      registro,
+      false,
+    ]);
+  }
+
+  // Sin contradicciones + miembro del registro -> verificado
+  expect(
+    esProveedorJuridicoVerificado(
+      {
+        id: "900123456",
+        tipo: "juridica",
+        tipoDocumento: "NIT",
+      },
+      rues,
+    ),
+  ).toBe(true);
+});
