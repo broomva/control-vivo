@@ -34,6 +34,12 @@ for (const q of ["", "   ", "CALIMA", " CALIMA ", ["CALIMA", "PEREIRA"]]) {
     );
     const consulta = (Array.isArray(q) ? q[0] : q).trim();
     const esperados = consulta ? calima : contratos;
+    expect(html).toContain(
+      `Totales del corte completo · ${contratos.length} contratos`,
+    );
+    expect(html).toContain(
+      "La búsqueda de «sismo» o «terremoto» en el texto puede incluir contratos ajenos a la emergencia.",
+    );
     expect(html.indexOf('id="expedientes"') < html.indexOf('id="dinero"')).toBe(
       Boolean(consulta),
     );

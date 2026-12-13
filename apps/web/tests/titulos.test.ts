@@ -17,12 +17,15 @@ const RUTAS_TITULO_ESTATICO = [
   "mesa/espina/page.tsx",
 ] as const;
 
-const RUTAS_TITULO_DINAMICO = ["constancia/[actorId]/page.tsx"] as const;
+const RUTAS_TITULO_DINAMICO = [
+  "page.tsx",
+  "constancia/[actorId]/page.tsx",
+] as const;
 
 function extraerTituloEstatico(archivoRelativo: string): string | null {
   const fuente = readFileSync(join(APP_DIR, archivoRelativo), "utf8");
   const coincidencia = fuente.match(
-    /export const metadata(?:\s*:\s*Metadata)?\s*=\s*\{[\s\S]*?title:\s*(["'`])([\s\S]*?)\1/,
+    /export (?:const metadata(?:\s*:\s*Metadata)?\s*=\s*\{|async function generateMetadata\(\))[\s\S]*?title:\s*(["'`])([\s\S]*?)\1/,
   );
   return coincidencia ? coincidencia[2].trim() : null;
 }
@@ -50,4 +53,24 @@ describe("títulos de página en apps/web/app", () => {
       expect(fuente).toContain("export async function generateMetadata");
     }
   });
+});
+
+test("la descripción y la vista previa de portada identifican la selección de SECOP II", async () => {
+  const { generateMetadata } = await import("../app/page");
+  const { instantanea } = await import("../lib/atlas/instantanea");
+  const cwd = process.cwd();
+  try {
+    process.chdir(join(APP_DIR, ".."));
+    const datos = await instantanea();
+    if (!datos) throw new Error("Falta la instantánea del Atlas");
+    const cantidad = datos.contratos.filter(
+      (c) => c.plataforma !== "secop_i",
+    ).length;
+    const metadata = await generateMetadata();
+    const alcance = `${cantidad} contratos que mencionan «sismo» o «terremoto» en SECOP`;
+    expect(metadata.description).toBe(alcance);
+    expect(metadata.openGraph?.description).toBe(alcance);
+  } finally {
+    process.chdir(cwd);
+  }
 });

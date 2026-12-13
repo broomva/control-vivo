@@ -121,6 +121,11 @@
 .mv-cabecera p {
   margin-bottom: 7px;
 }
+.mv-cabecera .mv-intro {
+  font: inherit;
+  margin: 10px 0 0;
+  max-width: 64ch;
+}
 .mv-lecturas {
   align-items: flex-end;
   flex-direction: column;

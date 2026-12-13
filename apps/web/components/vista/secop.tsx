@@ -36,6 +36,11 @@ export async function VistaSecop({
       <div>
         <p>{fuenteCorte(datos)}</p>
         <h1>Contratos publicados en SECOP</h1>
+        <p className="mv-intro">
+          Consulta quién contrató, con quién y cuánto se ha pagado. La búsqueda
+          de «sismo» o «terremoto» en el texto puede incluir contratos ajenos a
+          la emergencia.
+        </p>
       </div>
     </header>
   );

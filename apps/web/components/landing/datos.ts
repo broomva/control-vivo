@@ -35,6 +35,7 @@ function leerAlbergue(datos: Sismo, contratos: ContratoSecop[]) {
       registro && empresa?.estadoMatricula === "ACTIVA"
         ? {
             fuente: ficha(registro.id),
+            corte: datos.meta.corteDatos.slice(0, 10),
             sinSenales: empresa.senales.length === 0,
           }
         : null,
@@ -112,5 +113,11 @@ export function resumirCorte(datos: Sismo | null) {
   };
 }
 export type Corte = ReturnType<typeof resumirCorte>;
+
+export function alcanceSecop(corte: Corte) {
+  return corte
+    ? `${corte.cantidad} contratos que mencionan «sismo» o «terremoto» en SECOP`
+    : "Contratos que mencionan «sismo» o «terremoto» en SECOP";
+}
 
 export type Albergue = NonNullable<Corte>["albergue"];

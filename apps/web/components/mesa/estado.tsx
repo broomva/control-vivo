@@ -30,6 +30,9 @@ export function Estado({ datos, fuente }: { datos: Sismo; fuente: string }) {
     >
       <div className="mv-principal">
         <h2 id="mv-dinero">¿Cuánto se contrató?</h2>
+        <p className="text-sm font-semibold">
+          Totales del corte completo · {datos.meta.totales.contratos} contratos
+        </p>
         <strong className="mv-total">
           {etapas[0].valor === null ? "Sin reporte" : cop(etapas[0].valor)}
         </strong>
