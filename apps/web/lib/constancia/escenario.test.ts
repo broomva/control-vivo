@@ -15,8 +15,8 @@ import {
   type BaseDePrueba,
   llaveDePrueba,
   prepararBaseDePrueba,
-} from "../../packages/kernel/src/pruebas";
-import { correrEscenario } from "../../scripts/demo/escenario";
+} from "../../../../packages/kernel/src/pruebas";
+import { correrEscenario } from "../../../../scripts/demo/escenario";
 import { WORKSPACE_DEMO } from "../sesion";
 import { construirSeguimiento } from ".";
 
@@ -132,7 +132,7 @@ async function pedir(
   }
 }
 
-const RAIZ = join(import.meta.dir, "..", "..");
+const RAIZ = join(import.meta.dir, "../../../..");
 
 describe("constancia y seguimiento sobre el escenario de demostración", () => {
   let base: BaseDePrueba;

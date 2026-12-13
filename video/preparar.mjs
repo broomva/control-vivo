@@ -18,7 +18,8 @@ mkdirSync(inputs, { recursive: true });
 const out = mkdtempSync(join(base, "corte-"));
 console.log(out);
 const read = (path) => readFileSync(path, "utf8");
-const data = (name) => JSON.parse(read(`../public/datos/sismo/${name}.json`));
+const data = (name) =>
+  JSON.parse(read(`../apps/web/public/datos/sismo/${name}.json`));
 const { filtro, totales, corteDatos, fuentes } = data("meta");
 const inicio = filtro.match(/fecha_de_firma\s*>=\s*'(\d{4}-\d{2}-\d{2})/)?.[1];
 const date = (iso) =>
@@ -94,7 +95,7 @@ if (process.argv.includes("--final") && missing.length)
   throw Error("Faltan capturas");
 // En una rama anterior a la integración del Atlas, leer su geometría desde main.
 function geo(name) {
-  const file = `public/geo/${name}.json`;
+  const file = `apps/web/public/geo/${name}.json`;
   if (existsSync(`../${file}`)) return JSON.parse(read(`../${file}`));
   try {
     return JSON.parse(

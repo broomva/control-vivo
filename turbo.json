@@ -1,0 +1,96 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [
+    ".env",
+    ".env.local",
+    ".env.production",
+    ".env.production.local",
+    "bunfig.toml"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/*/src/**",
+        "$TURBO_ROOT$/packages/kernel/scripts/**",
+        "$TURBO_ROOT$/scripts/**/*.ts",
+        "$TURBO_ROOT$/apps/agente/agent/lib/cliente.ts",
+        ".env*"
+      ],
+      "outputs": [".next/**", "!.next/cache/**"],
+      "env": [
+        "BETTER_AUTH_*",
+        "CI",
+        "CLICKHOUSE_*",
+        "CONTROL_VIVO_*",
+        "CROMA_API_KEY",
+        "DATABASE_URL",
+        "DATABASE_URL_UNPOOLED",
+        "NEXT_PUBLIC_*",
+        "NODE_ENV",
+        "VERCEL",
+        "VERCEL_ENV",
+        "VERCEL_URL"
+      ]
+    },
+    "agente#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": [".output/**", ".eve/**", ".vercel/output/**"],
+      "env": ["ANTHROPIC_API_KEY", "CONTROL_VIVO_*", "NODE_ENV", "VERCEL*"]
+    },
+    "//#lint": {
+      "cache": false,
+      "outputs": []
+    },
+    "check": {
+      "dependsOn": ["^check", "//#lint"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/*/src/**",
+        "$TURBO_ROOT$/packages/kernel/scripts/**",
+        "$TURBO_ROOT$/scripts/**/*.ts",
+        "$TURBO_ROOT$/apps/agente/agent/lib/cliente.ts"
+      ],
+      "outputs": [".next/types/**", "next-env.d.ts"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "outputs": [],
+      "passThroughEnv": [
+        "BETTER_AUTH_*",
+        "CI",
+        "CLICKHOUSE_*",
+        "CONTROL_VIVO_*",
+        "CROMA_API_KEY",
+        "DATABASE_URL",
+        "DATABASE_URL_UNPOOLED",
+        "NEXT_PUBLIC_*",
+        "NODE_ENV",
+        "VERCEL",
+        "VERCEL_ENV",
+        "VERCEL_URL"
+      ]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "BETTER_AUTH_*",
+        "CI",
+        "CLICKHOUSE_*",
+        "CONTROL_VIVO_*",
+        "CROMA_API_KEY",
+        "DATABASE_URL",
+        "DATABASE_URL_UNPOOLED",
+        "NEXT_PUBLIC_*",
+        "NODE_ENV",
+        "VERCEL",
+        "VERCEL_ENV",
+        "VERCEL_URL"
+      ]
+    }
+  }
+}
