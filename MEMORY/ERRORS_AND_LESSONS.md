@@ -8,7 +8,7 @@ Los errores resueltos no se borran. Antes de repetir una estrategia, revisa aqu�
 
 - **Problema:** desde el sandbox, `git fetch`, `git push` y `ls-remote` fallan con "HTTP 403 from proxy after CONNECT". `web_fetch` a github.com también está bloqueado.
 - **Causa:** la lista de destinos permitidos del sandbox está vacía.
-- **Solución:** Claude puede hacer commits locales en el clone, pero el push lo hace el agente de Windows o Carlos Parra a mano.
+- **Solución:** Claude puede hacer commits locales en el clone, pero el push lo hace el agente de Windows o un integrante del equipo desde la terminal.
 - **Evitar:** no prometer "ya está en GitHub" si el push lo hizo el sandbox. Verifícalo en `sync-agent.log` o en GitHub.
 - **Estado:** vigente.
 
@@ -26,7 +26,7 @@ Los errores resueltos no se borran. Antes de repetir una estrategia, revisa aqu�
 - **Causa:** desconocida. Puede que la tarea "ControlVivoSync" no se haya reiniciado tras actualizar a la v2, o que el equipo se suspendiera.
 - **Solución propuesta:** ejecutar `control-vivo-sync\reiniciar-agente.ps1` y comprobar que el log diga "(v2)".
 - **Evitar:** dar por hecho que el agente está corriendo. Antes de afirmarlo, mira la última línea del log.
-- **Resolución (2026-12-12 19:44):** se ejecutó `reiniciar-agente.ps1` y el log dice "Agente iniciado (v2)". La causa del bloqueo fue que el primer push del agente, que corre oculto, quedó esperando el inicio de sesión de GitHub, y la cuenta `carlosfelipeparrarojas-dev` aún no era colaboradora (error 403). Se hizo un `git push` manual, se aceptó la invitación al repositorio y se reinició el agente. También se corrigió la codificación UTF-8 de `actualizaciones.md`.
+- **Resolución (2026-12-12 19:44):** se ejecutó `reiniciar-agente.ps1` y el log dice "Agente iniciado (v2)". La causa del bloqueo fue que el primer push del agente, que corre oculto, quedó esperando el inicio de sesión de GitHub, y la cuenta nueva aún no era colaboradora (error 403). Se hizo un `git push` manual, se aceptó la invitación al repositorio y se reinició el agente. También se corrigió la codificación UTF-8 de `actualizaciones.md`.
 - **Lección:** el primer push de una cuenta nueva hay que hacerlo a mano en una terminal visible.
 - **Estado:** resuelto.
 
@@ -46,7 +46,7 @@ Los errores resueltos no se borran. Antes de repetir una estrategia, revisa aqu�
 
 ## E-06 · El Fondo Milagro y el NIT compartido
 
-- **Problema:** el NIT 830054060 pertenece al "PA Fondo Milagro" y también al "PA Fondo para la Vida y la Biodiversidad".
+- **Problema:** dos patrimonios autónomos de la misma fiduciaria comparten NIT.
 - **Solución:** filtrar por descripción. Para los procesos del Fondo, usar `secop_processes_search`, no la búsqueda de contratos.
 - **Evitar:** contar un proveedor o una entidad solo por NIT cuando es un patrimonio autónomo de fiduciaria.
 - **Estado:** vigente.
