@@ -27,7 +27,7 @@ Sin equivalente en OCP, aportes propios de Control Vivo: `CUPO_EXCEDIDO` (el cup
 
 ## 2. Los mismos indicadores sobre los contratos reales del sismo
 
-Cálculos sobre el corte de SECOP II del Atlas (`apps/web/public/datos/sismo/`, corte del 12 dic 2026, `main` `5c25cb6`). Son 979 contratos encontrados por palabras clave («sismo» o «terremoto», firmados desde el 10 ago 2026), así que es una aproximación.
+Cálculos sobre el corte de SECOP II del Atlas (`apps/web/public/datos/sismo/`, corte del 12 dic 2026, `main` `4f9a5c3a`). Son 979 contratos encontrados por palabras clave («sismo» o «terremoto», firmados desde el 10 ago 2026), así que es una aproximación.
 
 | Código OCP | Qué mide | Valor en el corte |
 |---|---|---|
