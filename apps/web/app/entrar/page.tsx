@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { googleConfigurado } from "@/lib/acceso-proveedores";
+import { sesionActual } from "@/lib/sesion";
 import { auth } from "@/lib/auth";
 import { salir } from "./acciones";
 import { IngresoConCorreo, IngresoSocial } from "./ingreso";
@@ -12,7 +13,7 @@ export default async function Entrar({searchParams}:{searchParams:Promise<{ingre
   const sesion = await auth.api.getSession({ headers: await headers() });
   const ciudadano = sesion?.user.rol === "ciudadano";
   if (ciudadano && (await searchParams).ingreso === "1") redirect("/vista");
-  if (sesion && !ciudadano) redirect("/mesa");
+  if (!ciudadano && await sesionActual()) redirect("/mesa");
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 px-6 py-14">
       <div className="flex flex-col gap-3">
