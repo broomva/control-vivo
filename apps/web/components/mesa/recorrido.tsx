@@ -1,17 +1,29 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Territorio } from "@/components/atlas/territorio";
 import { fondos } from "@/lib/atlas/fondos";
+import { instantanea } from "@/lib/atlas/instantanea";
 import type { Sismo } from "@/lib/atlas/sismo";
 import { Control } from "./control";
-import { fuenteCorte, sedes } from "./corte";
+import { fuenteCorte, nombresPublicos, sedes } from "./corte";
+import { Desglose } from "./desglose";
 import { Estado } from "./estado";
 import { Panel } from "./panel";
 import { Participantes } from "./participantes";
-import { Ruta } from "./ruta";
 import { Geografia } from "./territorio";
 import "@/app/atlas/atlas.css";
 import "./mesa.css";
+
+async function cargarRuta() {
+  "use server";
+  const corte = await instantanea();
+  if (!corte) return null;
+  const { flujo, contratos, meta } = nombresPublicos(corte);
+  return {
+    red: fondos(flujo, contratos, true),
+    capas: flujo.capas,
+    total: meta.totales.valorCop,
+  };
+}
 
 export async function recorrido({
   datos,
@@ -38,20 +50,10 @@ export async function recorrido({
         <a href="#actores">Actores</a>
         <a href="#revision">Alertas y cupo</a>
         <a href="#motor">Motor</a>
-        {publico && <a href="#expedientes">Buscar contratos ↓</a>}
+        {publico && <a href="#expedientes">Buscar contratos</a>}
       </nav>
       <Estado datos={datos} fuente={fuente} />
-      <details id="ruta" className="mv-desglose">
-        <summary>Seguir el dinero por fuente, entidad y estado</summary>
-        <Ruta
-          red={fondos(datos.flujo, datos.contratos, true)}
-          capas={datos.flujo.capas}
-          total={datos.meta.totales.valorCop}
-        />
-        <Link href="/atlas" prefetch={false}>
-          Explorar por semana en el Atlas ↗
-        </Link>
-      </details>
+      <Desglose key={datos.meta.corteDatos} cargar={cargarRuta} />
       <Geografia
         sedes={sedes(datos)}
         fuente={fuente}

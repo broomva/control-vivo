@@ -1,6 +1,6 @@
 import { type Caso, rastreable } from "@/lib/grafo/modelo";
 import { casosSecop, corte } from "@/lib/grafo/secop";
-import { Explorador } from "./explorador";
+import { GrafoDiferido } from "./diferido";
 
 const publicos = casosSecop();
 
@@ -25,7 +25,7 @@ export function GrafoSecop({
     publicos.find((c) => c.rubro && rastreable(c)) ??
     publicos[0];
   return (
-    <Explorador
+    <GrafoDiferido
       key={`${espacio ?? ""}:${entidad ?? ""}`}
       corte={corte}
       inicial={inicial}

@@ -1,9 +1,17 @@
 "use client";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ComponentProps, useEffect, useState } from "react";
-import { Mapa } from "@/components/atlas/mapa";
+import { AlAcercarse } from "@/components/al-acercarse";
 import { formatearCop as cop, mayorCop, proporcionBps } from "@/lib/formato";
 import { Panel, Tabla } from "./panel";
+
+const Mapa = dynamic(
+  () => import("@/components/atlas/mapa").then((m) => m.Mapa),
+  {
+    loading: () => <p>Cargando mapa…</p>,
+  },
+);
 
 type Sede = ComponentProps<typeof Mapa>["lista"][number] & {
   ipm: number | null;
@@ -65,7 +73,9 @@ export function Geografia({
           </select>
         </div>
         <div className="atlas mv-mapa">
-          <Mapa lista={sedes} seleccion={codigo} elegir={elegir} />
+          <AlAcercarse altura={340} aviso="Mapa de sedes de las entidades">
+            <Mapa lista={sedes} seleccion={codigo} elegir={elegir} />
+          </AlAcercarse>
         </div>
         <p aria-live="polite">
           {lugar.municipio} · {cop(lugar.valorCop)} contratados ·{" "}
