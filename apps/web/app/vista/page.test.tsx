@@ -66,7 +66,14 @@ for (const q of ["", "   ", "CALIMA", " CALIMA ", ["CALIMA", "PEREIRA"]]) {
 
 test("el tablero ciudadano ordena las preguntas sin enlazar a operaciones privadas", async () => {
   const html = renderToStaticMarkup(await Vista());
-  const ids = ["dinero", "concentracion", "revision", "actores", "expedientes"];
+  const ids = [
+    "dinero",
+    "concentracion",
+    "revision",
+    "recorrido",
+    "actores",
+    "expedientes",
+  ];
   let anterior = -1;
   for (const id of ids) {
     expect(html).toContain(`href="#${id}"`);
@@ -98,6 +105,26 @@ test("la Vista muestra frecuencias del corte y distingue la ausencia de resultad
   const sinDatos = renderToStaticMarkup(<Alertas datos={undefined} />);
   expect(sinDatos).toContain("aún no está disponible");
   expect(sinDatos).not.toContain("cero alertas");
+});
+
+test("el recorrido conserva el pago de un contrato y lo abre en su grafo", async () => {
+  const c = contratos.find((fila) => BigInt(fila.pagadoCop ?? "0") > 0n);
+  if (!c?.pagadoCop) throw Error("Falta un contrato con pago");
+  const html = renderToStaticMarkup(
+    await Vista({
+      searchParams: Promise.resolve({ contrato: c.id }),
+    }),
+  );
+  const recorrido = html.slice(
+    html.indexOf('id="recorrido"'),
+    html.indexOf('id="actores"'),
+  );
+  expect(recorrido).toContain("Fuente declarada");
+  expect(recorrido).toContain("Rubro estimado");
+  expect(recorrido).toContain(formatearCop(c.pagadoCop));
+  expect(recorrido).toContain(
+    `/vista?contrato=${c.id}&amp;relaciones=1#actores`,
+  );
 });
 
 test("la lista pagina en el servidor y conserva el orden, las facturas y la búsqueda", async () => {
