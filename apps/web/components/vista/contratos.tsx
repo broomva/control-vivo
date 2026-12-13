@@ -191,7 +191,7 @@ export function Contratos({
                       {f.alertas.map((a) => (
                         <li key={a.clave} className="my-2">
                           <p>{a.hecho}</p>
-                          <RutasControl {...a} contrato={f} />
+                          <RutasControl {...a} contrato={f} reproduccion />
                         </li>
                       ))}
                     </ul>

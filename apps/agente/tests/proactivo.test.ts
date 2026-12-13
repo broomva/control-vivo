@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { evaluarGuardaSalida } from "../../web/lib/agente/guarda-salida";
+import { AVISO_CASO } from "../../web/lib/casos-control";
 import {
   avisosProactivosActivos,
   construirMensajeProactivo,
@@ -461,7 +462,7 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
 
     expect(mensaje.texto).toContain(`${URL_BASE_PUBLICA}/mesa/alertas`);
     expect(mensaje.texto).toContain(
-      "Puede simular la acción aquí; se confirma en la Mesa.",
+      "En entidades públicas, la autoridad competente decide cómo actuar.",
     );
     expect(mensaje.texto).toContain("$ 85.000.000");
     expect(mensaje.texto).toContain("CO1.PCCNTR.9826578");
@@ -804,6 +805,13 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
       ) {
         return Response.json({ estado: "resuelta", total: 0, alertas: [] });
       }
+      if (url.pathname === "/api/agente/caso") {
+        expect(url.searchParams.get("alerta")).toBe(alerta.id);
+        return Response.json({
+          texto: "Borradores preparados",
+          aviso: AVISO_CASO,
+        });
+      }
       if (url.pathname === "/api/agente/ronda") {
         return Response.json({ activo: true, candidatos: [], cupos: {} });
       }
@@ -900,9 +908,7 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
     expect(res).toBe("Ronda registrada.");
     expect(enviosKapso).toHaveLength(1);
     expect(enviosKapso[0].to).toBe(TEL_FUNCIONARIO_A);
-    expect(enviosKapso[0].body).toContain(
-      "Puede simular la acción aquí; se confirma en la Mesa.",
-    );
+    expect(enviosKapso[0].body).toContain(AVISO_CASO);
   });
 
   test("umbral monetario por defecto ($ 50.000.000) y mensajes sin monto o de revisión pasan la guarda real", () => {
@@ -947,7 +953,7 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
       });
       expect(msg.texto).not.toContain("—");
       expect(msg.texto).toContain(
-        "Puede simular la acción aquí; se confirma en la Mesa.",
+        "En entidades públicas, la autoridad competente decide cómo actuar.",
       );
       const g = evaluarGuardaSalida({
         texto: msg.texto,

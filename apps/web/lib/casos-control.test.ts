@@ -1,0 +1,139 @@
+import { expect, test } from "bun:test";
+import { evaluarGuardaSalida } from "./agente/guarda-salida";
+import { prepararCaso, textoCaso } from "./casos-control";
+import { rutasSugeridas } from "./rutas-control";
+
+const contrato = {
+  id: "CO1.PCCNTR.1234567",
+  entidad: "Municipio de Prueba",
+  url: "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.1234567&asPopupView=true",
+};
+
+test.each([
+  ["PRECIO_SOBRE_REFERENCIA", ["peticion", "veeduria"]],
+  ["SOBRECOSTO", ["peticion", "veeduria", "fiscal", "popular"]],
+  ["COTIZACION_UNICA", ["peticion", "veeduria"]],
+  ["SIN_EXPERIENCIA", ["peticion", "veeduria"]],
+  ["FACTURA_DUPLICADA", ["peticion", "veeduria", "fiscal", "popular", "penal"]],
+  ["SIN_CATALOGO", ["peticion"]],
+] as const)("%s prepara un borrador por ruta y conserva su fundamento", (codigo, esperadas) => {
+  const caso = prepararCaso({ codigo }, contrato);
+  expect(caso.rutas).toEqual(rutasSugeridas(codigo));
+  expect(caso.borradores.map((b) => b.ruta)).toEqual([...esperadas]);
+  for (const [i, borrador] of caso.borradores.entries()) {
+    expect(borrador.fundamento).toBe(caso.rutas[i].base);
+    expect(borrador.texto).toContain(borrador.fundamento);
+    expect(borrador.referencia.id).toBe(contrato.id);
+    expect(borrador.referencia.url).toContain("noticeUID=CO1.NTC.1234567");
+    expect(borrador.nombre).toMatch(/^_+$/);
+    expect(borrador.contacto).toMatch(/^_+$/);
+  }
+});
+
+test("proyecta los hechos y cifras de la alerta, y deja fuera nombres, documentos y texto libre", () => {
+  const caso = prepararCaso(
+    {
+      codigo: "SOBRECOSTO",
+      datos: {
+        precioUnitarioCop: "2450000",
+        medianaCop: "1200000",
+        p75Cop: "1750000",
+        n: 43,
+        proveedor: "Rita Nombre Ficticio",
+        cedula: "1060000001",
+        concepto: "Rita Nombre Ficticio",
+        saldoCop: "1060000001 cédula",
+      },
+    },
+    {
+      ...contrato,
+      entidad: "Rita Nombre Ficticio",
+      url: `${contrato.url}&cedula=1060000001`,
+    },
+  );
+  const salida = JSON.stringify(caso);
+  expect(salida).not.toContain("Rita");
+  expect(salida).not.toContain("1060000001");
+  expect(salida).not.toContain("asPopupView");
+  expect(caso.hechos).toContain("Precio unitario: $ 2.450.000");
+  expect(caso.hechos).toContain("Mediana de referencia: $ 1.200.000");
+  expect(caso.hechos).toContain("Compras en la referencia: 43");
+  expect(caso.hechos).toContain("indicios no constituyen prueba");
+  expect(caso.borradores[0].destinatario).toBe("Entidad contratante");
+
+  const guarda = evaluarGuardaSalida({
+    texto: textoCaso(caso),
+    resultadosHerramientas: [
+      { herramienta: "preparar_caso", salida: caso.evidencia },
+    ],
+    urlBase: "https://controlvivo.example",
+    rol: "auditor",
+  });
+  expect(guarda.violaciones).toEqual([]);
+  expect(guarda.ok).toBe(true);
+});
+
+test("ignora referencias que podrían ser documentos y deja la revisión y radicación en manos humanas", () => {
+  const caso = prepararCaso(
+    { codigo: "SIN_EXPERIENCIA" },
+    {
+      id: "1060000001",
+      entidad: "Municipio de Prueba 1060000001",
+      url: "https://community.secop.gov.co/1060000001",
+    },
+  );
+  const salida = textoCaso(caso);
+  expect(salida).not.toContain("1060000001");
+  expect(salida).toContain("Control Vivo nunca bloquea");
+  expect(salida).toContain("actúe la autoridad competente");
+  expect(salida).toContain("Una persona debe revisar y radicar los borradores");
+});
+
+test("reúne los hechos de un caso extenso sin perder solicitudes en WhatsApp", () => {
+  const caso = prepararCaso(
+    {
+      codigo: "SOBRECOSTO",
+      reproduccion: true,
+      datos: {
+        precioUnitarioCop: "999999999999999999",
+        p25Cop: "899999999999999999",
+        medianaCop: "899999999999999999",
+        p75Cop: "899999999999999999",
+        montoCop: "999999999999999999",
+        n: 1000000,
+      },
+    },
+    { ...contrato, entidad: `Municipio ${"a".repeat(110)}` },
+  );
+  const texto = textoCaso(caso);
+  expect(texto.length).toBeLessThanOrEqual(4096);
+  expect(texto).toContain(caso.hechos);
+  expect(texto).toContain(contrato.id);
+  for (const borrador of caso.borradores)
+    expect(texto).toContain(borrador.peticion);
+});
+
+test("la guarda exige procedencia del caso para su ficha SECOP y rechaza otro enlace", () => {
+  const caso = prepararCaso({ codigo: "SIN_EXPERIENCIA" }, contrato);
+  const texto = textoCaso(caso);
+  const resultadosHerramientas = [
+    { herramienta: "preparar_caso", salida: caso.evidencia },
+  ];
+  const urlBase = "https://controlvivo.example";
+  expect(
+    evaluarGuardaSalida({
+      texto,
+      resultadosHerramientas,
+      urlBase,
+      rol: "publico",
+    }).ok,
+  ).toBe(false);
+  expect(
+    evaluarGuardaSalida({
+      texto: texto.replace(/CO1\.NTC\.1234567/g, "CO1.NTC.1234568"),
+      resultadosHerramientas,
+      urlBase,
+      rol: "auditor",
+    }).ok,
+  ).toBe(false);
+});

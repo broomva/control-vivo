@@ -1,23 +1,25 @@
 "use client";
 import { useState } from "react";
-import {
-  type ContratoSolicitud,
-  redactarSolicitud,
-  rutasSugeridas,
-} from "@/lib/rutas-control";
+import { prepararCaso, REVISION_CASO, textoCaso } from "@/lib/casos-control";
+import { type ContratoSolicitud, rutasSugeridas } from "@/lib/rutas-control";
 
 export function RutasControl({
   codigo,
-  hecho,
+  datos,
+  reproduccion,
   contrato,
 }: {
   codigo: string;
   hecho: string;
+  datos?: Record<string, unknown>;
+  reproduccion?: boolean;
   contrato?: ContratoSolicitud;
 }) {
   const [abierto, abrir] = useState(false);
   const [estado, informar] = useState("");
-  const texto = abierto ? redactarSolicitud({ hecho }, contrato) : "";
+  const caso = abierto
+    ? prepararCaso({ codigo, datos, reproduccion }, contrato)
+    : null;
   return (
     <details className="my-2 text-sm">
       <summary className="cursor-pointer font-semibold">
@@ -44,28 +46,34 @@ export function RutasControl({
       >
         {abierto ? "Ocultar solicitud" : "Preparar solicitud"}
       </button>
-      {abierto && (
+      {caso && (
         <div className="mt-3">
-          <textarea
-            aria-label="Borrador de la solicitud"
-            className="w-full rounded-lg border border-linea p-3"
-            rows={10}
-            readOnly
-            value={texto}
-          />
+          <p className="mb-3 text-tinta-suave">{REVISION_CASO}</p>
+          {caso.borradores.map((borrador) => (
+            <label key={borrador.ruta} className="mb-3 block">
+              <span className="font-semibold">{borrador.destinatario}</span>
+              <textarea
+                aria-label={`Borrador para ${borrador.destinatario}`}
+                className="w-full rounded-lg border border-linea p-3"
+                rows={10}
+                readOnly
+                value={borrador.texto}
+              />
+            </label>
+          ))}
           <button
             className="underline"
             type="button"
             onClick={async () => {
               try {
-                await navigator.clipboard.writeText(texto);
-                informar("Solicitud copiada.");
+                await navigator.clipboard.writeText(textoCaso(caso));
+                informar("Borradores copiados.");
               } catch {
-                informar("Selecciona el borrador y cópialo manualmente.");
+                informar("Selecciona el texto de cada borrador para copiarlo.");
               }
             }}
           >
-            Copiar
+            Copiar borradores
           </button>
           <output className="block">{estado}</output>
         </div>

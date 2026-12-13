@@ -35,6 +35,7 @@ export const HERRAMIENTAS_FUNCIONARIO = [
   "leer_tablero",
   "leer_alertas",
   "priorizar_alertas",
+  "preparar_caso",
   "leer_pendientes",
   "leer_proveedores",
   "leer_verificaciones",

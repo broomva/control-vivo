@@ -1,5 +1,6 @@
 import type { AlertaPriorizada } from "@control-vivo/kernel";
 import { type ContratoSecop, enlacePublico } from "@/lib/atlas/sismo";
+import { datosParaCaso } from "@/lib/casos-control";
 import { formatearCop } from "@/lib/formato";
 import type { AlertaFila } from "@/lib/lecturas";
 import { textoSinDocumentos } from "@/lib/rutas-control";
@@ -77,7 +78,9 @@ export function solicitudDeMesa(
       `Contrato ${contrato.id}. Valor del contrato: ${formatearCop(contrato.valorCop)}.`,
     );
   return {
-    codigo,
+    codigo: codigo || alerta.codigo,
+    datos: datosParaCaso(datos),
+    reproduccion,
     hecho: `${reproduccion ? "En la simulación" : "Registro de la Mesa"}: ${hechos.join(" ") || "se registró una alerta para revisión."}`,
     contrato: contrato && {
       id: contrato.id,

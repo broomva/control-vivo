@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { defineChannel, POST } from "eve/channels";
+import { esPedidoCaso, prepararRespuestaCasoWhatsApp } from "../lib/casos";
 import { clasificarMensajeWhatsApp } from "../lib/clasificador";
 import { sanearTextoEntranteParaSesion } from "../lib/memoria-privacidad";
 import {
@@ -10,7 +11,10 @@ import {
   listarFuncionariosConVentanaAbierta,
   registrarVentanaFuncionario,
 } from "../lib/proactivo";
-import { extraerResultadosHerramientasDeEntrega } from "../lib/turno-herramientas";
+import {
+  extraerResultadosHerramientasDeEntrega,
+  textoDeCasoEnEntrega,
+} from "../lib/turno-herramientas";
 import {
   admitirMensajeWhatsApp,
   cerrarMensajeWhatsApp,
@@ -308,7 +312,19 @@ export default defineChannel({
               let envioListo: EnvioListo | null = null;
               let abortarSilencioso = false;
 
-              if (admision.presupuestoModeloDisponible) {
+              const pedidoCaso = esPedidoCaso(msg.texto, alcance);
+              if (pedidoCaso) {
+                const evaluacion = await prepararRespuestaCasoWhatsApp({
+                  destinatarioHash,
+                  respuestaA: msg.respuestaA,
+                  idProveedor: msg.idProveedor,
+                  tokenReclamo,
+                });
+                abortarSilencioso =
+                  evaluacion.conflicto409 || evaluacion.sinUrlPublica503;
+                if (evaluacion.ok && evaluacion.datos)
+                  envioListo = evaluacion.datos;
+              } else if (admision.presupuestoModeloDisponible) {
                 const auth = construirAuthWhatsApp({
                   destinatarioHash,
                   alcance,
@@ -337,7 +353,9 @@ export default defineChannel({
                       extraerResultadosHerramientasDeEntrega(entrega),
                       entrega.result(),
                     ]);
-                    const texto = resultado.reply?.trim();
+                    const texto =
+                      textoDeCasoEnEntrega(herramientas) ??
+                      resultado.reply?.trim();
                     if (!texto) break;
                     evidencia = [...evidencia, ...herramientas].slice(-40);
                     const evaluacion =
@@ -385,7 +403,7 @@ export default defineChannel({
               }
 
               // Respaldo (presupuesto agotado, error del modelo o rechazo de la guarda).
-              if (!envioListo) {
+              if (!envioListo && !pedidoCaso) {
                 const respaldo = await prepararRespaldoPlantilla({
                   rol,
                   idProveedor: msg.idProveedor,

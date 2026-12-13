@@ -29,7 +29,7 @@ export async function extraerResultadosHerramientasDeEntrega(
     return [];
   }
   const resultados: unknown[] = [];
-  const busquedas = new Set<string>();
+  const herramientasConProcedencia = new Map<string, string>();
   for await (const evento of delivery.stream()) {
     if (evento?.type === "call.requested") {
       const dato = evento.data as
@@ -38,9 +38,10 @@ export async function extraerResultadosHerramientasDeEntrega(
       if (
         dato?.callId &&
         dato.capability?.kind === "tool" &&
-        dato.capability.name === "buscar_en_la_web"
+        (dato.capability.name === "buscar_en_la_web" ||
+          dato.capability.name === "preparar_caso")
       )
-        busquedas.add(dato.callId);
+        herramientasConProcedencia.set(dato.callId, dato.capability.name);
     }
     if (evento?.type !== "call.settled") continue;
     const data = evento.data as
@@ -53,9 +54,11 @@ export async function extraerResultadosHerramientasDeEntrega(
       data.output !== undefined &&
       resultados.length < MAX_RESULTADOS_POR_ENTREGA
     ) {
-      if (data.callId && busquedas.has(data.callId)) {
+      const herramienta =
+        data.callId && herramientasConProcedencia.get(data.callId);
+      if (herramienta) {
         resultados.push({
-          herramienta: "buscar_en_la_web",
+          herramienta,
           salida: data.output,
         });
       } else if (
@@ -79,4 +82,21 @@ export function reservarBusqueda(
     if (usadas >= 2) throw new Error("LIMITE_BUSQUEDAS_TURNO");
     return { ...actual, busquedasEnTurno: usadas + 1 };
   });
+}
+
+export function textoDeCasoEnEntrega(resultados: readonly unknown[]) {
+  for (const resultado of [...resultados].reverse()) {
+    if (
+      resultado &&
+      typeof resultado === "object" &&
+      "herramienta" in resultado &&
+      resultado.herramienta === "preparar_caso" &&
+      "salida" in resultado &&
+      resultado.salida &&
+      typeof resultado.salida === "object" &&
+      "texto" in resultado.salida &&
+      typeof resultado.salida.texto === "string"
+    )
+      return resultado.salida.texto;
+  }
 }

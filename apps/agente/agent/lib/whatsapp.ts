@@ -51,6 +51,7 @@ export interface MensajeEntranteKapso {
   texto: string;
   marcaProveedorMs: number | null;
   phoneNumberId?: string;
+  respuestaA?: string;
 }
 
 export interface ResultadoAdmisionWhatsApp {
@@ -347,12 +348,16 @@ export function extraerMensajesEntrantesKapso(
     }
 
     const marcaProveedorMs = parsearMarcaTiempoMs(msg.timestamp);
+    const contexto = esRegistro(msg.context) ? msg.context : null;
+    const respuestaA =
+      typeof contexto?.id === "string" ? contexto.id.trim() : "";
     mensajes.push({
       idProveedor,
       remitenteCrudo,
       texto,
       marcaProveedorMs,
       phoneNumberId,
+      ...(respuestaA && respuestaA.length <= 160 ? { respuestaA } : {}),
     });
   }
 

@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { consultarCaso } from "./casos";
 import {
   invocarAccion,
   type OpcionesHttp,
@@ -262,7 +263,7 @@ export function limiteProactivoPorHora(
 ): number {
   const crudo = env.CONTROL_VIVO_AVISO_MAX_POR_HORA?.trim();
   if (crudo && /^\d+$/.test(crudo)) {
-    return Number(crudo);
+    return Math.min(Number(crudo), MAX_AVISOS_PROACTIVOS_POR_HORA_DEFECTO);
   }
   return MAX_AVISOS_PROACTIVOS_POR_HORA_DEFECTO;
 }
@@ -499,22 +500,20 @@ function explicarImpactoAlerta(alerta: AlertaRondaDatos): string {
     case "ASIGNADO_SUPERA_TOPE":
     case "PAGO_SUPERA_ASIGNADO":
     case "PAGO_SUPERA_CONTRATADO":
-      return "el monto supera el cupo o saldo disponible y requiere revisión antes de continuar.";
+      return "el monto supera el cupo o saldo disponible registrado y requiere revisión.";
     case "FACTURA_DUPLICADA":
-      return "existe una factura previa con el mismo registro y el pago queda detenido hasta verificar.";
+      return "hay una coincidencia con un registro previo de facturación que requiere verificación.";
     case "SOBRECOSTO":
     case "SOBREPRECIO":
     case "PRECIO_SOBRE_REFERENCIA":
-      return "el valor unitario supera la referencia registrada y requiere revisión antes de comprometer o pagar.";
+      return "el valor unitario supera la referencia registrada y justifica pedir los soportes del precio.";
     case "PROVEEDOR_LISTA_RESTRICTIVA":
     case "PROVEEDOR_CON_ANTECEDENTES":
     case "PROVEEDOR_ACTIVIDAD_AJENA":
     case "PROVEEDOR_NO_HABILITADO":
-      return "el proveedor presenta una señal de verificación que conviene revisar antes de avanzar el gasto.";
+      return "el proveedor presenta una señal de verificación que requiere cotejar los soportes del expediente.";
     default:
-      return alerta.nivel === "bloqueo"
-        ? "esta señal detiene el avance del gasto hasta su revisión en la Mesa."
-        : "el monto compromete recursos relevantes y requiere revisión previa en la Mesa.";
+      return "la señal requiere revisar los soportes y, si corresponde, elevarla a la autoridad competente.";
   }
 }
 
@@ -528,10 +527,11 @@ export function construirMensajeProactivo(params: {
   montoCop: bigint | null;
   referenciaContrato: string | null;
   urlBase: string;
+  avisoCaso?: string;
 }): MensajeProactivo {
   const nivelTexto =
     params.alerta.nivel === "bloqueo"
-      ? "bloqueo"
+      ? "prioridad alta"
       : params.alerta.nivel === "revision"
         ? "revisión"
         : "aviso";
@@ -571,7 +571,8 @@ export function construirMensajeProactivo(params: {
     `Aviso de Control Vivo: nueva alerta de ${nivelTexto}. ${etiqueta}${tramoMonto}${tramoContrato}.`,
     `Por qué importa: ${impacto}`,
     `Ver en la Mesa: ${enlaceUrl}`,
-    "Puede simular la acción aquí; se confirma en la Mesa.",
+    "En entidades públicas, la autoridad competente decide cómo actuar.",
+    ...(params.avisoCaso ? [params.avisoCaso] : []),
   ].join("\n");
 
   return {
@@ -833,11 +834,14 @@ async function enviarUnoProactivo(params: {
     item.alerta.id,
     funcionario.destinatarioHash,
   );
+  const caso = await consultarCaso({ alerta: item.alerta.id }, http);
+  const avisoCaso = caso.ok && caso.datos?.texto ? caso.datos.aviso : undefined;
   const mensaje = construirMensajeProactivo({
     alerta: item.alerta,
     montoCop: item.montoCop,
     referenciaContrato: item.referenciaContrato,
     urlBase,
+    avisoCaso,
   });
 
   // 1. Registrar en el mismo log saliente durable (`agente_mensajes`)

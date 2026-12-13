@@ -72,6 +72,8 @@ export const POR_CODIGO: Readonly<Record<string, readonly Ruta[]>> = {
   SEGREGACION_DE_FUNCIONES: ["peticion", "veeduria", "disciplinaria"],
   PRECIO_SOBRE_REFERENCIA: ["peticion", "veeduria"],
   SOBRECOSTO: ["peticion", "veeduria", "fiscal", "popular"],
+  SOBREPRECIO: ["peticion", "veeduria", "fiscal", "popular"],
+  COTIZACION_UNICA: ["peticion", "veeduria"],
   PRECIO_SIN_COMPARAR: ["peticion", "veeduria"],
   FACTURA_DUPLICADA: ["peticion", "veeduria", "fiscal", "popular", "penal"],
   EMISOR_NO_COINCIDE: ["peticion", "veeduria"],
@@ -166,8 +168,11 @@ export function textoSinDocumentos(
     .join("");
 }
 
+export const TERMINO_SOLICITUD =
+  "De acuerdo con el artículo 14 de la Ley 1755 de 2015, el término general para responder esta petición de documentos es de 10 días hábiles siguientes a su recepción.";
+
 export function redactarSolicitud(
-  alerta: { hecho: string },
+  alerta: { hecho: string; peticion?: string },
   contrato?: ContratoSolicitud,
 ) {
   const entidad = textoSinDocumentos(contrato?.entidad.trim() ?? "", contrato);
@@ -181,8 +186,9 @@ export function redactarSolicitud(
     "Asunto: Derecho de petición de documentos",
     `Contrato: ${referencia || "________________"}\nEnlace SECOP: ${enlace && !enlace.includes(OMITIDO) ? enlace : "________________"}`,
     `Hecho que deseo revisar: ${textoSinDocumentos(alerta.hecho, contrato)}`,
-    "Solicito copia de las cotizaciones, los anexos escaneados y los informes de supervisión que reposen en el expediente y permitan revisar este hecho.",
-    "De acuerdo con el artículo 14 de la Ley 1755 de 2015, el término general para responder esta petición de documentos es de 10 días hábiles siguientes a su recepción.",
+    alerta.peticion ??
+      "Solicito copia de las cotizaciones, los anexos escaneados y los informes de supervisión que reposen en el expediente y permitan revisar este hecho.",
+    TERMINO_SOLICITUD,
     "Nombre: ________________\nContacto para recibir la respuesta: ________________",
   ].join("\n\n");
 }
