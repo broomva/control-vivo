@@ -25,54 +25,55 @@ Los anexos escaneados o comprimidos dificultan la lectura automática de los pre
 
 ## 2. Patrones encontrados
 
+Las notas agrupan observaciones de contratos y soportes externos. El Atlas no contiene todos esos documentos. Las preguntas indican qué revisar antes de interpretar cada señal.
+
 ### P1 · Proporciones repetidas entre cotizaciones
 
-Las notas describen dos casos en ciudades distintas.
+En varias cotizaciones se repite la misma diferencia porcentual frente al precio ganador a lo largo de los ítems. En otras coinciden los textos de las fichas técnicas.
 
-- **Alquiler de maquinaria (municipio A):** en 36 de 36 ítems, la cotización del segundo oferente es **exactamente la del ganador × 1,08**. El tercero es igual al ganador o el ganador × 1,2 en 22 ítems. El promedio incluyó un valor 10 veces mayor que los demás.
-- **Equipos de cómputo (institución educativa B):** en 9 de 9 ítems comparables, una cotización es la ganadora **× 1,12 a 1,15** y la otra **× 1,26 a 1,30**. Las dos perdedoras comparten el texto de la ficha técnica palabra por palabra. Uno de los cotizantes tiene como actividad principal los materiales de construcción.
-
-**Hipótesis a verificar.** ¿Se usó el precio ganador como base del estudio de mercado? Las proporciones repetidas justifican revisar las cotizaciones originales y sus fechas.
+**Hipótesis a verificar.** ¿Se usó el precio ganador como base del estudio de mercado? Conviene revisar las cotizaciones originales y sus fechas.
 
 ### P2 · Un mismo certificado de disponibilidad (CDP) para varios compromisos
 
-- Dos contratos vigentes con el mismo objeto y proveedor citan un CDP cuyo valor equivale al de un contrato. Un tercer contrato cita el mismo CDP y coincide en objeto y clausulado.
-- **Hipótesis a verificar.** ¿Los tres contratos cubren el mismo servicio y periodo? Para establecer si hubo pagos repetidos hay que cotejar entregas, facturas y giros.
+Varios contratos del mismo proveedor citan un CDP cuyo valor equivale al de un solo contrato.
+
+**Hipótesis a verificar.** ¿Se contrató más de una vez el mismo servicio para el mismo periodo? Hay que cotejar los compromisos, las entregas, las facturas y los giros.
 
 ### P3 · Valor del contrato frente a ingresos y patrimonio
 
-| Caso | Valor del contrato frente al proveedor (RUES, último año) |
-|---|---|
-| Obra de taludes | **14 veces** sus ingresos. Empresa constituida 26 meses antes, con ingresos de $0 el año anterior |
-| Suministro de personal temporal | **15 veces** sus ingresos y **23 veces** su patrimonio. Su registro de proponentes (RUP) perdió efectos dos veces por no renovarlo |
-| Vehículos de salud | **7,6 veces** su patrimonio. La actividad registrada (práctica médica) no corresponde al objeto |
-| Alquiler de maquinaria | 2,8 veces sus ingresos, sumado al patrón P1 |
+En las empresas revisadas, el valor del contrato superaba los ingresos anuales o el patrimonio reportado en el RUES.
+
+**Hipótesis a verificar.** ¿Con qué recursos contaba la empresa para cumplir el contrato? Hay que contrastar el periodo de los estados financieros con el plazo y las condiciones de ejecución.
 
 ### P4 · Inscripción posterior al sismo
 
-- El proveedor figura inscrito después del sismo y pocos días antes de firmar. La consulta no mostró ingresos ni historial previo.
-- Las notas relacionan el convenio interadministrativo con una cotización de transporte de un tercero. **Hipótesis a verificar.** ¿El proveedor actuó como intermediario? Hay que comprobar quién prestó el servicio y a quién se pagó.
-- En otro convenio del mismo proveedor, por un valor 10 veces mayor, la consulta no mostró anexos ni supervisor.
+Una empresa figura inscrita después del sismo y poco antes de firmar. Entre los soportes aparece una cotización de un tercero.
+
+**Hipótesis a verificar.** ¿La empresa actuó como intermediaria? Hay que comprobar quién prestó el servicio y a quién se pagó.
 
 ### P5 · Tiempo entre el sismo y la contratación por urgencia
 
-- Hay contratos directos de más de $15.000 millones firmados **102 días después** del sismo, con base en un segundo decreto de urgencia expedido 46 días después del evento.
+Las notas describen contratos directos por urgencia manifiesta firmados varios meses después del sismo.
+
+**Hipótesis a verificar.** ¿Seguía vigente la causal en la fecha de firma? ¿Qué hechos cita el decreto de urgencia posterior al sismo que sirvió de fundamento?
 
 ### P6 · Valor acumulado de las órdenes por beneficiario
 
-- En un programa de materiales con un tope cercano a $4 millones por beneficiario, las órdenes sumaban cerca de $8 millones por persona en 4 casos con dos órdenes. En otros casos, varias órdenes sumaban hasta el tope. Hay que verificar las entregas efectivas.
+Al agrupar las órdenes por beneficiario, algunos totales superaban el tope del programa.
 
-### P7 · Dos registros de una póliza
+**Hipótesis a verificar.** ¿Lo recibido superó el tope? Antes de sumar hay que distinguir las órdenes ejecutadas de las anuladas o reemplazadas.
 
-- La misma póliza (mismo número, mismo documento, mismo valor, misma fecha) aparece en **dos registros** del SECOP.
+### P7 · Registros repetidos de un soporte
 
-### P8 · Saltos de precio entre productos equivalentes
+Varios registros coinciden en el número del soporte, la fecha y el valor.
 
-| Producto | Diferencia |
-|---|---|
-| Teja de zinc de 3,05 m, calibre 33-34 | Cotización regional de $37.100 frente a una orden de compra previa de $106.194 y un catálogo público de $130.900 (**hasta 3,5 veces**) |
-| Legumbre en bolsa de 500 g dentro del mismo kit | Fríjol a **4,6 veces** el precio de la lenteja |
-| Diésel por galón (control) | 1,08 veces entre dos municipios con dos meses de diferencia. |
+**Hipótesis a verificar.** ¿Se registró varias veces un mismo soporte o hubo más de un pago? Para distinguirlos hay que consultar los comprobantes de giro.
+
+### P8 · Diferencias de precios unitarios
+
+Las notas registran diferencias de precio entre cotizaciones, órdenes de compra anteriores y catálogos públicos.
+
+**Hipótesis a verificar.** ¿Persiste la diferencia al comparar la misma especificación, unidad de medida, fecha y lugar de entrega, incluidos los costos de transporte?
 
 ---
 
@@ -92,7 +93,7 @@ Son candidatas. Cada una es una acción o un control antes de comprometer o de p
 | R8 | **Pago duplicado** | Mismo proveedor, mismo número de documento y mismo valor | bloqueo (ya cubierto por la unicidad de facturas) | factura repetida |
 | R9 | **Mismo objeto repetido** | Mismo proveedor, mismo objeto y mismo valor en menos de 30 días, con números distintos | alerta | factura repetida |
 
-**Nota sobre la señal de actividad del proveedor.** En la investigación aparecieron dos casos reales en que la actividad registrada no correspondía al objeto: un cotizante de materiales de construcción que ofrecía computadores y una empresa de práctica médica que vendía vehículos. Esto respalda mantener una versión de la señal **como alerta y no como bloqueo**, en lugar de retirarla del todo.
+**Actividad del proveedor.** Una diferencia entre la actividad registrada y el objeto contractual amerita revisar los soportes antes de decidir (R5).
 
 ---
 

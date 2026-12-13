@@ -2,14 +2,14 @@
 
 La sesión del 12 de diciembre de 2026 a las 19:20 COT registró lo que se veía en la copia local del sábado a las **15:10 COT**. Se conserva la lista original con la resolución posterior de P-05. Las prioridades y los estados que figuran abajo corresponden a esa sesión.
 
-## Desde entonces · 2026-12-12 21:04 COT
+## Desde entonces · 2026-12-12 21:14 COT
 
 - [#17](https://github.com/broomva/control-vivo/pull/17) P-08. Se controla el sobrecosto al asignar. ClickHouse calcula las [bandas de precios](../docs/precios-de-referencia.md) y PostgreSQL decide.
 - [#31](https://github.com/broomva/control-vivo/pull/31) P-01, P-04 y P-07. El README actualizado enlaza la [Vista Ciudadana desplegada](https://control-vivo.vercel.app/) y la guía del jurado.
 - [#44](https://github.com/broomva/control-vivo/pull/44) P-03 y P-08. Turborepo incluye la aplicación web y el agente en el mismo repositorio.
 - [#45](https://github.com/broomva/control-vivo/pull/45) P-02. El kit incluye montaje y narración. Esta integración por sí sola no acredita la publicación del video ni la de redes sociales.
 - [#47](https://github.com/broomva/control-vivo/pull/47) P-04. La Vista Ciudadana permite filtrar por aportante, rubro, estado y compra.
-- [#50](https://github.com/broomva/control-vivo/pull/50) P-04. La Vista Ciudadana incluye la descarga de compras en OCDS 1.1.
+- [#50](https://github.com/broomva/control-vivo/pull/50) P-04. La ruta pública `GET /api/publico/ocds` publica las compras en OCDS 1.1. El enlace en la Vista Ciudadana está pendiente en el [PR #53](https://github.com/broomva/control-vivo/pull/53).
 
 ## Registro histórico · 2026-12-12 15:10 COT
 

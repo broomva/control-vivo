@@ -6,8 +6,8 @@ Las propuestas se conservan junto con las funciones que ya cubren parte de ellas
 
 Los ejemplos proceden de la [investigación externa de SECOP I y II y del RUES](../docs/investigacion/patrones-gasto-sismo.md). La consulta original no figura en el repositorio y se desconoce la fecha de corte.
 
-- **I-01 · Cotizaciones proporcionales.** Alertar cuando las cotizaciones perdedoras son múltiplos casi exactos de la ganadora (por ejemplo, todas ×1,08 o ×1,12–1,15 línea a línea). Se propone revisar los soportes de las cotizaciones.
-- **I-02 · Contrato desproporcionado frente a ingresos.** Alertar si el valor asignado a un proveedor supera N veces sus ingresos anuales declarados. Se vieron casos de unas 15 veces.
+- **I-01 · Cotizaciones proporcionales.** Alertar cuando las cotizaciones perdedoras son múltiplos casi exactos de la ganadora. Se propone revisar los soportes de las cotizaciones.
+- **I-02 · Contrato desproporcionado frente a ingresos.** Alertar si el valor asignado a un proveedor supera N veces sus ingresos anuales declarados.
 - **I-03 · Proveedor recién creado.** Ya existe la alerta de revisión [`EMPRESA_RECIENTE`](../packages/kernel/src/handlers/compras/proveedores.ts) cuando RUES vía Croma aporta una fecha de constitución reciente.
 - **I-04 · Un mismo CDP respalda varios contratos.** Alertar cuando el mismo certificado de disponibilidad sostiene más de un compromiso.
 - **I-05 · Huecos en la numeración y contratos en $0.** Alertar cuando faltan números en la secuencia de contratos de una entidad, o cuando se publican contratos con valor cero.
@@ -23,7 +23,7 @@ Los ejemplos proceden de la [investigación externa de SECOP I y II y del RUES](
 **PAE nacional del sismo del 10 de agosto de 2026.** Las notas originales atribuyen estas cifras a la versión de octubre de 2026 de la UNGRD. El repositorio no contiene el documento aprobado ni una consulta para verificar las cifras. Se conservan como referencias por comprobar.
 
 - **Valor de los programas:** $58,29 billones para 2026–2030. Son $14,99 billones en 2026–2027 y $43,30 billones en 2028–2030.
-- **Por línea:**
+- **Por línea.** Las filas están redondeadas a una cifra decimal, por lo que su suma puede diferir del total publicado en las notas.
 
 | Línea | Valor (billones) |
 |---|---|

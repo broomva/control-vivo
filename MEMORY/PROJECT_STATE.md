@@ -2,7 +2,7 @@
 
 La sesión del 12 de diciembre de 2026 a las 19:20 COT describió la copia local del sábado a las **15:10 COT**. Las ramas, faltantes y problemas de esa hora se conservan como registro histórico. Para las reglas técnicas, consultar `AGENTS.md`. Las decisiones, lecciones y tareas se detallan en `DECISIONS.md`, `ERRORS_AND_LESSONS.md` y `PENDING.md`.
 
-## Desde entonces · 2026-12-12 21:04 COT
+## Desde entonces · 2026-12-12 21:14 COT
 
 - [#17](https://github.com/broomva/control-vivo/pull/17) Se controla el sobrecosto al asignar. ClickHouse calcula las [bandas de precios](../docs/precios-de-referencia.md) y PostgreSQL decide.
 - [#20](https://github.com/broomva/control-vivo/pull/20) El Atlas permite seguir recursos de SECOP II desde la financiación hasta los pagos.
@@ -11,7 +11,7 @@ La sesión del 12 de diciembre de 2026 a las 19:20 COT describió la copia local
 - [#44](https://github.com/broomva/control-vivo/pull/44) El proyecto pasó a Turborepo. La aplicación web está en `apps/web/` y el agente en `apps/agente/`.
 - [#45](https://github.com/broomva/control-vivo/pull/45) El kit de video incluye el montaje del corte 3 y la narración en español colombiano.
 - [#47](https://github.com/broomva/control-vivo/pull/47) La Vista Ciudadana permite filtrar por aportante, rubro, estado y compra.
-- [#50](https://github.com/broomva/control-vivo/pull/50) La Vista Ciudadana permite descargar las compras en OCDS 1.1.
+- [#50](https://github.com/broomva/control-vivo/pull/50) La ruta pública `GET /api/publico/ocds` publica las compras en OCDS 1.1. El enlace en la Vista Ciudadana está pendiente en el [PR #53](https://github.com/broomva/control-vivo/pull/53).
 
 ## Objetivo general
 
@@ -117,7 +117,7 @@ Ver `AGENTS.md`.
 - Ningún número aparece en la interfaz o en el README si no lo calculó el sistema.
 - Antes de dar algo por terminado se corren `bun run check` y `bun test` y se pega la salida.
 - Fuera de alcance: APIs externas en el camino crítico, SSO, GPS/QR/offline, plantillas proactivas de WhatsApp, servidor MCP propio y generación de imágenes.
-- Hay un hook de commit que escanea secretos. En las pruebas se usa `llaveDePrueba()`.
+- La [integración continua](../.github/workflows/ci.yml) revisa el historial con `gitleaks` para detectar secretos. En las pruebas se usa `llaveDePrueba()`.
 
 ## Decisiones que afectan el estado actual
 
