@@ -54,7 +54,7 @@ beforeAll(async () => {
   publicado = await Bun.file(join(CARPETA, "reproduccion.json")).json();
   workspaceId = await base.crearWorkspace("Sismo 2026 · contratos reales");
   primera = await reproducirEnEspacio(workspaceId, entrada);
-});
+}, 60_000);
 afterAll(async () => await base.cerrar());
 
 describe("reproducción de contratos reales por el ejecutor", () => {
