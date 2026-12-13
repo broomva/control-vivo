@@ -8951,7 +8951,7 @@
     "proveedor": {
       "clasificacion": "sin_declaracion_verificada",
       "id": "persona-213",
-      "nombre": "Nombre reservado",
+      "nombre": null,
       "tipo": "otro"
     },
     "tipoContrato": "Decreto 092 de 2017",

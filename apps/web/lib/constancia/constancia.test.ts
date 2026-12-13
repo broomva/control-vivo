@@ -189,7 +189,7 @@ describe("constancia y seguimiento del aporte", () => {
       (
         await accion(espacio, "proveedor.inscribir", "ordenador", {
           nit: nit(numero),
-          razonSocial: texto(`razon-${numero}`),
+          razonSocial: texto(`razon-${numero.slice(-4)}`),
           fechaConstitucion: "2012-01-01",
           actividadCiiu: ciiu,
           representanteLegal: texto("representante"),
@@ -857,9 +857,9 @@ describe("constancia y seguimiento del aporte", () => {
     expect(s.fracciones.length).toBeGreaterThan(0);
     for (const texto of [html, JSON.stringify([c, s])]) {
       expect(texto).toContain(`${CENTINELA}-razon-`);
-      expect(
-        texto.replaceAll(/Zq7Centinela-razon-90199910[78]/g, ""),
-      ).not.toContain(CENTINELA);
+      expect(texto.replaceAll(/Zq7Centinela-razon-910[78]/g, "")).not.toContain(
+        CENTINELA,
+      );
     }
     // Y sí estuvo en la base.
     expect(JSON.stringify(await leerConstancia(ws4, libre))).toContain(
@@ -879,30 +879,10 @@ describe("constancia y seguimiento del aporte", () => {
         f.pendiente ? f.apartadoCop : f.contratadoCop,
       ]),
     ).toEqual([
-      [
-        `${CENTINELA}-razon-901999107`,
-        "Municipio no catalogado",
-        true,
-        "10000000",
-      ],
-      [
-        `${CENTINELA}-razon-901999107`,
-        "Municipio no catalogado",
-        false,
-        "20000000",
-      ],
-      [
-        `${CENTINELA}-razon-901999108`,
-        "Municipio no catalogado",
-        false,
-        "10000000",
-      ],
-      [
-        `${CENTINELA}-razon-901999107`,
-        "MEDELLÍN, ANTIOQUIA",
-        false,
-        "10000000",
-      ],
+      [`${CENTINELA}-razon-9107`, "Municipio no catalogado", true, "10000000"],
+      [`${CENTINELA}-razon-9107`, "Municipio no catalogado", false, "20000000"],
+      [`${CENTINELA}-razon-9108`, "Municipio no catalogado", false, "10000000"],
+      [`${CENTINELA}-razon-9107`, "MEDELLÍN, ANTIOQUIA", false, "10000000"],
     ]);
     expect(new Set(s.fracciones.map((f) => f.rubro))).toEqual(
       new Set(["Rubro definido por la coordinación 1"]),
@@ -910,7 +890,7 @@ describe("constancia y seguimiento del aporte", () => {
     expect((await seguimiento(ws, empresa)).fracciones[0]).toMatchObject({
       rubro: "Agua y saneamiento",
       municipio: "Municipio no catalogado",
-      proveedor: "razon-901999101 de Prueba",
+      proveedor: "razon-9101 de Prueba",
       estado: "pagado",
       contratadoCop: "0",
       pagadoCop: "10000000",

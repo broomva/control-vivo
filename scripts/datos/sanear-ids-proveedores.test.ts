@@ -317,7 +317,7 @@ test("sanearContratos retiene nombres con número de documento y conserva Constr
     },
   ]);
   expect(res.nombresRetenidos).toBe(1);
-  expect(res.contratos[0].proveedor.nombre).toBe("Persona natural");
+  expect(res.contratos[0].proveedor.nombre).toBeNull();
   expect(res.contratos[1].proveedor.nombre).toBe("Constructora 2020 SAS");
 });
 

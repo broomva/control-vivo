@@ -39,14 +39,13 @@ function esObjetoPlano(valor: unknown): valor is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
-const SEPARADOR_ENTRE_DIGITOS = String.raw`[.,\-/\s\u00a0()']`;
-const CORRIDA_NUMERICA = String.raw`\d+(?:${SEPARADOR_ENTRE_DIGITOS}+\d+)*`;
+const MONTO_NUMERICO = String.raw`\d+(?:[.,]\d+)*`;
 const MONTO_CON_PREFIJO = new RegExp(
-  String.raw`(?:US\$|\$|\bCOP\b)[\s\u00a0]*${CORRIDA_NUMERICA}`,
+  String.raw`(?:US\$|\$|\bCOP\b)[\s\u00a0]*${MONTO_NUMERICO}`,
   "gi",
 );
 const MONTO_CON_SUFIJO = new RegExp(
-  String.raw`${CORRIDA_NUMERICA}[\s\u00a0]*(?:\bCOP\b|\bpesos\b|\bmillones\b)`,
+  String.raw`${MONTO_NUMERICO}[\s\u00a0]*(?:\bCOP\b|\bpesos\b|\bmillones\b)`,
   "gi",
 );
 const REF_CONTRATO_SECOP = /\bCO\d+\.[A-Z]+\.\d+\b/gi;
@@ -178,67 +177,79 @@ function normalizarTipoDocumentoNit(valor: unknown): boolean {
   return limpio === "NIT";
 }
 
+const MAX_NODOS_EVIDENCIA = 10_000;
+
 interface EvidenciaRecolectada {
   documentos: unknown[];
   esJuridica: unknown[];
   tiposPersona: unknown[];
   tipos: unknown[];
   clasificaciones: unknown[];
+  desbordado: boolean;
 }
 
-function recolectarEvidenciaProveedor(
-  raiz: unknown,
-  profundidadMax = 3,
-): EvidenciaRecolectada {
+function normalizarClave(clave: string): string {
+  return clave.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function recolectarEvidenciaProveedor(raiz: unknown): EvidenciaRecolectada {
   const salida: EvidenciaRecolectada = {
     documentos: [],
     esJuridica: [],
     tiposPersona: [],
     tipos: [],
     clasificaciones: [],
+    desbordado: false,
   };
-  const visitados = new WeakSet<object>();
+  if (raiz === null || typeof raiz !== "object") return salida;
 
-  function recorrer(nodo: unknown, profundidad: number) {
-    if (nodo === null || typeof nodo !== "object") return;
-    if (visitados.has(nodo)) return;
+  const visitados = new WeakSet<object>();
+  const pila: unknown[] = [raiz];
+  let nodos = 0;
+
+  while (pila.length > 0) {
+    const nodo = pila.pop();
+    if (nodo === null || typeof nodo !== "object") continue;
+    if (visitados.has(nodo)) continue;
     visitados.add(nodo);
+    nodos += 1;
+    if (nodos > MAX_NODOS_EVIDENCIA) {
+      salida.desbordado = true;
+      return salida;
+    }
 
     if (Array.isArray(nodo)) {
-      if (profundidad < profundidadMax) {
-        for (const item of nodo) recorrer(item, profundidad + 1);
+      for (const item of nodo) {
+        if (item !== null && typeof item === "object") pila.push(item);
       }
-      return;
+      continue;
     }
 
     for (const [clave, valor] of Object.entries(
       nodo as Record<string, unknown>,
     )) {
       if (valor !== undefined) {
-        if (CLAVE_TIPO_DOCUMENTO.test(clave)) salida.documentos.push(valor);
-        if (CLAVE_ES_JURIDICA.test(clave)) salida.esJuridica.push(valor);
-        if (CLAVE_TIPO_PERSONA.test(clave)) salida.tiposPersona.push(valor);
-        if (clave === "tipo") salida.tipos.push(valor);
-        if (clave === "clasificacion") salida.clasificaciones.push(valor);
+        const claveNorm = normalizarClave(clave);
+        if (CLAVE_TIPO_DOCUMENTO.test(claveNorm)) salida.documentos.push(valor);
+        if (CLAVE_ES_JURIDICA.test(claveNorm)) salida.esJuridica.push(valor);
+        if (CLAVE_TIPO_PERSONA.test(claveNorm)) salida.tiposPersona.push(valor);
+        if (claveNorm === "tipo") salida.tipos.push(valor);
+        if (claveNorm === "clasificacion") salida.clasificaciones.push(valor);
       }
-      if (
-        profundidad < profundidadMax &&
-        valor !== null &&
-        typeof valor === "object"
-      ) {
-        recorrer(valor, profundidad + 1);
+      if (valor !== null && typeof valor === "object") {
+        pila.push(valor);
       }
     }
   }
 
-  recorrer(raiz, 0);
   return salida;
 }
 
 /**
  * Predicado único compartido entre el saneador de instantáneas y la exportación
- * OCDS: recorre el proveedor hasta profundidad 3 recolectando toda evidencia de
- * tipo de documento, tipo de persona, clasificación y `esPersonaJuridica`. Falla
+ * OCDS: recorre todo el proveedor (seguro ante ciclos, con tope de nodos que
+ * falla cerrado) recolectando toda evidencia de tipo de documento, tipo de
+ * persona, clasificación y `esPersonaJuridica` sin distinguir mayúsculas. Falla
  * cerrado ante cualquier marcador negativo o contradictorio en raíz o anidado
  * (incluso si el NIT figura en RUES), exige al menos un marcador de documento
  * normalizable a `NIT` y requiere evidencia RUES cuando se suministra el conjunto.
@@ -260,7 +271,8 @@ export function esProveedorJuridicoVerificado(
     return false;
   }
 
-  const evidencia = recolectarEvidenciaProveedor(proveedor, 3);
+  const evidencia = recolectarEvidenciaProveedor(proveedor);
+  if (evidencia.desbordado) return false;
   if (
     evidencia.documentos.length === 0 ||
     !evidencia.documentos.every(normalizarTipoDocumentoNit)

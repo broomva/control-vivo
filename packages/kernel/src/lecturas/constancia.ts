@@ -18,7 +18,7 @@
  * El detalle de asignaciones se lee solo si se pide (el seguimiento); la
  * constancia solo necesita saber si hay alguna viva.
  */
-import type { TipoActor } from "@control-vivo/ontology";
+import { partePublica, type TipoActor } from "@control-vivo/ontology";
 import { conLectura } from "../db";
 import { facturaCuentaComoFacturada, facturaEnRevision } from "./facturado";
 
@@ -163,11 +163,12 @@ export function leerConstancia(
           rubroCodigo: a.rubro_codigo,
           municipio: a.municipio,
           proveedorId: a.proveedor_id,
-          proveedorNombre:
-            a.razon_social.trim().length > 0 &&
-            !/^[\d.,\-/\s\u00a0()']+$/.test(a.razon_social.trim())
-              ? a.razon_social
-              : "",
+          proveedorNombre: partePublica({
+            clase: "proveedor",
+            id: a.proveedor_id,
+            nombre: a.razon_social,
+            verificacion: a.verificacion,
+          }).nombre,
           estado: a.estado,
           asignadoCop: a.monto_cop,
           facturadoCop: a.facturado_cop,

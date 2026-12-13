@@ -596,3 +596,66 @@ test("esProveedorJuridicoVerificado falla cerrado ante cualquier marcador negati
     ),
   ).toBe(true);
 });
+
+test("contieneNumeroDocumento no permite que un monto absorba un documento posterior", () => {
+  for (const texto of [
+    "Aporte $ 100 (1098765432)",
+    "Aporte $ 100 1098765432",
+    "Pago COP 50000 - 1098765432",
+  ]) {
+    expect([texto, contieneNumeroDocumento(texto)]).toEqual([texto, true]);
+    expect([
+      texto,
+      nombrePublicable({
+        clase: "proveedor",
+        id: "p-monto-doc",
+        nombre: texto,
+        verificacion: null,
+      }),
+    ]).toEqual([texto, false]);
+  }
+});
+
+test("esProveedorJuridicoVerificado recorre profundidad arbitraria sin distinguir mayúsculas y falla cerrado si excede el tope de nodos", () => {
+  const rues = new Set(["900123456"]);
+  for (const registro of [
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      verificacion: { fuentes: [{ detalle: { tipoDocumento: "CC" } }] },
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      TIPO: "natural",
+    },
+    {
+      id: "900123456",
+      tipo: "juridica",
+      tipoDocumento: "NIT",
+      CLASIFICACION: "persona_natural",
+    },
+  ]) {
+    expect([registro, esProveedorJuridicoVerificado(registro, rues)]).toEqual([
+      registro,
+      false,
+    ]);
+  }
+
+  // Tope de nodos excedido -> falla cerrado
+  const gigante: Record<string, unknown> = {};
+  for (let i = 0; i < 10_050; i++) gigante[`k${i}`] = { ok: true };
+  expect(
+    esProveedorJuridicoVerificado(
+      {
+        id: "900123456",
+        tipo: "juridica",
+        tipoDocumento: "NIT",
+        verificacion: gigante,
+      },
+      rues,
+    ),
+  ).toBe(false);
+});

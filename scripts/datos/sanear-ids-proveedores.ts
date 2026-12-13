@@ -2,8 +2,6 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  ETIQUETA_NOMBRE_RESERVADO,
-  ETIQUETA_PERSONA_NATURAL,
   esProveedorJuridicoVerificado,
   nombrePublicable,
   normalizarNitPublico,
@@ -104,10 +102,7 @@ export function sanearContratos<T extends ContratoConProveedor>(
         verificacion: verificada ? { tipoPersona: "juridica" } : null,
       })
     ) {
-      nuevoNombre =
-        c.proveedor.tipo === "natural"
-          ? ETIQUETA_PERSONA_NATURAL
-          : ETIQUETA_NOMBRE_RESERVADO;
+      nuevoNombre = null;
       nombresRetenidos += 1;
     }
     if (nuevoId === c.proveedor.id && nuevoNombre === c.proveedor.nombre) {
