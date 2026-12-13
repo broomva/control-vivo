@@ -49,7 +49,7 @@ export interface MensajeEntranteKapso {
   /** Número crudo en memoria local SOLO para responder por Kapso; nunca sale a logs, modelo, auth ni espina. */
   remitenteCrudo: string;
   texto: string;
-  marcaProveedorMs: number;
+  marcaProveedorMs: number | null;
   phoneNumberId?: string;
 }
 
@@ -238,7 +238,7 @@ export function resolverRolWhatsApp(
   return { alcance: "publico", rol: "publico" };
 }
 
-function parsearMarcaTiempoMs(valor: unknown, fallbackMs: number): number {
+function parsearMarcaTiempoMs(valor: unknown): number | null {
   if (typeof valor === "number" && Number.isFinite(valor) && valor > 0) {
     return valor < 1e12 ? Math.round(valor * 1000) : Math.round(valor);
   }
@@ -252,17 +252,25 @@ function parsearMarcaTiempoMs(valor: unknown, fallbackMs: number): number {
       return parsed;
     }
   }
-  return fallbackMs;
+  return null;
 }
 
 /**
  * Indica si la marca temporal del proveedor ya superó la ventana de 24 horas
- * (por ejemplo, un redelivery muy antiguo o fechado en 2020).
+ * o es desconocida/inválida (`null`, NaN o <= 0): ante edad desconocida falla
+ * cerrado y rechaza el mensaje.
  */
 export function esMensajeAntiguo(
-  marcaProveedorMs: number,
+  marcaProveedorMs: number | null | undefined,
   ahoraMs: number = Date.now(),
 ): boolean {
+  if (
+    typeof marcaProveedorMs !== "number" ||
+    !Number.isFinite(marcaProveedorMs) ||
+    marcaProveedorMs <= 0
+  ) {
+    return true;
+  }
   return ahoraMs - marcaProveedorMs > VENTANA_SERVICIO_WA_MS;
 }
 
@@ -273,7 +281,6 @@ export function esMensajeAntiguo(
 export function extraerMensajesEntrantesKapso(
   cuerpo: unknown,
   eventoCabecera: string | null | undefined,
-  ahoraMs: number = Date.now(),
 ): MensajeEntranteKapso[] {
   if (!esRegistro(cuerpo)) {
     return [];
@@ -332,7 +339,7 @@ export function extraerMensajesEntrantesKapso(
       continue;
     }
 
-    const marcaProveedorMs = parsearMarcaTiempoMs(msg.timestamp, ahoraMs);
+    const marcaProveedorMs = parsearMarcaTiempoMs(msg.timestamp);
     mensajes.push({
       idProveedor,
       remitenteCrudo,
@@ -399,7 +406,7 @@ export async function admitirMensajeWhatsApp(params: {
   idProveedor: string;
   intencion: IntencionMensajeWhatsApp;
   longitudTexto: number;
-  marcaProveedorMs: number;
+  marcaProveedorMs: number | null;
   http?: OpcionesHttp;
 }): Promise<ResultadoAdmisionWhatsApp> {
   const respuesta = await invocarAccion(
@@ -417,7 +424,11 @@ export async function admitirMensajeWhatsApp(params: {
         intencion: params.intencion,
         longitudTexto: params.longitudTexto,
         enlaces: [],
-        marcaProveedorMs: params.marcaProveedorMs,
+        ...(typeof params.marcaProveedorMs === "number" &&
+        Number.isFinite(params.marcaProveedorMs) &&
+        params.marcaProveedorMs > 0
+          ? { marcaProveedorMs: params.marcaProveedorMs }
+          : {}),
       },
     },
     params.http,

@@ -483,7 +483,10 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
       usados: number;
       ya_aviso_limite: boolean | null;
     }>(
-      `select count(*) filter (where estado <> 'rechazado_limite')::int as usados,
+      `select count(*) filter (
+                where estado <> 'rechazado_limite'
+                  and intencion <> 'mensaje_antiguo'
+              )::int as usados,
               bool_or(aviso_limite_enviado) as ya_aviso_limite
          from agente_mensajes
         where workspace_id = $1

@@ -1,12 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { defineChannel, POST } from "eve/channels";
 import { clasificarMensajeWhatsApp } from "../lib/clasificador";
+import { sanearTextoEntranteParaSesion } from "../lib/memoria-privacidad";
 import { construirAuthWhatsApp } from "../lib/permisos-sesion";
-import {
-  abrirTurnoHerramientas,
-  cerrarTurnoHerramientas,
-  obtenerResultadosTurno,
-} from "../lib/turno-herramientas";
+import { extraerResultadosHerramientasDeEntrega } from "../lib/turno-herramientas";
 import {
   admitirMensajeWhatsApp,
   cerrarMensajeWhatsApp,
@@ -95,16 +92,19 @@ async function prepararRespaldoPlantilla(params: {
  *
  * Transporte y auditoría conservados intactos:
  * - Firma HMAC-SHA256 sobre bytes exactos del cuerpo HTTP (`401`).
- * - Parseo UTF-8/JSON (`400`), descarte de mensajes > 24 h (`fallido` / `mensaje_antiguo`).
- * - Admisión durable, deduplicación, `repetido`, cuota 10 min y presupuesto
- *   diario de 200 turnos por usuario en `agente_mensajes` (solo metadatos).
+ * - Parseo UTF-8/JSON (`400`), rechazo de mensajes > 24 h o sin marca temporal válida (`fallido` / `mensaje_antiguo`).
+ * - Admisión durable, deduplicación, `repetido`, cuota 10 min (solo mensajes aceptados)
+ *   y presupuesto diario de 200 turnos por usuario en `agente_mensajes` (solo metadatos).
  * - Reclamo `en_proceso` por CAS y `enviando` antes de llamar a Kapso.
  *
  * Camino principal (agente conversacional `eve` siempre activo):
  * - Una sesión durable de `eve` por persona (`from(destinatarioHash)`), con
  *   `auth` fijado exclusivamente por el canal (`kapso-whatsapp`, `waScope`,
- *   `waRol`, `workspaceId`).
- * - Guarda de salida de 5 reglas en el servidor (`POST /api/agente/envio-conversacional`):
+ *   `waRol`, `workspaceId`) y texto entrante saneado de teléfonos/documentos/tokens
+ *   antes de persistirse en la sesión.
+ * - Evidencia de herramientas extraída sin estado desde `delivery.stream()` (`call.settled`),
+ *   segura entre múltiples workers serverless.
+ * - Guarda de salida en el servidor (`POST /api/agente/envio-conversacional`):
  *   si rechaza (`422`), regenera UNA vez en la misma sesión con la nota de
  *   corrección; si falla de nuevo (o falla el modelo / se agota el presupuesto),
  *   cae al respaldo de plantilla (`POST /api/agente/envio`).
@@ -142,7 +142,6 @@ export default defineChannel({
       const entrantes = extraerMensajesEntrantesKapso(
         cuerpoJson,
         eventoCabecera,
-        ahoraMs,
       );
 
       if (entrantes.length === 0) {
@@ -189,7 +188,7 @@ export default defineChannel({
         const intencionInicial =
           alcance === "publico" ? "consulta_publica" : "consulta_mesa";
 
-        // 0. Mensajes entrantes más antiguos que 24 horas → terminal `fallido` (`mensaje_antiguo`).
+        // 0. Mensajes entrantes sin marca válida o mayores a 24 horas → terminal `fallido` (`mensaje_antiguo`).
         if (esMensajeAntiguo(msg.marcaProveedorMs, ahoraMs)) {
           const regAntiguo = await admitirMensajeWhatsApp({
             rol,
@@ -278,11 +277,10 @@ export default defineChannel({
         }
 
         aceptados += 1;
+        const textoSeguroParaSesion = sanearTextoEntranteParaSesion(msg.texto);
 
         waitUntil(
           (async () => {
-            const turnoId = tokenReclamo;
-            abrirTurnoHerramientas(turnoId);
             try {
               let envioListo: EnvioListo | null = null;
               let abortarSilencioso = false;
@@ -293,19 +291,21 @@ export default defineChannel({
                   alcance,
                   rol,
                   workspaceId: workspaceIdCanal,
-                  turnoId,
                 });
 
                 try {
                   // Turno principal en la sesión durable de esta persona (`from(destinatarioHash)`).
                   const delivery1 = await from(destinatarioHash).send(
-                    msg.texto,
+                    textoSeguroParaSesion,
                     {
                       auth,
                       idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}:1`,
                     },
                   );
-                  const res1 = await delivery1.result();
+                  const [resultados1, res1] = await Promise.all([
+                    extraerResultadosHerramientasDeEntrega(delivery1),
+                    delivery1.result(),
+                  ]);
                   const borrador1 = res1.reply?.trim();
 
                   if (borrador1) {
@@ -313,7 +313,7 @@ export default defineChannel({
                       idProveedor: msg.idProveedor,
                       tokenReclamo,
                       texto: borrador1,
-                      resultadosHerramientas: obtenerResultadosTurno(turnoId),
+                      resultadosHerramientas: resultados1,
                       usoModelo: true,
                     });
 
@@ -325,7 +325,7 @@ export default defineChannel({
                       // Regenerar UNA sola vez con la nota de corrección del servidor.
                       const nota =
                         eval1.notaCorreccion ??
-                        "Corrige tu borrador respetando la guarda de salida.";
+                        "Reescriba su borrador respetando la guarda de salida.";
                       const delivery2 = await from(destinatarioHash).send(
                         nota,
                         {
@@ -333,7 +333,10 @@ export default defineChannel({
                           idempotencyKey: `wa:in:${msg.idProveedor}:${tokenReclamo}:2`,
                         },
                       );
-                      const res2 = await delivery2.result();
+                      const [resultados2, res2] = await Promise.all([
+                        extraerResultadosHerramientasDeEntrega(delivery2),
+                        delivery2.result(),
+                      ]);
                       const borrador2 = res2.reply?.trim();
                       if (borrador2) {
                         const eval2 = await prepararEnvioConversacionalWhatsApp(
@@ -341,8 +344,10 @@ export default defineChannel({
                             idProveedor: msg.idProveedor,
                             tokenReclamo,
                             texto: borrador2,
-                            resultadosHerramientas:
-                              obtenerResultadosTurno(turnoId),
+                            resultadosHerramientas: [
+                              ...resultados1,
+                              ...resultados2,
+                            ],
                             usoModelo: true,
                           },
                         );
@@ -369,7 +374,7 @@ export default defineChannel({
                   rol,
                   idProveedor: msg.idProveedor,
                   tokenReclamo,
-                  textoUsuario: msg.texto,
+                  textoUsuario: textoSeguroParaSesion,
                   permitirModeloClasificador: false,
                 });
                 if (respaldo.estado === "abortar_silencioso") {
@@ -409,7 +414,6 @@ export default defineChannel({
                   if (envio.idProveedor) ultimoIdSalida = envio.idProveedor;
                   continue;
                 }
-                // Si falló una segunda parte tras haber enviado la primera, el estado es incierto.
                 estadoFinal =
                   i > 0 || envio.estado === "incierto"
                     ? "entrega_incierta"
@@ -449,8 +453,6 @@ export default defineChannel({
                 enlaces: [],
                 tokenReclamo,
               });
-            } finally {
-              cerrarTurnoHerramientas(turnoId);
             }
           })(),
         );

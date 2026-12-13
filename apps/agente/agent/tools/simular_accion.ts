@@ -6,15 +6,13 @@ import {
   type AlcanceSesion,
   herramientaPermitidaParaAlcance,
   resolverAlcanceSesion,
-  resolverTurnoIdEnSesion,
 } from "../lib/permisos-sesion";
 import { ejecutarSimulacion } from "../lib/simulacion";
-import { registrarResultadoHerramienta } from "../lib/turno-herramientas";
 
-function crearHerramienta(alcance: AlcanceSesion, turnoId?: string) {
+function crearHerramienta(alcance: AlcanceSesion) {
   return defineTool({
     description:
-      "Simula cualquier acción de escritura de Control Vivo (POST /api/actions/:actionId con mode:'simulate'). En WhatsApp las acciones no se confirman desde el chat: tras simular, comparte el enlace a /mesa/acciones para que el funcionario confirme en la Mesa.",
+      "Simula cualquier acción de escritura de Control Vivo (POST /api/actions/:actionId con mode:'simulate'). En WhatsApp las acciones no se confirman desde el chat: tras simular, comparta el enlace a /mesa/acciones para que el funcionario confirme en la Mesa.",
     inputSchema: z.object({
       actionId: z
         .string()
@@ -35,17 +33,15 @@ function crearHerramienta(alcance: AlcanceSesion, turnoId?: string) {
         actualizarEstado: (fn) => estadoAgente.update(fn),
         schedule: ctx.session.schedule,
       });
-      const salida =
-        alcance === "whatsapp_funcionario"
-          ? {
-              ...res,
-              notaWhatsApp:
-                "En WhatsApp no se confirman escrituras. Comparte este enlace para que la persona confirme en la Mesa de Control.",
-              enlaceConfirmacionMesa: enlaceMesa("acciones"),
-            }
-          : res;
-      registrarResultadoHerramienta(turnoId, salida);
-      return salida;
+      if (alcance === "whatsapp_funcionario") {
+        return {
+          ...res,
+          notaWhatsApp:
+            "En WhatsApp no se confirman escrituras. Comparta este enlace para que la persona confirme en la Mesa de Control.",
+          enlaceConfirmacionMesa: enlaceMesa("acciones"),
+        };
+      }
+      return res;
     },
   });
 }
@@ -56,9 +52,6 @@ export default defineDynamic((ctx) => {
     ctx.session.schedule,
   );
   return herramientaPermitidaParaAlcance("simular_accion", alcance)
-    ? crearHerramienta(
-        alcance,
-        resolverTurnoIdEnSesion(ctx.session.auth.current),
-      )
+    ? crearHerramienta(alcance)
     : null;
 });

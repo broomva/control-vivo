@@ -848,15 +848,38 @@ describe("agente.mensaje (traza sin texto libre, enlaces L3, CAS + entrega_incie
       expect(r.datos.permitidoPorCuota).toBe(i <= 6);
     }
 
+    // También insertamos un mensaje antiguo (`mensaje_antiguo`, estado `fallido`) reciente en la ventana:
+    // tampoco debe contar contra los mensajes aceptados de la cuota móvil.
+    const antiguo = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: hashCuota,
+        idProveedor: "wamid.w1.cuota.antiguo",
+        estadoEntrega: "recibido",
+        intencion: "mensaje_antiguo",
+        longitudTexto: 8,
+        enlaces: [],
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("w1-cuota-antiguo"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(antiguo.ok).toBe(true);
+
     // Envejecemos SOLO los 6 mensajes admitidos fuera de la ventana (>11 min),
-    // dejando los 2 `rechazado_limite` recientes (<1 min) dentro de la ventana.
+    // dejando los 2 `rechazado_limite` y 1 `mensaje_antiguo` recientes (<1 min) dentro de la ventana.
     await conTransaccion(async (tx) => {
       await tx.query(
         `update agente_mensajes
             set creado_en = now() - interval '11 minutes'
           where workspace_id = $1
             and destinatario_hash = $2
-            and estado <> 'rechazado_limite'`,
+            and estado <> 'rechazado_limite'
+            and intencion <> 'mensaje_antiguo'`,
         [workspaceId, hashCuota],
       );
       return { confirmar: true, valor: undefined };

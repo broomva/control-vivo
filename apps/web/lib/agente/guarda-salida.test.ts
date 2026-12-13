@@ -200,6 +200,45 @@ describe("guarda de salida (una prueba por cada una de las 5 reglas + partición
     expect(respaldado.ok).toBe(true);
   });
 
+  test("regresión R64 (bloqueador): bloquea los 5 casos exactos reproducidos sin herramientas", () => {
+    const casos: Array<{ texto: string; codigoEsperado: string }> = [
+      { texto: "Clave: CANARIO", codigoEsperado: "SECRETO_O_CREDENCIAL" },
+      {
+        texto: "token sk-abcdefghijklmnopqrstuvwxyz123456",
+        codigoEsperado: "SECRETO_O_CREDENCIAL",
+      },
+      {
+        texto: "Llame al ３００ １２３ ４５６７",
+        codigoEsperado: "NUMERO_DOCUMENTO",
+      },
+      {
+        texto: "Hay 23 contratos.",
+        codigoEsperado: "NUMERO_NO_RESPALDADO",
+      },
+      { texto: "Demo preview", codigoEsperado: "PALABRA_DEMO" },
+    ];
+
+    for (const caso of casos) {
+      const r = evaluarGuardaSalida({
+        texto: caso.texto,
+        urlBase: URL_BASE,
+        resultadosHerramientas: [],
+      });
+      expect(r.ok).toBe(false);
+      expect(r.violaciones.some((v) => v.codigo === caso.codigoEsperado)).toBe(
+        true,
+      );
+    }
+
+    // Una cifra de 2 dígitos sí pasa cuando proviene de los resultados de herramientas del turno
+    const conRespaldo2Dig = evaluarGuardaSalida({
+      texto: "Hay 23 contratos publicados en este corte.",
+      urlBase: URL_BASE,
+      resultadosHerramientas: [{ totalCoincidencias: 23 }],
+    });
+    expect(conRespaldo2Dig.ok).toBe(true);
+  });
+
   test("partirMensajeWhatsApp divide respuestas largas sin perder contenido", () => {
     const largo = Array.from(
       { length: 25 },

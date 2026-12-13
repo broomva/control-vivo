@@ -100,15 +100,6 @@ export function resolverWorkspaceIdEnSesion(
   return typeof ws === "string" && ws.trim() !== "" ? ws.trim() : undefined;
 }
 
-export function resolverTurnoIdEnSesion(
-  authCurrent: AuthActualMinima | null | undefined,
-): string | undefined {
-  const turnoId = authCurrent?.attributes?.turnoId;
-  return typeof turnoId === "string" && turnoId.trim() !== ""
-    ? turnoId.trim()
-    : undefined;
-}
-
 export function herramientaPermitidaParaAlcance(
   herramienta: NombreHerramientaAgente,
   alcance: AlcanceSesion,
@@ -130,7 +121,6 @@ export function construirAuthWhatsApp(params: {
   alcance: "publico" | "funcionario";
   rol: string;
   workspaceId: string;
-  turnoId?: string;
 }) {
   const hash = params.destinatarioHash.toLowerCase();
   return {
@@ -143,7 +133,6 @@ export function construirAuthWhatsApp(params: {
       waRol: params.rol,
       workspaceId: params.workspaceId,
       recipientHash: hash,
-      ...(params.turnoId ? { turnoId: params.turnoId } : {}),
     },
   } as const;
 }

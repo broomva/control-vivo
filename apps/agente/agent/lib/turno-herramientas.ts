@@ -1,41 +1,46 @@
 /**
- * Registro aislado por turno (`turnoId = tokenReclamo`, jamás por destinatario)
- * que acumula los resultados de las herramientas ejecutadas en el turno activo
- * para que la guarda de salida del servidor verifique cada cifra citada.
+ * Extractor sin estado (seguro en múltiples workers serverless) de los
+ * resultados de herramientas ejecutadas en una entrega de `eve`.
+ *
+ * Lee los hechos `call.settled` (`outcome === "completed"`) directamente desde
+ * `delivery.stream()` —el registro durable de la entrega en `eve`—, sin
+ * depender de ningún `Map` en memoria local del proceso.
  */
-const resultadosPorTurno = new Map<string, unknown[]>();
 
-export function abrirTurnoHerramientas(turnoId: string): void {
-  resultadosPorTurno.set(turnoId, []);
+export interface EntregaConStream {
+  stream?: () => AsyncIterable<{
+    readonly type?: string;
+    readonly data?: unknown;
+  }>;
 }
 
-export function registrarResultadoHerramienta(
-  turnoId: string | undefined,
-  resultado: unknown,
-): void {
-  if (!turnoId) return;
-  const lista = resultadosPorTurno.get(turnoId);
-  if (!lista) return;
-  if (lista.length < 40) {
-    lista.push(resultado);
+const MAX_RESULTADOS_POR_ENTREGA = 40;
+
+/**
+ * Recorre el flujo durable de una entrega de `eve` y devuelve la lista de
+ * salidas (`data.output`) de cada herramienta completada en ese turno.
+ */
+export async function extraerResultadosHerramientasDeEntrega(
+  delivery: EntregaConStream,
+): Promise<unknown[]> {
+  if (typeof delivery.stream !== "function") {
+    return [];
   }
-}
-
-export function obtenerResultadosTurno(turnoId: string | undefined): unknown[] {
-  if (!turnoId) return [];
-  const lista = resultadosPorTurno.get(turnoId);
-  return lista ? [...lista] : [];
-}
-
-export function cerrarTurnoHerramientas(
-  turnoId: string | undefined,
-): unknown[] {
-  if (!turnoId) return [];
-  const lista = resultadosPorTurno.get(turnoId) ?? [];
-  resultadosPorTurno.delete(turnoId);
-  return [...lista];
-}
-
-export function cantidadTurnosHerramientasActivos(): number {
-  return resultadosPorTurno.size;
+  const resultados: unknown[] = [];
+  for await (const evento of delivery.stream()) {
+    if (evento?.type !== "call.settled") continue;
+    const data = evento.data as
+      | { outcome?: unknown; output?: unknown }
+      | null
+      | undefined;
+    if (
+      data &&
+      data.outcome === "completed" &&
+      data.output !== undefined &&
+      resultados.length < MAX_RESULTADOS_POR_ENTREGA
+    ) {
+      resultados.push(data.output);
+    }
+  }
+  return resultados;
 }
