@@ -8,9 +8,8 @@
  * es un espacio cuyo total quedó por debajo de lo ya asignado (un retiro sin
  * respaldo): ahí las capas desde el rubro suman lo asignado.
  *
- * Dinero en pesos enteros (`bigint`), entregado como texto. Solo una parte
- * declarada persona jurídica aparece con nombre (`partePublica`, ontología);
- * las demás van juntas en el nodo «Personas naturales», sin nombre ni documento.
+ * Dinero en pesos enteros (`bigint`), entregado como texto.
+ * Cada parte conserva el nombre registrado y un nodo propio.
  */
 import {
   bloqueoPorEstadoProveedor,
@@ -73,7 +72,6 @@ export const ETAPAS_FLUJO = [
 ] as const;
 export type Etapa = (typeof ETAPAS_FLUJO)[number][0];
 
-const PERSONAS_NATURALES = "personas-naturales";
 const DISPONIBLE = "disponible";
 /** Slug reservado: `slugFlujo` solo produce `[a-z0-9-]`, nunca `_`. */
 const SIN_ASIGNAR = "_disponible";
@@ -129,21 +127,13 @@ class Slugs {
   }
 }
 
-/**
- * Identidad de un actor o proveedor en el flujo. El slug se reserva para
- * toda parte, publicable o no, así un homónimo no hereda un id cuando otra
- * parte cambia de visibilidad; el nodo se emite con nombre solo si
- * `partePublica` lo permite.
- */
 function identidad(
   registro: RegistroParte,
   slugs: Slugs,
 ): { slug: string; etiqueta: string } {
   const slug = slugs.para(registro.id, registro.nombre);
   const parte = partePublica(registro);
-  return parte.publica
-    ? { slug, etiqueta: parte.nombre }
-    : { slug: PERSONAS_NATURALES, etiqueta: parte.nombre };
+  return { slug, etiqueta: parte.nombre };
 }
 
 /** El registro crudo de una fila: la decisión la toma solo la ontología. */
@@ -348,8 +338,8 @@ async function leerFlujo(
      order by registro, id`,
     [workspaceId],
   );
-  const rubros = await tx.query<{ id: string; codigo: string; nombre: string }>(
-    "select id, codigo, nombre from rubros where workspace_id = $1 order by codigo",
+  const rubros = await tx.query<{ id: string; nombre: string }>(
+    "select id, nombre from rubros where workspace_id = $1 order by id",
     [workspaceId],
   );
   const asignaciones = { rows: await asignacionesConEtapas(tx, workspaceId) };
@@ -386,8 +376,8 @@ async function leerFlujo(
       contratos,
     );
 
-  const slugsActores = new Slugs([PERSONAS_NATURALES]);
-  const slugsProveedores = new Slugs([PERSONAS_NATURALES, SIN_ASIGNAR]);
+  const slugsActores = new Slugs();
+  const slugsProveedores = new Slugs([SIN_ASIGNAR]);
   for (const r of registrados.rows) {
     identidad(
       registro(r),
@@ -426,7 +416,7 @@ async function leerFlujo(
   const rubroPorId = new Map(
     rubros.rows.map((r) => [
       r.id,
-      { nombre: r.nombre, slug: slugsRubros.para(r.id, r.codigo) },
+      { nombre: r.nombre, slug: slugsRubros.para(r.id, r.nombre) },
     ]),
   );
   let asignado = 0n;

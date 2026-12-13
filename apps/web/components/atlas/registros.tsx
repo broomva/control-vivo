@@ -64,7 +64,7 @@ export function Registros({
                 <p className="ok">{cop(c.pagadoCop)} pagados</p>
               )}
               {!conFactura(c) && <p>Facturación · Sin información</p>}
-              {c.objeto && c.proveedor.tipo === "juridica" && (
+              {c.objeto && (
                 <details>
                   <summary>Objeto del contrato</summary>
                   {c.objeto}

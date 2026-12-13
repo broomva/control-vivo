@@ -1,9 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-  nombrePublicable,
-  partePublica,
-  TIPOS_ACTOR_PERSONA_JURIDICA,
-} from "./privacidad";
+import { nombrePublicable, partePublica } from "./privacidad";
 import { TIPOS_ACTOR } from "./tablero";
 
 const proveedor = (verificacion: unknown) =>
@@ -11,7 +7,7 @@ const proveedor = (verificacion: unknown) =>
 const aportante = (tipo: unknown) =>
   nombrePublicable({ clase: "aportante", id: "a", nombre: "X", tipo });
 
-test('proveedor: solo tipoPersona exactamente "juridica" publica el nombre', () => {
+test("proveedor: la verificación no cambia la publicación del nombre", () => {
   expect(proveedor({ tipoPersona: "juridica" })).toBe(true);
   for (const raro of [
     { tipoPersona: "natural" },
@@ -28,29 +24,25 @@ test('proveedor: solo tipoPersona exactamente "juridica" publica el nombre', () 
     ["juridica"],
     17,
   ]) {
-    expect([raro, proveedor(raro)]).toEqual([raro, false]);
+    expect([raro, proveedor(raro)]).toEqual([raro, true]);
   }
 });
 
-test("aportante: solo los tipos que solo pueden ser persona jurídica", () => {
-  expect([...TIPOS_ACTOR_PERSONA_JURIDICA]).toEqual([
-    "publico",
-    "ong",
-    "cooperante",
-  ]);
-  for (const tipo of TIPOS_ACTOR) {
-    expect([tipo, aportante(tipo)]).toEqual([
-      tipo,
-      (TIPOS_ACTOR_PERSONA_JURIDICA as readonly string[]).includes(tipo),
-    ]);
-  }
-  expect(aportante("privado")).toBe(false);
-  for (const raro of [null, undefined, 17, {}, [], "PUBLICO", "otro"]) {
-    expect([raro, aportante(raro)]).toEqual([raro, false]);
-  }
+test("aportante: el tipo no cambia el nombre", () => {
+  for (const tipo of [...TIPOS_ACTOR, null, undefined, 17, {}, []])
+    expect(aportante(tipo)).toBe(true);
 });
 
-test("partePublica entrega el nombre ya anonimizado", () => {
+test("partePublica conserva el nombre literal", () => {
+  const nombre = " Ana  Sintética ";
+  expect(
+    partePublica({
+      clase: "proveedor",
+      id: "p",
+      nombre,
+      verificacion: { tipoPersona: "natural" },
+    }),
+  ).toEqual({ id: "p", nombre, publica: true });
   expect(
     partePublica({
       clase: "aportante",
@@ -58,7 +50,7 @@ test("partePublica entrega el nombre ya anonimizado", () => {
       nombre: "Ana Sintética",
       tipo: "privado",
     }),
-  ).toEqual({ id: "a", nombre: "Personas naturales", publica: false });
+  ).toEqual({ id: "a", nombre: "Ana Sintética", publica: true });
   expect(
     partePublica({
       clase: "proveedor",

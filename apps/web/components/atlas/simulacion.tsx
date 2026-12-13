@@ -31,7 +31,7 @@ export function Comparar({
 export function Alcance({ motor }: { motor: Reproduccion }) {
   return (
     <details className="alcance nota">
-      <summary>Simulación con parámetros de demostración · Ver límites</summary>
+      <summary>Parámetros de la simulación · Ver límites</summary>
       <p>
         En todo el corte, {motor.totales.revision.soloPorDatoNoPublico.n}{" "}
         contratos pasarían a revisión únicamente por falta de datos públicos.

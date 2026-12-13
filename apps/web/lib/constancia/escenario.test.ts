@@ -17,6 +17,7 @@ import {
   prepararBaseDePrueba,
 } from "../../../../packages/kernel/src/pruebas";
 import { correrEscenario } from "../../../../scripts/demo/escenario";
+import * as sesiones from "../sesion";
 import { WORKSPACE_DEMO } from "../sesion";
 import { construirSeguimiento } from ".";
 
@@ -44,10 +45,17 @@ const leerReal = kernel.leerConstancia;
 // el módulo para todo el proceso, así que al terminar se devuelven tal cual.
 const reales = {
   react: { ...React },
+  "../sesion": { ...sesiones },
   "next/headers": { ...nextHeaders },
   "next/server": { ...nextServer },
   "@control-vivo/kernel": { ...kernel },
 } as const;
+let conSesion = true;
+mock.module("../sesion", () => ({
+  ...sesiones,
+  sesionActual: async () =>
+    conSesion ? { workspaceId: WORKSPACE_DEMO } : undefined,
+}));
 mock.module("react", () => ({ ...React, cache: cacheDeSolicitud }));
 mock.module("next/headers", () => ({
   ...nextHeaders,
@@ -300,10 +308,20 @@ describe("constancia y seguimiento sobre el escenario de demostración", () => {
     expect(b.html).not.toContain("Constancia");
   });
 
-  test("un privado con documento de empresa no se nombra en ninguna ruta", async () => {
+  test("el nombre del privado solo se muestra en el espacio con sesión", async () => {
     for (const ruta of ["constancia", "seguimiento"] as const) {
       const r = await pedir(ruta, actores.privado);
-      expect([ruta, r.estado, r.lecturas]).toEqual([ruta, 404, 1]);
+      expect(r.estado).toBe(200);
+      expect(r.html).toContain("Comercializadora Privada de Prueba S.A.S.");
+      conSesion = false;
+      try {
+        expect(await pedir(ruta, actores.privado)).toMatchObject({
+          estado: 404,
+          lecturas: 0,
+        });
+      } finally {
+        conSesion = true;
+      }
     }
   });
 });

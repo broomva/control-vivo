@@ -192,7 +192,7 @@ test("conserva pesos exactos, fechas ausentes y confirmaciones negativas en fuen
   expect(() => ejecucion("cdp", [r], [], "")).toThrow("fuera");
 });
 
-test("publica solo conteos e importes agregados de personas naturales", () => {
+test("publica las filas de ejecución de personas naturales", () => {
   const fila = {
     id_del_contrato: "oculto",
     valor_a_pagar: "9007199254740993",
@@ -204,15 +204,12 @@ test("publica solo conteos e importes agregados de personas naturales", () => {
     [{ id: "oculto", proveedor: { tipo: "natural" } }],
     "",
   );
-  expect(datos.registros).toEqual([]);
-  expect(datos.proveedoresAnonimizados).toEqual({
-    filas: 2,
-    contratos: 1,
-    sumaFilasCop: "18014398509481986",
+  expect(datos.registros).toHaveLength(2);
+  expect(datos.total).toMatchObject({ filas: 2, contratos: 1 });
+  expect(datos.registros[0]).toMatchObject({
+    id: "oculto",
+    valorAPagarCop: fila.valor_a_pagar,
   });
-  expect(JSON.stringify(datos)).not.toMatch(
-    /oculto|2026-01-01T?00:00:00|fechaReal/,
-  );
 });
 
 test("una ficha por proyecto, sin atribuir su valor a los contratos", () => {
@@ -296,9 +293,6 @@ test("los complementos publicados conservan el corte SECOP II sin datos personal
     for (const fila of sanciones.registrosSecopII[rol])
       expect(validos.has(fila.referencia)).toBe(true);
   }
-  const juridicos = new Set(
-    contratos.filter((c) => c.proveedor.tipo === "juridica").map((c) => c.id),
-  );
   for (const nombre of [
     "facturas",
     "pagos",
@@ -311,21 +305,10 @@ test("los complementos publicados conservan el corte SECOP II sin datos personal
     const asociados = datos.registros.map((r: { id: string }) => r.id);
     const idsPublicados =
       JSON.stringify(datos).match(/CO1\.PCCNTR\.\d+/g) ?? [];
-    expect(idsPublicados.every((id) => juridicos.has(id))).toBe(true);
-    expect(asociados.every((id: string) => juridicos.has(id))).toBe(true);
-    expect(datos.limites[0]).not.toMatch(/personas naturales/i);
-    expect(datos.limites[0]).toContain("proveedores anonimizados");
-    expect(Object.keys(datos.proveedoresAnonimizados).sort()).toEqual([
-      "contratos",
-      "filas",
-      "sumaFilasCop",
-    ]);
-    expect(datos.total.filas).toBe(
-      asociados.length + datos.proveedoresAnonimizados.filas,
-    );
-    expect(datos.total.contratos).toBe(
-      datos.contratosConRegistro + datos.proveedoresAnonimizados.contratos,
-    );
+    expect(idsPublicados.every((id) => permitidos.has(id))).toBe(true);
+    expect(asociados.every((id: string) => permitidos.has(id))).toBe(true);
+    expect(datos.total.filas).toBe(asociados.length);
+    expect(datos.total.contratos).toBe(datos.contratosConRegistro);
     if (nombre === "facturas")
       expect(datos.total.pagoConfirmado).toEqual({
         filas: 232,

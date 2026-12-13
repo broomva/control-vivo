@@ -1,5 +1,4 @@
 import type { TipoActor } from "@control-vivo/ontology";
-import { Etiqueta } from "@/components/nivel";
 import {
   type ConstanciaPublica,
   ESTADOS_FRACCION,
@@ -73,9 +72,7 @@ function Encabezado({
           <dd>{formatearFecha(consultadaEn)}</dd>
         </div>
       </dl>
-      <div className="flex flex-wrap gap-2">
-        <Etiqueta>Datos de demostración, ficticios</Etiqueta>
-      </div>
+      <div className="flex flex-wrap gap-2"></div>
     </header>
   );
 }

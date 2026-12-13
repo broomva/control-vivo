@@ -76,7 +76,7 @@ export function renderizarHecho(h: Hecho, urlBase: string): string {
     case "porcentaje":
       return formatearPorcentaje(h.bps);
     case "parte":
-      return dato(h.nombre);
+      return h.nombre;
     case "dato":
       return dato(h.texto);
     case "fecha":

@@ -23,7 +23,6 @@ import {
   DIRECTORIO_STAGING_DEFECTO,
   escribirEnStaging,
   esStagingFueraDeRaiz,
-  guardarIdentidadesAnonimizadas,
   verificarLibroMayorPublicacion,
 } from "./publicar";
 
@@ -66,22 +65,14 @@ function prepararEntornoPrueba() {
     raiz,
     publicDir,
     stagingDir,
-    async inicializar(
-      identidades: Array<{
-        nombresNormalizados: string[];
-        documentos: string[];
-      }>,
-    ) {
+    async inicializar() {
       mkdirSync(publicDir, { recursive: true });
       copyFileSync(contratosOrig, join(publicDir, "contratos.json"));
       copyFileSync(pagosOrig, join(publicDir, "pagos.json"));
-      const contratosBytes = readFileSync(join(publicDir, "contratos.json"));
-      await guardarIdentidadesAnonimizadas(
-        identidades,
-        contratosBytes,
-        "2026-12-12",
-        { stagingDir, publicDir },
-      );
+      await escribirEnStaging("contratos.json", readFileSync(contratosOrig), {
+        publicDir,
+        stagingDir,
+      });
     },
     limpiar() {
       rmSync(raiz, { recursive: true, force: true });
@@ -143,16 +134,14 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
       expect(resDotDotState.stderr.trim()).toBe("ERR_STAGING_EN_REPO");
       expect(existsSync(join(repo, "..state"))).toBe(false);
 
-      // Verificar permisos 0700 y 0600 en staging externo
+      // Verificar permisos 0700 en staging externo
       const env = prepararEntornoPrueba();
       try {
-        await env.inicializar([
-          { nombresNormalizados: ["ELENA PERMISOS SINTETICA"], documentos: [] },
-        ]);
+        await env.inicializar();
         expect(statSync(env.stagingDir).mode & 0o777).toBe(0o700);
-        expect(
-          statSync(join(env.stagingDir, ARCHIVO_IDENTIDADES)).mode & 0o777,
-        ).toBe(0o600);
+        expect(existsSync(join(env.stagingDir, ARCHIVO_IDENTIDADES))).toBe(
+          false,
+        );
       } finally {
         env.limpiar();
       }
@@ -223,12 +212,7 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
         join(DIRECTORIO_PUBLICO_DEFECTO, "contratos.json"),
         join(pubDir, "contratos.json"),
       );
-      await guardarIdentidadesAnonimizadas(
-        [{ nombresNormalizados: ["ELENA LEGACY SINTETICA"], documentos: [] }],
-        readFileSync(join(pubDir, "contratos.json")),
-        "2026-12-12",
-        { stagingDir: staging, publicDir: pubDir, repoRoot: checkout },
-      );
+
       await escribirEnStaging("meta.json", '{"corteDatos":"2026-12-12"}', {
         stagingDir: staging,
         publicDir: pubDir,
@@ -261,9 +245,7 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
       const marcador = join(env.raiz, `marcador-${fase}`);
       try {
         // Corte anterior: proveedores.json nombra a nombreViejo; contratos.json es archivo #1 (idéntico en ambos cortes)
-        await env.inicializar([
-          { nombresNormalizados: ["OTRO ANONIMO SINTETICO"], documentos: [] },
-        ]);
+        await env.inicializar();
         await escribirEnStaging(
           "proveedores.json",
           JSON.stringify([{ nit: "900000010", nombre: nombreViejo }]),
@@ -275,16 +257,8 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
           readFileSync(join(env.publicDir, "proveedores.json"), "utf8"),
         ).toContain(nombreViejo);
 
-        // Corte nuevo: nombreViejo pasa a anonimizado y sale de proveedores.json; contratos.json sigue idéntico (primera copia)
-        await guardarIdentidadesAnonimizadas(
-          [
-            { nombresNormalizados: ["OTRO ANONIMO SINTETICO"], documentos: [] },
-            { nombresNormalizados: [nombreViejo], documentos: [] },
-          ],
-          readFileSync(join(env.publicDir, "contratos.json")),
-          "2026-12-12",
-          { stagingDir: env.stagingDir, publicDir: env.publicDir },
-        );
+        // Corte nuevo: nombreViejo sale de proveedores.json; contratos.json sigue idéntico (primera copia)
+
         await escribirEnStaging("proveedores.json", JSON.stringify([]), {
           stagingDir: env.stagingDir,
           publicDir: env.publicDir,
@@ -341,9 +315,7 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
       const marcador = join(env.raiz, `prop-${fase}`);
       try {
         // Corte anterior comprometido (2 archivos propios: contratos.json y pagos.json)
-        await env.inicializar([
-          { nombresNormalizados: ["ELENA CORTE SINTETICA"], documentos: [] },
-        ]);
+        await env.inicializar();
         const pagosPrevio = JSON.stringify({
           total: { filas: 1, contratos: 1 },
         });
@@ -416,121 +388,11 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
     }
   });
 
-  test("CLI real rechaza clave duplicada, escape unicode \\uXXXX, ruta de entidad en sanciones.json, nombre en clave, documento en clave/número/punteado sin filtrar datos ni rutas", async () => {
-    const env = prepararEntornoPrueba();
-    const nombreOculto = "ELENA ANONIMIZADA SINTETICA";
-    const documentoOculto = "12345678";
-    const documentoPunteado = "12.345.678";
-    try {
-      await env.inicializar([
-        {
-          nombresNormalizados: [nombreOculto],
-          documentos: [documentoOculto],
-        },
-      ]);
-      const antes = instantaneaBytes(env.publicDir);
-
-      const casos: Array<{
-        titulo: string;
-        archivo: string;
-        contenido: string;
-        tipo: "nombre" | "documento";
-      }> = [
-        {
-          titulo: "clave JSON duplicada (valor oculto seguido de null)",
-          archivo: "pagos.json",
-          contenido: `{"observacion":"${nombreOculto}","observacion":null}`,
-          tipo: "nombre",
-        },
-        {
-          titulo: "escape unicode JSON \\u0045 de nombre anonimizado",
-          archivo: "pagos.json",
-          contenido: '{"observacion":"\\u0045LENA ANONIMIZADA SINTETICA"}',
-          tipo: "nombre",
-        },
-        {
-          titulo:
-            "ruta $.proveedor.entidad.nombre en sanciones.json (sin excepciones)",
-          archivo: "sanciones.json",
-          contenido: JSON.stringify({
-            proveedor: { entidad: { nombre: nombreOculto } },
-          }),
-          tipo: "nombre",
-        },
-        {
-          titulo: "nombre como clave JSON",
-          archivo: "pagos.json",
-          contenido: JSON.stringify({ [nombreOculto]: { filas: 1 } }),
-          tipo: "nombre",
-        },
-        {
-          titulo: "documento como clave JSON",
-          archivo: "pagos.json",
-          contenido: JSON.stringify({ [documentoOculto]: { filas: 1 } }),
-          tipo: "documento",
-        },
-        {
-          titulo: "documento como número JSON",
-          archivo: "pagos.json",
-          contenido: `{"registros":[{"doc":${documentoOculto}}]}`,
-          tipo: "documento",
-        },
-        {
-          titulo: "documento punteado",
-          archivo: "pagos.json",
-          contenido: JSON.stringify({
-            registros: [{ referencia: `CC ${documentoPunteado}` }],
-          }),
-          tipo: "documento",
-        },
-      ];
-
-      for (const caso of casos) {
-        await escribirEnStaging(caso.archivo, caso.contenido, {
-          stagingDir: env.stagingDir,
-          publicDir: env.publicDir,
-        });
-        const res = ejecutarCli(env.stagingDir, env.publicDir);
-        expect(res.status, caso.titulo).not.toBe(0);
-        expect(res.stderr.trim(), caso.titulo).toMatch(
-          new RegExp(`^ERR_PRIVACIDAD_SALIDA:#\\d+:${caso.tipo}:1$`),
-        );
-        expect(res.stderr, caso.titulo).not.toContain(nombreOculto);
-        expect(res.stdout, caso.titulo).not.toContain(nombreOculto);
-        expect(res.stderr, caso.titulo).not.toContain(documentoOculto);
-        expect(res.stdout, caso.titulo).not.toContain(documentoOculto);
-        expect(res.stderr, caso.titulo).not.toContain("/");
-        expect(instantaneaBytes(env.publicDir), caso.titulo).toEqual(antes);
-        unlinkSync(join(env.stagingDir, "salida", caso.archivo));
-      }
-
-      // Un número más largo que contiene los dígitos NO dispara falso positivo (anclado)
-      const pagosLargo = JSON.stringify({
-        registros: [{ valorCop: "9123456780" }],
-      });
-      await escribirEnStaging("pagos.json", pagosLargo, {
-        stagingDir: env.stagingDir,
-        publicDir: env.publicDir,
-      });
-      const resOk = ejecutarCli(env.stagingDir, env.publicDir);
-      expect(resOk.status).toBe(0);
-      expect(resOk.stdout.trim()).toBe("OK_PUBLICACION:2");
-      expect(readFileSync(join(env.publicDir, "pagos.json"), "utf8")).toBe(
-        pagosLargo,
-      );
-      verificarLibroMayorPublicacion(env.publicDir);
-    } finally {
-      env.limpiar();
-    }
-  });
-
-  test("CLI real rechaza enlace simbólico roto con nombre en su filename y archivo desconocido sin filtrar el nombre ni mensajes del sistema de archivos", async () => {
+  test("CLI real rechaza enlace simbólico roto con nombre en su filename  sin filtrar el nombre ni mensajes del sistema de archivos", async () => {
     const env = prepararEntornoPrueba();
     const nombreOculto = "MATEO ENLACE SINTETICO";
     try {
-      await env.inicializar([
-        { nombresNormalizados: [nombreOculto], documentos: [] },
-      ]);
+      await env.inicializar();
       const antes = instantaneaBytes(env.publicDir);
       const salidaDir = join(env.stagingDir, "salida");
       mkdirSync(salidaDir, { recursive: true });
@@ -546,27 +408,12 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
       expect(resSym.stderr).not.toContain("/");
       expect(instantaneaBytes(env.publicDir)).toEqual(antes);
       unlinkSync(rutaSymlink);
-
-      await escribirEnStaging(
-        "nuevo.json",
-        JSON.stringify({ detalle: `Archivo nuevo con ${nombreOculto}` }),
-        { stagingDir: env.stagingDir, publicDir: env.publicDir },
-      );
-      const resNuevo = ejecutarCli(env.stagingDir, env.publicDir);
-      expect(resNuevo.status).not.toBe(0);
-      expect(resNuevo.stderr.trim()).toMatch(
-        /^ERR_PRIVACIDAD_SALIDA:#\d+:nombre:1$/,
-      );
-      expect(resNuevo.stderr).not.toContain("nuevo.json");
-      expect(resNuevo.stderr).not.toContain(nombreOculto);
-      expect(existsSync(join(env.publicDir, "nuevo.json"))).toBe(false);
-      expect(instantaneaBytes(env.publicDir)).toEqual(antes);
     } finally {
       env.limpiar();
     }
   });
 
-  test("dos cortes y libro mayor SHA-256: archivo antiguo con proveedor recién anonimizado bloquea, el corte comprometido coincide y cualquier escritura directa falla", async () => {
+  test("libro mayor SHA-256: el corte comprometido coincide y cualquier escritura directa falla", async () => {
     // 1) Verificación real en CI del directorio público comprometido en el repositorio
     const libroReal = verificarLibroMayorPublicacion(
       DIRECTORIO_PUBLICO_DEFECTO,
@@ -574,43 +421,9 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
     expect(Object.keys(libroReal.archivos).length).toBe(18);
     expect(libroReal.archivos[ARCHIVO_LIBRO_MAYOR]).toBeUndefined();
 
-    // 2) Dos cortes: archivo previo con proveedor recién anonimizado bloquea la publicación
     const env = prepararEntornoPrueba();
-    const nombreRecienAnonimizado = "PROVEEDOR RECIEN ANONIMIZADO SAS";
     try {
-      await env.inicializar([
-        { nombresNormalizados: ["OTRO ANONIMO SINTETICO"], documentos: [] },
-      ]);
-      writeFileSync(
-        join(env.publicDir, "pagos.json"),
-        JSON.stringify({ registros: [{ proveedor: nombreRecienAnonimizado }] }),
-      );
-      const antes = instantaneaBytes(env.publicDir);
-
-      await guardarIdentidadesAnonimizadas(
-        [
-          { nombresNormalizados: ["OTRO ANONIMO SINTETICO"], documentos: [] },
-          { nombresNormalizados: [nombreRecienAnonimizado], documentos: [] },
-        ],
-        readFileSync(join(env.publicDir, "contratos.json")),
-        "2026-12-12",
-        { stagingDir: env.stagingDir, publicDir: env.publicDir },
-      );
-      await escribirEnStaging(
-        "meta.json",
-        JSON.stringify({ corteDatos: "2026-12-12" }),
-        { stagingDir: env.stagingDir, publicDir: env.publicDir },
-      );
-
-      const resDosCortes = ejecutarCli(env.stagingDir, env.publicDir);
-      expect(resDosCortes.status).not.toBe(0);
-      expect(resDosCortes.stderr.trim()).toMatch(
-        /^ERR_PRIVACIDAD_SALIDA:#\d+:nombre:1$/,
-      );
-      expect(resDosCortes.stderr).not.toContain(nombreRecienAnonimizado);
-      expect(instantaneaBytes(env.publicDir)).toEqual(antes);
-
-      // 3) Limpiar pagos.json, publicar por CLI y probar que una escritura directa o archivo extra falla el libro mayor
+      await env.inicializar();
       await escribirEnStaging(
         "pagos.json",
         JSON.stringify({ total: { filas: 0, contratos: 0 } }),

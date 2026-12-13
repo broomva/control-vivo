@@ -105,8 +105,8 @@ export async function entrarComoDemo(
   if (!puedeEntrarComoDemo(rol, entorno)) {
     throw new Error(
       ingresoDemoActivo(entorno)
-        ? `El rol ${rol} no tiene ingreso de demostración.`
-        : "El ingreso de demostración está apagado (CONTROL_VIVO_INGRESO_DEMO).",
+        ? `El rol ${rol} no tiene acceso.`
+        : "El ingreso está deshabilitado.",
     );
   }
   const { id, email } = usuarioDemo(rol);
@@ -114,9 +114,7 @@ export async function entrarComoDemo(
   const contexto = await auth.$context;
   const usuario = await contexto.internalAdapter.findUserById(id);
   if (!usuario) {
-    throw new Error(
-      `No existe el usuario de demostración ${id}. Corre bun run db:migrate.`,
-    );
+    throw new Error(`No se encontró el usuario.`);
   }
   await asegurarCredencial(contexto, id, clave);
   await auth.api.signInEmail({

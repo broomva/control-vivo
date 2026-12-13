@@ -2,7 +2,7 @@
  * Vista Ciudadana con filtros, con el estado construido solo con acciones
  * (`ejecutar`) sobre PostgreSQL real en un esquema desechable. Fija que los
  * filtros recortan todo de forma consistente, que las cifras cuadran con el
- * tablero y con el flujo, y que nada nombra a una persona natural.
+ * tablero y con el flujo, y que se conservan los nombres.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
@@ -366,19 +366,20 @@ describe("leerVistaPublica", () => {
     expect(codigos(v)).toEqual(TODAS);
   });
 
-  test("ninguna persona natural, documento ni objeto del contrato sale de la lectura", async () => {
+  test("salen los nombres sin documentos ni objeto del contrato", async () => {
     const v = await leer();
     expect(v.opciones.aportantes.map((a) => a.nombre)).toEqual([
+      "Ana Ruiz Donante",
       "Gobernación de la Colina",
     ]);
     const a2 = v.compras.find((c) => c.compraId === ids.a2);
     expect(a2?.aportante).toEqual({
-      nombre: "Personas naturales",
-      publico: false,
+      nombre: "Ana Ruiz Donante",
+      publico: true,
     });
     expect(a2?.proveedor).toEqual({
-      nombre: "Personas naturales",
-      publico: false,
+      nombre: "Pedro Pérez Proveedor",
+      publico: true,
     });
     expect(v.compras.find((c) => c.compraId === ids.a1)?.proveedor).toEqual({
       nombre: "Aguas de la Colina S.A.S.",
@@ -386,8 +387,6 @@ describe("leerVistaPublica", () => {
     });
     const texto = JSON.stringify(v);
     for (const prohibido of [
-      "Ana Ruiz",
-      "Pedro",
       "1020304050",
       "1030405060",
       "901555111",
@@ -423,9 +422,12 @@ describe("leerVistaPublica", () => {
     ]);
   });
 
-  test("un aportante no publicable se ignora igual que uno inexistente", async () => {
+  test("el aportante privado es elegible y se ignoran los inexistentes", async () => {
     const todo = await leer();
-    for (const aportante of [donante, crypto.randomUUID(), "no-es-un-id"]) {
+    expect((await leer({ aportante: donante })).filtro.aportante?.nombre).toBe(
+      "Ana Ruiz Donante",
+    );
+    for (const aportante of [crypto.randomUUID(), "no-es-un-id"]) {
       const v = await leer({ aportante });
       expect(v.filtro.ignorados).toEqual(["aportante"]);
       expect({ ...v, filtro: todo.filtro }).toEqual(todo);
@@ -742,6 +744,7 @@ describe("leerVistaPublica", () => {
       expect(pagina?.tablero.totalComprometidoCop).toBe("100000000");
       expect(pagina?.vista.fondo.comprometidoCop).toBe("100000000");
       expect(pagina?.vista.opciones.aportantes.map((a) => a.nombre)).toEqual([
+        "Ana Ruiz Donante",
         "Gobernación de la Colina",
       ]);
     } finally {

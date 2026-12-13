@@ -26,7 +26,7 @@ const proveedores = [
   ["990082004", "Nombre Contradictorio", "juridica"],
 ] as const;
 const nit = (n: string) => `${n}-${digitoVerificacionNit(n)}`;
-const privados = [libre, "Comprador privado"];
+const privados = [libre];
 let base: BaseDePrueba;
 let ws: string;
 let texto: string;
@@ -87,7 +87,7 @@ beforeAll(async () => {
       beneficiariosFinales: [libre],
     });
     privados.push(numero, String(proveedorId));
-    if (i !== 2) privados.push(razonSocial);
+
     const { asignacionId } = await accion("ordenador", "asignacion.crear", {
       rubroId,
       actorId,
@@ -141,21 +141,24 @@ test("valida el JSON publicado contra el esquema oficial de paquete y entregas O
   validador.addSchema(entrega);
   const resultado = validador.validate(JSON.parse(texto), paquete);
   expect(resultado.errors.map((e) => e.stack)).toEqual([]);
-  expect(datos.publisher.name).toContain("demostración");
+  expect(datos.publisher.name).toBe("Control Vivo");
   expect(datos.version).toBe("1.1");
   expect(datos.releases).toHaveLength(proveedores.length);
 });
 
-test("privacidad de ambas partes, incluso sin declaración o con contradicción", () => {
+test("nombres sin documentos, incluso sin declaración o con contradicción", () => {
   for (const dato of [...privados, "RESERVADA-37", "c".repeat(96)])
     expect(texto).not.toContain(dato);
   expect(texto).toContain(proveedores[2][1]);
   for (const r of datos.releases) {
     const [comprador, proveedor] = r.parties;
-    expect(comprador).toEqual({ ...r.buyer, roles: ["buyer"] });
+    expect(comprador).toEqual({
+      ...r.buyer,
+      roles: ["buyer"],
+      name: "Comprador privado",
+    });
     expect(proveedor.id).toBe(r.awards[0].suppliers[0].id);
-    if (proveedor.name !== proveedores[2][1])
-      expect(Object.keys(proveedor).sort()).toEqual(["id", "roles"]);
+    expect(proveedores.some((p) => p[1] === proveedor.name)).toBe(true);
   }
 });
 
@@ -204,7 +207,7 @@ test.each([
   ["880.011.005-6", "8800110056"],
   ["8800110059", "880011005-6"],
   ["88001106", "8800110-6"],
-])("oculta al proveedor si el actor privado tiene NIT %s y el proveedor %s", async (actor, proveedor) => {
+])("nombra al proveedor si el actor privado tiene NIT %s y el proveedor %s", async (actor, proveedor) => {
   const espacio = await base.crearWorkspace();
   // Datos históricos tal como se guardaron. La inscripción actual rechazaría
   // tanto el dígito de la reproducción como un NIT sin guion.
@@ -235,7 +238,8 @@ test.each([
   const [compra] = paquete.releases;
   expect(compra.parties[1]).toEqual({
     id: compra.awards[0].suppliers[0].id,
+    name: "Nombre reservado",
     roles: ["supplier"],
   });
-  expect(JSON.stringify(paquete)).not.toContain("Nombre reservado");
+  expect(JSON.stringify(paquete)).toContain("Nombre reservado");
 });
