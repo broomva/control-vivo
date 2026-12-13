@@ -10,6 +10,7 @@ import {
   reproducirEnEspacio,
 } from "../../../../packages/kernel/scripts/reproducir";
 import { prepararBaseDePrueba } from "../../../../packages/kernel/src/pruebas";
+import { alertaCapacidadFinanciera } from "../../../../packages/kernel/src/verificaciones/capacidad";
 import { AlertasPorOrigen, solicitudDeMesa } from "./alertas";
 
 test("cada alerta del corte se enlaza al intento o al primer contrato de la inscripción, incluso si se bloqueó", async () => {
@@ -196,4 +197,28 @@ test("la solicitud conserva la gestión documentada en una nota mixta", () => {
   const texto = redactarSolicitud(props);
   expect(texto).toContain("Se recibió el informe.");
   expect(texto).not.toContain("corrupto");
+});
+
+test("la comparación real de capacidad financiera sobrevive en Mesa y en el borrador", () => {
+  const resultado = alertaCapacidadFinanciera(50000000n, "20000000", null);
+  if (!resultado) throw new Error("Se esperaba la alerta de capacidad");
+  const alerta = {
+    ...resultado,
+    datos: resultado.datos ?? {},
+    id: "fila",
+    creadoEn: "2026-09-22T10:00:00Z",
+    actionId: "asignacion.crear",
+    estado: "abierta" as const,
+  };
+  expect(alerta.mensaje).toContain("50000000/20000000 COP");
+  const html = renderToStaticMarkup(
+    <AlertasPorOrigen
+      alertas={[alerta]}
+      expedientes={new Map()}
+      contratos={[]}
+    />,
+  );
+  const props = solicitudDeMesa(alerta, undefined, false);
+  expect(html).toContain(alerta.mensaje);
+  expect(redactarSolicitud(props)).toContain(alerta.mensaje);
 });

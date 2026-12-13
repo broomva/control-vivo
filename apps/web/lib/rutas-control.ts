@@ -130,6 +130,8 @@ export interface ContratoSolicitud {
 }
 
 const OMITIDO = "[número omitido]";
+const documentoPersonal =
+  /((?<!\p{L})(?:c[ée]dula|documento|identificaci[óo]n|pasaporte|n\.?i\.?t\.?|c\.?\s*[ce]\.?|t\.?\s*i\.?)(?!\p{L})(?:\s+(?:de\s+(?:ciudadan[íi]a|identidad|extranjer[íi]a)|del\s+titular|n[úu]mero|nro\.?|no\.?))*[\s:#=(]*)(\p{Nd}(?:[.,/()．，／（）－\p{Zs}-]*\p{Nd}){5,})/giu;
 
 export function textoSinDocumentos(
   texto: string,
@@ -146,7 +148,9 @@ export function textoSinDocumentos(
   const dia = "(?:0[1-9]|[12][0-9]|3[01])";
   const mes = "(?:0[1-9]|1[0-2])";
   const anio = "(?:19[0-9]{2}|20[0-9]{2}|2100)";
-  const fecha = String.raw`\b(?:${anio}-${mes}-${dia}|${dia}(?:/${mes}/|-${mes}-|\.${mes}\.)${anio})\b`;
+  const horaIso =
+    "(?:T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:[.,][0-9]+)?)?(?:Z|[+-][0-9]{2}:?[0-9]{2})?)?";
+  const fecha = String.raw`\b(?:${anio}-${mes}-${dia}${horaIso}|${dia}(?:/${mes}/|-${mes}-|\.${mes}\.)${anio})\b`;
   const protegidos = [moneda, String.raw`\bCO1\.[A-Z]{2,12}\.\d+\b`, fecha];
   for (const referencia of referencias) {
     if (referencia)
@@ -157,12 +161,7 @@ export function textoSinDocumentos(
   const partes = texto.split(new RegExp(`(${protegidos.join("|")})`, "gu"));
   return partes
     .map((parte, i) =>
-      i % 2
-        ? parte
-        : parte.replace(
-            /\p{Nd}(?:[.,/()．，／（）－\p{Zs}-]*\p{Nd}){5,}/gu,
-            OMITIDO,
-          ),
+      i % 2 ? parte : parte.replace(documentoPersonal, `$1${OMITIDO}`),
     )
     .join("");
 }
@@ -178,7 +177,7 @@ export function redactarSolicitud(
     contrato,
   );
   return [
-    `A la entidad contratante: ${entidad && !entidad.includes(OMITIDO) && !/^[\d.\s-]+$/.test(entidad) ? entidad : "________________"}`,
+    `A la entidad contratante: ${entidad && !entidad.includes(OMITIDO) && !/^[\p{Nd}.,/()\s-]+$/u.test(entidad) ? entidad : "________________"}`,
     "Asunto: Derecho de petición de documentos",
     `Contrato: ${referencia || "________________"}\nEnlace SECOP: ${enlace && !enlace.includes(OMITIDO) ? enlace : "________________"}`,
     `Hecho que deseo revisar: ${textoSinDocumentos(alerta.hecho, contrato)}`,
