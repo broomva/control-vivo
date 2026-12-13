@@ -13,6 +13,7 @@ import {
 import { prepararBaseDePrueba } from "../../../packages/kernel/src/pruebas";
 import { evaluarGuardaSalida } from "../../web/lib/agente/guarda-salida";
 import { prepararEnvioConversacionalAgente } from "../../web/lib/agente-envio";
+import { CONDICIONES } from "../../web/lib/vista";
 import {
   type Catalogo,
   clasificarDeterminista,
@@ -21,6 +22,7 @@ import {
 } from "../agent/lib/clasificador";
 import { enlaceMesa } from "../agent/lib/enlaces";
 import {
+  ETIQUETAS_REGLA,
   limpiarAlertasParaConversacion,
   traducirCodigoAlerta,
 } from "../agent/lib/etiquetas-alertas";
@@ -1067,6 +1069,14 @@ describe("rondas programadas, hallazgos QA W1 y escenario Calima El Darién (2 t
     expect(JSON.stringify(limpias)).not.toContain("CUPO_EXCEDIDO");
     expect(JSON.stringify(limpias)).not.toContain("FACTURA_DUPLICADA");
     expect(traducirCodigoAlerta("CUPO_EXCEDIDO")).toContain("cupo disponible");
+    expect(traducirCodigoAlerta("PAGO_SIN_FACTURA")).toContain(
+      "fechada en o antes de la fecha del pago",
+    );
+    expect(traducirCodigoAlerta("FACTURA_PARECIDA")).not.toContain("emisor");
+    for (const codigo of Object.keys(CONDICIONES)) {
+      expect(ETIQUETAS_REGLA[codigo]).toBeDefined();
+      expect(ETIQUETAS_REGLA[codigo].length).toBeGreaterThan(0);
+    }
 
     const avisos: string[] = [];
     const hashFunc = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_PRUEBA);
