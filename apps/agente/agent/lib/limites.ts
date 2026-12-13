@@ -28,8 +28,8 @@ export const MAX_PASOS_TURNO_PROGRAMADO = 6;
 /** Máximo de llamadas al modelo (pasos) en WhatsApp para funcionario. */
 export const MAX_PASOS_TURNO_WA_FUNCIONARIO = 6;
 
-/** Máximo de llamadas al modelo (pasos) en WhatsApp público (más económico). */
-export const MAX_PASOS_TURNO_WA_PUBLICO = 3;
+/** Máximo de llamadas al modelo (pasos) en WhatsApp público (conversacional acotado). */
+export const MAX_PASOS_TURNO_WA_PUBLICO = 5;
 
 export interface UsoTokensVentana {
   readonly inputTokens: number;

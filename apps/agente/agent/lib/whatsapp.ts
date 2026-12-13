@@ -49,7 +49,7 @@ export interface MensajeEntranteKapso {
   /** Número crudo en memoria local SOLO para responder por Kapso; nunca sale a logs, modelo, auth ni espina. */
   remitenteCrudo: string;
   texto: string;
-  marcaProveedorMs: number;
+  marcaProveedorMs: number | null;
   phoneNumberId?: string;
 }
 
@@ -85,6 +85,25 @@ export interface ResultadoPreparacionEnvioHttp {
     hashRespuesta: string;
     longitudTexto: number;
     enlaces: EnlaceAgente[];
+  };
+  error?: string;
+}
+
+export interface ResultadoEnvioConversacionalHttp {
+  ok: boolean;
+  guardaRechazada422: boolean;
+  conflicto409: boolean;
+  sinUrlPublica503: boolean;
+  status: number;
+  notaCorreccion?: string;
+  violaciones?: Array<{ codigo: string; detalle: string }>;
+  datos?: {
+    partes: string[];
+    cuerpo: string;
+    intencionEfectiva: IntencionMensajeWhatsApp;
+    enlaces: EnlaceAgente[];
+    hashRespuesta: string;
+    longitudTexto: number;
   };
   error?: string;
 }
@@ -219,7 +238,7 @@ export function resolverRolWhatsApp(
   return { alcance: "publico", rol: "publico" };
 }
 
-function parsearMarcaTiempoMs(valor: unknown, fallbackMs: number): number {
+function parsearMarcaTiempoMs(valor: unknown): number | null {
   if (typeof valor === "number" && Number.isFinite(valor) && valor > 0) {
     return valor < 1e12 ? Math.round(valor * 1000) : Math.round(valor);
   }
@@ -233,17 +252,31 @@ function parsearMarcaTiempoMs(valor: unknown, fallbackMs: number): number {
       return parsed;
     }
   }
-  return fallbackMs;
+  return null;
 }
 
+/** Tolerancia máxima de desfase de reloj hacia el futuro (5 minutos). */
+export const TOLERANCIA_FUTURO_WA_MS = 5 * 60 * 1000;
+
 /**
- * Indica si la marca temporal del proveedor ya superó la ventana de 24 horas
- * (por ejemplo, un redelivery muy antiguo o fechado en 2020).
+ * Indica si la marca temporal del proveedor ya superó la ventana de 24 horas,
+ * está en el futuro (> 5 min de desfase) o es desconocida/inválida (`null`,
+ * NaN o <= 0): en cualquiera de esos casos falla cerrado y rechaza el mensaje.
  */
 export function esMensajeAntiguo(
-  marcaProveedorMs: number,
+  marcaProveedorMs: number | null | undefined,
   ahoraMs: number = Date.now(),
 ): boolean {
+  if (
+    typeof marcaProveedorMs !== "number" ||
+    !Number.isFinite(marcaProveedorMs) ||
+    marcaProveedorMs <= 0
+  ) {
+    return true;
+  }
+  if (marcaProveedorMs > ahoraMs + TOLERANCIA_FUTURO_WA_MS) {
+    return true;
+  }
   return ahoraMs - marcaProveedorMs > VENTANA_SERVICIO_WA_MS;
 }
 
@@ -254,7 +287,6 @@ export function esMensajeAntiguo(
 export function extraerMensajesEntrantesKapso(
   cuerpo: unknown,
   eventoCabecera: string | null | undefined,
-  ahoraMs: number = Date.now(),
 ): MensajeEntranteKapso[] {
   if (!esRegistro(cuerpo)) {
     return [];
@@ -313,7 +345,7 @@ export function extraerMensajesEntrantesKapso(
       continue;
     }
 
-    const marcaProveedorMs = parsearMarcaTiempoMs(msg.timestamp, ahoraMs);
+    const marcaProveedorMs = parsearMarcaTiempoMs(msg.timestamp);
     mensajes.push({
       idProveedor,
       remitenteCrudo,
@@ -380,7 +412,7 @@ export async function admitirMensajeWhatsApp(params: {
   idProveedor: string;
   intencion: IntencionMensajeWhatsApp;
   longitudTexto: number;
-  marcaProveedorMs: number;
+  marcaProveedorMs: number | null;
   http?: OpcionesHttp;
 }): Promise<ResultadoAdmisionWhatsApp> {
   const respuesta = await invocarAccion(
@@ -398,7 +430,11 @@ export async function admitirMensajeWhatsApp(params: {
         intencion: params.intencion,
         longitudTexto: params.longitudTexto,
         enlaces: [],
-        marcaProveedorMs: params.marcaProveedorMs,
+        ...(typeof params.marcaProveedorMs === "number" &&
+        Number.isFinite(params.marcaProveedorMs) &&
+        params.marcaProveedorMs > 0
+          ? { marcaProveedorMs: params.marcaProveedorMs }
+          : {}),
       },
     },
     params.http,
@@ -435,7 +471,7 @@ export async function admitirMensajeWhatsApp(params: {
       reclamable: false,
       permitidoPorCuota: false,
       debeEnviarAvisoLimite: false,
-      presupuestoModeloDisponible: datos.presupuestoModeloDisponible !== false,
+      presupuestoModeloDisponible: false,
       estadoEntrega,
       status: respuesta.status,
     };
@@ -447,7 +483,7 @@ export async function admitirMensajeWhatsApp(params: {
     reclamable: datos.reclamable === true,
     permitidoPorCuota: datos.permitidoPorCuota === true,
     debeEnviarAvisoLimite: datos.debeEnviarAvisoLimite === true,
-    presupuestoModeloDisponible: datos.presupuestoModeloDisponible !== false,
+    presupuestoModeloDisponible: datos.presupuestoModeloDisponible === true,
     estadoEntrega,
     status: respuesta.status,
   };
@@ -616,6 +652,139 @@ export async function prepararEnvioWhatsApp(params: {
 }
 
 /**
+ * Envía el borrador conversacional + resultados de herramientas del turno a
+ * `POST /api/agente/envio-conversacional` para que el servidor ejecute la
+ * guarda de salida de 5 reglas y el CAS `en_proceso → enviando` antes de Kapso.
+ */
+export async function prepararEnvioConversacionalWhatsApp(params: {
+  idProveedor: string;
+  tokenReclamo: string;
+  texto: string;
+  resultadosHerramientas: unknown[];
+  usoModelo?: boolean;
+  http?: OpcionesHttp;
+}): Promise<ResultadoEnvioConversacionalHttp> {
+  const env = params.http?.env ?? process.env;
+  const fetchFn = params.http?.fetchImpl ?? globalThis.fetch;
+  const cab = construirCabeceras(env, true);
+  if (!cab.ok) {
+    return {
+      ok: false,
+      guardaRechazada422: false,
+      conflicto409: false,
+      sinUrlPublica503: false,
+      status: 0,
+      error: cab.error.mensaje,
+    };
+  }
+
+  const url = `${urlBaseControlVivo(env)}/api/agente/envio-conversacional`;
+
+  try {
+    const resp = await fetchFn(url, {
+      method: "POST",
+      headers: cab.cabeceras,
+      body: JSON.stringify({
+        idProveedor: params.idProveedor,
+        tokenReclamo: params.tokenReclamo,
+        texto: params.texto,
+        resultadosHerramientas: params.resultadosHerramientas,
+        usoModelo: params.usoModelo ?? true,
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_ENVIO_SERVIDOR_MS),
+    });
+
+    const json = (await resp.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+
+    if (resp.status === 422) {
+      return {
+        ok: false,
+        guardaRechazada422: true,
+        conflicto409: false,
+        sinUrlPublica503: false,
+        status: 422,
+        notaCorreccion:
+          typeof json?.notaCorreccion === "string"
+            ? json.notaCorreccion
+            : "Corrige el borrador cumpliendo la guarda de salida.",
+        violaciones: Array.isArray(json?.violaciones)
+          ? (json.violaciones as Array<{ codigo: string; detalle: string }>)
+          : [],
+        error: "Guarda de salida rechazada (422).",
+      };
+    }
+
+    if (resp.status === 409) {
+      return {
+        ok: false,
+        guardaRechazada422: false,
+        conflicto409: true,
+        sinUrlPublica503: false,
+        status: 409,
+        error: "CAS perdido en /api/agente/envio-conversacional.",
+      };
+    }
+
+    if (resp.status === 503) {
+      return {
+        ok: false,
+        guardaRechazada422: false,
+        conflicto409: false,
+        sinUrlPublica503: true,
+        status: 503,
+        error: "Servidor sin URL pública configurada (503 SIN_URL_PUBLICA).",
+      };
+    }
+
+    if (
+      !resp.ok ||
+      !json ||
+      !Array.isArray(json.partes) ||
+      typeof json.cuerpo !== "string"
+    ) {
+      return {
+        ok: false,
+        guardaRechazada422: false,
+        conflicto409: false,
+        sinUrlPublica503: false,
+        status: resp.status,
+        error: `Error en /api/agente/envio-conversacional (HTTP ${resp.status}).`,
+      };
+    }
+
+    return {
+      ok: true,
+      guardaRechazada422: false,
+      conflicto409: false,
+      sinUrlPublica503: false,
+      status: resp.status,
+      datos: {
+        partes: json.partes.map((p) => String(p)),
+        cuerpo: json.cuerpo,
+        intencionEfectiva: json.intencionEfectiva as IntencionMensajeWhatsApp,
+        enlaces: Array.isArray(json.enlaces)
+          ? (json.enlaces as EnlaceAgente[])
+          : [],
+        hashRespuesta: String(json.hashRespuesta ?? ""),
+        longitudTexto: Number(json.longitudTexto ?? json.cuerpo.length),
+      },
+    };
+  } catch {
+    return {
+      ok: false,
+      guardaRechazada422: false,
+      conflicto409: false,
+      sinUrlPublica503: false,
+      status: 0,
+      error: "Fallo de red llamando a /api/agente/envio-conversacional.",
+    };
+  }
+}
+
+/**
  * Transiciona un mensaje a estado terminal (`respondido`, `entrega_incierta`,
  * `fallido` o `rechazado_limite`) por compare-and-set en el kernel.
  */
@@ -673,20 +842,81 @@ export async function cerrarMensajeWhatsApp(params: {
   return { ok: true, status: respuesta.status };
 }
 
+export const WORKSPACE_DEMO_ID = "11111111-1111-4111-8111-111111111111";
+
+const UUID_WORKSPACE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Comprueba si `CONTROL_VIVO_AGENTE_WORKSPACE` apunta a un espacio operativo
+ * real (UUID válido distinto de `WORKSPACE_DEMO_ID`). Cuando falta o apunta a
+ * `WORKSPACE_DEMO_ID`, `soloSecop()` en el servidor limita las lecturas a SECOP.
+ */
+export function espacioOperativoConfigurado(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  const crudo = env.CONTROL_VIVO_AGENTE_WORKSPACE?.trim().toLowerCase();
+  if (!crudo || !UUID_WORKSPACE.test(crudo) || crudo === WORKSPACE_DEMO_ID) {
+    return null;
+  }
+  return crudo;
+}
+
+/**
+ * Verifica al arranque del canal si hay funcionarios configurados en
+ * `CONTROL_VIVO_WA_FUNCIONARIOS` contra un espacio ausente o `WORKSPACE_DEMO_ID`
+ * y emite una advertencia explícita (sin secretos ni números telefónicos).
+ */
+export function verificarConfiguracionFuncionariosWhatsApp(
+  env: Record<string, string | undefined> = process.env,
+  avisar: (evento: string, detalle: Record<string, unknown>) => void = (
+    evento,
+    detalle,
+  ) => console.warn(evento, detalle),
+): {
+  ok: boolean;
+  funcionariosConfigurados: number;
+  workspaceOperativo: string | null;
+} {
+  const entradas = (env.CONTROL_VIVO_WA_FUNCIONARIOS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const workspaceOperativo = espacioOperativoConfigurado(env);
+  if (entradas.length > 0 && !workspaceOperativo) {
+    avisar("agente.whatsapp.funcionarios_sin_espacio_operativo", {
+      funcionariosConfigurados: entradas.length,
+      motivo:
+        "CONTROL_VIVO_AGENTE_WORKSPACE está vacío o apunta a WORKSPACE_DEMO; las sesiones de funcionario quedarán degradadas a alcance público hasta configurar un UUID de espacio operativo real.",
+    });
+    return {
+      ok: false,
+      funcionariosConfigurados: entradas.length,
+      workspaceOperativo: null,
+    };
+  }
+  return {
+    ok: true,
+    funcionariosConfigurados: entradas.length,
+    workspaceOperativo,
+  };
+}
+
 /**
  * Mensaje breve y fijo para el aviso único cuando una conversación supera
- * su límite de mensajes en la ventana de 10 minutos (sin construir enlaces).
+ * su límite de mensajes en la ventana de 10 minutos (trato de usted, sin enlaces).
  */
 export function mensajeRechazoLimiteTasa(alcance: AlcanceWhatsApp): string {
   const limite =
     alcance === "funcionario"
       ? LIMITE_WA_FUNCIONARIO_POR_VENTANA
       : LIMITE_WA_PUBLICO_POR_VENTANA;
-  return `Alcanzaste el límite temporal de ${limite} mensajes en 10 minutos por WhatsApp. Espera unos minutos antes de escribir de nuevo.`;
+  return `Alcanzó el límite temporal de ${limite} mensajes en 10 minutos por WhatsApp. Espere unos minutos antes de escribir de nuevo.`;
 }
 
 /**
  * Envía una respuesta de texto por la API Meta-compatible de Kapso.
+ * `env.KAPSO_PHONE_NUMBER_ID` tiene precedencia sobre el payload del webhook.
  * Distingue fallo determinista 4xx (`rechazado` → `fallido`) de 5xx/timeout/red
  * (`incierto` → `entrega_incierta`).
  */
@@ -701,7 +931,7 @@ export async function enviarTextoKapso(params: {
   const fetchFn = params.fetchImpl ?? globalThis.fetch;
   const apiKey = env.KAPSO_API_KEY?.trim();
   const phoneNumberId =
-    params.phoneNumberId?.trim() || env.KAPSO_PHONE_NUMBER_ID?.trim();
+    env.KAPSO_PHONE_NUMBER_ID?.trim() || params.phoneNumberId?.trim();
   const base = (env.KAPSO_API_BASE_URL ?? "https://api.kapso.ai")
     .trim()
     .replace(/\/+$/, "");

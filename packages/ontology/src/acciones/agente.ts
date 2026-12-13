@@ -67,8 +67,8 @@ export const TIPOS_ENLACE_AGENTE = [
 
 export type TipoEnlaceAgente = (typeof TIPOS_ENLACE_AGENTE)[number];
 
-/** Largo máximo de un cuerpo de WhatsApp renderizado por el servidor (espejo de `LARGO_MAXIMO`). */
-export const LARGO_MAXIMO_MENSAJE_AGENTE = 1200;
+/** Largo máximo persistido de un cuerpo de WhatsApp (límite de texto de WhatsApp). */
+export const LARGO_MAXIMO_MENSAJE_AGENTE = 4096;
 
 const HASH_SHA256_HEX = /^[0-9a-f]{64}$/i;
 

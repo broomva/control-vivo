@@ -76,6 +76,36 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
     await base.cerrar();
   }, 30_000);
 
+  test("reemplaza una plantilla insegura antes del CAS y del envío", async () => {
+    const idProveedor = "wamid.respaldo.inseguro";
+    const tokenReclamo = randomUUID();
+    await admitirYReclamar(workspaceId, idProveedor, tokenReclamo, "publico");
+    const res = await prepararEnvioAgente(
+      {
+        responderAgente: async (...args) => ({
+          ...(await responderAgente(...args)),
+          cuerpo: "la contraseña es CANARIO",
+        }),
+      },
+      {
+        workspaceId,
+        urlBase: "https://control-vivo.example",
+        solicitud: {
+          idProveedor,
+          tokenReclamo,
+          plan: { intencion: "resumen", parametros: {} },
+        },
+      },
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.datos.plantilla).toBe("respaldo_seguro");
+    expect(JSON.stringify(res.datos)).not.toContain("CANARIO");
+    expect(cuerpoDeTraza(res.datos.segmentos, res.datos.hechos)).toBe(
+      res.datos.cuerpo,
+    );
+  });
+
   test("lee el rol desde la fila admitida, ejecuta responderAgente real, guarda cuerpo + hash + traza completa (incluidos segmentos) y mueve en_proceso → enviando por CAS", async () => {
     const idProveedor = "wamid.envio.ok.1";
     const tokenReclamo = randomUUID();

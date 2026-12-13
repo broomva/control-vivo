@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import {
+  clavesDeRubros,
+  conLectura,
   ejecutar,
   leerMensajeAgenteParaEnvio,
+  leerPaginaPublicaEn,
   type MensajeAgenteAdmitido,
   type RolMensajeAgente,
 } from "@control-vivo/kernel";
@@ -10,7 +13,19 @@ import {
   type IntencionMensajeAgente,
 } from "@control-vivo/ontology";
 import { z } from "zod";
-import type { ContextoAgente, RespuestaAgente, RolWa } from "@/lib/agente";
+import type {
+  ContextoAgente,
+  EnlaceAgente,
+  RespuestaAgente,
+  RolWa,
+} from "@/lib/agente";
+import {
+  evaluarGuardaSalida,
+  partirMensajeWhatsApp,
+  type ViolacionGuarda,
+} from "@/lib/agente/guarda-salida";
+import { soloSecop } from "@/lib/agente-publico";
+import { LITERALES } from "./agente/plantillas";
 
 const ROLES_CONOCIDOS = new Set<RolMensajeAgente>([
   "publico",
@@ -226,7 +241,7 @@ export async function prepararEnvioAgente(
 
   // El rol se entrega tal cual está persistido en `agente_mensajes`, sin mapear ni sustituir.
   const rolPersistido = fila.rol as RolWa;
-  const respuesta = await deps.responderAgente(
+  const borrador = await deps.responderAgente(
     { urlBase: params.urlBase },
     {
       workspaceId: params.workspaceId,
@@ -234,6 +249,47 @@ export async function prepararEnvioAgente(
       plan,
     },
   );
+
+  const evidencia = borrador.segmentos
+    .flat()
+    .flatMap((segmento): Record<string, string>[] => {
+      if (!("hecho" in segmento)) return [];
+      const valor = borrador.hechos[segmento.hecho];
+      switch (segmento.tipo) {
+        case "entero":
+          return [{ cantidad: valor.replaceAll(".", "") }];
+        case "cop":
+          return [{ valorCop: valor.replace(/[$.\s]/g, "") }];
+        case "porcentaje":
+          return [{ porcentaje: valor.replace(/[%\s]/g, "") }];
+        case "fecha":
+          return [{ fecha: valor }];
+        default:
+          return [];
+      }
+    });
+  const guarda = evaluarGuardaSalida({
+    texto: borrador.cuerpo,
+    resultadosHerramientas: evidencia,
+    rol: rolPersistido,
+    urlBase: params.urlBase,
+    clavesRubroValidas: new Set(
+      borrador.enlaces.flatMap((e) =>
+        e.kind === "vista_rubro" && e.key ? [e.key] : [],
+      ),
+    ),
+  });
+  const respuesta: RespuestaAgente = guarda.ok
+    ? borrador
+    : {
+        cuerpo: LITERALES.respaldo_seguro,
+        intencionEfectiva: "ayuda",
+        plantilla: "respaldo_seguro",
+        version: "1",
+        segmentos: [[{ literal: "respaldo_seguro" }]],
+        hechos: [],
+        enlaces: [],
+      };
 
   const hashRespuesta = createHash("sha256")
     .update(respuesta.cuerpo, "utf8")
@@ -284,6 +340,234 @@ export async function prepararEnvioAgente(
     status: 200,
     datos: {
       ...respuesta,
+      hashRespuesta,
+      longitudTexto,
+    },
+  };
+}
+
+export const esquemaSolicitudEnvioConversacional = z
+  .object({
+    idProveedor: z.string().trim().min(1).max(160),
+    tokenReclamo: z.string().trim().min(8).max(120),
+    texto: z.string().trim().min(1).max(4096),
+    resultadosHerramientas: z.array(z.unknown()).max(40).default([]),
+    usoModelo: z.boolean().optional().default(true),
+  })
+  .strict();
+
+export type ResultadoEnvioConversacional =
+  | {
+      ok: true;
+      status: 200;
+      datos: {
+        partes: string[];
+        cuerpo: string;
+        intencionEfectiva: IntencionMensajeAgente;
+        enlaces: EnlaceAgente[];
+        hashRespuesta: string;
+        longitudTexto: number;
+      };
+    }
+  | {
+      ok: false;
+      status: 422;
+      codigo: "GUARDA_RECHAZADA";
+      mensaje: string;
+      violaciones: ViolacionGuarda[];
+      notaCorreccion: string;
+    }
+  | {
+      ok: false;
+      status: 400 | 409 | 500 | 503;
+      codigo: string;
+      mensaje: string;
+    };
+
+/**
+ * Núcleo de `POST /api/agente/envio-conversacional`:
+ * 1. Lee el rol desde la fila admitida en `agente_mensajes` (jamás desde la petición).
+ * 2. Ejecuta en el servidor la guarda de salida de 5 reglas (`evaluarGuardaSalida`).
+ *    Si falla, devuelve `422 GUARDA_RECHAZADA` con `notaCorreccion` dejando la
+ *    fila en `en_proceso` para que el agente use el respaldo.
+ * 3. Si aprueba, divide el texto al límite de WhatsApp (`partirMensajeWhatsApp`)
+ *    y mueve `en_proceso → enviando` por CAS antes de llamar a Kapso.
+ */
+export async function prepararEnvioConversacionalAgente(
+  deps: {
+    leerMensaje?: (
+      workspaceId: string,
+      canal: "whatsapp",
+      idProveedor: string,
+    ) => Promise<MensajeAgenteAdmitido | null>;
+    ejecutarAccion?: typeof ejecutar;
+    leerClavesRubro?: (workspaceId: string) => Promise<Set<string>>;
+  },
+  params: {
+    workspaceId: string;
+    urlBase: string | null;
+    solicitud: unknown;
+  },
+): Promise<ResultadoEnvioConversacional> {
+  const leido = esquemaSolicitudEnvioConversacional.safeParse(params.solicitud);
+  if (!leido.success) {
+    return {
+      ok: false,
+      status: 400,
+      codigo: "SOLICITUD_INVALIDA",
+      mensaje: "Faltan idProveedor, tokenReclamo o texto válido.",
+    };
+  }
+
+  const {
+    idProveedor,
+    tokenReclamo,
+    texto,
+    resultadosHerramientas,
+    usoModelo,
+  } = leido.data;
+  const leerMensaje = deps.leerMensaje ?? leerMensajeAgenteParaEnvio;
+  const ejecutarAccion = deps.ejecutarAccion ?? ejecutar;
+
+  const fila = await leerMensaje(params.workspaceId, "whatsapp", idProveedor);
+  if (
+    !fila ||
+    fila.estado !== "en_proceso" ||
+    fila.reclamadoPor !== tokenReclamo
+  ) {
+    return {
+      ok: false,
+      status: 409,
+      codigo: "CAS_PERDIDO",
+      mensaje:
+        "El arrendamiento del mensaje cambió o no está en_proceso para este tokenReclamo.",
+    };
+  }
+
+  if (!params.urlBase) {
+    await ejecutarAccion({
+      workspaceId: params.workspaceId,
+      actionId: "agente.mensaje",
+      mode: "commit",
+      idempotencyKey: `wa:sin-url:${idProveedor}:${tokenReclamo}`,
+      usuario: { id: "agente", rol: "service_agent" },
+      payload: {
+        canal: "whatsapp",
+        direccion: "saliente",
+        rol: rolParaAuditoriaKernel(fila.rol),
+        destinatarioHash: fila.destinatarioHash,
+        idProveedor,
+        estadoEntrega: "fallido",
+        intencion: "error_entrega",
+        longitudTexto: 0,
+        enlaces: [],
+        tokenReclamo,
+      },
+    });
+    return {
+      ok: false,
+      status: 503,
+      codigo: "SIN_URL_PUBLICA",
+      mensaje:
+        "El servidor no tiene una URL pública configurada para los enlaces.",
+    };
+  }
+
+  const clavesRubroValidas: Set<string> = deps.leerClavesRubro
+    ? await deps.leerClavesRubro(params.workspaceId)
+    : (await soloSecop(params.workspaceId))
+      ? new Set<string>()
+      : await conLectura(async (tx) => {
+          const pagina = await leerPaginaPublicaEn(tx, params.workspaceId);
+          if (!pagina) return new Set<string>();
+          const claves = clavesDeRubros(
+            pagina.tablero.rubros.map((r) => ({
+              id: r.rubroId,
+              nombre: r.nombre,
+            })),
+          );
+          return new Set<string>(claves.values());
+        });
+
+  const guarda = evaluarGuardaSalida({
+    texto,
+    resultadosHerramientas,
+    urlBase: params.urlBase,
+    clavesRubroValidas,
+    rol: fila.rol,
+  });
+
+  if (!guarda.ok) {
+    return {
+      ok: false,
+      status: 422,
+      codigo: "GUARDA_RECHAZADA",
+      mensaje: "El borrador violó la guarda de salida del servidor.",
+      violaciones: guarda.violaciones,
+      notaCorreccion:
+        guarda.notaCorreccion ??
+        "Reescribe la respuesta usando solo hechos de las herramientas de este turno.",
+    };
+  }
+
+  const partes = partirMensajeWhatsApp(texto);
+  const cuerpo = partes.join("\n\n");
+  const hashRespuesta = createHash("sha256")
+    .update(cuerpo, "utf8")
+    .digest("hex");
+  const longitudTexto = cuerpo.length;
+  const rolAuditoria = rolParaAuditoriaKernel(fila.rol);
+  const intencionEfectiva: IntencionMensajeAgente =
+    rolAuditoria === "publico" ? "consulta_publica" : "consulta_mesa";
+
+  const transicion = await ejecutarAccion({
+    workspaceId: params.workspaceId,
+    actionId: "agente.mensaje",
+    mode: "commit",
+    idempotencyKey: `wa:enviando:${idProveedor}:${tokenReclamo}`,
+    usuario: { id: "agente", rol: "service_agent" },
+    payload: {
+      canal: "whatsapp",
+      direccion: "saliente",
+      rol: rolAuditoria,
+      destinatarioHash: fila.destinatarioHash,
+      idProveedor,
+      estadoEntrega: "enviando",
+      intencion: intencionEfectiva,
+      longitudTexto,
+      hashRespuesta,
+      enlaces: guarda.enlacesValidados,
+      tokenReclamo,
+      plantilla: "conversacional",
+      versionPlantilla: "1",
+      parametros: {},
+      trazaRespuesta: {
+        modo: "conversacional",
+        partes: partes.length,
+        enlaces: guarda.enlacesValidados,
+      },
+      cuerpoRenderizado: cuerpo,
+      usoModelo,
+    },
+  });
+
+  if (!transicion.ok || transicion.decision === "bloqueado") {
+    return {
+      ok: false,
+      status: 409,
+      codigo: "CAS_PERDIDO",
+      mensaje: "El CAS en_proceso → enviando perdió; no se debe enviar.",
+    };
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    datos: {
+      partes,
+      cuerpo,
+      intencionEfectiva,
+      enlaces: guarda.enlacesValidados,
       hashRespuesta,
       longitudTexto,
     },

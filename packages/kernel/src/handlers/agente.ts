@@ -15,6 +15,8 @@ const LIMITE_VENTANA_PUBLICO = 6;
 const LIMITE_VENTANA_FUNCIONARIO = 20;
 const ARRENDAMIENTO_POR_DEFECTO_MS = 90_000;
 const LIMITE_MODELO_DIARIO_POR_DEFECTO = 200;
+const LIMITE_MODELO_USUARIO_DIARIO_POR_DEFECTO = 25;
+const TOLERANCIA_FUTURO_MS = 5 * 60 * 1000;
 
 const ESTADOS_TERMINALES = new Set<EstadoMensajeAgente>([
   "respondido",
@@ -75,6 +77,17 @@ function limiteModeloDiario(): number {
     return crudo;
   }
   return LIMITE_MODELO_DIARIO_POR_DEFECTO;
+}
+
+function limiteModeloUsuarioDiario(): number {
+  const crudo = Number.parseInt(
+    process.env.CONTROL_VIVO_WA_LIMITE_MODELO_USUARIO_DIARIO ?? "",
+    10,
+  );
+  if (Number.isFinite(crudo) && crudo >= 0) {
+    return crudo;
+  }
+  return LIMITE_MODELO_USUARIO_DIARIO_POR_DEFECTO;
 }
 
 function mensajeConstruidoAlerta(params: {
@@ -306,19 +319,29 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
     entrada.canal,
   );
 
-  // Presupuesto diario durable de llamadas al modelo por workspace.
-  const usoModeloRes = await contexto.tx.query<{ usados: number }>(
-    `select count(*)::int as usados
+  // El ejecutor ya bloqueó la fila del workspace FOR UPDATE. El INSERT de admisión
+  // reserva uso_modelo en esta misma transacción, incluso si falla el modelo.
+  // Presupuesto diario durable de turnos de modelo por workspace (200/día) y por persona (25/día).
+  const usoModeloRes = await contexto.tx.query<{
+    usados_workspace: number;
+    usados_usuario: number;
+  }>(
+    `select count(*)::int as usados_workspace,
+            count(*) filter (where destinatario_hash = $3)::int as usados_usuario
        from agente_mensajes
       where workspace_id = $1
         and canal = $2
         and uso_modelo = true
         and creado_en >= now() - interval '24 hours'`,
-    [contexto.workspace.id, entrada.canal],
+    [contexto.workspace.id, entrada.canal, destinatarioHash],
   );
-  const llamadasModeloHoy = usoModeloRes.rows[0]?.usados ?? 0;
+  const llamadasModeloHoy = usoModeloRes.rows[0]?.usados_workspace ?? 0;
+  const llamadasModeloUsuarioHoy = usoModeloRes.rows[0]?.usados_usuario ?? 0;
   const topeModeloDiario = limiteModeloDiario();
-  const presupuestoModeloDisponible = llamadasModeloHoy < topeModeloDiario;
+  const topeModeloUsuarioDiario = limiteModeloUsuarioDiario();
+  const presupuestoModeloDisponible =
+    llamadasModeloHoy < topeModeloDiario &&
+    llamadasModeloUsuarioHoy < topeModeloUsuarioDiario;
 
   // 1. Admisión inicial o verificación de redelivery (`estadoEntrega: "recibido"`).
   if (entrada.estadoEntrega === "recibido") {
@@ -352,7 +375,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
             reclamable: false,
             permitidoPorCuota: false,
             debeEnviarAvisoLimite: false,
-            presupuestoModeloDisponible,
+            presupuestoModeloDisponible: false,
             llamadasModeloHoy,
             topeModeloDiario,
             expiradosCerrados,
@@ -379,7 +402,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
           reclamable: true,
           permitidoPorCuota: true,
           debeEnviarAvisoLimite: false,
-          presupuestoModeloDisponible,
+          presupuestoModeloDisponible: false,
           llamadasModeloHoy,
           topeModeloDiario,
           expiradosCerrados,
@@ -402,9 +425,11 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
         ? new Date(entrada.marcaProveedorMs)
         : new Date();
 
+    const ahoraMs = Date.now();
     const estaExpiradoPorAntiguedad =
       entrada.intencion === "mensaje_antiguo" ||
-      Date.now() - marcaProveedor.getTime() > 24 * 60 * 60 * 1000;
+      ahoraMs - marcaProveedor.getTime() > 24 * 60 * 60 * 1000 ||
+      marcaProveedor.getTime() > ahoraMs + TOLERANCIA_FUTURO_MS;
 
     if (estaExpiradoPorAntiguedad) {
       const insertadoAntiguo = await contexto.tx.query<{ id: string }>(
@@ -461,7 +486,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
           reclamable: false,
           permitidoPorCuota: false,
           debeEnviarAvisoLimite: false,
-          presupuestoModeloDisponible,
+          presupuestoModeloDisponible: false,
           llamadasModeloHoy,
           topeModeloDiario,
           expiradosCerrados,
@@ -483,7 +508,10 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
       usados: number;
       ya_aviso_limite: boolean | null;
     }>(
-      `select count(*)::int as usados,
+      `select count(*) filter (
+                where estado <> 'rechazado_limite'
+                  and intencion <> 'mensaje_antiguo'
+              )::int as usados,
               bool_or(aviso_limite_enviado) as ya_aviso_limite
          from agente_mensajes
         where workspace_id = $1
@@ -509,9 +537,9 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
       `insert into agente_mensajes (
          workspace_id, canal, id_proveedor, destinatario_hash, rol,
          estado, intencion, longitud_entrada, enlaces,
-         aviso_limite_enviado, marca_proveedor_en
+         aviso_limite_enviado, marca_proveedor_en, uso_modelo
        )
-       values ($1, $2, $3, $4, $5, $6, $7, $8, '[]'::jsonb, $9, $10)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, '[]'::jsonb, $9, $10, $11)
        returning id`,
       [
         contexto.workspace.id,
@@ -524,6 +552,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
         entrada.longitudTexto,
         debeEnviarAvisoLimite,
         marcaProveedor,
+        permitidoPorCuota && presupuestoModeloDisponible,
       ],
     );
 
@@ -562,7 +591,8 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
         reclamable: permitidoPorCuota,
         permitidoPorCuota,
         debeEnviarAvisoLimite,
-        presupuestoModeloDisponible,
+        presupuestoModeloDisponible:
+          permitidoPorCuota && presupuestoModeloDisponible,
         llamadasModeloHoy,
         topeModeloDiario,
         expiradosCerrados,
