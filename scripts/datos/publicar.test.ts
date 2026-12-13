@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
@@ -320,6 +321,91 @@ describe("publicador y libro mayor SHA-256 (scripts/datos/publicar.ts)", () => {
         }
 
         // 2) El libro mayor falla en rojo en las tres interrupciones (incluida la primera copia byte-idéntica)
+        expect(
+          () => verificarLibroMayorPublicacion(env.publicDir),
+          fase,
+        ).toThrow(/^ERR_LIBRO_AUSENTE$/);
+      } finally {
+        env.limpiar();
+      }
+    }
+  });
+
+  test("propiedad ante interrupción (SIGKILL dentro del bucle de borrado y dentro del bucle de copia): cada archivo en disco coincide byte a byte con el corte anterior o con el nuevo, y el libro mayor falla", async () => {
+    const sha = (buf: Buffer | string) =>
+      createHash("sha256").update(buf).digest("hex");
+    const fases = ["durante_borrado", "tras_primera_copia"] as const;
+
+    for (const fase of fases) {
+      const env = prepararEntornoPrueba();
+      const marcador = join(env.raiz, `prop-${fase}`);
+      try {
+        // Corte anterior comprometido (2 archivos propios: contratos.json y pagos.json)
+        await env.inicializar([
+          { nombresNormalizados: ["ELENA CORTE SINTETICA"], documentos: [] },
+        ]);
+        const pagosPrevio = JSON.stringify({
+          total: { filas: 1, contratos: 1 },
+        });
+        await escribirEnStaging("pagos.json", pagosPrevio, {
+          stagingDir: env.stagingDir,
+          publicDir: env.publicDir,
+        });
+        expect(ejecutarCli(env.stagingDir, env.publicDir).status).toBe(0);
+
+        const hashesPrevios: Record<string, string> = {};
+        for (const f of readdirSync(env.publicDir)) {
+          if (f === ARCHIVO_LIBRO_MAYOR) continue;
+          hashesPrevios[f] = sha(readFileSync(join(env.publicDir, f)));
+        }
+
+        // Corte nuevo: contratos.json queda byte-idéntico y pagos.json cambia
+        const pagosNuevo = JSON.stringify({
+          total: { filas: 2, contratos: 2 },
+        });
+        await escribirEnStaging("pagos.json", pagosNuevo, {
+          stagingDir: env.stagingDir,
+          publicDir: env.publicDir,
+        });
+        const hashesNuevos: Record<string, string> = {
+          ...hashesPrevios,
+          "pagos.json": sha(pagosNuevo),
+        };
+
+        const hijo = spawn("bun", [CLI_PUBLICAR], {
+          stdio: ["pipe", "pipe", "pipe"],
+          env: {
+            ...process.env,
+            CONTROL_VIVO_STAGING_DIR: env.stagingDir,
+            CONTROL_VIVO_PUBLIC_DIR: env.publicDir,
+            CONTROL_VIVO_PAUSA_FASE: fase,
+            CONTROL_VIVO_MARCADOR_FASE: marcador,
+          },
+        });
+
+        const limite = Date.now() + 10_000;
+        while (!existsSync(marcador) && Date.now() < limite) {
+          await Bun.sleep(10);
+        }
+        expect(existsSync(marcador), fase).toBe(true);
+
+        hijo.kill("SIGKILL");
+        await new Promise<void>((resolveExit) => {
+          hijo.once("exit", () => resolveExit());
+        });
+
+        // Cada archivo restante en el directorio público tiene el hash del corte anterior o del nuevo (nunca un tercer contenido)
+        for (const f of readdirSync(env.publicDir)) {
+          if (f === ARCHIVO_LIBRO_MAYOR) continue;
+          const actual = sha(readFileSync(join(env.publicDir, f)));
+          const permitidos = new Set([hashesPrevios[f], hashesNuevos[f]]);
+          expect(permitidos.has(actual), `${fase}:${f}`).toBe(true);
+        }
+
+        // El libro mayor fue eliminado antes del bucle de borrado y escrito al final -> siempre ausente y en rojo
+        expect(existsSync(join(env.publicDir, ARCHIVO_LIBRO_MAYOR)), fase).toBe(
+          false,
+        );
         expect(
           () => verificarLibroMayorPublicacion(env.publicDir),
           fase,

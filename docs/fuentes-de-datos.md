@@ -272,8 +272,12 @@ proteger datos personales en un repositorio y sitio públicos:
 5. En cada corrida de CI, `scripts/datos/sismo.test.ts` verifica estas
    invariantes estructurales sobre los seis archivos centrales (`meta.json`,
    `contratos.json`, `proveedores.json`, `territorio.json`, `flujo.json`,
-   `semanas.json`) más la ausencia de identificadores `pn-NNNN` y de IDs de
-   contratos anonimizados en los demás JSON del directorio; y
+   `semanas.json`), la ausencia de identificadores `pn-NNNN` fuera de
+   `contratos.json` y la ausencia de IDs de contratos anonimizados en los demás
+   JSON del directorio, con la única excepción de los cinco archivos índice por
+   contrato (`contratos.json`, `adiciones.json`, `competencia.json`,
+   `inversion.json` y `reproduccion.json`), que solo llevan identificadores de
+   contrato y nunca nombres ni documentos; además,
    `scripts/datos/publicar.test.ts` verifica que los 18 archivos publicados
    coincidan byte a byte con su libro mayor SHA-256 (`publicacion.json`).
 

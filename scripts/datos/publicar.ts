@@ -351,14 +351,18 @@ async function esperarEnFaseSiPrueba(faseActual: string): Promise<void> {
 /**
  * Publica archivos desde staging (fuera del repositorio) en tres fases
  * ordenadas tras armar y verificar el candidato fuera del repositorio:
- *  (i)   elimina `publicacion.json` y todos los archivos propios en el
- *        directorio público para que no sobreviva contenido de un corte previo;
+ *  (i)   elimina `publicacion.json` primero y luego los archivos propios del
+ *        corte anterior en el directorio público;
  *  (ii)  copia cada archivo verificado del candidato al directorio público;
  *  (iii) escribe `publicacion.json` (libro mayor SHA-256) al final.
  *
- * Una interrupción en cualquiera de las tres fases deja archivos faltantes o
- * ausencia de libro mayor (nunca nombres viejos de un corte anterior), por lo
- * que `verificarLibroMayorPublicacion` falla siempre.
+ * Garantía ante interrupción: como `publicacion.json` se elimina antes de
+ * modificar cualquier archivo de datos, toda corrida interrumpida falla
+ * `verificarLibroMayorPublicacion` y no puede pasar CI; además, en cualquier
+ * punto de interrupción cada archivo presente en el directorio público es
+ * idéntico byte a byte al corte anterior ya comprometido o al corte nuevo
+ * verificado (nunca un tercer contenido). Mientras la corrida no se repita
+ * pueden quedar en disco archivos del corte anterior.
  */
 export async function publicarDesdeStaging(
   opciones?: OpcionesPublicacion,
@@ -437,14 +441,18 @@ export async function publicarDesdeStaging(
 
     await mkdir(publicDir, { recursive: true });
 
-    // Fase (i): eliminar libro mayor y cada archivo propio del corte anterior.
+    // Fase (i): eliminar libro mayor primero y luego cada archivo propio del corte anterior.
     const rutaLibro = join(publicDir, ARCHIVO_LIBRO_MAYOR);
     if (existsSync(rutaLibro)) {
       unlinkSync(rutaLibro);
     }
-    for (const nombre of archivosPropiosActuales) {
+    for (let i = 0; i < archivosPropiosActuales.length; i++) {
+      const nombre = archivosPropiosActuales[i];
       const ruta = join(publicDir, nombre);
       if (existsSync(ruta)) unlinkSync(ruta);
+      if (i === 0) {
+        await esperarEnFaseSiPrueba("durante_borrado");
+      }
     }
     await esperarEnFaseSiPrueba("tras_borrado");
 
