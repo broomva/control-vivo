@@ -825,20 +825,81 @@ export async function cerrarMensajeWhatsApp(params: {
   return { ok: true, status: respuesta.status };
 }
 
+export const WORKSPACE_DEMO_ID = "11111111-1111-4111-8111-111111111111";
+
+const UUID_WORKSPACE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Comprueba si `CONTROL_VIVO_AGENTE_WORKSPACE` apunta a un espacio operativo
+ * real (UUID válido distinto de `WORKSPACE_DEMO_ID`). Cuando falta o apunta a
+ * `WORKSPACE_DEMO_ID`, `soloSecop()` en el servidor limita las lecturas a SECOP.
+ */
+export function espacioOperativoConfigurado(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  const crudo = env.CONTROL_VIVO_AGENTE_WORKSPACE?.trim().toLowerCase();
+  if (!crudo || !UUID_WORKSPACE.test(crudo) || crudo === WORKSPACE_DEMO_ID) {
+    return null;
+  }
+  return crudo;
+}
+
+/**
+ * Verifica al arranque del canal si hay funcionarios configurados en
+ * `CONTROL_VIVO_WA_FUNCIONARIOS` contra un espacio ausente o `WORKSPACE_DEMO_ID`
+ * y emite una advertencia explícita (sin secretos ni números telefónicos).
+ */
+export function verificarConfiguracionFuncionariosWhatsApp(
+  env: Record<string, string | undefined> = process.env,
+  avisar: (evento: string, detalle: Record<string, unknown>) => void = (
+    evento,
+    detalle,
+  ) => console.warn(evento, detalle),
+): {
+  ok: boolean;
+  funcionariosConfigurados: number;
+  workspaceOperativo: string | null;
+} {
+  const entradas = (env.CONTROL_VIVO_WA_FUNCIONARIOS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const workspaceOperativo = espacioOperativoConfigurado(env);
+  if (entradas.length > 0 && !workspaceOperativo) {
+    avisar("agente.whatsapp.funcionarios_sin_espacio_operativo", {
+      funcionariosConfigurados: entradas.length,
+      motivo:
+        "CONTROL_VIVO_AGENTE_WORKSPACE está vacío o apunta a WORKSPACE_DEMO; las sesiones de funcionario quedarán degradadas a alcance público hasta configurar un UUID de espacio operativo real.",
+    });
+    return {
+      ok: false,
+      funcionariosConfigurados: entradas.length,
+      workspaceOperativo: null,
+    };
+  }
+  return {
+    ok: true,
+    funcionariosConfigurados: entradas.length,
+    workspaceOperativo,
+  };
+}
+
 /**
  * Mensaje breve y fijo para el aviso único cuando una conversación supera
- * su límite de mensajes en la ventana de 10 minutos (sin construir enlaces).
+ * su límite de mensajes en la ventana de 10 minutos (trato de usted, sin enlaces).
  */
 export function mensajeRechazoLimiteTasa(alcance: AlcanceWhatsApp): string {
   const limite =
     alcance === "funcionario"
       ? LIMITE_WA_FUNCIONARIO_POR_VENTANA
       : LIMITE_WA_PUBLICO_POR_VENTANA;
-  return `Alcanzaste el límite temporal de ${limite} mensajes en 10 minutos por WhatsApp. Espera unos minutos antes de escribir de nuevo.`;
+  return `Alcanzó el límite temporal de ${limite} mensajes en 10 minutos por WhatsApp. Espere unos minutos antes de escribir de nuevo.`;
 }
 
 /**
  * Envía una respuesta de texto por la API Meta-compatible de Kapso.
+ * `env.KAPSO_PHONE_NUMBER_ID` tiene precedencia sobre el payload del webhook.
  * Distingue fallo determinista 4xx (`rechazado` → `fallido`) de 5xx/timeout/red
  * (`incierto` → `entrega_incierta`).
  */
@@ -853,7 +914,7 @@ export async function enviarTextoKapso(params: {
   const fetchFn = params.fetchImpl ?? globalThis.fetch;
   const apiKey = env.KAPSO_API_KEY?.trim();
   const phoneNumberId =
-    params.phoneNumberId?.trim() || env.KAPSO_PHONE_NUMBER_ID?.trim();
+    env.KAPSO_PHONE_NUMBER_ID?.trim() || params.phoneNumberId?.trim();
   const base = (env.KAPSO_API_BASE_URL ?? "https://api.kapso.ai")
     .trim()
     .replace(/\/+$/, "");

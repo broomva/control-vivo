@@ -33,7 +33,7 @@ export function resolverAlcanceMemoriaWhatsApp(
 
 export default defineMemory({
   description:
-    "Memoria durable por persona en WhatsApp. Guarda únicamente hechos estables y útiles para futuras conversaciones: cómo llamarle, municipio o temas de interés, contexto de su rol y preguntas abiertas. NUNCA guardes números telefónicos, números de documento (NIT o cédula) ni códigos internos de rubro (como AGU-01).",
+    "Memoria durable por persona en WhatsApp. Guarde únicamente hechos estables y útiles para futuras conversaciones: cómo prefiere que la llamen, municipio o temas de interés, contexto de su rol y preguntas abiertas. NUNCA guarde números telefónicos, números de documento (NIT o cédula) ni códigos internos de rubro (como AGU-01).",
   provider: fileMemory(),
   scope: resolverAlcanceMemoriaWhatsApp,
 });

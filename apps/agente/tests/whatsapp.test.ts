@@ -12,6 +12,10 @@ import {
 } from "../agent/lib/clasificador";
 import { enlaceMesa } from "../agent/lib/enlaces";
 import {
+  limpiarAlertasParaConversacion,
+  traducirCodigoAlerta,
+} from "../agent/lib/etiquetas-alertas";
+import {
   evaluarLimitePasos,
   MAX_PASOS_TURNO_INTERACTIVO,
   MAX_PASOS_TURNO_PROGRAMADO,
@@ -50,7 +54,9 @@ import {
   obtenerCatalogoWhatsApp,
   prepararEnvioWhatsApp,
   resolverRolWhatsApp,
+  verificarConfiguracionFuncionariosWhatsApp,
   verificarFirmaKapso,
+  WORKSPACE_DEMO_ID,
 } from "../agent/lib/whatsapp";
 import { resolverAlcanceMemoriaWhatsApp } from "../agent/memory/file";
 
@@ -60,7 +66,7 @@ const TOKEN_AGENTE_PRUEBA = randomBytes(16).toString("hex");
 const TELEFONO_CIUDADANO_A = "570000000001";
 const TELEFONO_CIUDADANO_B = "570000000003";
 const TELEFONO_FUNCIONARIO = "570000000002";
-const WORKSPACE_PRUEBA = "ws-emergencia-real";
+const WORKSPACE_PRUEBA = "22222222-2222-4222-8222-222222222222";
 
 const CATALOGO_PUBLICO_PRUEBA: Catalogo = {
   version: "1",
@@ -516,7 +522,7 @@ describe("end-to-end webhook → agente conversacional eve → guarda servidor �
         if (fila) fila.estado = "enviando";
         const cuerpo = [
           "Respaldo verificado de Control Vivo.",
-          "https://control-vivo.test/#vista",
+          "https://control-vivo.test/vista#vista",
         ].join("\n");
         return Response.json({
           cuerpo,
@@ -735,5 +741,101 @@ describe("rondas programadas e idempotencia de admisión", () => {
     });
     expect(rep.duplicado).toBe(true);
     expect(rep.debeEnviarAvisoLimite).toBe(false);
+  });
+
+  test("W1 QA: excluye AGENTE_MENSAJE/AGENTE_NOTA, traduce códigos de regla a español, advierte espacio DEMO, prioriza env.KAPSO_PHONE_NUMBER_ID y usa usted", async () => {
+    // 1. Ruido de alertas excluido y sin códigos técnicos en MAYÚSCULAS
+    const limpias = limpiarAlertasParaConversacion({
+      alertas: [
+        {
+          id: "a1",
+          codigo: "AGENTE_MENSAJE",
+          nivel: "aviso",
+          mensaje: "Mensaje whatsapp",
+          creadoEn: "2026-12-12T12:00:00Z",
+        },
+        {
+          id: "a2",
+          codigo: "AGENTE_NOTA",
+          nivel: "aviso",
+          mensaje: "Nota del agente",
+          creadoEn: "2026-12-12T12:01:00Z",
+        },
+        {
+          id: "a3",
+          codigo: "CUPO_EXCEDIDO",
+          nivel: "bloqueo",
+          mensaje: "Supera cupo",
+          creadoEn: "2026-12-12T12:02:00Z",
+        },
+        {
+          id: "a4",
+          codigo: "FACTURA_DUPLICADA",
+          nivel: "bloqueo",
+          mensaje: "Factura repetida",
+          creadoEn: "2026-12-12T12:03:00Z",
+        },
+      ],
+      ultimaNotaAgente: null,
+    });
+    expect(limpias.totalAlertasOperativas).toBe(2);
+    expect(JSON.stringify(limpias)).not.toContain("AGENTE_MENSAJE");
+    expect(JSON.stringify(limpias)).not.toContain("AGENTE_NOTA");
+    expect(JSON.stringify(limpias)).not.toContain("CUPO_EXCEDIDO");
+    expect(JSON.stringify(limpias)).not.toContain("FACTURA_DUPLICADA");
+    expect(traducirCodigoAlerta("CUPO_EXCEDIDO")).toContain("cupo disponible");
+
+    // 2. Advertencia de arranque cuando hay funcionarios sobre espacio vacío o WORKSPACE_DEMO
+    const avisos: string[] = [];
+    const hashFunc = hashObligatorio(TELEFONO_FUNCIONARIO, CLAVE_HASH_PRUEBA);
+    const sinEspacio = verificarConfiguracionFuncionariosWhatsApp(
+      { CONTROL_VIVO_WA_FUNCIONARIOS: `${hashFunc}:coordinador` },
+      (ev) => avisos.push(ev),
+    );
+    expect(sinEspacio.ok).toBe(false);
+    const conDemo = verificarConfiguracionFuncionariosWhatsApp(
+      {
+        CONTROL_VIVO_WA_FUNCIONARIOS: `${hashFunc}:coordinador`,
+        CONTROL_VIVO_AGENTE_WORKSPACE: WORKSPACE_DEMO_ID,
+      },
+      (ev) => avisos.push(ev),
+    );
+    expect(conDemo.ok).toBe(false);
+    expect(avisos).toHaveLength(2);
+    const conReal = verificarConfiguracionFuncionariosWhatsApp(
+      {
+        CONTROL_VIVO_WA_FUNCIONARIOS: `${hashFunc}:coordinador`,
+        CONTROL_VIVO_AGENTE_WORKSPACE: WORKSPACE_PRUEBA,
+      },
+      (ev) => avisos.push(ev),
+    );
+    expect(conReal.ok).toBe(true);
+    expect(conReal.workspaceOperativo).toBe(WORKSPACE_PRUEBA);
+
+    // 4. Precedencia: env.KAPSO_PHONE_NUMBER_ID gana sobre phoneNumberId del payload
+    let urlUsada = "";
+    await enviarTextoKapso({
+      destinoCrudo: TELEFONO_CIUDADANO_A,
+      texto: "Hola",
+      phoneNumberId: "pnid_del_payload",
+      env: {
+        KAPSO_API_KEY: randomBytes(8).toString("hex"),
+        KAPSO_PHONE_NUMBER_ID: "pnid_del_env",
+        KAPSO_API_BASE_URL: "https://kapso.test",
+      },
+      fetchImpl: (async (u: string | URL | Request) => {
+        urlUsada = String(u);
+        return Response.json({ messages: [{ id: "wamid.out.env" }] });
+      }) as typeof fetch,
+    });
+    expect(urlUsada).toContain("/pnid_del_env/messages");
+    expect(urlUsada).not.toContain("pnid_del_payload");
+
+    // 5. Registro consistente en usted (sin tuteo)
+    const avisoUsted = mensajeRechazoLimiteTasa("publico");
+    expect(avisoUsted).toContain("Alcanzó");
+    expect(avisoUsted).toContain("Espere");
+    expect(avisoUsted).not.toContain("Alcanzaste");
+    expect(avisoUsted).not.toContain("Espera ");
   });
 });

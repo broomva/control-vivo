@@ -343,8 +343,8 @@ export function evaluarGuardaSalida(params: {
     violaciones,
     enlacesValidados: [],
     notaCorreccion:
-      `Tu borrador fue detenido por la guarda de salida (${resumenMotivos}). ` +
-      "Reescribe la respuesta en español claro y amable sin incluir números de documento (NIT/cédula), " +
+      `Su borrador fue detenido por la guarda de salida (${resumenMotivos}). ` +
+      "Reescriba la respuesta en español de Colombia tratando de usted, sin incluir números de documento (NIT/cédula), " +
       "ni códigos internos de rubro, ni palabras acusatorias, ni enlaces distintos a los devueltos por las herramientas, " +
       "y usando únicamente cifras presentes en los resultados de las herramientas de este turno.",
   };

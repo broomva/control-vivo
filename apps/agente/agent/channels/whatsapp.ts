@@ -13,6 +13,7 @@ import {
   type EnlaceAgente,
   enviarTextoKapso,
   esMensajeAntiguo,
+  espacioOperativoConfigurado,
   extraerMensajesEntrantesKapso,
   hashDestinatario,
   type IntencionMensajeWhatsApp,
@@ -23,10 +24,14 @@ import {
   type RolWhatsApp,
   reclamarMensajeWhatsApp,
   resolverRolWhatsApp,
+  verificarConfiguracionFuncionariosWhatsApp,
   verificarFirmaKapso,
 } from "../lib/whatsapp";
 
 const WORKSPACE_POR_DEFECTO = "publico";
+
+// Advierte al arrancar si hay funcionarios configurados contra un espacio ausente o WORKSPACE_DEMO.
+verificarConfiguracionFuncionariosWhatsApp(process.env);
 
 interface EnvioListo {
   partes: string[];
@@ -152,9 +157,8 @@ export default defineChannel({
         );
       }
 
-      const workspaceIdCanal =
-        process.env.CONTROL_VIVO_AGENTE_WORKSPACE?.trim() ||
-        WORKSPACE_POR_DEFECTO;
+      const workspaceOperativo = espacioOperativoConfigurado(process.env);
+      const workspaceIdCanal = workspaceOperativo ?? WORKSPACE_POR_DEFECTO;
 
       let aceptados = 0;
       let duplicados = 0;
@@ -171,10 +175,17 @@ export default defineChannel({
           continue;
         }
 
-        const { alcance, rol } = resolverRolWhatsApp(
-          destinatarioHash,
-          process.env,
-        );
+        const resuelto = resolverRolWhatsApp(destinatarioHash, process.env);
+        let alcance = resuelto.alcance;
+        let rol = resuelto.rol;
+        if (alcance === "funcionario" && !workspaceOperativo) {
+          console.warn("agente.whatsapp.funcionario_degradado_sin_espacio", {
+            motivo:
+              "CONTROL_VIVO_AGENTE_WORKSPACE ausente o igual a WORKSPACE_DEMO; se asigna alcance público explícito.",
+          });
+          alcance = "publico";
+          rol = "publico";
+        }
         const intencionInicial =
           alcance === "publico" ? "consulta_publica" : "consulta_mesa";
 

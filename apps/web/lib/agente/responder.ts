@@ -20,13 +20,15 @@ import {
 } from "@control-vivo/kernel";
 import {
   bloqueoPorEstadoProveedor,
+  CODIGO_ALERTA_MENSAJE_AGENTE,
+  CODIGO_ALERTA_NOTA_AGENTE,
   pagableDeFactura,
   type TableroRubro,
   usadoCop,
 } from "@control-vivo/ontology";
 import { instantanea } from "@/lib/atlas/instantanea";
 import type { Sismo } from "@/lib/atlas/sismo";
-import { codigoConocido, REGLA_NO_CATALOGADA } from "@/lib/vista";
+import { CONDICIONES, codigoConocido, REGLA_NO_CATALOGADA } from "@/lib/vista";
 import {
   armarCatalogo,
   type Catalogo,
@@ -496,22 +498,27 @@ async function alertas(l: Lecturas): Promise<Composicion | null> {
   const filas = await l.leer(async (tx) => {
     const { rows } = await tx.query<{ codigo: string; n: number }>(
       `select codigo, count(*)::int as n from alertas
-        where workspace_id = $1 and estado = 'abierta'
+        where workspace_id = $1
+          and estado = 'abierta'
+          and codigo not in ($2, $3)
         group by codigo`,
-      [l.workspaceId],
+      [l.workspaceId, CODIGO_ALERTA_MENSAJE_AGENTE, CODIGO_ALERTA_NOTA_AGENTE],
     );
-    // El código se publica solo si es una regla conocida.
+    // Cada regla conocida se muestra con su descripción legible en español (nunca código en MAYÚSCULAS).
     const porRegla = new Map<string, number>();
     for (const r of rows) {
-      const regla = codigoConocido(r.codigo) ?? REGLA_NO_CATALOGADA;
-      porRegla.set(regla, (porRegla.get(regla) ?? 0) + r.n);
+      const conocido = codigoConocido(r.codigo);
+      const cond = conocido ? CONDICIONES[conocido] : null;
+      const etiqueta = cond
+        ? `${cond[0].toUpperCase()}${cond.slice(1)}`
+        : REGLA_NO_CATALOGADA;
+      porRegla.set(etiqueta, (porRegla.get(etiqueta) ?? 0) + r.n);
     }
     return [...porRegla]
       .map(([regla, n]) => ({ regla, n }))
       .sort((a, b) => b.n - a.n || a.regla.localeCompare(b.regla));
   });
-  // El total es el del tablero, en la misma instantánea que el desglose.
-  const total = pagina.tablero.alertasAbiertas;
+  const total = filas.reduce((s, f) => s + f.n, 0);
   return {
     lineas: total
       ? [

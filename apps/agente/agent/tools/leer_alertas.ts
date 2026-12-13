@@ -3,6 +3,7 @@ import { z } from "zod";
 import { leerLectura } from "../lib/cliente";
 import { enlaceMesa } from "../lib/enlaces";
 import { estadoAgente } from "../lib/estado";
+import { limpiarAlertasParaConversacion } from "../lib/etiquetas-alertas";
 import {
   herramientaPermitidaParaAlcance,
   resolverAlcanceSesion,
@@ -14,7 +15,7 @@ import { registrarResultadoHerramienta } from "../lib/turno-herramientas";
 function crearHerramienta(turnoId?: string) {
   return defineTool({
     description:
-      "Consulta las alertas vigentes del espacio de trabajo (GET /api/lecturas/alertas) filtrables por nivel (`aviso`, `revision`, `bloqueo`) y la última nota registrada por el agente.",
+      "Consulta las alertas operativas vigentes del espacio de trabajo (GET /api/lecturas/alertas) filtrables por nivel (`aviso`, `revision`, `bloqueo`). Excluye automáticamente las trazas del propio agente (`AGENTE_MENSAJE` y `AGENTE_NOTA`) y devuelve cada regla con su etiqueta legible en español.",
     inputSchema: z.object({
       nivel: z
         .enum(["aviso", "revision", "bloqueo"])
@@ -33,6 +34,14 @@ function crearHerramienta(turnoId?: string) {
           ...actual,
           ultimasAlertas: snapshot,
         }));
+        const salida = {
+          ok: true as const,
+          status: respuesta.status,
+          datos: limpiarAlertasParaConversacion(snapshot),
+          enlaceMesa: enlace,
+        };
+        registrarResultadoHerramienta(turnoId, salida);
+        return salida;
       }
       const salida = {
         ...respuesta,

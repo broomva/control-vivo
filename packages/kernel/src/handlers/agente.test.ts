@@ -818,4 +818,71 @@ describe("agente.mensaje (traza sin texto libre, enlaces L3, CAS + entrega_incie
     expect(filaFinal.estado).toBe("entrega_incierta");
     expect(filaFinal.intencion).toBe("arrendamiento_expirado");
   });
+
+  test("cuota móvil de 10 minutos excluye filas rechazado_limite para que reintentos no mantengan llena la ventana", async () => {
+    const hashCuota = createHash("sha256")
+      .update("w1-qa-cuota-rechazado", "utf8")
+      .digest("hex");
+
+    // 6 mensajes admitidos (llenan cuota pública = 6) + 2 rechazos `rechazado_limite`
+    for (let i = 1; i <= 8; i++) {
+      const r = await ejecutar({
+        workspaceId,
+        actionId: "agente.mensaje",
+        payload: {
+          canal: "whatsapp",
+          direccion: "entrante",
+          rol: "publico",
+          destinatarioHash: hashCuota,
+          idProveedor: `wamid.w1.cuota.${i}`,
+          estadoEntrega: "recibido",
+          intencion: "consulta_publica",
+          longitudTexto: 8,
+          enlaces: [],
+        },
+        mode: "commit",
+        idempotencyKey: llaveDePrueba(`w1-cuota-${i}`),
+        usuario: { id: "agente", rol: "service_agent" },
+      });
+      expect(r.ok).toBe(true);
+      expect(r.datos.permitidoPorCuota).toBe(i <= 6);
+    }
+
+    // Envejecemos SOLO los 6 mensajes admitidos fuera de la ventana (>11 min),
+    // dejando los 2 `rechazado_limite` recientes (<1 min) dentro de la ventana.
+    await conTransaccion(async (tx) => {
+      await tx.query(
+        `update agente_mensajes
+            set creado_en = now() - interval '11 minutes'
+          where workspace_id = $1
+            and destinatario_hash = $2
+            and estado <> 'rechazado_limite'`,
+        [workspaceId, hashCuota],
+      );
+      return { confirmar: true, valor: undefined };
+    });
+
+    // El siguiente mensaje DEBE ser admitido porque los 2 `rechazado_limite` no cuentan en `usados`
+    const noveno = await ejecutar({
+      workspaceId,
+      actionId: "agente.mensaje",
+      payload: {
+        canal: "whatsapp",
+        direccion: "entrante",
+        rol: "publico",
+        destinatarioHash: hashCuota,
+        idProveedor: "wamid.w1.cuota.9",
+        estadoEntrega: "recibido",
+        intencion: "consulta_publica",
+        longitudTexto: 8,
+        enlaces: [],
+      },
+      mode: "commit",
+      idempotencyKey: llaveDePrueba("w1-cuota-9"),
+      usuario: { id: "agente", rol: "service_agent" },
+    });
+    expect(noveno.ok).toBe(true);
+    expect(noveno.datos.permitidoPorCuota).toBe(true);
+    expect(noveno.datos.estadoEntrega).toBe("recibido");
+  });
 });
