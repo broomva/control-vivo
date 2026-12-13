@@ -457,7 +457,8 @@ export function Relato({
         >
           DANE DIVIPOLA
         </a>{" "}
-        (cabeceras adaptadas bajo{" "}
+        ({corte ? `datos.gov.co, corte ${corte.corte}; ` : ""}cabeceras
+        adaptadas bajo{" "}
         <a
           href="https://creativecommons.org/licenses/by-sa/4.0/"
           target="_blank"

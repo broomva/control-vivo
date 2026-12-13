@@ -81,16 +81,55 @@ export interface PartePublica {
   publica: boolean;
 }
 
-const NOMBRE_SOLO_IDENTIFICADOR =
-  /^(?:secop|persona|cc|ce|ti|rc|pa|pas|pasaporte|ppt|pep|nit|nuip|rut|dni|doc)[\s.:/_-]*\d[\d.\s-]*$/i;
+const PREFIJOS_DOCUMENTO_NUMERICO = [
+  "ceduladeciudadania",
+  "ceduladeextranjeria",
+  "tarjetadeidentidad",
+  "registrocivil",
+  "permisoporprotecciontemporal",
+  "permisoespecialdepermanencia",
+  "documento",
+  "cedula",
+  "persona",
+  "secop",
+  "nuip",
+  "nit",
+  "rut",
+  "ppt",
+  "pep",
+  "dni",
+  "doc",
+  "cc",
+  "ce",
+  "ti",
+  "rc",
+  "pa",
+] as const;
+
+const NOMBRE_DOCUMENTO_COMPACTO = new RegExp(
+  `^(?:${PREFIJOS_DOCUMENTO_NUMERICO.join("|")})\\d+$|^(?:pasaporte|pas)[a-z]{0,3}\\d+$`,
+);
+
+function normalizarNombreIdentificador(nombre: string): string {
+  return nombre
+    .trim()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/(?:n\.?[°º]|#)/g, " ")
+    .replace(
+      /(?:^|[\s.:/_-]+)(?:no|nro|num|numero)\.?[\s.:/_-]*(?=[a-z]{0,3}\d)/g,
+      " ",
+    )
+    .replace(/[\s.:/_-]+/g, "");
+}
 
 /** Algunas fuentes ponen un documento o identificador en el campo del nombre. */
 export function nombrePublicable(registro: RegistroParte): boolean {
-  const limpio = registro.nombre.trim();
-  const compacto = limpio.replace(/[.\s-]/g, "");
+  const compacto = normalizarNombreIdentificador(registro.nombre);
   if (compacto.length === 0) return false;
   if (/^\d+$/.test(compacto)) return false;
-  if (NOMBRE_SOLO_IDENTIFICADOR.test(limpio)) return false;
+  if (NOMBRE_DOCUMENTO_COMPACTO.test(compacto)) return false;
   return true;
 }
 

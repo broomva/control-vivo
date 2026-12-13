@@ -411,4 +411,12 @@ test("cada enlace a SECOP o datos.gov.co abre en nueva pestaña con rel noopener
   expect(marcado).toContain(`Fuente: SECOP II, corte ${datos.meta.corteDatos}`);
   expect(marcado).toContain(`(SECOP II, corte ${datos.meta.corteDatos})`);
   expect(marcado).toContain(`SECOP II, corte ${datos.meta.corteDatos}`);
+  const creditos = marcado.match(
+    /<aside class="cv-creditos">([\s\S]*?)<\/aside>/,
+  )?.[1];
+  expect(creditos).toBeDefined();
+  expect(creditos).toContain(`href="https://www.datos.gov.co/d/gdxc-w37w"`);
+  expect(creditos).toContain(
+    `DANE DIVIPOLA</a> (datos.gov.co, corte ${datos.meta.corteDatos};`,
+  );
 });

@@ -379,8 +379,23 @@ test("un tipo de documento ausente no contradice la identidad jurídica acredita
   }
 });
 
-test("nombrePublicable rechaza prefijos de identificador con dígitos y conserva nombres reales", () => {
+test("nombrePublicable rechaza prefijos de identificador con puntos, espacios o marcadores y conserva nombres reales", () => {
   for (const rechazado of [
+    "00000000",
+    "000.000.000",
+    "C.C. 00000000",
+    "c.c 00000000",
+    "CC No. 00000000",
+    "CC N° 00000000",
+    "CC # 00000000",
+    "N.I.T. 000000000-0",
+    "C.E 000000",
+    "T.I. 000000",
+    "Cédula 00000000",
+    "cedula de ciudadania 00000000",
+    "Cédula de extranjería No. 000000",
+    "Pasaporte AB000000",
+    "Pasaporte No. AB000000",
     "secop-123456",
     "SECOP 123456",
     "secop123456",
@@ -404,14 +419,16 @@ test("nombrePublicable rechaza prefijos de identificador con dígitos y conserva
         clase: "proveedor",
         id: "p-id",
         nombre: rechazado,
-        verificacion: { tipoPersona: "natural" },
+        verificacion: null,
       }).publica,
     ]).toEqual([rechazado, false]);
   }
   for (const permitido of [
     "MARIA PEREZ",
     "PAOLA ANDREA GOMEZ",
+    "PAOLA 2000",
     "CELIA CRUZ",
+    "CONSTRUCTORA 2000 SAS",
     "NITROGENOS DEL VALLE S.A.S.",
     "CONSORCIO PA 2026",
   ]) {
