@@ -49,7 +49,7 @@ export async function GET(solicitud: Request) {
   }
 
   let nivelFiltro: NivelAlerta | null = null;
-  if (nivelRaw !== null && nivelRaw.trim() !== "") {
+  if (nivelRaw !== null) {
     const nivelNormalizado = nivelRaw.trim();
     if (!NIVELES_VALIDOS.has(nivelNormalizado)) {
       return respuestaError(

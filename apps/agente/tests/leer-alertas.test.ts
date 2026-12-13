@@ -728,4 +728,57 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
       expect(resSinAlertas.error?.codigo).toBe("RESPUESTA_VACIA");
     }
   });
+
+  test("rechaza 200 con alertas:[{}] sin lanzar y conserva filas válidas con totalConfiable=false ante mezcla con [{codigo:5}]", async () => {
+    const fetchSoloInvalida = (async () =>
+      Response.json({
+        alertas: [{}],
+        total: 1,
+        devueltas: 1,
+        truncado: false,
+        excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-13T09:43:00.000Z",
+      })) as typeof fetch;
+
+    const resSoloInvalida = await consultarAlertasOperativas(
+      {},
+      { env: ENV_PRUEBA, fetchImpl: fetchSoloInvalida },
+    );
+    expect(resSoloInvalida.ok).toBe(false);
+    expect(resSoloInvalida.status).toBe(200);
+    if (!resSoloInvalida.ok) {
+      expect(resSoloInvalida.error?.codigo).toBe("RESPUESTA_VACIA");
+    }
+
+    const validas = generarAlertasOperativas(2);
+    const fetchMixta = (async () =>
+      Response.json({
+        alertas: [...validas, { codigo: 5 }],
+        total: 3,
+        devueltas: 3,
+        truncado: false,
+        excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-13T09:43:00.000Z",
+      })) as typeof fetch;
+
+    const resMixta = await consultarAlertasOperativas(
+      {},
+      { env: ENV_PRUEBA, fetchImpl: fetchMixta },
+    );
+    expect(resMixta.ok).toBe(true);
+    if (resMixta.ok) {
+      expect(resMixta.datos.devueltas).toBe(2);
+      expect(resMixta.datos.alertas.map((a) => a.id)).toEqual([
+        "alerta-1",
+        "alerta-2",
+      ]);
+      expect(resMixta.datos.totalConfiable).toBe(false);
+      expect(resMixta.datos.totalAlertasOperativas).toBeNull();
+      expect(resMixta.datos.cotaSuperiorAlertasOperativas).toBe(3);
+      expect(resMixta.datos.resumenPorReglaParcial).toBe(true);
+      expect(resMixta.datos.notaConteo.toLowerCase()).toContain("no confiable");
+    }
+  });
 });

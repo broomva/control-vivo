@@ -727,6 +727,16 @@ describe("aislamiento por workspace y lista blanca (hallazgo 5)", () => {
     );
     expect(nivelInvalido.status).toBe(400);
 
+    const nivelEnBlanco = await getAlertas(
+      solicitudConSesion("/api/lecturas/alertas?nivel=%20"),
+    );
+    expect(nivelEnBlanco.status).toBe(400);
+
+    const nivelVacio = await getAlertas(
+      solicitudConSesion("/api/lecturas/alertas?nivel="),
+    );
+    expect(nivelVacio.status).toBe(400);
+
     const invalida = await getAlertas(
       solicitudConSesion("/api/lecturas/alertas?desde=no-es-fecha"),
     );

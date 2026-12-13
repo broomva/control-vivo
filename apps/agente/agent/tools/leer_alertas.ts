@@ -4,6 +4,7 @@ import { leerLectura, type OpcionesHttp } from "../lib/cliente";
 import { enlaceMesa } from "../lib/enlaces";
 import { estadoAgente } from "../lib/estado";
 import {
+  esAlertaValida,
   LIMITE_LECTURA_ALERTAS,
   limpiarAlertasParaConversacion,
   type NivelFiltroAlertas,
@@ -36,7 +37,9 @@ export async function consultarAlertasOperativas(
     respuesta.ok &&
     typeof respuesta.datos === "object" &&
     respuesta.datos !== null &&
-    Array.isArray(respuesta.datos.alertas)
+    Array.isArray(respuesta.datos.alertas) &&
+    (respuesta.datos.alertas.length === 0 ||
+      respuesta.datos.alertas.some(esAlertaValida))
   ) {
     return {
       ok: true as const,
@@ -79,7 +82,7 @@ export async function ejecutarLecturaAlertas(
   const resultado = await consultarAlertasOperativas(input, deps.http);
   if (resultado.ok) {
     const { snapshot, ...salida } = resultado;
-    if (!input.nivel) {
+    if (!input.nivel && snapshot.alertas.every(esAlertaValida)) {
       deps.actualizarEstado?.((actual) => ({
         ...actual,
         ultimasAlertas: snapshot,
