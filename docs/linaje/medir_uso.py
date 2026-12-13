@@ -35,6 +35,17 @@ def ts(s):
     return datetime.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
 
 
+def archivos(dirs, patron, recursivo=True):
+    """Archivos únicos por ruta real: carpetas que se solapan no cuentan doble."""
+    vistos = set()
+    for d in dirs:
+        for f in glob.glob(os.path.join(d, patron), recursive=recursivo):
+            real = os.path.realpath(f)
+            if real not in vistos:
+                vistos.add(real)
+                yield f
+
+
 def dentro(o, t0, t1):
     return bool(o.get("timestamp")) and t0 <= ts(o["timestamp"]) <= t1
 
@@ -47,41 +58,40 @@ def claude(dirs, t0, t1, incluir):
     agg = collections.defaultdict(collections.Counter)
     ses = collections.defaultdict(set)
     vistos = set()
-    for d in dirs:
-        for f in glob.glob(os.path.join(d, "**/*.jsonl"), recursive=True):
-            if os.path.getmtime(f) < t0:
+    for f in archivos(dirs, "**/*.jsonl"):
+        if os.path.getmtime(f) < t0:
+            continue
+        # La sesión cuenta por su ruta, su carpeta de trabajo o sus
+        # primeros mensajes del usuario; se decide tras leer el archivo.
+        incluida = "control-vivo" in f or any(x in f for x in incluir)
+        usuarios, candidatos = 0, []
+        for linea in open(f, errors="replace"):
+            try:
+                o = json.loads(linea)
+            except ValueError:
                 continue
-            # La sesión cuenta por su ruta, su carpeta de trabajo o sus
-            # primeros mensajes del usuario; se decide tras leer el archivo.
-            incluida = "control-vivo" in f or any(x in f for x in incluir)
-            usuarios, candidatos = 0, []
-            for linea in open(f, errors="replace"):
-                try:
-                    o = json.loads(linea)
-                except ValueError:
-                    continue
-                if "control-vivo" in (o.get("cwd") or ""):
-                    incluida = True
-                m = o.get("message") or {}
-                if o.get("type") == "user" and usuarios < 4:
-                    usuarios += 1
-                    incluida = incluida or nombra_proyecto(m.get("content", ""))
-                if m.get("usage") and dentro(o, t0, t1):
-                    candidatos.append(o)
-            if not incluida:
+            if "control-vivo" in (o.get("cwd") or ""):
+                incluida = True
+            m = o.get("message") or {}
+            if o.get("type") == "user" and usuarios < 4:
+                usuarios += 1
+                incluida = incluida or nombra_proyecto(m.get("content", ""))
+            if m.get("usage") and dentro(o, t0, t1):
+                candidatos.append(o)
+        if not incluida:
+            continue
+        for o in candidatos:
+            m, u = o["message"], o["message"]["usage"]
+            clave = (m.get("id"), o.get("requestId"))
+            if clave in vistos or m.get("model") == "<synthetic>":
                 continue
-            for o in candidatos:
-                m, u = o["message"], o["message"]["usage"]
-                clave = (m.get("id"), o.get("requestId"))
-                if clave in vistos or m.get("model") == "<synthetic>":
-                    continue
-                vistos.add(clave)
-                c = agg[m.get("model", "?")]
-                c["entrada"] += u.get("input_tokens", 0)
-                c["salida"] += u.get("output_tokens", 0)
-                c["escritura_cache"] += u.get("cache_creation_input_tokens", 0)
-                c["cache"] += u.get("cache_read_input_tokens", 0)
-                ses[m.get("model", "?")].add(o.get("sessionId"))
+            vistos.add(clave)
+            c = agg[m.get("model", "?")]
+            c["entrada"] += u.get("input_tokens", 0)
+            c["salida"] += u.get("output_tokens", 0)
+            c["escritura_cache"] += u.get("cache_creation_input_tokens", 0)
+            c["cache"] += u.get("cache_read_input_tokens", 0)
+            ses[m.get("model", "?")].add(o.get("sessionId"))
     return agg, ses
 
 
@@ -92,68 +102,66 @@ def codex(dirs, t0, t1, incluir):
     agg = collections.defaultdict(collections.Counter)
     ses = collections.defaultdict(set)
     campos = ("input_tokens", "cached_input_tokens", "output_tokens")
-    for d in dirs:
-        for f in glob.glob(os.path.join(d, "**/*.jsonl"), recursive=True):
-            if os.path.getmtime(f) < t0:
+    for f in archivos(dirs, "**/*.jsonl"):
+        if os.path.getmtime(f) < t0:
+            continue
+        incluida = any(x in f for x in incluir)
+        modelo, previo, n, deltas = "?", dict.fromkeys(campos, 0), 0, []
+        for linea in open(f, errors="replace"):
+            try:
+                o = json.loads(linea)
+            except ValueError:
                 continue
-            incluida = any(x in f for x in incluir)
-            modelo, previo, n, deltas = "?", dict.fromkeys(campos, 0), 0, []
-            for linea in open(f, errors="replace"):
-                try:
-                    o = json.loads(linea)
-                except ValueError:
-                    continue
-                p = o.get("payload") or {}
-                if o.get("type") == "session_meta":
-                    incluida = incluida or "control-vivo" in p.get("cwd", "")
-                elif o.get("type") == "turn_context" and p.get("model"):
-                    modelo = p["model"]
-                elif o.get("type") == "response_item" and p.get("role") == "user" and n < 4:
-                    n += 1
-                    incluida = incluida or nombra_proyecto(p.get("content", ""))
-                elif o.get("type") == "event_msg" and p.get("type") == "token_count" and p.get("info"):
-                    total = p["info"].get("total_token_usage") or {}
-                    delta = {k: max(total.get(k, 0) - previo[k], 0) for k in campos}
-                    previo = {k: total.get(k, 0) for k in campos}
-                    if dentro(o, t0, t1):
-                        deltas.append((modelo, delta))
-            if not incluida:
-                continue
-            for modelo, delta in deltas:
-                c = agg[modelo]
-                c["entrada"] += delta["input_tokens"] - delta["cached_input_tokens"]
-                c["cache"] += delta["cached_input_tokens"]
-                c["salida"] += delta["output_tokens"]
-                ses[modelo].add(f)
+            p = o.get("payload") or {}
+            if o.get("type") == "session_meta":
+                incluida = incluida or "control-vivo" in p.get("cwd", "")
+            elif o.get("type") == "turn_context" and p.get("model"):
+                modelo = p["model"]
+            elif o.get("type") == "response_item" and p.get("role") == "user" and n < 4:
+                n += 1
+                incluida = incluida or nombra_proyecto(p.get("content", ""))
+            elif o.get("type") == "event_msg" and p.get("type") == "token_count" and p.get("info"):
+                total = p["info"].get("total_token_usage") or {}
+                delta = {k: max(total.get(k, 0) - previo[k], 0) for k in campos}
+                previo = {k: total.get(k, 0) for k in campos}
+                if dentro(o, t0, t1):
+                    deltas.append((modelo, delta))
+        if not incluida:
+            continue
+        for modelo, delta in deltas:
+            c = agg[modelo]
+            c["entrada"] += delta["input_tokens"] - delta["cached_input_tokens"]
+            c["cache"] += delta["cached_input_tokens"]
+            c["salida"] += delta["output_tokens"]
+            ses[modelo].add(f)
     return agg, ses
 
 
 def gemini(dirs, t0, t1, incluir):
     agg = collections.defaultdict(collections.Counter)
     ses = collections.defaultdict(set)
-    for d in dirs:
-        for f in glob.glob(os.path.join(d, "tmp/*/chats/*.json*")):
-            if os.path.getmtime(f) < t0:
+    for f in archivos(dirs, "tmp/*/chats/*.json*", recursivo=False):
+        if os.path.getmtime(f) < t0:
+            continue
+        if not any(x in f for x in incluir):
+            with open(f, errors="replace") as fh:
+                if "control-vivo" not in fh.read(120000):
+                    continue
+        vistos = set()
+        for linea in open(f, errors="replace"):
+            try:
+                o = json.loads(linea)
+            except ValueError:
                 continue
-            if not any(x in f for x in incluir):
-                with open(f, errors="replace") as fh:
-                    if "control-vivo" not in fh.read(120000):
-                        continue
-            vistos = set()
-            for linea in open(f, errors="replace"):
-                try:
-                    o = json.loads(linea)
-                except ValueError:
-                    continue
-                tk = o.get("tokens")
-                if not tk or not dentro(o, t0, t1) or o.get("id") in vistos:
-                    continue
-                vistos.add(o.get("id"))
-                c = agg[o.get("model", "?")]
-                c["entrada"] += tk.get("input", 0) - tk.get("cached", 0)
-                c["cache"] += tk.get("cached", 0)
-                c["salida"] += tk.get("output", 0) + tk.get("thoughts", 0)
-                ses[o.get("model", "?")].add(f)
+            tk = o.get("tokens")
+            if not tk or not dentro(o, t0, t1) or o.get("id") in vistos:
+                continue
+            vistos.add(o.get("id"))
+            c = agg[o.get("model", "?")]
+            c["entrada"] += tk.get("input", 0) - tk.get("cached", 0)
+            c["cache"] += tk.get("cached", 0)
+            c["salida"] += tk.get("output", 0) + tk.get("thoughts", 0)
+            ses[o.get("model", "?")].add(f)
     return agg, ses
 
 

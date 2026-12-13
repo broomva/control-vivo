@@ -647,6 +647,13 @@
       930,
       { a: kN, color: C.suave },
     );
+    texto(
+      "Primera medición (domingo 13:50). La cifra de Codex está inflada: con el medidor corregido baja a 307 M de tokens y US$ 191 (ver README).",
+      17,
+      96,
+      960,
+      { a: kN, color: C.suave },
+    );
   }
 
   // ---------- escena 6: el agente proactivo ----------
