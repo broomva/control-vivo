@@ -155,12 +155,12 @@ describe("ingesta incremental idempotente de SECOP II", () => {
     const antes = await contarTablas(workspaceId);
 
     // 2. Segunda corrida: el mismo pago pasa a Pagado con fecha real por 60M (> 40M facturados)
-    let marcaRecibidaPagos: string | null = null;
+    const marcasRecibidasPagos: (string | null)[] = [];
     const segunda = await sincronizarCorteSecop({
       workspaceId,
       origen: "cron",
       consultar: async (op) => {
-        marcaRecibidaPagos = op.marcasAgua.pagos;
+        marcasRecibidasPagos.push(op.marcasAgua.pagos);
         return {
           contratos: [],
           facturas: [],
@@ -186,7 +186,7 @@ describe("ingesta incremental idempotente de SECOP II", () => {
       },
     });
 
-    expect(marcaRecibidaPagos).toBe("2026-12-12T10:10:00.000Z");
+    expect(marcasRecibidasPagos).toEqual(["2026-12-12T10:10:00.000Z"]);
     expect(segunda.filasVistas).toBe(1);
     expect(segunda.filasNuevas).toBe(0);
     expect(segunda.filasCambiadas).toBe(1);
