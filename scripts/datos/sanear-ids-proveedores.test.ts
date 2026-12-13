@@ -18,7 +18,7 @@ test("asignarIdsOpacosProveedores es determinista por primer contrato e independ
   expect(mapaA.get("secop-900001")).toBe("persona-2");
 });
 
-test("sanearContratos conserva personas jurídicas y sustituye códigos no verificados manteniendo agrupación", () => {
+test("sanearContratos conserva personas jurídicas verificadas y sustituye códigos no verificados manteniendo agrupación", () => {
   const entrada = [
     {
       id: "CO1.PCCNTR.002",
@@ -50,4 +50,65 @@ test("sanearContratos conserva personas jurídicas y sustituye códigos no verif
   expect(contratos[2].proveedor.id).toBe("persona-2");
   expect(contratos[3].proveedor.id).toBe("900123456");
   expect(JSON.stringify(contratos)).not.toMatch(/secop-\d+/i);
+});
+
+test("sanearContratos sustituye jurídicos no verificados o con documento y conserva únicamente NIT jurídico verificado", () => {
+  const res = sanearContratos([
+    {
+      id: "test",
+      proveedor: {
+        id: "CC-12345",
+        tipo: "juridica",
+        clasificacion: "no_verificada",
+      },
+    },
+    {
+      id: "test-contrad",
+      proveedor: {
+        id: "900123456",
+        tipo: "juridica",
+        clasificacion: "declaraciones_contradictorias",
+      },
+    },
+    {
+      id: "test-doc-cc",
+      proveedor: {
+        id: "900123456",
+        tipo: "juridica",
+        tipoDocumento: "CC",
+      },
+    },
+    {
+      id: "test-verificada",
+      proveedor: {
+        id: "900123456",
+        tipo: "juridica",
+        nombre: "EMPRESA VERIFICADA S.A.S.",
+      },
+    },
+  ]);
+  expect(res.reemplazados).toBe(3);
+  expect(res.contratos[0].proveedor.id).toBe("persona-1");
+  expect(res.contratos[1].proveedor.id).toBe("persona-2");
+  expect(res.contratos[2].proveedor.id).toBe("persona-2");
+  expect(res.contratos[3].proveedor.id).toBe("900123456");
+  expect(JSON.stringify(res.contratos)).not.toContain("CC-12345");
+
+  // Con conjunto RUES: un NIT ausente del registro también se sustituye
+  const conRegistro = sanearContratos(
+    [
+      {
+        id: "test-no-rues",
+        proveedor: { id: "901999888", tipo: "juridica", nombre: "SIN RUES" },
+      },
+      {
+        id: "test-en-rues",
+        proveedor: { id: "900123456", tipo: "juridica", nombre: "CON RUES" },
+      },
+    ],
+    new Set(["900123456"]),
+  );
+  expect(conRegistro.reemplazados).toBe(1);
+  expect(conRegistro.contratos[0].proveedor.id).toBe("persona-1");
+  expect(conRegistro.contratos[1].proveedor.id).toBe("900123456");
 });

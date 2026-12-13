@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  esProveedorJuridicoVerificado,
+  normalizarNitPublico,
+  type ProveedorVerificable,
+} from "@control-vivo/ontology";
 
 export const PREFIJO_ID_OPACO = "persona";
 
@@ -40,32 +45,32 @@ export function asignarIdsOpacosProveedores(
 
 export interface ContratoConProveedor {
   id: string;
-  proveedor: {
-    tipo: string;
-    id: string;
+  proveedor: ProveedorVerificable & {
     [clave: string]: unknown;
   };
   [clave: string]: unknown;
 }
 
 /**
- * Reemplaza en un corte de contratos todo `proveedor.id` que no pertenezca a
- * una persona jurídica verificada (`tipo === "juridica"`) por un ordinal opaco
+ * Reemplaza en un corte de contratos todo `proveedor.id` que no corresponda a
+ * una persona jurídica verificada según `esProveedorJuridicoVerificado` (el
+ * mismo predicado usado por la exportación OCDS) por un ordinal opaco
  * `persona-<n>` ordenado por primer contrato.
  */
 export function sanearContratos<T extends ContratoConProveedor>(
   contratos: readonly T[],
+  nitsVerificados?: ReadonlySet<string>,
 ): { contratos: T[]; reemplazados: number; proveedoresUnicos: number } {
   const entradas: Array<{ contratoId: string; clave: string }> = [];
   for (const c of contratos) {
-    if (c.proveedor.tipo !== "juridica") {
+    if (!esProveedorJuridicoVerificado(c.proveedor, nitsVerificados)) {
       entradas.push({ contratoId: c.id, clave: c.proveedor.id });
     }
   }
   const mapa = asignarIdsOpacosProveedores(entradas);
   let reemplazados = 0;
   const saneados = contratos.map((c) => {
-    if (c.proveedor.tipo === "juridica") return c;
+    if (esProveedorJuridicoVerificado(c.proveedor, nitsVerificados)) return c;
     const nuevoId = mapa.get(c.proveedor.id);
     if (!nuevoId) return c;
     reemplazados += 1;
@@ -86,12 +91,29 @@ export function sanearContratos<T extends ContratoConProveedor>(
 
 async function ejecutar(directorio: string) {
   const rutaContratos = join(directorio, "contratos.json");
+  const rutaProveedores = join(directorio, "proveedores.json");
   const rutaPublicacion = join(directorio, "publicacion.json");
   const originales = JSON.parse(
     await readFile(rutaContratos, "utf8"),
   ) as ContratoConProveedor[];
-  const { contratos, reemplazados, proveedoresUnicos } =
-    sanearContratos(originales);
+  const listaProveedores = JSON.parse(
+    await readFile(rutaProveedores, "utf8"),
+  ) as Array<{ nit?: string }>;
+  const nitsVerificados = new Set<string>();
+  for (const p of listaProveedores) {
+    const nit = normalizarNitPublico(p.nit);
+    if (nit) nitsVerificados.add(nit);
+  }
+  const { contratos, reemplazados, proveedoresUnicos } = sanearContratos(
+    originales,
+    nitsVerificados,
+  );
+  let cambiados = 0;
+  for (let i = 0; i < originales.length; i++) {
+    if (originales[i].proveedor.id !== contratos[i].proveedor.id) {
+      cambiados += 1;
+    }
+  }
   const textoContratos = `${JSON.stringify(contratos, null, 2)}\n`;
   await writeFile(rutaContratos, textoContratos, "utf8");
 
@@ -110,6 +132,7 @@ async function ejecutar(directorio: string) {
     JSON.stringify({
       contratosTotal: contratos.length,
       reemplazados,
+      cambiados,
       proveedoresUnicos,
     }),
   );

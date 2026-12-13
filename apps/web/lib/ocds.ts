@@ -2,10 +2,13 @@ import { createHash } from "node:crypto";
 import {
   copATexto,
   copDesdeTexto,
-  esPersonaJuridica,
+  esProveedorJuridicoVerificado,
   nombrePublicable,
+  normalizarNitPublico,
 } from "@control-vivo/ontology";
 import type { ContratoSecop, Sismo } from "@/lib/atlas/sismo";
+
+export { normalizarNitPublico };
 
 export const ESQUEMA_NIT = "CO-NIT";
 export const PREFIJO_ENTIDAD_OPACA = "CO-ENT";
@@ -13,16 +16,6 @@ export const PREFIJO_PARTE_CONTRATO = "CO-PARTE";
 export const ETIQUETA_PERSONA_NATURAL = "Persona natural";
 export const ETIQUETA_NOMBRE_RESERVADO = "Nombre reservado";
 const ESPACIO_ENTIDAD_OPACA = "control-vivo:ocds:entidad:v1";
-
-/**
- * Extrae dígitos ASCII de un NIT de organización. Devuelve null cuando el valor
- * falta o no corresponde a un número válido (entre 5 y 15 dígitos sin cero inicial).
- */
-export function normalizarNitPublico(valor: string | undefined): string | null {
-  if (!valor) return null;
-  const digitos = valor.replace(/[\s.-]+/g, "");
-  return /^[1-9]\d{4,14}$/.test(digitos) ? digitos : null;
-}
 
 /**
  * Reconoce el código prefijado heredado de SECOP II (`secop-<codigo>`). Se
@@ -58,27 +51,6 @@ export function esIdentificadorDocumento(valor: string | undefined): boolean {
 
 function esIdContratoSecop(valor: string): boolean {
   return /^CO\d+\.[A-Z]+\.\d+$/i.test(valor.trim());
-}
-
-function esTipoDocumentoNit(valor: unknown): boolean {
-  return valor == null || valor === "NIT";
-}
-
-function esClasificacionJuridica(valor: unknown): boolean {
-  return valor === undefined || valor === "juridica_verificada";
-}
-
-function elegirMarcador<T>(
-  valores: readonly unknown[],
-  esValido: (valor: unknown) => boolean,
-): T | undefined {
-  let valido: unknown;
-  for (const valor of valores) {
-    if (valor === undefined) continue;
-    if (!esValido(valor)) return valor as T;
-    valido = valor;
-  }
-  return valido as T | undefined;
 }
 
 function filtrarNombrePublico(
@@ -166,67 +138,6 @@ export function parteEntidadOcds(contrato: ContratoOcdsEntrada): {
       name,
     },
   };
-}
-
-function esProveedorJuridicoVerificado(
-  proveedor: ProveedorOcdsEntrada,
-  nitsVerificados: ReadonlySet<string>,
-): boolean {
-  const nit = normalizarNitPublico(proveedor.id);
-  const enRegistroVerificado = nit !== null && nitsVerificados.has(nit);
-  if (proveedor.verificacion != null) {
-    if (
-      typeof proveedor.verificacion !== "object" ||
-      Array.isArray(proveedor.verificacion)
-    ) {
-      return false;
-    }
-    const proto = Object.getPrototypeOf(proveedor.verificacion);
-    if (proto !== Object.prototype && proto !== null) {
-      return false;
-    }
-  }
-  const extra =
-    (proveedor.verificacion as Record<string, unknown> | null | undefined) ??
-    {};
-  const tipoDocumento = elegirMarcador(
-    [
-      proveedor.tipoDocumento,
-      extra.tipoDocumento,
-      extra.tipo_documento,
-      extra.document_type,
-    ],
-    esTipoDocumentoNit,
-  );
-  const clasificacion = elegirMarcador(
-    [proveedor.clasificacion, extra.clasificacion],
-    esClasificacionJuridica,
-  );
-  const evidencia: Record<string, unknown> = {
-    ...extra,
-    tipoPersona:
-      extra.tipoPersona !== undefined && extra.tipoPersona !== "juridica"
-        ? extra.tipoPersona
-        : proveedor.tipo,
-    tipo:
-      extra.tipo !== undefined && extra.tipo !== "juridica"
-        ? extra.tipo
-        : proveedor.tipo,
-    ...(clasificacion !== undefined ? { clasificacion } : {}),
-    ...(tipoDocumento !== undefined ? { tipoDocumento } : {}),
-    esPersonaJuridica:
-      "esPersonaJuridica" in extra &&
-      extra.esPersonaJuridica !== undefined &&
-      extra.esPersonaJuridica !== true
-        ? extra.esPersonaJuridica
-        : enRegistroVerificado,
-  };
-  return esPersonaJuridica({
-    clase: "proveedor",
-    id: proveedor.id,
-    nombre: proveedor.nombre ?? "",
-    verificacion: evidencia,
-  });
 }
 
 export function parteProveedorOcds(
@@ -322,7 +233,7 @@ function combinarPartes(
 /**
  * Construye un paquete OCDS 1.1 a partir del corte público de SECOP II.
  * Publica `CO-NIT-<nit>` únicamente para entidades con NIT público y
- * proveedores verificados como persona jurídica (`esPersonaJuridica` + RUES).
+ * proveedores verificados como persona jurídica (`esProveedorJuridicoVerificado` + RUES).
  * Para todo proveedor no verificado usa siempre el identificador por contrato
  * `CO-PARTE-<contrato>` (nunca el código de proveedor de SECOP ni un documento),
  * filtra nombres con `nombrePublicable` y rechaza entradas numéricas o con
