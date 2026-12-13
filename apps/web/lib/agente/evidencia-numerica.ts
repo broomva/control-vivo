@@ -142,6 +142,7 @@ export function crearEvidenciaNumerica() {
       porcentaje: new Set<string>(),
     },
     fechasExactas: new Set<string>(),
+    cifrasWeb: new Set<string>(),
     cifrasTexto: new Set<string>(),
     magnitudes: new Set<string>(),
     grupos: [] as Medida[][],
@@ -166,6 +167,27 @@ export function registrarTexto(e: Evidencia, texto: string) {
   for (const m of sinFechas.matchAll(cifraEnTexto)) {
     if (/^(?:19|20)\d{2}$/.test(m[0])) e.fechasExactas.add(m[0]);
     e.cifrasTexto.add(decimal(m[0].replace(";", ",")));
+  }
+}
+
+export function registrarFragmento(e: Evidencia, texto: string) {
+  // Las fechas se respaldan completas. Sus componentes no acreditan precios ni conteos.
+  const sinFechas = texto
+    .replace(fechaIso, (fecha) => {
+      e.fechasExactas.add(fecha);
+      return " ";
+    })
+    .replace(fechaNatural, (_, dia, mes, anio) => {
+      e.fechasExactas.add(fechaCanonica(dia, mes, anio));
+      return " ";
+    });
+  for (const cita of sinFechas.matchAll(
+    /(?<![\p{L}\d])-?\d+(?:[.,]\d+)*(?![\p{L}\d])/gu,
+  )) {
+    const numero = cita[0]
+      .replace(/\.(?=\d{3}(?:[.,]|$))/g, "")
+      .replace(",", ".");
+    e.cifrasWeb.add(decimal(numero));
   }
 }
 
@@ -318,6 +340,7 @@ export function cifrasRespaldadas(
       if (
         !Object.values(e.numeros).some((valores) => valores.has(digitos)) &&
         !e.cifrasTexto.has(digitos) &&
+        !e.cifrasWeb.has(digitos) &&
         !montoDerivado(e, digitos)
       ) {
         if (secuenciasValidas) rechazar(fuente, inicio, secuencia);
@@ -338,6 +361,7 @@ export function cifrasRespaldadas(
     const cifra = crudo.replace(/\.(?=\d{3}(?:[.,]|$))/g, "").replace(",", ".");
     if (!/^\d+(?:\.\d+)?$/.test(cifra)) return rechazar(resto, m.index, m[0]);
     const valor = decimal(signo + cifra);
+    if (!escala && e.cifrasWeb.has(valor)) continue;
     if (unidad && /%|ciento/i.test(unidad)) {
       const contexto =
         /^\s*(?:(?:del?\s+)?(?:valor|monto)\s+)?(?:pagad[oa]s?|facturad[oa]s?)\b/i.exec(

@@ -1,0 +1,61 @@
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { randomUUID } from "node:crypto";
+import { sesionDesdeCabeceras } from "@/lib/sesion";
+import { usarResolvedorSesionEnPruebas } from "../../lecturas/compartido";
+import { POST } from "./route";
+
+afterEach(() => usarResolvedorSesionEnPruebas());
+
+test("autentica antes de consultar Firecrawl, valida entrada y falla cerrado sin configuración", async () => {
+  const token = randomUUID();
+  const entorno = {
+    NODE_ENV: "test",
+    CONTROL_VIVO_AGENTE_TOKEN: token,
+    CONTROL_VIVO_AGENTE_WORKSPACE: randomUUID(),
+  };
+  usarResolvedorSesionEnPruebas((req) =>
+    sesionDesdeCabeceras(req.headers, async () => null, entorno),
+  );
+  const red = spyOn(globalThis, "fetch").mockRejectedValue(
+    new Error("red inesperada"),
+  );
+  const previa = process.env.FIRECRAWL_API_KEY;
+  delete process.env.FIRECRAWL_API_KEY;
+  const peticion = (input: unknown, autorizado = true) =>
+    new Request("https://control.example/api/agente/buscar", {
+      method: "POST",
+      headers: autorizado ? { authorization: `Bearer ${token}` } : {},
+      body: JSON.stringify(input),
+    });
+  try {
+    const sinToken = await POST(peticion({ consulta: "cemento" }, false));
+    expect(sinToken.status).toBe(401);
+    for (const input of [
+      { consulta: "ab" },
+      { consulta: "a".repeat(201) },
+      { consulta: "agua", url: "http://agua.example" },
+      { consulta: "agua", url: "invalida" },
+    ])
+      expect((await POST(peticion(input))).status).toBe(400);
+    const respuesta = await POST(peticion({ consulta: "cemento" }));
+    expect(respuesta.status).toBe(503);
+    expect(respuesta.headers.get("cache-control")).toBe("no-store");
+    expect((await respuesta.json()).error.codigo).toBe(
+      "BUSQUEDA_NO_CONFIGURADA",
+    );
+    expect(red).not.toHaveBeenCalled();
+    process.env.FIRECRAWL_API_KEY = randomUUID();
+    red.mockResolvedValue(
+      new Response("detalle del proveedor", { status: 429 }),
+    );
+    const limitada = await POST(peticion({ consulta: "transporte" }));
+    expect(limitada.status).toBe(429);
+    expect(await limitada.json()).toEqual({
+      error: { codigo: "BUSQUEDA_LIMITE", mensaje: "Búsqueda no disponible." },
+    });
+  } finally {
+    delete process.env.FIRECRAWL_API_KEY;
+    if (previa !== undefined) process.env.FIRECRAWL_API_KEY = previa;
+    red.mockRestore();
+  }
+});

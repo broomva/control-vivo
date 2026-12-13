@@ -83,6 +83,7 @@ export interface EstadoSesionAgente {
   autorizaciones: Record<string, AutorizacionSimulacion>;
   notasProgramadasPorOcurrencia: Record<string, number>;
   pasosEnTurno: number;
+  busquedasEnTurno?: number;
   ultimoTablero?: SnapshotTablero;
   ultimasAlertas?: SnapshotAlertas;
 }

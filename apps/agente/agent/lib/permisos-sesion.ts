@@ -2,10 +2,10 @@
  * Control de acceso por sesión aplicado en código (fail-closed, nunca desde
  * texto del usuario ni argumentos del modelo).
  *
- * - `whatsapp_publico`: únicamente las 5 herramientas de lectura pública
+ * - `whatsapp_publico`: lecturas públicas y búsqueda web
  *   (`consultar_resumen_publico`, `consultar_contratos_publicos`,
  *   `consultar_proveedores_publicos`, `consultar_municipios_publicos`,
- *   `consultar_reglas_publicas`). Cero herramientas del espacio de trabajo.
+ *   `consultar_reglas_publicas`, `buscar_en_la_web`). Cero herramientas del espacio de trabajo.
  * - `whatsapp_funcionario`: herramientas públicas + herramientas de lectura y
  *   simulación del espacio de trabajo (`leer_tablero`, `leer_alertas`,
  *   `leer_pendientes`, `leer_proveedores`, `leer_acciones`, `simular_accion`).
@@ -23,6 +23,7 @@ export type AlcanceSesion =
   | "denegado";
 
 export const HERRAMIENTAS_PUBLICAS = [
+  "buscar_en_la_web",
   "consultar_resumen_publico",
   "consultar_contratos_publicos",
   "consultar_proveedores_publicos",
