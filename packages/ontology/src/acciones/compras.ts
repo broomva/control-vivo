@@ -179,6 +179,7 @@ export const pagoSecop = definirAccion({
     montoCop: montoCop,
     fechaReal: fecha.nullable(),
     fechaMinimaFacturaContrato: fecha.nullable().optional(),
+    facturadoClasesDistintasContratoCop: montoCop.nullable().optional(),
     secuencia: z.number().int().positive(),
   }),
 });

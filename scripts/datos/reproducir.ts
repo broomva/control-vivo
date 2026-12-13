@@ -91,6 +91,7 @@ export type PagoSecopEntrada = {
   montoCop: string;
   fechaReal: string | null;
   fechaMinimaFacturaContrato: string | null;
+  facturadoClasesDistintasContratoCop: string | null;
   secuencia: number;
 };
 
@@ -124,6 +125,7 @@ export function prepararFacturasYPagosSecop(
   const contratosOrdenados = [...facturasPorContrato.keys()].sort();
   const facturas: FacturaSecopEntrada[] = [];
   const fechaMinimaPorContrato = new Map<string, string | null>();
+  const sumaClasesPorContrato = new Map<string, string | null>();
   for (const contratoId of contratosOrdenados) {
     const crudas = [...(facturasPorContrato.get(contratoId) ?? [])].sort(
       (a, b) => {
@@ -183,6 +185,7 @@ export function prepararFacturasYPagosSecop(
       }
     }
 
+    sumaClasesPorContrato.set(contratoId, sumaClasesContrato);
     fechaMinimaPorContrato.set(
       contratoId,
       todasTienenFecha && todasOriginales.length > 0
@@ -616,6 +619,8 @@ export async function reproducir(
           montoCop: p.montoCop,
           fechaReal: p.fechaReal,
           fechaMinimaFacturaContrato: p.fechaMinimaFacturaContrato,
+          facturadoClasesDistintasContratoCop:
+            p.facturadoClasesDistintasContratoCop,
           secuencia: p.secuencia,
         },
         p.contratoId,

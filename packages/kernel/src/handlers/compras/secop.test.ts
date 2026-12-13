@@ -535,3 +535,100 @@ describe("factura.secop y pago.secop en el ejecutor del kernel", () => {
     expect(espina.eventos).toBe(9);
   });
 });
+
+describe("payment-loses-known-class-total en PostgreSQL", () => {
+  test("dos facturas de 100 sin clase por fechas distintas conservan techo 100: pago 150 alerta diferencia 50 y pago 90 no alerta", async () => {
+    const ws = await base.crearWorkspace();
+    for (const [secuencia, totalContrato] of [
+      [1, "0"],
+      [2, "100"],
+    ] as const) {
+      const f = await ejecutarSecop(ws, "factura.secop", {
+        contratoId: "CO1.PCCNTR.K.CLASE",
+        claveSecop: claveFacturaSinCufe({
+          contratoId: "CO1.PCCNTR.K.CLASE",
+          fecha: null,
+          montoCop: "100",
+          secuencia,
+        }),
+        sinCufe: true,
+        estadoSecop: "En Gestión",
+        pagoConfirmado: false,
+        montoCop: "100",
+        valorContratoCop: "200",
+        fechaFactura: null,
+        fechaInicioContrato: "2026-08-01",
+        claseNumero: null,
+        facturadoClasesDistintasContratoCop: totalContrato,
+        secuencia,
+      });
+      expect(f.decision).toBe("permitido");
+    }
+
+    // Control: pago de 90 <= 100 no alerta (sin pasar el total por payload de pago)
+    const ok90 = await ejecutarSecop(ws, "pago.secop", {
+      contratoId: "CO1.PCCNTR.K.CLASE",
+      clavePago: clavePagoSecop({
+        contratoId: "CO1.PCCNTR.K.CLASE",
+        fecha: "2026-09-20",
+        montoCop: "90",
+        secuencia: 1,
+      }),
+      estadoSecop: "Pagado",
+      montoCop: "90",
+      fechaReal: "2026-09-20",
+      fechaMinimaFacturaContrato: "2026-09-01",
+      secuencia: 1,
+    });
+    expect(ok90.decision).toBe("permitido");
+    expect(ok90.alertas).toEqual([]);
+
+    // Contraejemplo en contrato espejo: pago de 150 > 100 debe alertar diferencia 50 (no comparar con 200)
+    for (const [secuencia, totalContrato] of [
+      [1, "0"],
+      [2, "100"],
+    ] as const) {
+      await ejecutarSecop(ws, "factura.secop", {
+        contratoId: "CO1.PCCNTR.K.CLASE.2",
+        claveSecop: claveFacturaSinCufe({
+          contratoId: "CO1.PCCNTR.K.CLASE.2",
+          fecha: null,
+          montoCop: "100",
+          secuencia,
+        }),
+        sinCufe: true,
+        estadoSecop: "En Gestión",
+        pagoConfirmado: false,
+        montoCop: "100",
+        valorContratoCop: "200",
+        fechaFactura: null,
+        fechaInicioContrato: "2026-08-01",
+        claseNumero: null,
+        facturadoClasesDistintasContratoCop: totalContrato,
+        secuencia,
+      });
+    }
+    const alerta150 = await ejecutarSecop(ws, "pago.secop", {
+      contratoId: "CO1.PCCNTR.K.CLASE.2",
+      clavePago: clavePagoSecop({
+        contratoId: "CO1.PCCNTR.K.CLASE.2",
+        fecha: "2026-09-20",
+        montoCop: "150",
+        secuencia: 1,
+      }),
+      estadoSecop: "Pagado",
+      montoCop: "150",
+      fechaReal: "2026-09-20",
+      fechaMinimaFacturaContrato: "2026-09-01",
+      secuencia: 1,
+    });
+    expect(alerta150.decision).toBe("revision");
+    expect(alerta150.alertas).toMatchObject([
+      {
+        nivel: "revision",
+        codigo: "PAGADO_SUPERA_FACTURADO",
+        datos: { facturadoCop: "100", pagadoCop: "150", diferenciaCop: "50" },
+      },
+    ]);
+  });
+});

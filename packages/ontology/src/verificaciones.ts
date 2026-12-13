@@ -433,6 +433,7 @@ export interface EvaluacionPagoSecop {
   facturadoHastaFechaCop: bigint;
   tieneFacturaHastaFecha: boolean;
   facturadoTotalContratoCop: bigint;
+  facturadoClasesDistintasContratoCop?: bigint | null;
   pagadoPrevioHastaFechaCop: bigint;
   pagadoPrevioTotalCop: bigint;
 }
@@ -457,6 +458,7 @@ export function evaluarPagoSecop(entrada: EvaluacionPagoSecop): Alerta[] {
     facturadoHastaFechaCop,
     tieneFacturaHastaFecha,
     facturadoTotalContratoCop,
+    facturadoClasesDistintasContratoCop = null,
     pagadoPrevioHastaFechaCop,
     pagadoPrevioTotalCop,
   } = entrada;
@@ -524,18 +526,22 @@ export function evaluarPagoSecop(entrada: EvaluacionPagoSecop): Alerta[] {
     return alertas;
   }
 
+  const facturadoCierre =
+    facturadoClasesDistintasContratoCop !== null
+      ? facturadoClasesDistintasContratoCop
+      : facturadoTotalContratoCop;
   const acumuladoTotal = pagadoPrevioTotalCop + montoCop;
-  if (acumuladoTotal > facturadoTotalContratoCop) {
-    const diferencia = acumuladoTotal - facturadoTotalContratoCop;
+  if (acumuladoTotal > facturadoCierre) {
+    const diferencia = acumuladoTotal - facturadoCierre;
     alertas.push({
       nivel: "revision",
       codigo: "PAGADO_SUPERA_FACTURADO",
-      mensaje: `Observación al cierre del corte en SECOP II (${clavePago}) del ${fechaReal}: lo pagado acumulado (${formatearCop(acumuladoTotal)}) supera lo facturado en el contrato (${formatearCop(facturadoTotalContratoCop)}) en ${formatearCop(diferencia)}; requiere revisión.`,
+      mensaje: `Observación al cierre del corte en SECOP II (${clavePago}) del ${fechaReal}: lo pagado acumulado (${formatearCop(acumuladoTotal)}) supera lo facturado por clases distintas en el contrato (${formatearCop(facturadoCierre)}) en ${formatearCop(diferencia)}; requiere revisión.`,
       datos: {
         ...baseDatos,
         corteEvaluacion: "cierre_del_corte",
         pagadoCop: acumuladoTotal.toString(),
-        facturadoCop: facturadoTotalContratoCop.toString(),
+        facturadoCop: facturadoCierre.toString(),
         diferenciaCop: diferencia.toString(),
       },
     });

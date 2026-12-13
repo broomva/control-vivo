@@ -572,9 +572,9 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
   for (const limite of r.limites) {
     expect(limiteLegible(limite)).not.toBe(limiteGenerico);
   }
-  const ultimoLimite = r.limites.at(-1);
+  const ultimoLimite = r.limites.at(-1) ?? "";
   expect(ultimoLimite).toContain("sin CUFE");
-  expect(limiteLegible(ultimoLimite!)).toBe(ultimoLimite!);
+  expect(limiteLegible(ultimoLimite)).toBe(ultimoLimite);
   expect(r.facturacionSecop).toMatchObject({
     facturas: 813,
     facturasSinCufe: 813,
@@ -822,4 +822,96 @@ test("P20 Stratum A: montos iguales con distinto estado/confirmación y fechas/c
       (r) => r.fecha_factura === null && r.clase_numero === null,
     ),
   ).toBe(true);
+});
+
+test("R4 P20: dos facturas de 100 con misma clase y distinta fecha conservan techo 100 para pagos (150 alerta 50; 90 no alerta)", async () => {
+  const wsAlert = crypto.randomUUID();
+  const c1 = contrato("R4A", normal, {
+    valorCop: "200",
+    firmadoEn: "2026-08-01",
+  });
+  const prepAlert = prepararFacturasYPagosSecop(
+    [
+      {
+        id: c1.id,
+        estado: "En Gestión",
+        valorTotalCop: "100",
+        pagoConfirmado: false,
+      },
+      {
+        id: c1.id,
+        estado: "En Gestión",
+        valorTotalCop: "100",
+        pagoConfirmado: false,
+      },
+    ],
+    [
+      {
+        id: c1.id,
+        estado: "Pagado",
+        valorAPagarCop: "150",
+        fechaReal: "2026-09-20",
+      },
+    ],
+    [
+      [c1.id, 1, "2026-09-01 09:00:00"],
+      [c1.id, 1, "2026-09-10 09:00:00"],
+    ],
+  );
+  const resAlert = await reproducir(
+    {
+      contratos: [c1],
+      proveedores: [normal],
+      facturas: prepAlert.facturas,
+      pagos: prepAlert.pagos,
+      corteDatos: "2026-12-12",
+      motorCommit: "prueba",
+    },
+    wsAlert,
+  );
+  expect(resAlert.facturacionSecop?.porAlerta).toEqual([
+    { codigo: "PAGADO_SUPERA_FACTURADO", nivel: "revision", n: 1 },
+  ]);
+
+  const wsOk = crypto.randomUUID();
+  const prepOk = prepararFacturasYPagosSecop(
+    [
+      {
+        id: c1.id,
+        estado: "En Gestión",
+        valorTotalCop: "100",
+        pagoConfirmado: false,
+      },
+      {
+        id: c1.id,
+        estado: "En Gestión",
+        valorTotalCop: "100",
+        pagoConfirmado: false,
+      },
+    ],
+    [
+      {
+        id: c1.id,
+        estado: "Pagado",
+        valorAPagarCop: "90",
+        fechaReal: "2026-09-20",
+      },
+    ],
+    [
+      [c1.id, 1, "2026-09-01 09:00:00"],
+      [c1.id, 1, "2026-09-10 09:00:00"],
+    ],
+  );
+  const resOk = await reproducir(
+    {
+      contratos: [c1],
+      proveedores: [normal],
+      facturas: prepOk.facturas,
+      pagos: prepOk.pagos,
+      corteDatos: "2026-12-12",
+      motorCommit: "prueba",
+    },
+    wsOk,
+  );
+  expect(resOk.facturacionSecop?.alertas).toBe(0);
 });

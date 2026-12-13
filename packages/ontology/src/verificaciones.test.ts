@@ -460,3 +460,31 @@ test("evaluarPagoSecop evalúa por fecha solo pagos Pagado con fechaReal e ignor
     }),
   ).toEqual([]);
 });
+
+test("evaluarPagoSecop usa el techo de clases distintas cuando los montos perdieron su clase por fechas distintas (150 vs 100 alerta 50; 90 no alerta)", () => {
+  const base = {
+    clavePago: "pago_secop:CO1.PCCNTR.CLASE.PAGO:2026-09-20:150:1",
+    contratoId: "CO1.PCCNTR.CLASE.PAGO",
+    estadoSecop: "Pagado",
+    fechaReal: "2026-09-20",
+    tieneFacturaPositiva: true,
+    todasFacturasConFecha: false,
+    fechaMinimaFacturaContrato: "2026-09-01",
+    facturadoHastaFechaCop: 0n,
+    tieneFacturaHastaFecha: false,
+    // Suma cruda de dos filas sin clase sería 200, pero la clase única vale 100
+    facturadoTotalContratoCop: 200n,
+    facturadoClasesDistintasContratoCop: 100n,
+    pagadoPrevioHastaFechaCop: 0n,
+    pagadoPrevioTotalCop: 0n,
+  };
+  const alerta = evaluarPagoSecop({ ...base, montoCop: 150n });
+  expect(alerta).toHaveLength(1);
+  expect(alerta[0]).toMatchObject({
+    nivel: "revision",
+    codigo: "PAGADO_SUPERA_FACTURADO",
+    datos: { facturadoCop: "100", pagadoCop: "150", diferenciaCop: "50" },
+  });
+
+  expect(evaluarPagoSecop({ ...base, montoCop: 90n })).toEqual([]);
+});

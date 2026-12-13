@@ -151,6 +151,7 @@ registrarHandler(
       estadoSecop,
       pagoConfirmado,
       claseNumero,
+      facturadoClasesDistintasContratoCop,
       nota: "Factura reportada en SECOP II sin CUFE ni número; identidad determinística.",
     };
 
@@ -210,6 +211,7 @@ registrarHandler(
       montoCop,
       fechaReal,
       fechaMinimaFacturaContrato = null,
+      facturadoClasesDistintasContratoCop = null,
       secuencia,
     },
   ) => {
@@ -252,6 +254,7 @@ registrarHandler(
       facturado_hasta_fecha: string;
       tiene_hasta_fecha: boolean;
       facturado_total: string;
+      facturado_clases_contrato: string | null;
     }>(
       `select exists(
                 select 1 from secop_facturas
@@ -300,7 +303,15 @@ registrarHandler(
                    where workspace_id = $1 and contrato_id = $2
                      and monto_cop > 0 and clase_numero is null
                 ), 0)
-              )::text as facturado_total`,
+              )::text as facturado_total,
+              (
+                select max((verificacion->>'facturadoClasesDistintasContratoCop')::bigint)
+                  from secop_facturas
+                 where workspace_id = $1 and contrato_id = $2
+                   and verificacion ? 'facturadoClasesDistintasContratoCop'
+                   and nullif(verificacion->>'facturadoClasesDistintasContratoCop', '') is not null
+                   and (verificacion->>'facturadoClasesDistintasContratoCop')::bigint > 0
+              )::text as facturado_clases_contrato`,
       [workspace.id, contratoId, fechaReal],
     );
 
@@ -329,6 +340,12 @@ registrarHandler(
       facturadoHastaFechaCop: BigInt(resumenFacturas.facturado_hasta_fecha),
       tieneFacturaHastaFecha: resumenFacturas.tiene_hasta_fecha,
       facturadoTotalContratoCop: BigInt(resumenFacturas.facturado_total),
+      facturadoClasesDistintasContratoCop:
+        facturadoClasesDistintasContratoCop !== null
+          ? copDesdeTexto(facturadoClasesDistintasContratoCop)
+          : resumenFacturas.facturado_clases_contrato !== null
+            ? BigInt(resumenFacturas.facturado_clases_contrato)
+            : null,
       pagadoPrevioHastaFechaCop: BigInt(resumenPagos.pagado_hasta_fecha),
       pagadoPrevioTotalCop: BigInt(resumenPagos.pagado_total),
     });
