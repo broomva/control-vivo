@@ -101,3 +101,55 @@ export async function leerVerificacionesAgente(
   );
   return { proveedorId: p.id, verificaciones: rows.map(publicarComprobante) };
 }
+
+// Una fila por proveedor. El nivel pesa primero, luego el número de señales
+// y el mayor monto observado. También cuenta la asignación en revisión cuya
+// alerta se resolvió pero cuyo contrato sigue en revisión en la reproducción.
+export async function leerRondaAgente(tx: Tx, workspaceId: string) {
+  const ids = (await proveedoresVerificables(tx, workspaceId)).map((p) => p.id);
+  const { rows: candidatos } = await tx.query<{
+    proveedorId: string;
+    alertaId: string | null;
+  }>(
+    `
+    with señales as (
+      select coalesce(a.datos->>'proveedorId',asig.proveedor_id::text,
+               case when e.action_id in ('asignacion.crear','proveedor.verificar','proveedor.resolver')
+                 then e.payload->>'proveedorId' end) as proveedor,
+             a.id,case a.nivel when 'bloqueo' then 3 when 'revision' then 2 else 1 end as nivel,
+             coalesce(asig.monto_cop,case when e.action_id='asignacion.crear' and e.payload->>'montoCop' ~ '^[0-9]+$'
+               then (e.payload->>'montoCop')::numeric end,0) as monto
+      from alertas a
+      left join spine_events e on e.workspace_id=a.workspace_id and e.id=a.evento_id
+      left join facturas f on f.workspace_id=a.workspace_id
+        and f.id::text=coalesce(a.datos->>'facturaId',e.payload->>'facturaId')
+      left join asignaciones asig on asig.workspace_id=a.workspace_id
+        and asig.id::text=coalesce(f.asignacion_id::text,a.datos->>'asignacionId',e.payload->>'asignacionId')
+      where a.workspace_id=$1 and a.estado='abierta' and a.codigo not in ('AGENTE_MENSAJE','AGENTE_NOTA')
+      union all
+      select e.payload->>'proveedorId',null::uuid,2,r.valor_cop
+      from reproduccion_contratos r
+      join idempotency_keys k on k.workspace_id=r.workspace_id and k.key='reproduccion:v1:asignacion:' || r.contrato_id
+      join spine_events e on e.workspace_id=r.workspace_id and e.id::text=k.resultado->>'eventoId'
+      where r.workspace_id=$1 and r.decision='revision' and e.action_id='asignacion.crear'
+    )
+    select p.id as "proveedorId",
+      (array_agg(s.id order by s.nivel desc,s.monto desc,s.id) filter (where s.id is not null))[1] as "alertaId"
+    from proveedores p join señales s on s.proveedor=p.id::text
+    where p.workspace_id=$1 and p.id=any($2::uuid[])
+      and not exists (select 1 from verificaciones_externas v
+        where v.workspace_id=p.workspace_id and v.nit=p.nit and v.origen='croma'
+          and v.solicitado_en>clock_timestamp()-interval '24 hours')
+    group by p.id order by max(s.nivel) desc,count(s.id) desc,max(s.monto) desc,p.id limit 5`,
+    [workspaceId, ids],
+  );
+  const { rows } = await tx.query<{ fuente: string; disponibles: number }>(`
+    select fuente,count(*)::int as disponibles from cupos_croma
+    where fuente in ('rues','procuraduria','secop_sanciones')
+      and (usado_en is null or usado_en<=clock_timestamp()-interval '24 hours')
+    group by fuente`);
+  return {
+    candidatos,
+    cupos: Object.fromEntries(rows.map((r) => [r.fuente, r.disponibles])),
+  };
+}

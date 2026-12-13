@@ -24,7 +24,10 @@ export * from "./lecturas/presupuesto";
 export * from "./lecturas/vista";
 export * from "./precios";
 export { leerTablero } from "./tablero";
-export { leerVerificacionesAgente } from "./verificaciones/agente";
+export {
+  leerRondaAgente,
+  leerVerificacionesAgente,
+} from "./verificaciones/agente";
 export {
   seleccionarVerificador,
   simulado,

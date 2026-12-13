@@ -406,20 +406,6 @@ export async function ejecutarSimulacion(params: ParamsSimulacion) {
       params.estado.ultimoTablero,
       params.estado.ultimasAlertas,
     );
-    if (!cambio.cambioDetectado) {
-      return {
-        ok: false,
-        status: 0,
-        listoParaConfirmar: false,
-        llaveConfirmacion: null,
-        resultado: null,
-        error: {
-          codigo: "SIN_CAMBIOS_EN_RONDA",
-          mensaje:
-            "No hubo alertas operativas nuevas ni cambios en rubros congelados desde la última nota registrada.",
-        },
-      };
-    }
     const normalizado = normalizarPayloadNotaProgramada(
       params.schedule,
       params.payload,

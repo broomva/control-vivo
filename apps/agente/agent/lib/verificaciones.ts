@@ -21,7 +21,9 @@ export function verificarProveedor(
   http?: OpcionesHttp,
   idempotencyKey: string = randomUUID(),
 ) {
-  return invocarAccion<{ datos: { comprobante?: ReciboProveedor } }>(
+  return invocarAccion<{
+    datos: { proveedorId: string; comprobante?: ReciboProveedor };
+  }>(
     {
       actionId: agenteVerificar.id,
       payload,

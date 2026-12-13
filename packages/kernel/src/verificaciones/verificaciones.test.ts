@@ -15,6 +15,7 @@ import {
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../pruebas";
+import { leerRondaAgente, leerVerificacionesAgente } from "./agente";
 import { alertaCapacidadFinanciera } from "./capacidad";
 import {
   crearCroma,
@@ -694,6 +695,18 @@ test("verificación del agente usa el NIT del espacio, filtra, reutiliza y encad
     idempotencyKey: `reproduccion:v1:proveedor:${empresa.nit}`,
   });
   const proveedorId = String(alta.datos.proveedorId);
+  const ronda = () => conLectura((tx) => leerRondaAgente(tx, ws));
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      `insert into alertas(workspace_id,nivel,codigo,mensaje,datos)
+       values ($1,'bloqueo','CUPO_EXCEDIDO','Cupo insuficiente',$2)`,
+      [ws, { proveedorId }],
+    );
+    return { confirmar: true, valor: null };
+  });
+  expect((await ronda()).candidatos.map((c) => c.proveedorId)).toEqual([
+    proveedorId,
+  ]);
   const verificar = (id: string, mode: Modo = "commit") =>
     accion(
       id,
@@ -719,7 +732,7 @@ test("verificación del agente usa el NIT del espacio, filtra, reutiliza y encad
   }
   expect(llamadas).toHaveLength(1);
   expect(llamadas[0].cuerpo).toEqual({ document_number: nit });
-  const { leerVerificacionesAgente } = await import("./agente");
+  expect((await ronda()).candidatos).toEqual([]);
   const recibos = await conLectura((tx) =>
     leerVerificacionesAgente(tx, ws, proveedorId),
   );
@@ -728,6 +741,16 @@ test("verificación del agente usa el NIT del espacio, filtra, reutiliza y encad
   expect(
     await conLectura((tx) => leerVerificacionesAgente(tx, otra, proveedorId)),
   ).toBeNull();
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      "update verificaciones_externas set solicitado_en=now()-interval '24 hours' where workspace_id=$1",
+      [ws],
+    );
+    return { confirmar: true, valor: null };
+  });
+  expect((await ronda()).candidatos.map((c) => c.proveedorId)).toEqual([
+    proveedorId,
+  ]);
   expect(await conLectura((tx) => verificarEspina(tx, ws))).toMatchObject({
     integra: true,
     eventos: 3,
