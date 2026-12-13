@@ -6,6 +6,7 @@ import {
   leerTablero,
   verificarEspina,
 } from "@control-vivo/kernel";
+import { limiteLegible } from "../../apps/web/lib/atlas/reproduccion";
 import { RUBROS } from "../../packages/kernel/scripts/seed";
 import {
   type BaseDePrueba,
@@ -566,6 +567,14 @@ test("el archivo publicado concilia cada contrato, sus señales y las dos partic
   for (const c of r.contratos) {
     expect(codigosInternos.has(c.rubro)).toBe(false);
   }
+  const limiteGenerico =
+    "Este resultado depende de las reglas y los datos disponibles al hacer la simulación.";
+  for (const limite of r.limites) {
+    expect(limiteLegible(limite)).not.toBe(limiteGenerico);
+  }
+  const ultimoLimite = r.limites.at(-1);
+  expect(ultimoLimite).toContain("sin CUFE");
+  expect(limiteLegible(ultimoLimite!)).toBe(ultimoLimite!);
   expect(r.facturacionSecop).toMatchObject({
     facturas: 813,
     facturasSinCufe: 813,
