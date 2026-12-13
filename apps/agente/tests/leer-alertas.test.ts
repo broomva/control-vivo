@@ -697,4 +697,35 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
       }
     }
   });
+
+  test("devuelve ok:false ante 200 con cuerpo no-JSON ({textoCrudo}) o un objeto sin arreglo alertas", async () => {
+    const fetchNoJson = (async () =>
+      new Response("<html>pasarela</html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      })) as typeof fetch;
+
+    const resNoJson = await consultarAlertasOperativas(
+      {},
+      { env: ENV_PRUEBA, fetchImpl: fetchNoJson },
+    );
+    expect(resNoJson.ok).toBe(false);
+    expect(resNoJson.status).toBe(200);
+    if (!resNoJson.ok) {
+      expect(resNoJson.error?.codigo).toBe("RESPUESTA_VACIA");
+    }
+
+    const fetchSinAlertas = (async () =>
+      Response.json({ total: 0, devueltas: 0 })) as typeof fetch;
+
+    const resSinAlertas = await consultarAlertasOperativas(
+      {},
+      { env: ENV_PRUEBA, fetchImpl: fetchSinAlertas },
+    );
+    expect(resSinAlertas.ok).toBe(false);
+    expect(resSinAlertas.status).toBe(200);
+    if (!resSinAlertas.ok) {
+      expect(resSinAlertas.error?.codigo).toBe("RESPUESTA_VACIA");
+    }
+  });
 });

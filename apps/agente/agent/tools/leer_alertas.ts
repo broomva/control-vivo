@@ -32,7 +32,12 @@ export async function consultarAlertasOperativas(
     http,
   );
   const enlace = enlaceMesa("alertas");
-  if (respuesta.ok && respuesta.datos) {
+  if (
+    respuesta.ok &&
+    typeof respuesta.datos === "object" &&
+    respuesta.datos !== null &&
+    Array.isArray(respuesta.datos.alertas)
+  ) {
     return {
       ok: true as const,
       status: respuesta.status,
@@ -49,7 +54,8 @@ export async function consultarAlertasOperativas(
       status: respuesta.status,
       error: {
         codigo: "RESPUESTA_VACIA",
-        mensaje: "La lectura de alertas devolvió una respuesta vacía.",
+        mensaje:
+          "La lectura de alertas devolvió una respuesta vacía o inválida.",
       },
       enlaceMesa: enlace,
     };
