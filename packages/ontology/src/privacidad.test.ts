@@ -28,8 +28,17 @@ test("proveedor: la verificación no cambia la publicación del nombre", () => {
     undefined,
     "juridica",
     ["juridica"],
+    Object.assign([], { tipoPersona: "juridica" }),
     17,
   ]) {
+    expect(
+      esPersonaJuridica({
+        clase: "proveedor",
+        id: "p",
+        nombre: "X",
+        verificacion: raro,
+      }),
+    ).toBe(false);
     expect([raro, proveedor(raro)]).toEqual([raro, true]);
   }
 });
