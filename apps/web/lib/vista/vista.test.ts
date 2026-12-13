@@ -27,10 +27,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   Alertas,
   Compras,
+  DescargaOcds,
   Elegido,
+  ENLACE_OCDS,
   Etapas,
   Filtros,
+  MetricaDelReto,
   PorRubro,
+  TITULO_METRICA,
 } from "@/components/vista/vista";
 import {
   type BaseDePrueba,
@@ -65,6 +69,7 @@ function arbolVista(datos: VistaCiudadana) {
     null,
     createElement(Filtros, { datos }),
     createElement(Elegido, { datos }),
+    createElement(MetricaDelReto, { datos }),
     createElement(Etapas, {
       datos,
       etapas: datos.vista.seleccion.etapas,
@@ -272,6 +277,54 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
     const d = await vista({});
     expect(d.tablero.totalComprometidoCop).toBe(d.vista.fondo.comprometidoCop);
     expect(d.tablero.alertasAbiertas).toBe(d.vista.alertas.length);
+  });
+
+  test("la meta del reto sobre el escenario: el número llega al HTML y las causas cuadran", async () => {
+    const d = await vista({});
+    const m = d.vista.metrica;
+    expect(m).toEqual({
+      asignadoCop: "262500000",
+      vinculadoCop: "154000000",
+      porcentajeBps: 5866,
+      faltante: {
+        proveedorNoValidadoCop: "0",
+        rubroCongeladoCop: "0",
+        sinFacturaCop: "32500000",
+        enRevisionCop: "0",
+        sinRecibidoCop: "76000000",
+      },
+      pagado: { totalCop: "154000000", vinculadoCop: "154000000" },
+    });
+    expect(m.pagado.totalCop).toBe(d.vista.seleccion.etapas.pagado);
+    const suma = [m.vinculadoCop, ...Object.values(m.faltante)].reduce(
+      (s, v) => s + BigInt(v),
+      0n,
+    );
+    expect(suma.toString()).toBe(m.asignadoCop);
+    expect(m.asignadoCop).toBe(d.vista.seleccion.asignadoCop);
+    const h = html(d);
+    expect(h).toContain(TITULO_METRICA);
+    expect(h).toContain(`data-metrica="${m.porcentajeBps}"`);
+    expect(h).toContain("58,66 %");
+    expect(h).toContain("no es una cifra del gasto público real");
+    expect(h).not.toContain("Calculado solo sobre la selección");
+    // Con un filtro, la meta sigue la selección y lo dice.
+    const filtrada = await vista({ rubro: await claveDe("Educación") });
+    expect(filtrada.vista.metrica.asignadoCop).toBe(
+      filtrada.vista.seleccion.asignadoCop,
+    );
+    expect(html(filtrada)).toContain("Calculado solo sobre la selección");
+  });
+
+  test("la descarga en OCDS está en el bloque de la emergencia, antes de las cifras", () => {
+    const enlace = renderToStaticMarkup(createElement(DescargaOcds));
+    expect(enlace).toContain(`href="${ENLACE_OCDS}"`);
+    expect(enlace).toContain("download");
+    expect(enlace).toContain("Descargar compras en OCDS 1.1 (JSON)");
+    const pagina = readFileSync(join(RAIZ, "apps/web/app/page.tsx"), "utf8");
+    const posicion = pagina.indexOf("<DescargaOcds />");
+    expect(posicion).toBeGreaterThan(pagina.indexOf("{tablero.nombre}"));
+    expect(posicion).toBeLessThan(pagina.indexOf("<dl"));
   });
 
   test("ningún documento, mensaje guardado ni texto libre llega al HTML", async () => {

@@ -16,6 +16,8 @@ Cada criterio se califica de 1 a 5. Los pesos corresponden a la [rúbrica del re
 | Viabilidad · 15 % | Complementa el trámite en SECOP. RUES y DIAN admiten simulación. El coordinador puede trasladar porcentaje entre rubros en una acción con motivo. Quedan los valores anterior y nuevo. | En [Acciones], **Reasignar porcentaje**. En la [espina], revise quién confirmó el cambio y si la cadena sigue íntegra. | [Topes] y [pruebas de reasignación][historial de topes]. [Selector de fuentes] y [pruebas de verificación]. |
 | Pitch · 10 % | Siga al proveedor desde su inscripción hasta la asignación aprobada. Registre la factura y una entrega parcial. El resultado del pago muestra cuánto se puede girar y cuánto se retiene. | En la [Mesa][Acciones], use coordinador u ordenador para inscribir, ordenador para apartar y facturar, aprobador para aprobar y girar, y receptor para el recibido. Contraste el resultado con [Alertas] y el [tablero]. | [Escenario completo](../../scripts/demo/escenario.ts), [prueba del recorrido](../../scripts/demo/escenario.test.ts) y [prueba de pago proporcional][pago parcial]. |
 
+**Meta de impacto del reto.** «Porcentaje del gasto asociado a un proveedor validado, un rubro aprobado, una factura y un recibido». La [Vista ciudadana] la muestra bajo los filtros, con los dos montos detrás y lo que falta por causa; sigue los filtros. Mide los registros de esta plataforma en el espacio de demostración, no el gasto público real. [Lectura de la meta] y [prueba de la meta].
+
 ## Las seis piezas del reto
 
 | Pieza | Qué hace el producto | Dónde verlo | Implementación y prueba |
@@ -55,6 +57,8 @@ Cada criterio se califica de 1 a 5. Los pesos corresponden a la [rúbrica del re
 [Selector de fuentes]: ../../packages/kernel/src/verificaciones/puerto.ts
 [Lectura del tablero]: ../../packages/kernel/src/tablero.ts
 [comprobación del cuadre]: ../../packages/kernel/src/lecturas/compras.ts
+[Lectura de la meta]: ../../packages/kernel/src/lecturas/metrica.ts
+[prueba de la meta]: ../../packages/kernel/src/lecturas/metrica.test.ts
 [pruebas de presupuesto]: ../../packages/kernel/src/handlers/presupuesto/presupuesto.test.ts
 [pruebas de compras]: ../../packages/kernel/src/handlers/compras/compras.test.ts
 [pruebas de precios]: ../../packages/kernel/src/handlers/presupuesto/asignaciones.precios.test.ts

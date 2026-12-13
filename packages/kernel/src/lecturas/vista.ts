@@ -32,6 +32,7 @@ import { createHash } from "node:crypto";
 import {
   ACCIONES,
   buscarAccion,
+  estadoCupo,
   nombrePublicable,
   partePublica,
   type Tablero,
@@ -47,6 +48,7 @@ import {
   type Etapa,
   slugFlujo,
 } from "./flujo";
+import { type MetricaReto, metricaDelReto } from "./metrica";
 
 /** Etapas que se pueden elegir: todas las del flujo menos «disponible». */
 export const ETAPAS_VISTA = ETAPAS_FLUJO.filter(
@@ -161,6 +163,8 @@ export interface VistaPublica {
     /** Alertas abiertas de la selección, por nivel. */
     alertas: Record<AlertaVista["nivel"], number>;
   };
+  /** La métrica de éxito del reto sobre las compras de la selección. */
+  metrica: MetricaReto;
   porRubro: GrupoRubro[];
   compras: CompraVista[];
   alertas: AlertaVista[];
@@ -355,8 +359,14 @@ async function leer(
     id: string;
     nombre: string;
     frente: string;
+    tope_bps: number;
+    apartada_cop: string;
+    contratada_cop: string;
+    pagada_cop: string;
   }>(
-    `select id, nombre, frente from rubros where workspace_id = $1
+    `select id, nombre, frente, tope_bps, apartada_cop::text,
+            contratada_cop::text, pagada_cop::text
+       from rubros where workspace_id = $1
       order by es_reserva, urgencia, nombre, id`,
     [workspaceId],
   );
@@ -524,6 +534,21 @@ async function leer(
     (!rubro || a.rubro_id === rubro.id) &&
     (!estado || (a.etapas.get(estado) ?? 0n) > 0n);
   const seleccion = asignaciones.filter(enSeleccion);
+  // Congelado al leer: el mismo cálculo del tablero (`estadoCupo`).
+  const totalFondo = BigInt(ws.total_comprometido_cop);
+  const congelados = new Set(
+    rubros.rows
+      .filter(
+        (r) =>
+          estadoCupo(totalFondo, {
+            topeBps: r.tope_bps,
+            apartadaCop: BigInt(r.apartada_cop),
+            contratadaCop: BigInt(r.contratada_cop),
+            pagadaCop: BigInt(r.pagada_cop),
+          }).congelado,
+      )
+      .map((r) => r.id),
+  );
   const idsSeleccion = new Set(seleccion.map((a) => a.id));
 
   const etapas = ceros();
@@ -679,6 +704,7 @@ async function leer(
           etapas: texto(g.etapas),
         };
       }),
+    metrica: metricaDelReto(seleccion, congelados),
     compras,
     alertas: alertasVista,
   };
