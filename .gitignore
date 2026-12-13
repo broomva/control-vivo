@@ -10,4 +10,5 @@ coverage/
 dist/
 *.tsbuildinfo
 next-env.d.ts
+.claude/settings.local.json
 .turbo/
