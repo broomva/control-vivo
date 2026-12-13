@@ -156,7 +156,7 @@ async function transicionarEstadoMensaje(
     plantilla?: string | null;
     versionPlantilla?: string | null;
     parametros?: Record<string, string> | null;
-    hechos?: Record<string, unknown> | null;
+    hechos?: string[] | Record<string, unknown> | null;
     trazaRespuesta?: Record<string, unknown> | null;
     cuerpoRenderizado?: string | null;
     usoModelo?: boolean;

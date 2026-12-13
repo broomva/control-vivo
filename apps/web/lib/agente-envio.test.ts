@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash, randomUUID } from "node:crypto";
 import { conLectura, ejecutar } from "@control-vivo/kernel";
+import { cuerpoDeTraza, responderAgente } from "@/lib/agente";
 import {
   type BaseDePrueba,
   llaveDePrueba,
@@ -61,7 +62,7 @@ async function admitirYReclamar(
   });
 }
 
-describe("prepararEnvioAgente (núcleo de POST /api/agente/envio)", () => {
+describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
   let base: BaseDePrueba;
   let workspaceId: string;
 
@@ -74,28 +75,13 @@ describe("prepararEnvioAgente (núcleo de POST /api/agente/envio)", () => {
     await base.cerrar();
   }, 30_000);
 
-  test("lee el rol desde la fila admitida, guarda cuerpo + hash + todos los campos de responderAgente y mueve en_proceso → enviando por CAS", async () => {
+  test("lee el rol desde la fila admitida, ejecuta responderAgente real, guarda cuerpo + hash + traza completa (incluidos segmentos) y mueve en_proceso → enviando por CAS", async () => {
     const idProveedor = "wamid.envio.ok.1";
     const tokenReclamo = randomUUID();
     await admitirYReclamar(workspaceId, idProveedor, tokenReclamo, "publico");
 
-    const rolesRecibidos: string[] = [];
-    const responderFalso: FuncionResponderAgente = async (ctx, args) => {
-      rolesRecibidos.push(args.rol);
-      return {
-        cuerpo: `Resumen verificado del plan.
-${ctx.urlBase}/#vista`,
-        intencionEfectiva: "resumen",
-        plantilla: "resumen_v1",
-        version: "1",
-        hechos: { totalComprometidoCop: "0" },
-        enlaces: [{ kind: "vista", key: null }],
-        segmentos: ["encabezado_resumen", "pie_vista"],
-      };
-    };
-
     const res = await prepararEnvioAgente(
-      { responderAgente: responderFalso },
+      { responderAgente },
       {
         workspaceId,
         urlBase: "https://control-vivo.example",
@@ -109,12 +95,13 @@ ${ctx.urlBase}/#vista`,
     );
 
     expect(res.ok).toBe(true);
-    expect(rolesRecibidos).toEqual(["publico"]);
     if (!res.ok) return;
+    expect(res.datos.intencionEfectiva).toBe("resumen");
     expect(res.datos.cuerpo).toContain("https://control-vivo.example/#vista");
-    expect(res.datos.segmentos).toEqual(["encabezado_resumen", "pie_vista"]);
+    expect(cuerpoDeTraza(res.datos.segmentos, res.datos.hechos)).toBe(
+      res.datos.cuerpo,
+    );
 
-    // Persiste cuerpo, hash, plantilla, versión, hechos, enlaces Y traza_respuesta completa (incluyendo `segmentos`)
     const fila = await conLectura(async (tx) => {
       const r = await tx.query<{
         estado: string;
@@ -122,11 +109,12 @@ ${ctx.urlBase}/#vista`,
         plantilla: string | null;
         version_plantilla: string | null;
         cuerpo_renderizado: string | null;
+        hechos: string[];
         traza_respuesta: Record<string, unknown>;
         uso_modelo: boolean;
         hash_respuesta: string | null;
       }>(
-        `select estado, intencion, plantilla, version_plantilla, cuerpo_renderizado, traza_respuesta, uso_modelo, hash_respuesta
+        `select estado, intencion, plantilla, version_plantilla, cuerpo_renderizado, hechos, traza_respuesta, uso_modelo, hash_respuesta
            from agente_mensajes
           where workspace_id = $1 and id_proveedor = $2`,
         [workspaceId, idProveedor],
@@ -135,19 +123,17 @@ ${ctx.urlBase}/#vista`,
     });
     expect(fila.estado).toBe("enviando");
     expect(fila.intencion).toBe("resumen");
-    expect(fila.plantilla).toBe("resumen_v1");
-    expect(fila.version_plantilla).toBe("1");
+    expect(fila.plantilla).toBe("resumen");
     expect(fila.cuerpo_renderizado).toBe(res.datos.cuerpo);
-    expect(fila.traza_respuesta.segmentos).toEqual([
-      "encabezado_resumen",
-      "pie_vista",
-    ]);
+    expect(fila.hechos).toEqual(res.datos.hechos);
+    expect(fila.traza_respuesta.segmentos).toEqual(res.datos.segmentos);
+    expect(fila.traza_respuesta.cuerpo).toBe(res.datos.cuerpo);
     expect(fila.uso_modelo).toBe(true);
     expect(fila.hash_respuesta).toBe(res.datos.hashRespuesta);
 
     // Un segundo intento pierde el CAS y devuelve 409
     const segundo = await prepararEnvioAgente(
-      { responderAgente: responderFalso },
+      { responderAgente },
       {
         workspaceId,
         urlBase: "https://control-vivo.example",
@@ -164,50 +150,20 @@ ${ctx.urlBase}/#vista`,
     }
   });
 
-  test("un rol inesperado en la fila admitida se pasa tal cual a responderAgente y recibe respuesta pública (nunca oficial)", async () => {
+  test("una fila con un valor inesperado de rol se pasa tal cual al responderAgente real y recibe respuesta pública (ayuda), nunca oficial", async () => {
     const idProveedor = "wamid.envio.rol-inesperado";
     const tokenReclamo = randomUUID();
     await admitirYReclamar(workspaceId, idProveedor, tokenReclamo, "publico");
 
-    const rolesRecibidos: string[] = [];
-    const responderConValidacionRol: FuncionResponderAgente = async (
-      ctx,
-      args,
-    ) => {
-      rolesRecibidos.push(args.rol);
-      // Simula la validación en tiempo de ejecución de PR #54: cualquier rol desconocido → público (`ayuda`)
-      const esOficial = [
-        "coordinador",
-        "ordenador",
-        "aprobador",
-        "receptor",
-        "auditor",
-      ].includes(args.rol);
-      if (!esOficial) {
-        return {
-          cuerpo: `Opciones públicas de Control Vivo.
-${ctx.urlBase}/#vista`,
-          intencionEfectiva: "ayuda",
-          plantilla: "ayuda_publica_v1",
-          version: "1",
-          hechos: { rolTratadoComo: "publico" },
-          enlaces: [{ kind: "vista", key: null }],
-        };
-      }
-      return {
-        cuerpo: `Alertas internas.
-${ctx.urlBase}/mesa/alertas`,
-        intencionEfectiva: "alertas",
-        plantilla: "alertas_v1",
-        version: "1",
-        hechos: {},
-        enlaces: [{ kind: "mesa_alertas", key: null }],
-      };
+    const rolesPasados: string[] = [];
+    const responderObservado: FuncionResponderAgente = async (ctx, args) => {
+      rolesPasados.push(args.rol);
+      return responderAgente(ctx, args);
     };
 
     const res = await prepararEnvioAgente(
       {
-        responderAgente: responderConValidacionRol,
+        responderAgente: responderObservado,
         leerMensaje: async () => ({
           id: randomUUID(),
           workspaceId,
@@ -231,11 +187,11 @@ ${ctx.urlBase}/mesa/alertas`,
     );
 
     expect(res.ok).toBe(true);
-    // Se pasó verbatim sin mapear ni defaultear en prepararEnvioAgente
-    expect(rolesRecibidos).toEqual(["rol_inesperado_en_fila"]);
+    // Pasado verbatim al responderAgente real (sin mapear ni sustituir)
+    expect(rolesPasados).toEqual(["rol_inesperado_en_fila"]);
     if (!res.ok) return;
     expect(res.datos.intencionEfectiva).toBe("ayuda");
-    expect(res.datos.cuerpo).not.toContain("/mesa/alertas");
+    expect(res.datos.cuerpo).not.toContain("/mesa/");
   });
 
   test("sin URL pública (`urlBase: null`): devuelve 503 SIN_URL_PUBLICA, cierra la fila en fallido y no llama a responderAgente", async () => {
@@ -282,11 +238,8 @@ ${ctx.urlBase}/mesa/alertas`,
   });
 
   test("rechaza con 400 si la solicitud intenta inyectar un campo `rol` extra", async () => {
-    const responderNoDebeLlamarse: FuncionResponderAgente = async () => {
-      throw new Error("no debe llamarse");
-    };
     const res = await prepararEnvioAgente(
-      { responderAgente: responderNoDebeLlamarse },
+      { responderAgente },
       {
         workspaceId,
         urlBase: "https://control-vivo.example",

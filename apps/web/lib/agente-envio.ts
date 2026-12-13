@@ -5,11 +5,12 @@ import {
   type MensajeAgenteAdmitido,
   type RolMensajeAgente,
 } from "@control-vivo/kernel";
-import type {
-  IntencionMensajeAgente,
-  TipoEnlaceAgente,
+import {
+  INTENCIONES_MENSAJE_AGENTE,
+  type IntencionMensajeAgente,
 } from "@control-vivo/ontology";
 import { z } from "zod";
+import type { ContextoAgente, RespuestaAgente, RolWa } from "@/lib/agente";
 
 const ROLES_CONOCIDOS = new Set<RolMensajeAgente>([
   "publico",
@@ -20,34 +21,16 @@ const ROLES_CONOCIDOS = new Set<RolMensajeAgente>([
   "auditor",
 ]);
 
-/**
- * Contrato estructural de `responderAgente` exportado desde `apps/web/lib/agente`
- * (PR #54). Acepta cualquier campo adicional que devuelva `responderAgente`
- * (por ejemplo `segmentos`) y los guarda todos en `traza_respuesta` sin elegir
- * un subconjunto.
- *
- * La ruta HTTP `apps/web/app/api/agente/envio/route.ts` reutilizará directamente
- * `exigirAgente`, `urlBaseDelServidor` (de `apps/web/app/api/agente/compartido.ts`)
- * y `responderAgente` (de `@/lib/agente`) en cuanto #54 aterrice en `main`.
- */
-export interface RespuestaRenderizadaAgente extends Record<string, unknown> {
-  cuerpo: string;
-  intencionEfectiva: IntencionMensajeAgente;
-  plantilla: string;
-  version: string;
-  hechos: Record<string, unknown>;
-  enlaces: Array<{ kind: TipoEnlaceAgente; key: string | null }>;
-}
+const INTENCIONES_CONOCIDAS = new Set<string>(INTENCIONES_MENSAJE_AGENTE);
 
 export type FuncionResponderAgente = (
-  ctx: { urlBase: string },
-  params: {
+  ctx: ContextoAgente,
+  entrada: {
     workspaceId: string;
-    /** Rol tal cual quedó guardado en `agente_mensajes`, sin mapear ni sustituir. */
-    rol: string;
+    rol: RolWa;
     plan: unknown;
   },
-) => Promise<RespuestaRenderizadaAgente>;
+) => Promise<RespuestaAgente>;
 
 export const esquemaSolicitudEnvioAgente = z
   .object({
@@ -64,7 +47,7 @@ export type ResultadoPreparacionEnvio =
   | {
       ok: true;
       status: 200;
-      datos: RespuestaRenderizadaAgente & {
+      datos: RespuestaAgente & {
         hashRespuesta: string;
         longitudTexto: number;
       };
@@ -109,20 +92,28 @@ function rolParaAuditoriaKernel(rolGuardado: string): RolMensajeAgente {
     : "publico";
 }
 
+function intencionParaAuditoria(intencion: string): IntencionMensajeAgente {
+  return INTENCIONES_CONOCIDAS.has(intencion)
+    ? (intencion as IntencionMensajeAgente)
+    : "ayuda";
+}
+
 /**
  * Núcleo de `POST /api/agente/envio`:
  * 1. Valida `{ idProveedor, tokenReclamo, plan, usoModelo }` (nunca acepta `rol`).
  * 2. Lee la fila admitida en PostgreSQL y exige `estado === "en_proceso"` con
  *    el mismo `tokenReclamo` (si no, `409`).
- * 3. Si falta URL pública (`urlBase === null`, devuelto por el helper de L3),
- *    cierra la fila en `fallido` por CAS y responde `503 SIN_URL_PUBLICA` sin
- *    llamar a `responderAgente` ni al proveedor.
- * 4. Llama en proceso a `responderAgente({ urlBase }, { workspaceId, rol: fila.rol, plan })`
- *    pasando `fila.rol` tal como está guardado (sin mapear ni sustituir).
+ * 3. Si falta URL pública (`urlBase === null`, devuelto por `urlBaseConfigurada`
+ *    de L3), cierra la fila en `fallido` por CAS y responde `503 SIN_URL_PUBLICA`
+ *    sin llamar a `responderAgente` ni al proveedor.
+ * 4. Llama en proceso a `responderAgente({ urlBase }, { workspaceId, rol, plan })`
+ *    pasando `fila.rol` tal como quedó persistido (sin mapear ni sustituir;
+ *    `responderAgente` valida el rol en tiempo de ejecución y trata cualquier
+ *    valor desconocido como público).
  * 5. Mueve `en_proceso → enviando` por CAS guardando `cuerpoRenderizado`,
  *    `hashRespuesta`, `longitudTexto` y todos los campos devueltos por
- *    `responderAgente` (`trazaRespuesta`, sin elegir un subconjunto). Si el CAS
- *    pierde, responde `409` y el agente no envía nada.
+ *    `responderAgente` (`trazaRespuesta`, incluyendo `segmentos` y `hechos`, sin
+ *    elegir un subconjunto). Si el CAS pierde, responde `409` y el agente no envía nada.
  */
 export async function prepararEnvioAgente(
   deps: DependenciasPrepararEnvio,
@@ -191,16 +182,17 @@ export async function prepararEnvioAgente(
       status: 503,
       codigo: "SIN_URL_PUBLICA",
       mensaje:
-        "No hay URL pública configurada para construir los enlaces del agente.",
+        "El servidor no tiene una URL pública configurada para los enlaces.",
     };
   }
 
-  // El rol se entrega tal cual está persistido en `agente_mensajes`, sin mapear ni defaultear.
+  // El rol se entrega tal cual está persistido en `agente_mensajes`, sin mapear ni sustituir.
+  const rolPersistido = fila.rol as RolWa;
   const respuesta = await deps.responderAgente(
     { urlBase: params.urlBase },
     {
       workspaceId: params.workspaceId,
-      rol: fila.rol,
+      rol: rolPersistido,
       plan,
     },
   );
@@ -225,7 +217,7 @@ export async function prepararEnvioAgente(
       destinatarioHash: fila.destinatarioHash,
       idProveedor,
       estadoEntrega: "enviando",
-      intencion: respuesta.intencionEfectiva,
+      intencion: intencionParaAuditoria(respuesta.intencionEfectiva),
       longitudTexto,
       hashRespuesta,
       enlaces: respuesta.enlaces,

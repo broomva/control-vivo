@@ -156,7 +156,12 @@ export const agenteMensaje = definirAccion({
       plantilla: z.string().trim().min(1).max(80).optional(),
       versionPlantilla: z.string().trim().min(1).max(40).optional(),
       parametros: z.record(z.string().max(40), z.string().max(120)).optional(),
-      hechos: z.record(z.string().max(80), z.unknown()).optional(),
+      hechos: z
+        .union([
+          z.array(z.string().max(500)).max(200),
+          z.record(z.string().max(80), z.unknown()),
+        ])
+        .optional(),
       trazaRespuesta: z.record(z.string().max(80), z.unknown()).optional(),
       cuerpoRenderizado: z
         .string()
