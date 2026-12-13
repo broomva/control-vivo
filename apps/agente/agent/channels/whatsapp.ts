@@ -6,6 +6,10 @@ import {
   construirAuthWhatsApp,
   construirClaveSesionWhatsApp,
 } from "../lib/permisos-sesion";
+import {
+  listarFuncionariosConVentanaAbierta,
+  registrarVentanaFuncionario,
+} from "../lib/proactivo";
 import { extraerResultadosHerramientasDeEntrega } from "../lib/turno-herramientas";
 import {
   admitirMensajeWhatsApp,
@@ -27,6 +31,8 @@ import {
   verificarConfiguracionFuncionariosWhatsApp,
   verificarFirmaKapso,
 } from "../lib/whatsapp";
+
+export { listarFuncionariosConVentanaAbierta };
 
 const WORKSPACE_POR_DEFECTO = "publico";
 
@@ -212,6 +218,16 @@ export default defineChannel({
             antiguos += 1;
           }
           continue;
+        }
+
+        if (alcance === "funcionario" && msg.marcaProveedorMs !== null) {
+          registrarVentanaFuncionario({
+            destinatarioHash,
+            rol,
+            destinoCrudo: msg.remitenteCrudo,
+            phoneNumberId: msg.phoneNumberId,
+            ultimoEntranteMs: msg.marcaProveedorMs,
+          });
         }
 
         // 1. Admisión durable en `agente_mensajes` vía kernel.
