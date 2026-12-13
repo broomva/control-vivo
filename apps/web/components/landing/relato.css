@@ -916,10 +916,13 @@
   background: #e6f5ef;
   color: #086344;
 }
+/* Reservar la altura del aviso largo sin duplicarlo en la región viva. */
+.cv-alerta::before,
 .cv-alerta span {
   grid-area: 1 / 1;
 }
-.cv-alerta [aria-hidden="true"] {
+.cv-alerta::before {
+  content: attr(data-reserva);
   visibility: hidden;
 }
 .cv-alerta[data-falta="true"] {
