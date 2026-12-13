@@ -326,3 +326,26 @@ test("la inscripción SECOP acredita empresas sin tipo, nunca por el nombre o el
     ).toBe(false);
   }
 });
+
+test("un tipo de documento ausente no contradice la identidad jurídica acreditada", () => {
+  for (const campo of ["tipoDocumento", "tipo_documento", "document_type"]) {
+    for (const valor of [null, undefined]) {
+      const registro = {
+        clase: "proveedor" as const,
+        id: "p",
+        nombre: "Proveedor de prueba",
+        verificacion: { [campo]: valor },
+      };
+      expect(esPersonaJuridica(registro)).toBe(false);
+      expect(esPersonaJuridica({ ...registro, inscripcionSecop: true })).toBe(
+        true,
+      );
+      expect(
+        esPersonaJuridica({
+          ...registro,
+          verificacion: { [campo]: valor, tipoPersona: "juridica" },
+        }),
+      ).toBe(true);
+    }
+  }
+});

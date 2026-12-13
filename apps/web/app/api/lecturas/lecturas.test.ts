@@ -817,6 +817,22 @@ test("proveedores reconoce el alta histórica SECOP y rechaza un documento perso
     },
   });
   expect(alta.ok).toBe(true);
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      `with actor as (
+      insert into actores (workspace_id,nombre,tipo,nit)
+      values ($1,'Fondo de prueba','publico','900111222-3') returning id
+    ), rubro as (
+      insert into rubros (workspace_id,codigo,nombre,frente,urgencia,tope_bps)
+      values ($1,'AGU-01','Agua','Humanitario',1,4000) returning id
+    )
+    insert into asignaciones (workspace_id,rubro_id,actor_id,proveedor_id,concepto,municipio,monto_cop,estado,solicitada_por)
+    select $1,rubro.id,actor.id,$2,'Suministros de prueba','Pereira',1000000,'apartada','prueba'
+    from rubro cross join actor`,
+      [ws, alta.datos.proveedorId],
+    );
+    return { confirmar: true, valor: null };
+  });
   const consultar = async () => {
     const resp = await getProveedores(
       solicitudConSesion("/api/lecturas/proveedores", "service_agent", ws),
@@ -824,6 +840,16 @@ test("proveedores reconoce el alta histórica SECOP y rechaza un documento perso
     expect(resp.status).toBe(200);
     const datos = await resp.json();
     expect(JSON.stringify(datos)).not.toContain(nit);
+    const pendientes = await getPendientes(
+      solicitudConSesion("/api/lecturas/pendientes", "service_agent", ws),
+    );
+    expect(pendientes.status).toBe(200);
+    const { asignacionesAbiertas } = await pendientes.json();
+    expect(asignacionesAbiertas[0]).toMatchObject({
+      proveedorId: alta.datos.proveedorId,
+      proveedorEsPersonaJuridica: datos.proveedores[0].esPersonaJuridica,
+    });
+    expect(JSON.stringify(asignacionesAbiertas)).not.toContain(nit);
     return datos.proveedores[0];
   };
   expect(await consultar()).toMatchObject({

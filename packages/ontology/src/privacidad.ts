@@ -53,7 +53,7 @@ export function esPersonaJuridica(registro: RegistroParte): boolean {
     return false;
   }
   for (const campo of ["tipoDocumento", "tipo_documento", "document_type"]) {
-    if (campo in rec && rec[campo] !== "NIT") return false;
+    if (rec[campo] != null && rec[campo] !== "NIT") return false;
   }
   if (
     "esPersonaJuridica" in rec &&
