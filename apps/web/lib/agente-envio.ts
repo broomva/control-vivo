@@ -540,8 +540,8 @@ export async function prepararEnvioConversacionalAgente(
         codigo: "JUEZ_CIFRAS",
         respaldado: veredicto.respaldado,
         motivo: veredicto.motivo,
-        frasesRevisadas: veredicto.frasesRevisadas,
-        frasesSinRespaldo: veredicto.frasesSinRespaldo,
+        cifrasRevisadas: veredicto.cifrasRevisadas,
+        cifrasSinRespaldo: veredicto.cifrasSinRespaldo,
       }),
     );
     if (veredicto.respaldado) {

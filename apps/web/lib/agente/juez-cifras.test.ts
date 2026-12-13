@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { evaluarGuardaSalida } from "./guarda-salida";
 import {
   CRITERIOS_RELACION,
+  cifrasConContexto,
   construirEstado,
   crearJuezCifras,
   decidir,
-  evidenciaSinCamposExcluidos,
-  frasesConCifras,
+  evidenciaParaJuez,
+  LIMITE_EVIDENCIA_JUEZ,
   MAX_CIFRAS,
-  MAX_FRASES,
   type RelacionCifra,
   UMBRAL_CONFIANZA,
 } from "./juez-cifras";
@@ -129,22 +129,22 @@ describe("guarda de cifras con la compuerta Jev", () => {
 });
 
 describe("crearJuezCifras sobre la API de TypeSafe", () => {
-  test("envía una pregunta Choice por frase con cifras, en una sola solicitud", async () => {
+  test("envía una pregunta Choice por cifra, en una sola solicitud", async () => {
     const api = apiFalsa(todas("respalda", 0.97));
     const juez = crearJuezCifras({
-      claveApi: "k",
+      claveApi: " k\n",
       modelo: "jev-1.14.0",
       fetch: api.fetch,
     });
     const veredicto = await juez({
       texto:
-        "Resumen del corte.\n1. Se firmaron 979 contratos. Desde el 10 de agosto.",
+        "Resumen del corte.\n1. Se firmaron 979 contratos.\n2. Desde el 10 de agosto.",
       resultadosHerramientas: RESUMEN,
     });
     expect(veredicto).toEqual({
       respaldado: true,
-      frasesRevisadas: 2,
-      frasesSinRespaldo: 0,
+      cifrasRevisadas: 2,
+      cifrasSinRespaldo: 0,
       motivo: "modelo",
     });
     expect(api.enviados).toHaveLength(1);
@@ -153,19 +153,22 @@ describe("crearJuezCifras sobre la API de TypeSafe", () => {
     const [enviado] = api.enviados;
     expect(enviado?.model).toBe("jev-1.14.0");
     expect(Object.keys(enviado?.questions ?? {})).toEqual([
-      "frase_0",
-      "frase_1",
+      "cifra_0",
+      "cifra_1",
     ]);
-    expect(enviado?.questions.frase_0).toMatchObject({
+    expect(enviado?.questions.cifra_0).toMatchObject({
       type: "choice",
       criteria: CRITERIOS_RELACION,
     });
-    expect(JSON.stringify(enviado?.questions.frase_0)).toContain(
-      "Se firmaron 979 contratos.",
+    expect(JSON.stringify(enviado?.questions.cifra_0)).toContain(
+      "Se firmaron ⟦979⟧ contratos.",
+    );
+    expect(JSON.stringify(enviado?.questions.cifra_1)).toContain(
+      "Desde el ⟦10⟧ de agosto.",
     );
   });
 
-  test("una frase que no sale `respalda`, o con confianza baja, detiene el borrador", async () => {
+  test("una cifra que no sale `respalda`, o con confianza baja, detiene el borrador", async () => {
     for (const [relacion, confianza] of [
       ["no_dice", 0.95],
       ["contradice", 0.99],
@@ -175,13 +178,14 @@ describe("crearJuezCifras sobre la API de TypeSafe", () => {
       const juez = crearJuezCifras({ claveApi: "k", fetch: api.fetch });
       expect(await juez(entrada)).toMatchObject({
         respaldado: false,
-        frasesSinRespaldo: 1,
+        cifrasRevisadas: 2,
+        cifrasSinRespaldo: 2,
         motivo: "modelo",
       });
     }
   });
 
-  test("falla cerrado sin clave, sin frases, con demasiadas frases o con error de la API", async () => {
+  test("falla cerrado sin clave, sin cifras, con demasiadas cifras, con evidencia extensa o con error de la API", async () => {
     const api = apiFalsa(todas("respalda", 0.99));
     expect(
       await crearJuezCifras({ claveApi: undefined, fetch: api.fetch })(entrada),
@@ -189,6 +193,9 @@ describe("crearJuezCifras sobre la API de TypeSafe", () => {
       respaldado: false,
       motivo: "sin_clave",
     });
+    expect(
+      await crearJuezCifras({ claveApi: "  \n", fetch: api.fetch })(entrada),
+    ).toMatchObject({ respaldado: false, motivo: "sin_clave" });
     const juez = crearJuezCifras({ claveApi: "k", fetch: api.fetch });
     expect(
       await juez({
@@ -197,26 +204,32 @@ describe("crearJuezCifras sobre la API de TypeSafe", () => {
       }),
     ).toMatchObject({
       respaldado: false,
-      motivo: "sin_frases",
-    });
-    const largo = Array.from(
-      { length: MAX_FRASES + 1 },
-      (_, i) => `Hay ${i + 1} datos.`,
-    ).join(" ");
-    expect(
-      await juez({ texto: largo, resultadosHerramientas: RESUMEN }),
-    ).toMatchObject({
-      respaldado: false,
-      motivo: "demasiadas_frases",
+      motivo: "sin_cifras",
     });
     const muchas = `Valores: ${Array.from({ length: MAX_CIFRAS + 1 }, (_, i) => i + 1).join(", ")}.`;
-    expect(frasesConCifras(muchas)).toHaveLength(1);
     expect(
       await juez({ texto: muchas, resultadosHerramientas: RESUMEN }),
     ).toMatchObject({
       respaldado: false,
-      frasesRevisadas: 0,
+      cifrasRevisadas: 0,
       motivo: "demasiadas_cifras",
+    });
+    // Un recorte dejaría `"totalContratos":979` de un 9790: nunca se recorta.
+    const extensa = [
+      {
+        filtro: "contratos del corte ".repeat(LIMITE_EVIDENCIA_JUEZ / 10),
+        totalContratos: 9790,
+      },
+    ];
+    expect(
+      await juez({
+        texto: "Se firmaron 979 contratos.",
+        resultadosHerramientas: extensa,
+      }),
+    ).toMatchObject({
+      respaldado: false,
+      cifrasRevisadas: 0,
+      motivo: "evidencia_extensa",
     });
     expect(api.enviados).toHaveLength(0);
 
@@ -267,28 +280,31 @@ describe("crearJuezCifras sobre la API de TypeSafe", () => {
 });
 
 describe("piezas de la compuerta", () => {
-  test("frasesConCifras quita la numeración de lista y descarta frases sin dígitos", () => {
+  test("cada cifra lleva su fragmento, sin depender de cortar frases", () => {
     expect(
-      frasesConCifras(
-        "Hola.\n1. Se firmaron 979 contratos. Por $ 3.046.774.881 COP.\n• Sin datos.",
-      ),
-    ).toEqual(["Se firmaron 979 contratos.", "Por $ 3.046.774.881 COP."]);
-  });
-
-  test("frasesConCifras corta tras una cifra si la frase siguiente empieza con mayúscula", () => {
-    expect(
-      frasesConCifras(
-        "El corte es de 2026. Luego hubo 5 adiciones. Van 3.046 millones.",
-      ),
+      cifrasConContexto(
+        "Se firmaron 8. $ 12 millones quedaron pendientes.",
+      ).map((c) => c.fragmento),
     ).toEqual([
-      "El corte es de 2026.",
-      "Luego hubo 5 adiciones.",
-      "Van 3.046 millones.",
+      "Se firmaron ⟦8⟧. $ 12 millones quedaron pendientes.",
+      "Se firmaron 8. $ ⟦12⟧ millones quedaron pendientes.",
     ]);
+    const fecha = cifrasConContexto(
+      "Desde el 10 de ago. de 2026 se firmaron 979 contratos.",
+    );
+    expect(fecha.map((c) => c.cifra)).toEqual(["10", "2026", "979"]);
+    expect(fecha[2]?.fragmento).toBe(
+      "Desde el 10 de ago. de 2026 se firmaron ⟦979⟧ contratos.",
+    );
+    expect(
+      cifrasConContexto(
+        "Hola.\n1. Van 979 contratos.\n2. Por $ 3.046.774.881 COP.",
+      ).map((c) => c.cifra),
+    ).toEqual(["979", "3.046.774.881"]);
   });
 
   test("decidir exige todas `respalda` sobre el umbral y al menos una respuesta", () => {
-    expect(decidir([])).toEqual({ respaldado: false, frasesSinRespaldo: 0 });
+    expect(decidir([])).toEqual({ respaldado: false, cifrasSinRespaldo: 0 });
     expect(
       decidir([
         { choice: "respalda", confidence: 0.9 },
@@ -299,7 +315,7 @@ describe("piezas de la compuerta", () => {
 
   test("la evidencia quita NIT, teléfonos, tokens y códigos a cualquier profundidad", () => {
     expect(
-      evidenciaSinCamposExcluidos([
+      evidenciaParaJuez([
         {
           nitProveedor: "900123456",
           telefono: "3001234567",
@@ -313,5 +329,26 @@ describe("piezas de la compuerta", () => {
       { nit: "900123456", totalContratos: 3 },
     ]);
     expect(JSON.stringify(estado)).not.toContain("900123456");
+  });
+
+  test("los textos de la evidencia pierden documentos, teléfonos y secretos", async () => {
+    const api = apiFalsa(todas("respalda", 0.99));
+    const juez = crearJuezCifras({ claveApi: "k", fetch: api.fetch });
+    await juez({
+      texto: "Se firmaron 979 contratos.",
+      resultadosHerramientas: [
+        {
+          filtro: "Contratos del proveedor con NIT 900.123.456-7",
+          advertencias: ["Contacto +57 300 123 45 67", "contraseña: girasol"],
+          totalContratos: 979,
+        },
+      ],
+    });
+    const enviado = JSON.stringify(api.enviados[0]?.state);
+    for (const privado of ["900.123.456", "300 123 45 67", "girasol"]) {
+      expect(enviado).not.toContain(privado);
+    }
+    expect(enviado).toContain("[reservado]");
+    expect(enviado).toContain('"totalContratos":979');
   });
 });

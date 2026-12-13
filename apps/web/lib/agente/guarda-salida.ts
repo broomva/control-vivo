@@ -157,6 +157,22 @@ export function contieneDatoPrivado(texto: string): boolean {
   });
 }
 
+const REEMPLAZO_RESERVADO = "[reservado]";
+
+/**
+ * Reemplaza documentos, teléfonos y secretos por `[reservado]` en un texto
+ * normalizado. Sirve para la evidencia que sale hacia un servicio externo:
+ * esos valores nunca respaldan una cifra pública.
+ */
+export function redactarDatoPrivado(texto: string): string {
+  let salida = normalizarTextoGuarda(texto);
+  for (const patron of [...PATRONES_DOCUMENTO, ...PATRONES_SECRETO]) {
+    patron.lastIndex = 0;
+    salida = salida.replace(patron, REEMPLAZO_RESERVADO);
+  }
+  return salida;
+}
+
 /**
  * Normaliza NFKC, elimina caracteres invisibles/de ancho cero y convierte
  * dígitos decimales Unicode a dígitos ASCII `0-9`.

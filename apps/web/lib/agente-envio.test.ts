@@ -487,8 +487,8 @@ describe("prepararEnvioAgente sobre el responderAgente real (#54)", () => {
             llamadas++;
             return {
               respaldado: veredicto,
-              frasesRevisadas: 1,
-              frasesSinRespaldo: veredicto ? 0 : 1,
+              cifrasRevisadas: 1,
+              cifrasSinRespaldo: veredicto ? 0 : 1,
               motivo: "modelo",
             };
           },
