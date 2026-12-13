@@ -36,8 +36,8 @@ import {
   type BaseDePrueba,
   llaveDePrueba,
   prepararBaseDePrueba,
-} from "../../packages/kernel/src/pruebas";
-import { correrEscenario } from "../../scripts/demo/escenario";
+} from "../../../../packages/kernel/src/pruebas";
+import { correrEscenario } from "../../../../scripts/demo/escenario";
 import { WORKSPACE_DEMO } from "../sesion";
 import {
   CONDICIONES,
@@ -50,7 +50,7 @@ import {
   type VistaCiudadana,
 } from ".";
 
-const RAIZ = join(import.meta.dir, "../..");
+const RAIZ = join(import.meta.dir, "../../../..");
 let base: BaseDePrueba;
 const actores: Record<string, string> = {};
 /**

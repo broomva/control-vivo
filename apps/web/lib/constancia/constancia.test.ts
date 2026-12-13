@@ -22,7 +22,7 @@ import {
   type BaseDePrueba,
   llaveDePrueba,
   prepararBaseDePrueba,
-} from "../../packages/kernel/src/pruebas";
+} from "../../../../packages/kernel/src/pruebas";
 import {
   agrupar,
   type ConstanciaPublica,

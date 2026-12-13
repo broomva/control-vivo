@@ -29,12 +29,13 @@ registrarHandler(
       juridica: boolean;
       actividad_ciiu: string;
       estado_proveedor: string;
+      en_lista_restrictiva: boolean;
       proveedor_id: string;
       codigo: string;
       monto_cop: string;
     }>(
       `select p.nit, p.verificacion->>'tipoPersona' = 'juridica' as juridica, p.actividad_ciiu, r.codigo, a.monto_cop,
-              p.estado as estado_proveedor, p.id as proveedor_id
+              p.estado as estado_proveedor, p.en_lista_restrictiva, p.id as proveedor_id
        from asignaciones a
        join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
        join rubros r on r.id = a.rubro_id and r.workspace_id = a.workspace_id
@@ -47,6 +48,15 @@ registrarHandler(
         "ASIGNACION_NO_CONTRATADA",
         "La asignación no está contratada.",
       );
+    const bloqueoProveedor = bloqueoPorEstadoProveedor(
+      asignacion.estado_proveedor,
+      asignacion.en_lista_restrictiva,
+    );
+    if (bloqueoProveedor?.codigo === "PROVEEDOR_LISTA_RESTRICTIVA")
+      return bloquear(bloqueoProveedor.codigo, bloqueoProveedor.mensaje, {
+        asignacionId,
+        proveedorId: asignacion.proveedor_id,
+      });
     if (asignacion.nit !== nitEmisor)
       return bloquear(
         "EMISOR_NO_COINCIDE",
@@ -147,9 +157,6 @@ registrarHandler(
       asignacion.codigo,
     );
     if (actividad) alertas.push(actividad);
-    const bloqueoProveedor = bloqueoPorEstadoProveedor(
-      asignacion.estado_proveedor,
-    );
     if (bloqueoProveedor) {
       alertas.push({
         nivel: "revision",
@@ -202,8 +209,9 @@ registrarHandler(
     } = await tx.query<{
       proveedor_id: string | null;
       estado_proveedor: string | null;
+      en_lista_restrictiva: boolean | null;
     }>(
-      `select a.proveedor_id, p.estado as estado_proveedor from facturas f
+      `select a.proveedor_id, p.estado as estado_proveedor, p.en_lista_restrictiva from facturas f
          left join asignaciones a on a.id = f.asignacion_id and a.workspace_id = f.workspace_id
          left join proveedores p on p.id = a.proveedor_id and p.workspace_id = a.workspace_id
         where f.workspace_id = $1 and f.id = $2 and f.estado = 'en_revision' for update of f`,
@@ -215,7 +223,10 @@ registrarHandler(
         "La factura no está pendiente de revisión.",
       );
     if (decision === "liberar") {
-      const alerta = bloqueoPorEstadoProveedor(factura.estado_proveedor);
+      const alerta = bloqueoPorEstadoProveedor(
+        factura.estado_proveedor,
+        factura.en_lista_restrictiva,
+      );
       if (alerta)
         return bloquear(alerta.codigo, alerta.mensaje, {
           facturaId,
