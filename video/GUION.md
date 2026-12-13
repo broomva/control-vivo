@@ -6,14 +6,14 @@ Corte de 01:29 a 24 fps, 1920 × 1080. El recorrido empieza con una pregunta ciu
 
 ## Locución y planos
 
-La tercera columna alimenta los subtítulos y **locucion.txt**. El montaje toma el total y la fecha de la instantánea publicada. La narración sintética en español de Colombia lee solo las frases de esa hoja.
+La tercera columna del corte 2 alimenta los subtítulos y el archivo `locucion.txt` generado en la carpeta de cada corte. El [texto del corte 3](locucion.txt) se escribe a mano y se mantiene junto al storyboard. El montaje toma el total y la fecha de la instantánea publicada. La narración sintética en español de Colombia lee solo las frases de esa hoja.
 
 | Entrada | Plano | Locución | Acción de cámara o captura |
 | --- | --- | --- | --- |
 | 00:00 | sismo | Tras el sismo, ¿cómo saber qué se pagó? | El pulso cruza la fecha. Presentar Control Vivo. |
 | 00:05 | contratos | Al buscar el sismo en SECOP encontramos {contratos} contratos. | Distinguir el valor contratado del pagado al corte. |
 | 00:11 | territorio | En el Atlas público vemos dónde están las entidades contratantes. | Acercarse al mapa de sedes por municipio. |
-| 00:16 | privacidad | Cualquiera puede consultar los pagos sin ver nombres de personas naturales. | Seleccionar un contrato anonimizado en el flujo observado. |
+| 00:16 | privacidad | El Atlas permite consultar pagos y no muestra nombres de personas naturales. | Seleccionar un contrato anonimizado en el flujo observado. |
 | 00:22 | privacidad | Las señales orientan la revisión humana. | Mantener el foco en los datos protegidos. |
 | 00:26 | cupo | En Control Vivo, cada rubro tiene un porcentaje del fondo. | Pasar de datos abiertos al escenario de demostración. Fijar la marca de Educación. |
 | 00:31 | cupo | Al retirar un aporte, baja el tope de Educación. | El tope se desplaza. Lo contratado permanece fijo. |
@@ -25,7 +25,7 @@ La tercera columna alimenta los subtítulos y **locucion.txt**. El montaje toma 
 | 00:57 | confirmar | Al confirmar, el sistema bloquea la factura y registra el intento. | Misma factura. Confirmar. Sostener el bloqueo. |
 | 01:03 | espina | La cadena enlaza cada decisión, incluso los intentos bloqueados. | Destacar el intento en la espina y la verificación de la cadena. |
 | 01:09 | controles | Este escenario simula las consultas al RUES y a la DIAN. | Identificar las verificaciones simuladas del proveedor y la factura. |
-| 01:14 | controles | El producto también puede consultar ambas fuentes en vivo. | Identificar la capacidad disponible sin atribuirla al escenario. |
+| 01:14 | controles | Con clave, un intermediario consulta ambas fuentes para personas jurídicas. | Identificar la capacidad disponible sin atribuirla al escenario. |
 | 01:19 | certificado | El donante privado puede verificar su constancia de aporte. | Mostrar el acceso de verificación de la constancia. |
 | 01:24 | cierre | Control Vivo. Equipo J&C. Reconstrucción, PNUD. | Firma del equipo y pausa final. |
 | 01:29 | fin | | Fin exclusivo. |
@@ -57,16 +57,21 @@ Antes de exportar, actualizar la copia de trabajo con la instantánea publicada 
 
 ## Preparar, revisar y exportar
 
-Desde la raíz del repositorio, con Bun, Node, Python, FFmpeg y las skills locales filmcraft y motion-lab instaladas bajo `~/.claude/skills` (o `SKILLS_DIR`).
+Usar Bun, Node.js 24.2.0 o posterior, Python y FFmpeg. Para renderizar o exportar con voz, definir `SKILLS_DIR` con la carpeta que contiene las skills públicas `filmcraft`, `motion-lab` y `soundcraft`. Las previas se pueden preparar sin ellas.
+
+La salida predeterminada es `video/.salida/`. Para cambiarla, definir `CONTROL_VIVO_VIDEO_SALIDA` antes de preparar, renderizar y exportar la voz. Las rutas relativas de ambas variables parten de `video/`. Mantener la misma salida para reutilizar la caché.
+
+Desde la raíz del repositorio, comprobar que Git ignora las cinco rutas de ejemplo y preparar las previas.
 
 ```sh
+git check-ignore -v video/.salida/corte/locucion.txt video/capturas/ingreso.html video/voz.wav video/ensayo/demo.mp4 video/mesa.png
 cd video
 bun install --frozen-lockfile
 ./node_modules/.bin/playwright install chromium --only-shell
 bun run preparar
 ```
 
-El comando crea `~/.local/state/govtech-2026/video/capturas/` y muestra la carpeta única del corte. En ella quedan `locucion.txt`, el HTML autónomo en `escena/index.html` y un PNG por frase. Para inspeccionar un instante, abrir el HTML con `?t=49`. El mapa provisional lee la geometría del Atlas desde el árbol local o desde `origin/main`. Si ambas fuentes faltan, el plano muestra solo los totales. Geometría de Natural Earth y cabeceras de DIVIPOLA, DANE, adaptadas por el Atlas bajo [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
+El comando crea `capturas/` dentro de la salida y muestra la carpeta única del corte. En ella quedan `locucion.txt`, el HTML autónomo en `escena/index.html` y un PNG por frase. Para inspeccionar un instante, abrir el HTML con `?t=49`. El mapa provisional lee la geometría del Atlas desde el árbol local o desde `origin/main`. Si ambas fuentes faltan, el plano muestra solo los totales. Geometría de Natural Earth y cabeceras de DIVIPOLA, DANE, adaptadas por el Atlas bajo [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
 
 Guardar los PNG aprobados en `capturas/`. Incluir las variantes con marca de entrada indicadas en la tabla. Se pueden agregar otras por frase. Por ejemplo, `rescate.png` muestra el traslado de porcentaje y `rescate-0045.png` la compra que ya cabe. Cada variante solo reemplaza su frase. Ejecutar `bun run preparar` de nuevo, revisar las previas y confirmar el texto público de la hoja antes de pedir la voz.
 
@@ -76,7 +81,9 @@ Guardar los PNG aprobados en `capturas/`. Incluir las variantes con marca de ent
 
 ## Narración sintética opcional
 
-Usar Node 24 desde `video/`. El corte sin voz funciona sin credencial. Para la versión narrada, definir `CORTE` con la carpeta que imprimió el render y `VOZ` con el identificador de la voz elegida. La voz seleccionada para el ensayo es Lumina, de acento colombiano. Se puede cambiar sin editar el código.
+Ejecutar desde `video/`. El corte sin voz funciona sin credencial. Para la versión narrada, definir `CORTE` con la carpeta que imprimió el render y `VOZ` con el identificador de la voz elegida.
+
+El equipo eligió Lumina, de acento colombiano, en la [biblioteca pública de ElevenLabs](https://elevenlabs.io/docs/eleven-creative/voices/voice-library/) y no clonó ninguna voz. Antes de la primera solicitud del corte 3, confirmar en la ficha de Lumina su procedencia y las condiciones de uso del plan según los [términos de la biblioteca](https://elevenlabs.io/vla).
 
 Con la credencial de ElevenLabs ya disponible en la sesión, ejecutar los comandos siguientes. El paso de voz solo lee `ELEVENLABS_API_KEY` del entorno. Mantenerla fuera del repositorio y de los argumentos.
 
@@ -88,7 +95,7 @@ bun run voz exportar "$CORTE" "$VOZ"
 
 - `muestras` acepta hasta tres identificadores separados por espacios. Genera los dos primeros subtítulos por voz junto al corte. El paso es opcional.
 - `exportar` compara la hoja con los subtítulos integrados en la composición y envía solo el texto de cada frase, con la pronunciación ajustada en `pronunciacion.mjs`. No envía imágenes, datos del tablero ni archivos. Usa Eleven Multilingual v2.
-- Cada toma queda en `~/.local/state/govtech-2026/video/cache-voz/` con una clave derivada de la voz, el texto, el modelo y sus parámetros. El registro local `consumo.jsonl` suma caracteres enviados, incluidas las muestras. Una toma reutilizada no se solicita de nuevo.
-- Si falta la credencial, una toma no tiene sonido o se sale de su intervalo, la exportación se detiene. Si la frase es demasiado larga, acortarla en la tabla de este guion, volver a renderizar y exportar sobre el nuevo corte. Nunca editar `locucion.txt` a mano.
+- Cada toma queda en `cache-voz/` dentro de la salida con una clave derivada de la voz, el texto, el modelo y sus parámetros. El registro local `consumo.jsonl` suma caracteres enviados, incluidas las muestras. Una toma reutilizada no se solicita de nuevo.
+- Si falta la credencial, una toma no tiene sonido o se sale de su intervalo, la exportación se detiene. Si la frase es demasiado larga, acortarla en la tabla de este guion, volver a renderizar y exportar sobre el nuevo corte. Conservar intacta la hoja generada en la carpeta de salida.
 - La mezcla conserva los cuadros originales y usa solo voz, a velocidad natural. Normaliza en dos pasadas para web y exporta AAC. Revisar `con-voz.mp4`, `voz.json` y `filmcraft.json` en la subcarpeta de mezcla que imprime el comando. Escuchar en particular el conteo de contratos, las siglas y el cierre.
 - `bun run probar:voz` ejecuta las pruebas con un proveedor simulado y FFmpeg, sin consumir caracteres.

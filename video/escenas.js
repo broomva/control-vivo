@@ -360,7 +360,8 @@ function controles(t) {
     meta("Simulado en la demo", 1740, y, "right");
   }
   rule(155, 670, 1765, 670);
-  if (!demo) pill("Consulta en vivo disponible", 160, 755);
+  if (!demo)
+    pill("Personas jurídicas · Requiere clave e intermediario", 160, 755);
   else meta("Escenario de demostración", 160, 755);
 }
 function territorio(t) {

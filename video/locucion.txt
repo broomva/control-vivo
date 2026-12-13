@@ -3,7 +3,7 @@
 00:15  Al retirarse un aporte, Control Vivo recalcula el cupo de Educación y frena nuevas compras.
 00:21  La coordinación traslada parte de la reserva y habilita el transporte.
 00:26  ¿Cuesta demasiado cada botiquín? Control Vivo busca precios de compras públicas.
-00:32  Esta oferta supera el límite. La compra se bloquea.
+00:32  Falta una referencia comparable. El precio pasa a revisión.
 00:37  ¿Y quién vende? Este proveedor no reporta contratos previos.
 00:42  Se reserva con alerta. Sin aprobar al proveedor, no se contrata ni se paga.
 00:48  Llega una factura. ¿Ya la registramos?
@@ -13,6 +13,6 @@
 01:02  Volvamos a los kits. Hay factura, pero ¿quién confirmó la entrega?
 01:08  Control Vivo busca la constancia de recibido. Sin ella, bloquea el pago.
 01:14  Desde el tablero público podemos seguir un aporte.
-01:18  El Atlas muestra contratos reales de SECOP y oculta nombres de personas naturales.
+01:18  El Atlas reúne contratos reales de SECOP y no muestra nombres de personas naturales.
 01:24  Control Vivo. Equipo J&C. Reconstrucción, PNUD.
 01:29

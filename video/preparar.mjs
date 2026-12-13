@@ -6,12 +6,13 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { carpetaSalida, carpetaSkills } from "./rutas.mjs";
 
 process.chdir(import.meta.dirname);
-const base = join(homedir(), ".local/state/govtech-2026/video");
+const skills = process.argv.includes("--render") ? carpetaSkills() : null;
+const base = carpetaSalida();
 const inputs = join(base, "capturas");
 mkdirSync(inputs, { recursive: true });
 const out = mkdtempSync(join(base, "corte-"));
@@ -170,8 +171,7 @@ try {
 } finally {
   await browser.close();
 }
-if (process.argv.includes("--render")) {
-  const skills = process.env.SKILLS_DIR || join(homedir(), ".claude/skills");
+if (skills) {
   const motion = join(skills, "motion-lab/scripts");
   const run = (bin, ...args) => execFileSync(bin, args, { stdio: "inherit" });
   run("python3", join(motion, "motion_lint.py"), "escenas.js", entry);

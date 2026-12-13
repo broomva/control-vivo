@@ -8,9 +8,13 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { pronunciar } from "./pronunciacion.mjs";
+import { carpetaSalida, carpetaSkills } from "./rutas.mjs";
+
+const [major, minor] = process.versions.node.split(".").map(Number);
+if (major < 24 || (major === 24 && minor < 2))
+  throw Error("La locución requiere Node.js 24.2.0 o posterior.");
 
 const modelo = "eleven_multilingual_v2";
 const hz = 48000;
@@ -198,7 +202,7 @@ function muestra(dir, voz, pista) {
 async function main() {
   const key = process.env.ELEVENLABS_API_KEY;
   delete process.env.ELEVENLABS_API_KEY;
-  const cache = join(homedir(), ".local/state/govtech-2026/video/cache-voz");
+  const cache = join(carpetaSalida(), "cache-voz");
   const cliente = crearCliente(key, cache);
   const [modo, ruta, ...voces] = process.argv.slice(2);
   if (modo === "listar") {
@@ -215,6 +219,7 @@ async function main() {
     throw Error(
       "Use voz.mjs listar | muestras CARPETA VOZ [VOZ ...] | exportar CARPETA VOZ",
     );
+  const skills = samples ? null : carpetaSkills();
   const dir = resolve(ruta);
   const cues = leerCorte(dir);
   if (!samples && !existsSync(join(dir, "anim.mp4")))
@@ -229,7 +234,7 @@ async function main() {
       if (samples) {
         muestra(dir, voz, pista);
         console.table(tiempos);
-      } else exportar(dir, voz, pista, tiempos, cliente.uso);
+      } else exportar(dir, voz, pista, tiempos, cliente.uso, skills);
     }
   } finally {
     console.log("Caracteres", cliente.uso);
@@ -268,7 +273,7 @@ function normalizar(pista, archivo) {
   ].join(":");
   ffmpeg([...formato, "-af", mezcla, "-ar", String(hz), archivo], pista);
 }
-function exportar(dir, voz, pista, tiempos, uso) {
+function exportar(dir, voz, pista, tiempos, uso, skills) {
   const out = mkdtempSync(join(dir, "voz-"));
   console.log("Carpeta de mezcla", out);
   const wav = join(out, "narracion.wav"),
@@ -297,7 +302,6 @@ function exportar(dir, voz, pista, tiempos, uso) {
     "+faststart",
     mp4,
   ]);
-  const skills = process.env.SKILLS_DIR || join(homedir(), ".claude/skills");
   const check = spawnSync(
     "python3",
     [
