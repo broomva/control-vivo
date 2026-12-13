@@ -168,6 +168,7 @@ export async function manejarInicioTurno(params: {
   params.actualizarEstado((actual) => ({
     ...actual,
     pasosEnTurno: 0,
+    busquedasEnTurno: 0,
   }));
 
   if (params.schedule === undefined) {
