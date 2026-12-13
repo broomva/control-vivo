@@ -117,7 +117,7 @@ export function IngresoSocial({ google }: { google: boolean }) {
           avisar(
             "No se pudo verificar el código. Revisa los seis dígitos o solicita otro código.",
           );
-        else window.location.assign("/entrar");
+        else window.location.assign("/entrar?ingreso=1");
       } else {
         const res = await authCliente.phoneNumber.sendOtp({
           phoneNumber: numero,
@@ -206,7 +206,7 @@ export function IngresoSocial({ google }: { google: boolean }) {
             try {
               const res = await authCliente.signIn.social({
                 provider: "google",
-                callbackURL: "/entrar",
+                callbackURL: "/entrar?ingreso=1",
               });
               if (res.error) avisar("No se pudo entrar con Google.");
             } catch {

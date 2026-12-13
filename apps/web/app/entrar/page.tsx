@@ -3,13 +3,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { googleConfigurado } from "@/lib/acceso-proveedores";
 import { auth } from "@/lib/auth";
+import { salir } from "./acciones";
 import { IngresoConCorreo, IngresoSocial } from "./ingreso";
 
 export const metadata = { title: "Entrar a la Mesa · Control Vivo" };
 
-export default async function Entrar() {
+export default async function Entrar({searchParams}:{searchParams:Promise<{ingreso?:string}>}) {
   const sesion = await auth.api.getSession({ headers: await headers() });
-  if (sesion) redirect(sesion.user.rol === "ciudadano" ? "/vista" : "/mesa");
+  const ciudadano = sesion?.user.rol === "ciudadano";
+  if (ciudadano && (await searchParams).ingreso === "1") redirect("/vista");
+  if (sesion && !ciudadano) redirect("/mesa");
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 px-6 py-14">
       <div className="flex flex-col gap-3">
@@ -27,7 +30,12 @@ export default async function Entrar() {
           consultan sin iniciar sesión.
         </p>
       </div>
-      <IngresoSocial google={Boolean(googleConfigurado())} />
+      {sesion && <section className="flex flex-col gap-3 rounded-hoja border border-linea p-5">
+        <h2 className="font-semibold">{ciudadano ? "Ya entraste como ciudadano" : "Tienes una sesión abierta"}</h2>
+        {ciudadano && <Link className="underline" href="/vista">Ir a la Vista Ciudadana</Link>}
+        <form action={salir}><button className="min-h-11 underline" type="submit">Salir</button></form>
+      </section>}
+      {!ciudadano && <IngresoSocial google={Boolean(googleConfigurado())} />}
       <section
         aria-labelledby="titulo-correo"
         className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5"
