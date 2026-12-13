@@ -281,17 +281,24 @@ function fraseDe(v: VistaPublica): string {
       ? `${aportante.nombre} tiene ${formatearCop(aportante.comprometidoCop)} comprometidos en el fondo común. `
       : `${aportante.nombre} no tiene hoy un compromiso vigente en el fondo. `
     : "";
+  const { bloqueo, revision } = v.seleccion.alertas;
+  const detenidos =
+    estado === "bloqueado" && bloqueo > 0
+      ? ` Las reglas detuvieron ${plural(bloqueo, "intento", "intentos")} antes de mover el dinero; están en «Alertas abiertas».`
+      : estado === "en-revision" && revision > 0
+        ? ` Hay ${plural(revision, "alerta de revisión abierta", "alertas de revisión abiertas")} en esta selección.`
+        : "";
   if (compras === 0) {
-    return `${aporte}No hay ${sujeto}${donde}${etapa}.`;
+    return `${aporte}No hay ${sujeto}${donde}${etapa}.${detenidos}`;
   }
-  const cuanto = estado
-    ? `; de ese monto, ${formatearCop(enEstadoCop ?? "0")} está ${ESTADOS[estado].frase}`
-    : "";
-  const inicio = `${plural(compras, "compra", "compras")}`;
-  const descripcion = aportante
-    ? `${inicio} registrada${compras === 1 ? "" : "s"} a su nombre`
-    : inicio;
-  return `${aporte}${descripcion[0].toUpperCase()}${descripcion.slice(1)}${donde}${etapa} suma${compras === 1 ? "" : "n"} ${formatearCop(asignadoCop)} asignados${cuanto}.`;
+  const base = aportante
+    ? `${plural(compras, "compra registrada", "compras registradas")} a su nombre${donde}`
+    : `${plural(compras, "compra", "compras")}${donde}`;
+  const inicio = `${base[0].toUpperCase()}${base.slice(1)}`;
+  if (estado) {
+    return `${aporte}${inicio} ${compras === 1 ? "tiene" : "tienen"} dinero ${ESTADOS[estado].frase}: ${formatearCop(enEstadoCop ?? "0")} de ${formatearCop(asignadoCop)} asignados.${detenidos}`;
+  }
+  return `${aporte}${inicio} ${compras === 1 ? "suma" : "suman"} ${formatearCop(asignadoCop)} asignados.`;
 }
 
 /** Lee la vista con los parámetros de la dirección. */

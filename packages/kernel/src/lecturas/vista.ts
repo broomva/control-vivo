@@ -140,6 +140,8 @@ export interface VistaPublica {
     etapas: MontosPorEtapa;
     /** Monto de la selección en la etapa elegida; null sin etapa. */
     enEstadoCop: string | null;
+    /** Alertas abiertas de la selección, por nivel. */
+    alertas: Record<AlertaVista["nivel"], number>;
   };
   porRubro: GrupoRubro[];
   compras: CompraVista[];
@@ -465,6 +467,11 @@ async function leer(
       asignadoCop: asignado.toString(),
       etapas: texto(etapas),
       enEstadoCop: estado ? etapas[estado].toString() : null,
+      alertas: {
+        bloqueo: alertasVista.filter((a) => a.nivel === "bloqueo").length,
+        revision: alertasVista.filter((a) => a.nivel === "revision").length,
+        aviso: alertasVista.filter((a) => a.nivel === "aviso").length,
+      },
     },
     porRubro: rubros.rows
       .filter((r) => grupos.has(r.id))

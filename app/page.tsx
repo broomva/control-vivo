@@ -271,7 +271,7 @@ export default async function VistaCiudadana({ searchParams }: PageProps<"/">) {
                     <span className="text-[15px] font-semibold">
                       {aportante.nombre}
                     </span>
-                    <span className="flex items-center gap-4">
+                    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
                       <span className="cifra text-[14px] text-tinta-suave">
                         {aportante.hayConstancia
                           ? `${formatearCop(aportante.comprometidoCop)} comprometidos`
@@ -280,20 +280,20 @@ export default async function VistaCiudadana({ searchParams }: PageProps<"/">) {
                       {aportante.hayConstancia ? (
                         <Link
                           href={`/constancia/${aportante.actorId}`}
-                          className="text-[14px] font-medium underline underline-offset-2"
+                          className="whitespace-nowrap text-[14px] font-medium underline underline-offset-2"
                         >
                           Constancia de aporte →
                         </Link>
                       ) : null}
                       <Link
                         href={`/constancia/${aportante.actorId}/seguimiento`}
-                        className="text-[14px] font-medium underline underline-offset-2"
+                        className="whitespace-nowrap text-[14px] font-medium underline underline-offset-2"
                       >
                         Seguimiento →
                       </Link>
                       <Link
                         href={enlaceVista({ aportante: aportante.actorId })}
-                        className="text-[14px] font-medium underline underline-offset-2"
+                        className="whitespace-nowrap text-[14px] font-medium underline underline-offset-2"
                       >
                         Ver sus compras →
                       </Link>

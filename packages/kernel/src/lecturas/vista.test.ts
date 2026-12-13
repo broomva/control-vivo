@@ -268,6 +268,7 @@ describe("leerVistaPublica", () => {
         bloqueado: "0",
       },
       enEstadoCop: null,
+      alertas: { bloqueo: 1, revision: 2, aviso: 1 },
     });
     // Cada peso en una sola etapa.
     expect(suma(Object.values(v.seleccion.etapas))).toBe("80000000");

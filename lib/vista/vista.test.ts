@@ -149,11 +149,21 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
   test("estado: la frase dice cuánto está en esa etapa", async () => {
     const d = await vista({ estado: "pagado" });
     expect(d.frase).toBe(
-      "3 compras con dinero pagado suman $ 190.000.000 asignados; de ese monto, $ 154.000.000 está pagado.",
+      "3 compras tienen dinero pagado: $ 154.000.000 de $ 190.000.000 asignados.",
     );
     expect(d.significa).toEqual([
       "El pago se giró después de la factura y la entrega.",
     ]);
+  });
+
+  test("bloqueado: sin dinero detenido, la frase cuenta los intentos que las reglas pararon", async () => {
+    const d = await vista({ estado: "bloqueado" });
+    const bloqueos = d.alertas.filter((a) => a.nivel === "bloqueo").length;
+    expect(bloqueos).toBeGreaterThan(0);
+    expect(d.frase).toBe(
+      `No hay compras con dinero detenido por una regla. Las reglas detuvieron ${bloqueos} intentos antes de mover el dinero; están en «Alertas abiertas».`,
+    );
+    expect(d.alertas.every((a) => a.nivel === "bloqueo")).toBe(true);
   });
 
   test("un privado, un id inventado o un valor raro: no se aplica y se dice", async () => {
