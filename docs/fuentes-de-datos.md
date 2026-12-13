@@ -26,7 +26,8 @@ Corte **`2026-12-12`** (`extraidoEn: 2026-12-12T19:04:30.000Z`):
   filtro acordado sin curaduría manual para garantizar reproducibilidad exacta.
   Resultado: **979 contratos**, **123 unidades contratantes (109 NIT)**,
   **143 proveedores jurídicos verificados sin contradicciones en RUES**,
-  **979 contratos con nombres de proveedor y entidad de SECOP II**, **74 municipios
+  **978 nombres de proveedor publicados** (en el otro contrato el campo contiene
+  un documento), **74 municipios
   DIVIPOLA**, **COP 237.978.857.557** contratados, **COP 27.443.916.214**
   facturados y **COP 20.177.191.226** pagados. Las declaraciones de RUES y
   SECOP II Proveedores solo se consultan para identidades que pasan el filtro
@@ -216,7 +217,8 @@ la entidad contratante y puede diferir del lugar de ejecución o entrega.
 ## Nombres y trazabilidad del corte público
 
 `partePublica` conserva los nombres de entidad y proveedor tal como figuran en
-`nombre_entidad` y `proveedor_adjudicado` de SECOP II. El cruce usa el código
+`nombre_entidad` y `proveedor_adjudicado` de SECOP II. Si el campo está vacío o
+solo contiene dígitos y separadores, se omite el nombre. El cruce usa el código
 público de proveedor o el contrato cuando falta el código. Para una persona
 natural se excluye el campo de documento. Se publica un extracto del objeto
 y un enlace al expediente. Los perfiles de `proveedores.json` corresponden a

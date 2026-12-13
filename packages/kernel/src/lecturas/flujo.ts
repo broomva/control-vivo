@@ -131,8 +131,8 @@ function identidad(
   registro: RegistroParte,
   slugs: Slugs,
 ): { slug: string; etiqueta: string } {
-  const slug = slugs.para(registro.id, registro.nombre);
   const parte = partePublica(registro);
+  const slug = slugs.para(parte.id, parte.nombre);
   return { slug, etiqueta: parte.nombre };
 }
 

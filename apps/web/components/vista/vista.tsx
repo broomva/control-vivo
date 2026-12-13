@@ -476,8 +476,12 @@ function Compra({
           <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-tinta-suave">
             <span className="font-mono">{compra.referencia}</span>
             <span>{compra.municipio}</span>
-            <span>Proveedor: {compra.proveedor.nombre}</span>
-            <span>A nombre de: {compra.aportante.nombre}</span>
+            {compra.proveedor.publico && (
+              <span>Proveedor: {compra.proveedor.nombre}</span>
+            )}
+            {compra.aportante.publico && (
+              <span>A nombre de: {compra.aportante.nombre}</span>
+            )}
             {compra.aprobada ? null : <span>Pendiente de aprobación</span>}
           </span>
           <BarraEtapas etapas={compra.etapas} total={compra.montoCop} />

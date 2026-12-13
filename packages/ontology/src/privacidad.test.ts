@@ -33,6 +33,23 @@ test("aportante: el tipo no cambia el nombre", () => {
     expect(aportante(tipo)).toBe(true);
 });
 
+test("partePublica no devuelve un documento ni un campo vacío como nombre", () => {
+  for (const nombre of ["", "  ", "123", "1.2-3 4.5-6"]) {
+    const parte = partePublica({
+      clase: "proveedor",
+      id: "p",
+      nombre,
+      verificacion: null,
+    });
+    expect(parte).toEqual({ id: "p", nombre: "", publica: false });
+  }
+  expect(aportante("publico")).toBe(true);
+  expect(
+    partePublica({ clase: "aportante", id: "a", nombre: "3M", tipo: "privado" })
+      .nombre,
+  ).toBe("3M");
+});
+
 test("partePublica conserva el nombre literal", () => {
   const nombre = " Ana  Sintética ";
   expect(

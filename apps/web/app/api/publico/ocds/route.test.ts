@@ -35,7 +35,10 @@ test("GET exporta cada contrato de SECOP con sus nombres y pesos, sin aceptar ot
     for (const [i, c] of datos.contratos.entries()) {
       const r = json.releases[i];
       expect(r.buyer.name).toBe(c.entidad.nombre);
-      expect(r.awards[0].suppliers[0].name).toBe(c.proveedor.nombre);
+      expect(r.awards[0].suppliers[0].name).toBe(
+        c.proveedor.nombre ?? undefined,
+      );
+      expect(r.parties[1].name).toBe(c.proveedor.nombre ?? undefined);
       expect(r.contracts[0].id).toBe(c.id);
       expect(String(r.contracts[0].value.amount)).toBe(c.valorCop);
     }

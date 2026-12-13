@@ -1435,7 +1435,7 @@ export function construirInstantanea(
       provAcum.set(decision.base9, {
         base9: decision.base9,
         nit: decision.nitCanonico,
-        nombre: c.proveedor.nombre ?? decision.nitCanonico,
+        nombre: c.proveedor.nombre ?? "Sin nombre publicado",
         contratos: 1,
         valor: BigInt(c.valorCop),
         pagado: BigInt(c.pagadoCop),

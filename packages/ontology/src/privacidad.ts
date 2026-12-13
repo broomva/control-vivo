@@ -15,14 +15,15 @@ export type RegistroParte =
       verificacion: unknown;
     };
 
-/** La clasificación mercantil no condiciona el nombre de la fuente. */
+/** Algunas fuentes ponen un documento en el campo del nombre. */
 export function nombrePublicable(registro: RegistroParte): boolean {
-  return registro.nombre.trim().length > 0;
+  const compacto = registro.nombre.replace(/[.\s-]/g, "");
+  return compacto.length > 0 && !/^\d+$/.test(compacto);
 }
 
 export interface PartePublica {
   id: string;
-  /** Nombre literal de la fuente. */
+  /** Nombre literal de la fuente o vacío si el campo no contiene un nombre. */
   nombre: string;
   publica: boolean;
 }
@@ -32,7 +33,7 @@ export function partePublica(registro: RegistroParte): PartePublica {
   const publica = nombrePublicable(registro);
   return {
     id: registro.id,
-    nombre: registro.nombre,
+    nombre: publica ? registro.nombre : "",
     publica,
   };
 }

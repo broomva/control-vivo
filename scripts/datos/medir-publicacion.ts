@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { partePublica } from "@control-vivo/ontology";
 import { consultarPaginado } from "./socrata";
 import { type ContratoCrudo, FILTRO_CORE } from "./transformar";
 
@@ -14,6 +15,7 @@ interface Contrato {
     id: string;
     nombre: string | null;
     motivoAnonimizacion?: string;
+    clasificacion?: string;
   };
   valorCop: string;
   pagadoCop: string | null;
@@ -37,7 +39,9 @@ function medir(ref?: string) {
   const porId = new Map(contratos.map((c) => [c.id, c]));
   if (porId.size !== contratos.length || facturas.some((f) => !porId.has(f.id)))
     throw new Error("Contrato repetido o factura sin contrato");
-  const motivos = contratos.map((c) => c.proveedor.motivoAnonimizacion);
+  const motivos = contratos
+    .filter((c) => !c.proveedor.nombre)
+    .map(({ proveedor: p }) => p.motivoAnonimizacion ?? p.clasificacion);
   const resumen = {
     contratos: contratos.length,
     conNombre: contratos.filter((c) => c.proveedor.nombre?.trim()).length,
@@ -74,7 +78,7 @@ console.log({ contratosAusentesOConMontosDistintos: cambios });
 if (
   cambios ||
   despues.resumen.conIdPn ||
-  despues.resumen.conNombre !== antes.resumen.contratos ||
+  despues.resumen.conNombre !== 978 ||
   despues.porId.size !== antes.porId.size
 )
   process.exitCode = 1;
@@ -90,14 +94,26 @@ if (process.argv.includes("--verificar")) {
   });
   const porId = new Map(fuente.map((f) => [f.id_contrato, f]));
   let diferencias = 0;
+  let sinNombrePublicable = 0;
   for (const [id, c] of despues.porId) {
     const registro = porId.get(id);
+    const proveedor = partePublica({
+      clase: "proveedor",
+      id: c.proveedor.id,
+      nombre: registro?.proveedor_adjudicado ?? "",
+      verificacion: null,
+    });
+    if (!proveedor.publica) sinNombrePublicable++;
     if (
-      registro?.proveedor_adjudicado !== c.proveedor.nombre ||
+      !registro ||
+      (proveedor.nombre || null) !== c.proveedor.nombre ||
       registro?.nombre_entidad !== c.entidad.nombre
     )
       diferencias++;
   }
-  console.log({ contratosSinCoincidenciaLiteralEnSecop: diferencias });
+  console.log({
+    sinNombrePublicable,
+    diferenciasConNombresPublicablesDeSecop: diferencias,
+  });
   if (diferencias) process.exitCode = 1;
 }

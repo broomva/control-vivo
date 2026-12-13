@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VistaSecop } from "@/components/vista/secop";
 import { catalogoAgente, cuerpoDeTraza, responderAgente } from "./agente";
+import { soloSecop } from "./agente-publico";
 import { instantanea } from "./atlas/instantanea";
 import { WORKSPACE_DEMO } from "./sesion";
 
@@ -11,6 +13,27 @@ beforeAll(() => process.chdir(resolve(import.meta.dir, "..")));
 afterAll(() => process.chdir(cwd));
 const marcas =
   /\bdemo(?:stración)?\b|pn-\d{4}|Proveedor anonimizado|Personas naturales/i;
+
+test("soloSecop excluye el espacio sembrado aunque exista", async () => {
+  expect(await soloSecop(WORKSPACE_DEMO, async () => true)).toBe(true);
+});
+
+test("soloSecop excluye un UUID sin espacio", async () => {
+  expect(await soloSecop(randomUUID(), async () => false)).toBe(true);
+});
+
+test("soloSecop se limita a SECOP si falla la consulta", async () => {
+  expect(
+    await soloSecop(randomUUID(), async () => {
+      throw new Error("Consulta no disponible");
+    }),
+  ).toBe(true);
+});
+
+test("soloSecop permite el espacio operativo existente", async () => {
+  const id = randomUUID();
+  expect(await soloSecop(id, async (espacio) => espacio === id)).toBe(false);
+});
 
 test("la vista pública muestra partes de SECOP y sus facturas, sin etiquetas de la semilla", async () => {
   const corte = await instantanea();

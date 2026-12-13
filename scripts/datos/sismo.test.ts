@@ -84,9 +84,14 @@ describe("instantánea real del sismo · privacidad (Ley 1581 de 2012)", () => {
     }
   });
 
-  test("cada contrato conserva el nombre del proveedor y un identificador de la fuente", () => {
+  test("cada contrato conserva un identificador de la fuente sin publicar documentos como nombres", () => {
+    const documento = /^[\d.\-\s]{6,}$/;
+    for (const p of proveedores) expect(documento.test(p.nombre)).toBe(false);
     for (const c of contratos) {
-      expect(c.proveedor.nombre?.trim()).toBeTruthy();
+      expect(documento.test(c.entidad.nombre)).toBe(false);
+      expect(documento.test(c.proveedor.nombre ?? "")).toBe(false);
+      if (c.proveedor.nombre !== null)
+        expect(Boolean(c.proveedor.nombre.trim())).toBe(true);
       if (c.proveedor.tipo !== "juridica")
         expect(c.proveedor.id).toMatch(/^secop-/);
       if (c.objeto) expect(c.objeto.length).toBeLessThanOrEqual(280);

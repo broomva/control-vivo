@@ -19,18 +19,22 @@ import { instantanea } from "./atlas/instantanea";
 import type { Sismo } from "./atlas/sismo";
 import { normalizarWorkspace, WORKSPACE_DEMO } from "./sesion";
 
-async function soloSecop(id: string) {
+function existeEspacio(id: string) {
+  return conLectura(async (tx) => {
+    const { rowCount } = await tx.query(
+      "select 1 from workspaces where id = $1",
+      [id],
+    );
+    return rowCount === 1;
+  });
+}
+
+export async function soloSecop(id: string, existe = existeEspacio) {
   const espacio = normalizarWorkspace(id);
   if (!espacio || espacio === WORKSPACE_DEMO) return true;
   // Un UUID configurado no garantiza que exista un espacio operativo.
   try {
-    return await conLectura(async (tx) => {
-      const { rowCount } = await tx.query(
-        "select 1 from workspaces where id = $1",
-        [espacio],
-      );
-      return rowCount !== 1;
-    });
+    return !(await existe(espacio));
   } catch {
     return true;
   }
