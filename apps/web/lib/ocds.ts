@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import {
+  contieneNumeroDocumento,
   copATexto,
   copDesdeTexto,
+  ETIQUETA_NOMBRE_RESERVADO,
+  ETIQUETA_PERSONA_NATURAL,
   esProveedorJuridicoVerificado,
   nombrePublicable,
   normalizarNitPublico,
@@ -13,8 +16,7 @@ export { normalizarNitPublico };
 export const ESQUEMA_NIT = "CO-NIT";
 export const PREFIJO_ENTIDAD_OPACA = "CO-ENT";
 export const PREFIJO_PARTE_CONTRATO = "CO-PARTE";
-export const ETIQUETA_PERSONA_NATURAL = "Persona natural";
-export const ETIQUETA_NOMBRE_RESERVADO = "Nombre reservado";
+export { ETIQUETA_NOMBRE_RESERVADO, ETIQUETA_PERSONA_NATURAL };
 const ESPACIO_ENTIDAD_OPACA = "control-vivo:ocds:entidad:v1";
 
 /**
@@ -43,10 +45,7 @@ export function esIdentificadorDocumento(valor: string | undefined): boolean {
   if (!valor) return false;
   const limpio = valor.trim();
   if (!limpio) return false;
-  if (/^[\d.\s-]+$/.test(limpio) && /\d/.test(limpio)) return true;
-  return /^(?:cc|ce|ti|rc|pa|pas|pasaporte|ppt|pep|nit|nuip|rut|dni|doc)[\s.:/-]*\d[\d.\s-]*$/i.test(
-    limpio,
-  );
+  return contieneNumeroDocumento(limpio);
 }
 
 function esIdContratoSecop(valor: string): boolean {
@@ -98,9 +97,13 @@ export interface ReferenciaParteOcds {
   name?: string;
 }
 
-export type ProveedorOcdsEntrada = ContratoSecop["proveedor"] & {
+export type ProveedorOcdsEntrada = Omit<
+  ContratoSecop["proveedor"],
+  "tipoDocumento"
+> & {
   tipoDocumento?: string | null;
   verificacion?: unknown;
+  [clave: string]: unknown;
 };
 
 export type ContratoOcdsEntrada = Omit<ContratoSecop, "proveedor"> & {

@@ -112,6 +112,7 @@ export interface ContratoInstantanea {
     tipo: "juridica" | "natural" | "otro";
     id: string;
     nombre: string | null;
+    tipoDocumento?: "NIT";
     clasificacion?: ClasificacionProveedor;
   };
   modalidad: string;
@@ -1351,9 +1352,9 @@ export function construirInstantanea(
           : "otro",
       id: parte.id,
       nombre: parte.nombre || null,
-      ...(!decision.juridicaVerificada
-        ? { clasificacion: decision.clasificacion }
-        : {}),
+      ...(decision.juridicaVerificada
+        ? { tipoDocumento: "NIT" as const }
+        : { clasificacion: decision.clasificacion }),
     };
     if (decision.juridicaVerificada) {
       if (codProv) {

@@ -2,7 +2,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  ETIQUETA_NOMBRE_RESERVADO,
+  ETIQUETA_PERSONA_NATURAL,
   esProveedorJuridicoVerificado,
+  nombrePublicable,
   normalizarNitPublico,
   type ProveedorVerificable,
 } from "@control-vivo/ontology";
@@ -66,7 +69,12 @@ function claveNoVerificada(contrato: ContratoConProveedor): string {
 export function sanearContratos<T extends ContratoConProveedor>(
   contratos: readonly T[],
   nitsVerificados?: ReadonlySet<string>,
-): { contratos: T[]; reemplazados: number; proveedoresUnicos: number } {
+): {
+  contratos: T[];
+  reemplazados: number;
+  nombresRetenidos: number;
+  proveedoresUnicos: number;
+} {
   const entradas: Array<{ contratoId: string; clave: string }> = [];
   for (const c of contratos) {
     if (!esProveedorJuridicoVerificado(c.proveedor, nitsVerificados)) {
@@ -75,22 +83,49 @@ export function sanearContratos<T extends ContratoConProveedor>(
   }
   const mapa = asignarIdsOpacosProveedores(entradas);
   let reemplazados = 0;
+  let nombresRetenidos = 0;
   const saneados = contratos.map((c) => {
-    if (esProveedorJuridicoVerificado(c.proveedor, nitsVerificados)) return c;
-    const nuevoId = mapa.get(claveNoVerificada(c));
-    if (!nuevoId) return c;
-    reemplazados += 1;
+    const verificada = esProveedorJuridicoVerificado(
+      c.proveedor,
+      nitsVerificados,
+    );
+    const nuevoId = verificada
+      ? c.proveedor.id
+      : (mapa.get(claveNoVerificada(c)) ?? c.proveedor.id);
+    if (!verificada && nuevoId !== undefined) reemplazados += 1;
+    let nuevoNombre = c.proveedor.nombre;
+    if (
+      typeof nuevoNombre === "string" &&
+      nuevoNombre.trim().length > 0 &&
+      !nombrePublicable({
+        clase: "proveedor",
+        id: nuevoId,
+        nombre: nuevoNombre,
+        verificacion: verificada ? { tipoPersona: "juridica" } : null,
+      })
+    ) {
+      nuevoNombre =
+        c.proveedor.tipo === "natural"
+          ? ETIQUETA_PERSONA_NATURAL
+          : ETIQUETA_NOMBRE_RESERVADO;
+      nombresRetenidos += 1;
+    }
+    if (nuevoId === c.proveedor.id && nuevoNombre === c.proveedor.nombre) {
+      return c;
+    }
     return {
       ...c,
       proveedor: {
         ...c.proveedor,
         id: nuevoId,
+        ...(nuevoNombre !== undefined ? { nombre: nuevoNombre } : {}),
       },
     };
   });
   return {
     contratos: saneados,
     reemplazados,
+    nombresRetenidos,
     proveedoresUnicos: mapa.size,
   };
 }
@@ -121,6 +156,7 @@ export async function sanearDirectorio(
   contratosTotal: number;
   reemplazados: number;
   cambiados: number;
+  nombresRetenidos: number;
   proveedoresUnicos: number;
 }> {
   const renombrar = opciones.renombrar ?? rename;
@@ -154,10 +190,8 @@ export async function sanearDirectorio(
     if (nit) nitsVerificados.add(nit);
   }
   const contratosEntrada = originales as ContratoConProveedor[];
-  const { contratos, reemplazados, proveedoresUnicos } = sanearContratos(
-    contratosEntrada,
-    nitsVerificados,
-  );
+  const { contratos, reemplazados, nombresRetenidos, proveedoresUnicos } =
+    sanearContratos(contratosEntrada, nitsVerificados);
   let cambiados = 0;
   for (let i = 0; i < contratosEntrada.length; i++) {
     if (contratosEntrada[i].proveedor.id !== contratos[i].proveedor.id) {
@@ -210,6 +244,7 @@ export async function sanearDirectorio(
     contratosTotal: contratos.length,
     reemplazados,
     cambiados,
+    nombresRetenidos,
     proveedoresUnicos,
   };
 }

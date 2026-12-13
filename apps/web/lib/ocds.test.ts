@@ -42,6 +42,7 @@ function contratoBase(
       id: "900.123.456",
       nombre: "PROVEEDOR JURIDICO S.A.S.",
       tipo: "juridica",
+      tipoDocumento: "NIT",
     },
     fuentes: {
       pgn: "0",
@@ -94,7 +95,11 @@ test("normalizarNitPublico, codigoSecopOpaco y esIdentificadorDocumento clasific
   ]) {
     expect([doc, esIdentificadorDocumento(doc)]).toEqual([doc, true]);
   }
-  expect(esIdentificadorDocumento("secop-731496360")).toBe(false);
+  expect(esIdentificadorDocumento("Constructora 2020 SAS")).toBe(false);
+  expect(esIdentificadorDocumento("Cédula de ciudadanía (12.345.678)")).toBe(
+    true,
+  );
+  expect(esIdentificadorDocumento("١٢٣٤٥٦٧٨")).toBe(true);
   expect(esIdentificadorDocumento("")).toBe(false);
 });
 
@@ -421,6 +426,7 @@ test("los identificadores son estables entre dos construcciones y únicos por pa
           id: "800100524",
           nombre: "ALCALDIA MUNICIPAL DE PRUEBA",
           tipo: "juridica",
+          tipoDocumento: "NIT",
         },
       }),
     ],
@@ -525,6 +531,7 @@ test("falla cerrado cuando proveedor.verificacion no es nulo ni un objeto plano"
                 id: "900123456",
                 nombre: "EMPRESA VERIFICACION MALFORMADA",
                 tipo: "juridica",
+                tipoDocumento: "NIT",
                 verificacion,
               },
             }),
@@ -557,5 +564,33 @@ test("falla cerrado cuando proveedor.verificacion no es nulo ni un objeto plano"
       `${PREFIJO_PARTE_CONTRATO}-CO1.PCCNTR.MALOP${i}`,
     );
     expect(salida.releases[0].parties[1].identifier).toBeUndefined();
+  }
+});
+
+test("rechaza CO-NIT ante document_type CC en raíz aunque exista un NIT anidado", () => {
+  for (const proveedor of [
+    {
+      tipo: "juridica" as const,
+      id: "900123456",
+      nombre: "CONSTRUCTORA 2020 SAS",
+      document_type: "CC",
+    },
+    {
+      tipo: "juridica" as const,
+      id: "900123456",
+      nombre: "CONSTRUCTORA 2020 SAS",
+      document_type: "CC",
+      verificacion: { tipoDocumento: "NIT" },
+    },
+  ]) {
+    expect(() =>
+      construirPaqueteOcdsSecop(
+        datosPrueba(
+          [contratoBase({ id: "CO1.PCCNTR.DOCTOP", proveedor })],
+          ["900123456"],
+        ),
+        "https://control-vivo.example/api/publico/ocds",
+      ),
+    ).toThrow(/Exportación OCDS rechazada/);
   }
 });

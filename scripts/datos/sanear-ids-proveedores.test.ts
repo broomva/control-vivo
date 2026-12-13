@@ -49,6 +49,7 @@ test("sanearContratos conserva personas jurídicas verificadas y sustituye códi
       proveedor: {
         tipo: "juridica",
         id: "900123456",
+        tipoDocumento: "NIT",
         nombre: "EMPRESA S.A.S.",
       },
     },
@@ -95,6 +96,7 @@ test("sanearContratos sustituye jurídicos no verificados o con documento y cons
       proveedor: {
         id: "900123456",
         tipo: "juridica",
+        tipoDocumento: "NIT",
         nombre: "EMPRESA VERIFICADA S.A.S.",
       },
     },
@@ -110,11 +112,21 @@ test("sanearContratos sustituye jurídicos no verificados o con documento y cons
     [
       {
         id: "test-no-rues",
-        proveedor: { id: "901999888", tipo: "juridica", nombre: "SIN RUES" },
+        proveedor: {
+          id: "901999888",
+          tipo: "juridica",
+          tipoDocumento: "NIT",
+          nombre: "SIN RUES",
+        },
       },
       {
         id: "test-en-rues",
-        proveedor: { id: "900123456", tipo: "juridica", nombre: "CON RUES" },
+        proveedor: {
+          id: "900123456",
+          tipo: "juridica",
+          tipoDocumento: "NIT",
+          nombre: "CON RUES",
+        },
       },
     ],
     new Set(["900123456"]),
@@ -241,6 +253,7 @@ test("sanearDirectorio escribe contratos.json y publicacion.json con huella sinc
           proveedor: {
             tipo: "juridica",
             id: "900123456",
+            tipoDocumento: "NIT",
             nombre: "EMPRESA S.A.S.",
           },
         },
@@ -266,6 +279,7 @@ test("sanearDirectorio escribe contratos.json y publicacion.json con huella sinc
       contratosTotal: 2,
       reemplazados: 1,
       cambiados: 1,
+      nombresRetenidos: 0,
       proveedoresUnicos: 1,
     });
     const textoContratos = await readFile(join(dir, "contratos.json"), "utf8");
@@ -280,4 +294,29 @@ test("sanearDirectorio escribe contratos.json y publicacion.json con huella sinc
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("sanearContratos retiene nombres con número de documento y conserva Constructora 2020 SAS", () => {
+  const res = sanearContratos([
+    {
+      id: "CO1.PCCNTR.N1",
+      proveedor: {
+        tipo: "natural",
+        id: "secop-111",
+        nombre: "Cédula de ciudadanía (12.345.678)",
+      },
+    },
+    {
+      id: "CO1.PCCNTR.N2",
+      proveedor: {
+        tipo: "juridica",
+        id: "900123456",
+        tipoDocumento: "NIT",
+        nombre: "Constructora 2020 SAS",
+      },
+    },
+  ]);
+  expect(res.nombresRetenidos).toBe(1);
+  expect(res.contratos[0].proveedor.nombre).toBe("Persona natural");
+  expect(res.contratos[1].proveedor.nombre).toBe("Constructora 2020 SAS");
 });

@@ -96,7 +96,8 @@
     "proveedor": {
       "id": "902102818",
       "nombre": "QBX MANTENIMIENTO DISEÑO Y CONTRUCCION SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.81141601",
@@ -235,7 +236,8 @@
     "proveedor": {
       "id": "901657926",
       "nombre": "GRUPO EMPRESARIAL ACQUA S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81101500",
@@ -654,7 +656,8 @@
     "proveedor": {
       "id": "900030563",
       "nombre": "RENTABAÑOS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80131506",
@@ -898,7 +901,8 @@
     "proveedor": {
       "id": "901923472",
       "nombre": "EMPRESA DE DESARROLLO TERRITORIAL PROOCCIDENTE S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.78181500",
@@ -1037,7 +1041,8 @@
     "proveedor": {
       "id": "901109165",
       "nombre": "Fexsa Ingenieria y Servicios S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72101500",
@@ -1386,7 +1391,8 @@
     "proveedor": {
       "id": "902058799",
       "nombre": "CONSIVIL - CONSULTORIA INTEGRAL EN GESTION EMPRESARIAL E INGENIERIA CIVIL S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.72101507",
@@ -1455,7 +1461,8 @@
     "proveedor": {
       "id": "900423752",
       "nombre": "Prensa y Entretenimiento Agencia de Comunicaciones S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.78101800",
@@ -1489,7 +1496,8 @@
     "proveedor": {
       "id": "8002051667",
       "nombre": "ROCALES Y CONCRETOS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72141510",
@@ -1698,7 +1706,8 @@
     "proveedor": {
       "id": "900727935",
       "nombre": "PROXIRED SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.76122405",
@@ -1872,7 +1881,8 @@
     "proveedor": {
       "id": "900932882",
       "nombre": "CONCRESCOR S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72141500",
@@ -1906,7 +1916,8 @@
     "proveedor": {
       "id": "901655627",
       "nombre": "ARQHOSP SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72121406",
@@ -2080,7 +2091,8 @@
     "proveedor": {
       "id": "900646125",
       "nombre": "DEMOLICIONES ATILA IMPLOSION S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72141510",
@@ -2394,7 +2406,8 @@
     "proveedor": {
       "id": "900932882",
       "nombre": "CONCRESCOR S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72141500",
@@ -2498,7 +2511,8 @@
     "proveedor": {
       "id": "816001609",
       "nombre": "SERVICIUDAD ESP",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.76121501",
@@ -3057,7 +3071,8 @@
     "proveedor": {
       "id": "9012687798",
       "nombre": "INGENCYS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72102900",
@@ -3196,7 +3211,8 @@
     "proveedor": {
       "id": "901480515",
       "nombre": "CONSTRUCCIONES, ASESORIAS Y DISEÑOS E&J S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72102900",
@@ -3825,7 +3841,8 @@
     "proveedor": {
       "id": "901477357",
       "nombre": "SOLUSERVI S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.80111600",
@@ -3859,7 +3876,8 @@
     "proveedor": {
       "id": "901637333",
       "nombre": "ANCAD INGENIERIA S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72102900",
@@ -3928,7 +3946,8 @@
     "proveedor": {
       "id": "9019190305",
       "nombre": "FULLRECARGAS, CONSTRUCCIONES Y TECNOLOGIA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30151500",
@@ -4137,7 +4156,8 @@
     "proveedor": {
       "id": "800234792",
       "nombre": "FERRO SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72154503",
@@ -4451,7 +4471,8 @@
     "proveedor": {
       "id": "901410620",
       "nombre": "BAQU INGENIERIA Y CONSTRUCCIONES S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72141100",
@@ -4485,7 +4506,8 @@
     "proveedor": {
       "id": "890399032",
       "nombre": "SOCIEDAD DE ACUEDUCTOS Y ALCANTARILLADOS DEL VALLE DEL CAUCA S.A. - E.S.P.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.83101500",
@@ -4554,7 +4576,8 @@
     "proveedor": {
       "id": "902085519",
       "nombre": "CONSTRUCIVILES INGENIERIA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.78101800",
@@ -4728,7 +4751,8 @@
     "proveedor": {
       "id": "901918657",
       "nombre": "DACAFE S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30101700",
@@ -4797,7 +4821,8 @@
     "proveedor": {
       "id": "900848198",
       "nombre": "INGENIERIA & DISEÑOS INTEGRALES S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80111701",
@@ -4901,7 +4926,8 @@
     "proveedor": {
       "id": "800201735",
       "nombre": "INDUSTRIAS DEL PACIFICO SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72103300",
@@ -5075,7 +5101,8 @@
     "proveedor": {
       "id": "830511640",
       "nombre": "CONGUADUA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80101601",
@@ -5109,7 +5136,8 @@
     "proveedor": {
       "id": "901529570",
       "nombre": "Mood Partners S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80141902",
@@ -5178,7 +5206,8 @@
     "proveedor": {
       "id": "901746856",
       "nombre": "O2 ingenieros sas",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72141701",
@@ -5282,7 +5311,8 @@
     "proveedor": {
       "id": "900344843",
       "nombre": "Kavantic SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.26121600",
@@ -5491,7 +5521,8 @@
     "proveedor": {
       "id": "900172681",
       "nombre": "QUANTUM E&D S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72141700",
@@ -5595,7 +5626,8 @@
     "proveedor": {
       "id": "800182554",
       "nombre": "Corporación para el Desarrollo Social y Cultural del Valle del Cauca - Corpovalle",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80101500",
@@ -5629,7 +5661,8 @@
     "proveedor": {
       "id": "900508464",
       "nombre": "Henet S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72101507",
@@ -5768,7 +5801,8 @@
     "proveedor": {
       "id": "900575015",
       "nombre": "H.D GROUP SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72141700",
@@ -6047,7 +6081,8 @@
     "proveedor": {
       "id": "901356794",
       "nombre": "JPD ASOCIADOS SAS BIC",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80161500",
@@ -6151,7 +6186,8 @@
     "proveedor": {
       "id": "901050639",
       "nombre": "INCO INTERVENTORIA Y CONSTRUCCION SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72153600",
@@ -6360,7 +6396,8 @@
     "proveedor": {
       "id": "9020635873",
       "nombre": "HUSTERTEK CONSTRUCTORA MODULAR & OBRA CIVIL S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Decreto 092 de 2017",
     "unspsc": "V1.72101500",
@@ -7269,7 +7306,8 @@
     "proveedor": {
       "id": "900359695",
       "nombre": "INNOVA PROYECTOS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.81101500",
@@ -7408,7 +7446,8 @@
     "proveedor": {
       "id": "901371459",
       "nombre": "GRUPO EMPRESARIAL DEL SUR SIGLO XXI S.A.S. E.S.P",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72141510",
@@ -7932,7 +7971,8 @@
     "proveedor": {
       "id": "900023618",
       "nombre": "CORPORACIÓN PARA EL DESARROLLO SOCIAL Y LA CALIDAD DE VIDA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.93131608",
@@ -8771,7 +8811,8 @@
     "proveedor": {
       "id": "900474697",
       "nombre": "MPA INGENIERIA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.80161500",
@@ -8910,7 +8951,7 @@
     "proveedor": {
       "clasificacion": "sin_declaracion_verificada",
       "id": "persona-213",
-      "nombre": "(UT) 8 COMISIÓN ARQUIDIOCESANA VIDA, JUSTICIA Y PAZ 2026-1",
+      "nombre": "Nombre reservado",
       "tipo": "otro"
     },
     "tipoContrato": "Decreto 092 de 2017",
@@ -9190,7 +9231,8 @@
     "proveedor": {
       "id": "901082744",
       "nombre": "MG INGENIERIA ESTRUCTURAL S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72121100",
@@ -9574,7 +9616,8 @@
     "proveedor": {
       "id": "900578726",
       "nombre": "FONDO MIXTO",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80141607",
@@ -9888,7 +9931,8 @@
     "proveedor": {
       "id": "810002311",
       "nombre": "DATA3000 S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80111701",
@@ -10202,7 +10246,8 @@
     "proveedor": {
       "id": "902050515",
       "nombre": "ORIUM SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80101505",
@@ -10481,7 +10526,8 @@
     "proveedor": {
       "id": "9008270116",
       "nombre": "Fundación Cumpliendo",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.93141500",
@@ -10515,7 +10561,8 @@
     "proveedor": {
       "id": "901621440",
       "nombre": "Corporación Nuestra Génesis",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Decreto 092 de 2017",
     "unspsc": "V1.78101802",
@@ -11284,7 +11331,8 @@
     "proveedor": {
       "id": "900132012",
       "nombre": "SCALA ASCENSORES SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72101506",
@@ -11458,7 +11506,8 @@
     "proveedor": {
       "id": "901591785",
       "nombre": "DAFEZA CONSTRUCCION E INGENIERIA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72121100",
@@ -12157,7 +12206,8 @@
     "proveedor": {
       "id": "901053135",
       "nombre": "L&M TRADERS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30111601",
@@ -12191,7 +12241,8 @@
     "proveedor": {
       "id": "900124929",
       "nombre": "FERRIOBRAS S.A.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30111601",
@@ -12400,7 +12451,8 @@
     "proveedor": {
       "id": "902058799",
       "nombre": "CONSIVIL - CONSULTORIA INTEGRAL EN GESTION EMPRESARIAL E INGENIERIA CIVIL S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.30111600",
@@ -12469,7 +12521,8 @@
     "proveedor": {
       "id": "900146137",
       "nombre": "EMPRESA DE SERVICIOS PUBLICOS DOMICILIARIOS ASEO PLUS PEREIRA S.A. E.S.P.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.76121500",
@@ -12923,7 +12976,8 @@
     "proveedor": {
       "id": "900340672",
       "nombre": "BOOM INDUSTRIAS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.95141700",
@@ -13062,7 +13116,8 @@
     "proveedor": {
       "id": "900441116",
       "nombre": "AUREA ARQUITECTURA E INGENIERIA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.81101500",
@@ -13166,7 +13221,8 @@
     "proveedor": {
       "id": "901450894",
       "nombre": "ICSSA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.81101500",
@@ -13305,7 +13361,8 @@
     "proveedor": {
       "id": "900894366",
       "nombre": "CORPORACION CONSTRUYENDO FUTUROS PARA UN SANO BIENESTAR",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.90111500",
@@ -13339,7 +13396,8 @@
     "proveedor": {
       "id": "901293527",
       "nombre": "GAV INGENIERIA Y CONSTRUCCION SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Decreto 092 de 2017",
     "unspsc": "V1.81101500",
@@ -13373,7 +13431,8 @@
     "proveedor": {
       "id": "901829561",
       "nombre": "DELTA CONSTRUCCIONES E INGENIERIA S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.81101500",
@@ -13547,7 +13606,8 @@
     "proveedor": {
       "id": "901329926",
       "nombre": "CORPORACION VIVA COLOMBIA SAC",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.90111501",
@@ -13721,7 +13781,8 @@
     "proveedor": {
       "id": "901126435",
       "nombre": "FUNDACION SOLIDARIOS EN ACCION NEIRA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72111007",
@@ -13860,7 +13921,8 @@
     "proveedor": {
       "id": "900426118",
       "nombre": "Ingenieria Sismica y Estructural SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80101600",
@@ -13999,7 +14061,8 @@
     "proveedor": {
       "id": "901841616",
       "nombre": "ANDRES MARIN MARMOLEJO-INGENIERIA S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80111600",
@@ -16833,7 +16896,8 @@
     "proveedor": {
       "id": "901494066",
       "nombre": "Inversiones Andrade Muñoz",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Arrendamiento de inmuebles",
     "unspsc": "V1.80131500",
@@ -18302,7 +18366,8 @@
     "proveedor": {
       "id": "800001520",
       "nombre": "APOSTADORES DE RISARALDA SOCIEDAD ANONIMA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.84121600",
@@ -18371,7 +18436,8 @@
     "proveedor": {
       "id": "901533359",
       "nombre": "Eco Edifica SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72102900",
@@ -18825,7 +18891,8 @@
     "proveedor": {
       "id": "901410444",
       "nombre": "CONSTRUTECQ SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30102012",
@@ -18929,7 +18996,8 @@
     "proveedor": {
       "id": "901657926",
       "nombre": "GRUPO EMPRESARIAL ACQUA S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Consultoría",
     "unspsc": "V1.81101500",
@@ -20468,7 +20536,8 @@
     "proveedor": {
       "id": "900394365",
       "nombre": "Obrar + Arq s.a.s.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72101500",
@@ -20572,7 +20641,8 @@
     "proveedor": {
       "id": "901659119",
       "nombre": "INVERSIONES Y CONSTRUCCIONES JD COLOMBIA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.81101500",
@@ -20676,7 +20746,8 @@
     "proveedor": {
       "id": "901849166",
       "nombre": "CONSTRUCTORA E2K S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.81101500",
@@ -21095,7 +21166,8 @@
     "proveedor": {
       "id": "901519601",
       "nombre": "MAXIMA CONSTRUCCIONES SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72102900",
@@ -21304,7 +21376,8 @@
     "proveedor": {
       "id": "901112254",
       "nombre": "WEKALL SAS BIC",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81112001",
@@ -21723,7 +21796,8 @@
     "proveedor": {
       "id": "821003584",
       "nombre": "FUNDACIÓN SANAM SERVICIOS DE SALUD NUTRICIÓN Y AMBIENTE",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.93131503",
@@ -21897,7 +21971,8 @@
     "proveedor": {
       "id": "900387686",
       "nombre": "INCODI",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72101500",
@@ -22036,7 +22111,8 @@
     "proveedor": {
       "id": "901869158",
       "nombre": "FUNMUNAYCO",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Decreto 092 de 2017",
     "unspsc": "V1.80111623",
@@ -22070,7 +22146,8 @@
     "proveedor": {
       "id": "900978245",
       "nombre": "FUNDACION RAFAEL FE Y ESPERANZA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Decreto 092 de 2017",
     "unspsc": "V1.93141500",
@@ -22139,7 +22216,8 @@
     "proveedor": {
       "id": "901082744",
       "nombre": "MG INGENIERIA ESTRUCTURAL S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81101500",
@@ -22208,7 +22286,8 @@
     "proveedor": {
       "id": "9020223904",
       "nombre": "Constructora del Eje Ingeniería y Proyectos S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72101507",
@@ -22277,7 +22356,8 @@
     "proveedor": {
       "id": "901670180",
       "nombre": "CONSTRUCCIONES E&V S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72141119",
@@ -22311,7 +22391,8 @@
     "proveedor": {
       "id": "900646125",
       "nombre": "DEMOLICIONES ATILA IMPLOSION S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72141510",
@@ -22345,7 +22426,8 @@
     "proveedor": {
       "id": "900848198",
       "nombre": "INGENIERIA & DISEÑOS INTEGRALES S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72101500",
@@ -22729,7 +22811,8 @@
     "proveedor": {
       "id": "900208439",
       "nombre": "REHIMAC S.A",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72101500",
@@ -23043,7 +23126,8 @@
     "proveedor": {
       "id": "901763712",
       "nombre": "M&C CONSTRUCCIONES Y SERVICIOS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.70151700",
@@ -23392,7 +23476,8 @@
     "proveedor": {
       "id": "901632217",
       "nombre": "CRISWILH INGENIEROS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72121100",
@@ -23426,7 +23511,8 @@
     "proveedor": {
       "id": "901419347",
       "nombre": "CORPOSINERGIA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.93131801",
@@ -23460,7 +23546,8 @@
     "proveedor": {
       "id": "901161324",
       "nombre": "INVERSIONES LITRUPE SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72102900",
@@ -23634,7 +23721,8 @@
     "proveedor": {
       "id": "901948108",
       "nombre": "FUNDACION PARA LA CONSERVACION DE LA CULTURA Y EL PATRIMONIO",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.50221100",
@@ -23738,7 +23826,8 @@
     "proveedor": {
       "id": "901699546",
       "nombre": "EDIFICANDO INGENIEROS S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72102900",
@@ -23807,7 +23896,8 @@
     "proveedor": {
       "id": "900621871",
       "nombre": "FERRETERIA BUCAROS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.31162800",
@@ -23981,7 +24071,8 @@
     "proveedor": {
       "id": "901682920",
       "nombre": "FUNDACION DE SERVICIOS Y SOLUCIONES INTEGRALES",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.84121802",
@@ -24225,7 +24316,8 @@
     "proveedor": {
       "id": "901846249",
       "nombre": "CENTRAL SERVICE CR S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72141701",
@@ -24294,7 +24386,8 @@
     "proveedor": {
       "id": "901030756",
       "nombre": "ACOTAR DISEÑO Y CONSTRUCCION SAS BIC",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80111600",
@@ -24398,7 +24491,8 @@
     "proveedor": {
       "id": "900124929",
       "nombre": "FERRIOBRAS S.A.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30111600",
@@ -24432,7 +24526,8 @@
     "proveedor": {
       "id": "901214754",
       "nombre": "SERVICIOS Y EMERGENCIAS COLOMBIA  S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81141601",
@@ -24711,7 +24806,8 @@
     "proveedor": {
       "id": "901670180",
       "nombre": "CONSTRUCCIONES E&V S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80111600",
@@ -24745,7 +24841,8 @@
     "proveedor": {
       "id": "900715316",
       "nombre": "QPM INGENIERIA INTEGRAL SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.50151500",
@@ -24779,7 +24876,8 @@
     "proveedor": {
       "id": "900715316",
       "nombre": "QPM INGENIERIA INTEGRAL SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.83112506",
@@ -24813,7 +24911,8 @@
     "proveedor": {
       "id": "901390813",
       "nombre": "PSI SOLUTIONS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72101507",
@@ -24847,7 +24946,8 @@
     "proveedor": {
       "id": "901390813",
       "nombre": "PSI SOLUTIONS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.83112506",
@@ -24881,7 +24981,8 @@
     "proveedor": {
       "id": "901301040",
       "nombre": "GG CM",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72141003",
@@ -24915,7 +25016,8 @@
     "proveedor": {
       "id": "901301040",
       "nombre": "GG CM",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72101507",
@@ -24949,7 +25051,8 @@
     "proveedor": {
       "id": "9019190305",
       "nombre": "FULLRECARGAS, CONSTRUCCIONES Y TECNOLOGIA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30151500",
@@ -25053,7 +25156,8 @@
     "proveedor": {
       "id": "901847597",
       "nombre": "JL Canteras y Maquinarias SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72141700",
@@ -25087,7 +25191,8 @@
     "proveedor": {
       "id": "900316103",
       "nombre": "EMPRESA DE SERVICIOS VARIOS LA VICTORIA ESP S.A.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.76121501",
@@ -25226,7 +25331,8 @@
     "proveedor": {
       "id": "901394235",
       "nombre": "OPERADOR LOGISTICO CIUDAD INTEGRAL SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.76111500",
@@ -25260,7 +25366,8 @@
     "proveedor": {
       "id": "811009788",
       "nombre": "DISTRACOM S.A.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.15101505",
@@ -25294,7 +25401,8 @@
     "proveedor": {
       "id": "900586163",
       "nombre": "Grupo G.O",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.90101502",
@@ -25328,7 +25436,8 @@
     "proveedor": {
       "id": "900586163",
       "nombre": "Grupo G.O",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.50221101",
@@ -25747,7 +25856,8 @@
     "proveedor": {
       "id": "900405318",
       "nombre": "GRUPO CONSULTOR GESTORES DE VIVIENDA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81101500",
@@ -25781,7 +25891,8 @@
     "proveedor": {
       "id": "901037375",
       "nombre": "FERCOM COMERCILAIZADORA Y FERRETERIA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30111601",
@@ -25815,7 +25926,8 @@
     "proveedor": {
       "id": "902085519",
       "nombre": "CONSTRUCIVILES INGENIERIA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.78101800",
@@ -25884,7 +25996,8 @@
     "proveedor": {
       "id": "901309852",
       "nombre": "INVERSORA MONTAR S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.81141601",
@@ -26093,7 +26206,8 @@
     "proveedor": {
       "id": "901956624",
       "nombre": "ITERAR SOLUCIONES SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81111800",
@@ -26127,7 +26241,8 @@
     "proveedor": {
       "id": "901060157",
       "nombre": "EL BODEGON MATERIALES PARA LA CONSTRUCCION SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.30151511",
@@ -26371,7 +26486,8 @@
     "proveedor": {
       "id": "900426118",
       "nombre": "Ingenieria Sismica y Estructural SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81101505",
@@ -26405,7 +26521,8 @@
     "proveedor": {
       "id": "901409317",
       "nombre": "TECH TRANSIT S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.43211500",
@@ -26439,7 +26556,8 @@
     "proveedor": {
       "id": "900448470",
       "nombre": "Hierros de Occidente Ferreterias S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30151514",
@@ -26473,7 +26591,8 @@
     "proveedor": {
       "id": "900038058",
       "nombre": "ASOCIACIÓN CAMINANDO HACIA EL FUTURO",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.93131602",
@@ -26507,7 +26626,8 @@
     "proveedor": {
       "id": "900321646",
       "nombre": "Fundación Halü Bienestar Humano",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80101505",
@@ -26541,7 +26661,8 @@
     "proveedor": {
       "id": "805003216",
       "nombre": "MUDEXITO LTDA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.78121502",
@@ -26575,7 +26696,8 @@
     "proveedor": {
       "id": "900340724",
       "nombre": "JARDINES DEL RENACER S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.48131500",
@@ -26609,7 +26731,8 @@
     "proveedor": {
       "id": "900030563",
       "nombre": "RENTABAÑOS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80131506",
@@ -26643,7 +26766,8 @@
     "proveedor": {
       "id": "902102818",
       "nombre": "QBX MANTENIMIENTO DISEÑO Y CONTRUCCION SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81141601",
@@ -26782,7 +26906,8 @@
     "proveedor": {
       "id": "800059823",
       "nombre": "GER",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.94131502",
@@ -26816,7 +26941,8 @@
     "proveedor": {
       "id": "900952473",
       "nombre": "Fundación de Paramédicos Búsqueda y Rescate SER-BYR",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.94131502",
@@ -26920,7 +27046,8 @@
     "proveedor": {
       "id": "900058406",
       "nombre": "UTAC Fundación Unidad Táctica de Colombia",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.94131502",
@@ -26989,7 +27116,8 @@
     "proveedor": {
       "id": "890803025",
       "nombre": "CAMACOL REGIONAL CALDAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.93151507",
@@ -27093,7 +27221,8 @@
     "proveedor": {
       "id": "900646125",
       "nombre": "DEMOLICIONES ATILA IMPLOSION S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72141510",
@@ -27127,7 +27256,8 @@
     "proveedor": {
       "id": "900927977",
       "nombre": "MANTESEP S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80131506",
@@ -27161,7 +27291,8 @@
     "proveedor": {
       "id": "901214754",
       "nombre": "SERVICIOS Y EMERGENCIAS COLOMBIA  S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72141510",
@@ -27195,7 +27326,8 @@
     "proveedor": {
       "id": "901401959",
       "nombre": "UNIVERSAL DE CUBRIMIENTOS E INGENIERIA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Compraventa",
     "unspsc": "V1.49121503",
@@ -27229,7 +27361,8 @@
     "proveedor": {
       "id": "816006359",
       "nombre": "CONSTRUYAMOS COLOMBIA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.90101600",
@@ -27893,7 +28026,8 @@
     "proveedor": {
       "id": "800001520",
       "nombre": "APOSTADORES DE RISARALDA SOCIEDAD ANONIMA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.84121600",
@@ -27997,7 +28131,8 @@
     "proveedor": {
       "id": "816006044",
       "nombre": "LA GRAN FERRETERIA S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.40141700",
@@ -28066,7 +28201,8 @@
     "proveedor": {
       "id": "900682256",
       "nombre": "CONSTRUCTORA USCATEGUI Y ASOCIADOS S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30111601",
@@ -28135,7 +28271,8 @@
     "proveedor": {
       "id": "901155513",
       "nombre": "COCONI HOTEL CAMPESTRE CENTRO DE CONVENCIONES Y EVENTOS DEL EJE CAFETERO RECREACION SALUD Y DEPORTE SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.90101802",
@@ -28169,7 +28306,8 @@
     "proveedor": {
       "id": "901749864",
       "nombre": "TRACTO DIESEL PEREIRA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.22101703",
@@ -28238,7 +28376,8 @@
     "proveedor": {
       "id": "9014778982",
       "nombre": "ACEROS GRICAR SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.93141500",
@@ -28972,7 +29111,8 @@
     "proveedor": {
       "id": "901147737",
       "nombre": "2 GROUP SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.78111800",
@@ -29216,7 +29356,8 @@
     "proveedor": {
       "id": "901668585",
       "nombre": "EASY SOLUCIONES INTEGRALES SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80111701",
@@ -29250,7 +29391,8 @@
     "proveedor": {
       "id": "901371459",
       "nombre": "GRUPO EMPRESARIAL DEL SUR SIGLO XXI S.A.S. E.S.P",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72121406",
@@ -29354,7 +29496,8 @@
     "proveedor": {
       "id": "891410635",
       "nombre": "CATERCOL S.A.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72141700",
@@ -29458,7 +29601,8 @@
     "proveedor": {
       "id": "900881190",
       "nombre": "CDC CONSTRUCCIONES Y PROYECTOS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72141510",
@@ -29492,7 +29636,8 @@
     "proveedor": {
       "id": "900316025",
       "nombre": "MOVITRAM SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.22101600",
@@ -29526,7 +29671,8 @@
     "proveedor": {
       "id": "800251731",
       "nombre": "MOVICON",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.22101600",
@@ -29560,7 +29706,8 @@
     "proveedor": {
       "id": "900150406",
       "nombre": "Gruas Pereira S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.22101600",
@@ -29629,7 +29776,8 @@
     "proveedor": {
       "id": "901847597",
       "nombre": "JL Canteras y Maquinarias SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.22101600",
@@ -29663,7 +29811,8 @@
     "proveedor": {
       "id": "901306958",
       "nombre": "ASOCIACION DE VOLQUETEROS DE RISARALDA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.22101600",
@@ -30502,7 +30651,8 @@
     "proveedor": {
       "id": "9020618370",
       "nombre": "CARPAJACK SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.90101602",
@@ -30641,7 +30791,8 @@
     "proveedor": {
       "id": "800242106",
       "nombre": "SODIMAC COLOMBIA S.A",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30151500",
@@ -30710,7 +30861,8 @@
     "proveedor": {
       "id": "816006044",
       "nombre": "LA GRAN FERRETERIA S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30151500",
@@ -30744,7 +30896,8 @@
     "proveedor": {
       "id": "900316025",
       "nombre": "MOVITRAM SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72141700",
@@ -30988,7 +31141,8 @@
     "proveedor": {
       "id": "901062772",
       "nombre": "KURVASS DEMARCACIÓN Y SEÑALIZACIÓN VIAL S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.82101501",
@@ -31267,7 +31421,8 @@
     "proveedor": {
       "id": "901613991",
       "nombre": "JAMG INGENIERIA S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.72141700",
@@ -31791,7 +31946,8 @@
     "proveedor": {
       "id": "900724561",
       "nombre": "COMERCIALIZADORA ORIKUA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Compraventa",
     "unspsc": "V1.30111600",
@@ -32035,7 +32191,8 @@
     "proveedor": {
       "id": "901169873",
       "nombre": "SDI SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.81101500",
@@ -32559,7 +32716,8 @@
     "proveedor": {
       "id": "901253737",
       "nombre": "Grupo Empresarial Mundial de Pinturas SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.22102000",
@@ -32628,7 +32786,8 @@
     "proveedor": {
       "id": "816005412",
       "nombre": "FUNDACION KAYROS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.93131800",
@@ -32697,7 +32856,8 @@
     "proveedor": {
       "id": "900651302",
       "nombre": "SERVICONSTRUCCION MANIZALES SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81101500",
@@ -32731,7 +32891,8 @@
     "proveedor": {
       "id": "900894366",
       "nombre": "CORPORACION CONSTRUYENDO FUTUROS PARA UN SANO BIENESTAR",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.90111501",
@@ -32800,7 +32961,8 @@
     "proveedor": {
       "id": "900168017",
       "nombre": "PILARIS GROUP SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80101600",
@@ -32834,7 +32996,8 @@
     "proveedor": {
       "id": "900474697",
       "nombre": "MPA INGENIERIA",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.80101600",
@@ -32973,7 +33136,8 @@
     "proveedor": {
       "id": "900569626",
       "nombre": "ESTIRPE NEGOCIOS INMOBILIARIOS SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Arrendamiento de muebles",
     "unspsc": "V1.80131502",
@@ -33182,7 +33346,8 @@
     "proveedor": {
       "id": "900614480",
       "nombre": "UNIITY S.A.S",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.80111600",
@@ -33321,7 +33486,8 @@
     "proveedor": {
       "id": "900202753",
       "nombre": "CORPORACION SOCIAL PARA UNA VIDA MEJOR",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.93131608",
@@ -33425,7 +33591,8 @@
     "proveedor": {
       "id": "900047440",
       "nombre": "SESPA UNIVERSAL ESP",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.76121501",
@@ -33564,7 +33731,8 @@
     "proveedor": {
       "id": "816001609",
       "nombre": "SERVICIUDAD ESP",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80111501",
@@ -33668,7 +33836,8 @@
     "proveedor": {
       "id": "900448470",
       "nombre": "Hierros de Occidente Ferreterias S.A.S.",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.30151514",
@@ -33702,7 +33871,8 @@
     "proveedor": {
       "id": "901706982",
       "nombre": "INVERSIONES RAVA SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Suministros",
     "unspsc": "V1.31162800",
@@ -33946,7 +34116,8 @@
     "proveedor": {
       "id": "901519736",
       "nombre": "LOPEZ CONSTRUYE SAS",
-      "tipo": "juridica"
+      "tipo": "juridica",
+      "tipoDocumento": "NIT"
     },
     "tipoContrato": "Obra",
     "unspsc": "V1.72101500",
