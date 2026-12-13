@@ -54,3 +54,39 @@ test("conserva espacios para el expediente ausente y omite documentos usados com
   expect(texto).not.toContain("12.345");
   expect(texto).not.toContain("example.org");
 });
+
+test.each([
+  ["C.C. 12.345.678", "C.C. [número omitido]"],
+  ["Cédula (12.345.678)", "Cédula ([número omitido])"],
+  ["cc 12 345 678", "cc [número omitido]"],
+  ["Documento ١٢٣٤٥", "Documento [número omitido]"],
+  ["１２,３/４(５)", "[número omitido])"],
+  ["12\u00a0345", "[número omitido]"],
+  [
+    "La factura del expediente CO1.PCCNTR.1234567 está pendiente.",
+    "La factura del expediente CO1.PCCNTR.1234567 está pendiente.",
+  ],
+  ["2026-12-13 y 13/12/2026", "2026-12-13 y 13/12/2026"],
+])("protege el hecho completo: %s", (hecho, esperado) => {
+  expect(redactarSolicitud({ hecho })).toContain(
+    `Hecho que deseo revisar: ${esperado}\n`,
+  );
+});
+
+test("respeta las referencias enlazadas y deja en blanco el destinatario que contiene un documento", () => {
+  const contrato = {
+    id: "EXP-123456",
+    url: "https://www.contratos.gov.co/?noticeUID=PROC-87654321",
+    entidad: "C.C. 12.345.678",
+  };
+  const texto = redactarSolicitud(
+    { hecho: "EXP-123456 fue publicado en PROC-87654321." },
+    contrato,
+  );
+  expect(texto.split("\n")[0]).toBe(
+    "A la entidad contratante: ________________",
+  );
+  expect(texto).toContain("EXP-123456 fue publicado en PROC-87654321.");
+  expect(texto).toContain(contrato.url);
+  expect(texto).not.toContain("12.345.678");
+});

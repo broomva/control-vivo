@@ -3,6 +3,7 @@ import { RutasControl } from "@/components/rutas-control";
 import { type ContratoSecop, enlacePublico } from "@/lib/atlas/sismo";
 import { formatearCop, formatearFecha } from "@/lib/formato";
 import type { AlertaFila } from "@/lib/lecturas";
+import { textoSinDocumentos } from "@/lib/rutas-control";
 import { CONDICIONES, codigoConocido } from "@/lib/vista";
 import { nombreVisible } from "./indicadores";
 
@@ -60,23 +61,6 @@ function mensajeParaSolicitud(mensaje: string) {
           frase,
         ),
     )
-    .map((frase) => {
-      // Las fechas y los montos con unidad delimitan los fragmentos que se revisan.
-      const partes = frase.split(
-        /(\b\d{4}-\d{2}-\d{2}\b|\b\d{2}\/\d{2}\/\d{4}\b|(?:\$|\bCOP\s+)\s*\d+(?:[.,]\d+)*|\b\d+(?:[.,]\d+)*\s*(?:pesos|COP)\b)/gi,
-      );
-      return partes
-        .map((parte, i) =>
-          i % 2
-            ? parte
-            : parte.replace(
-                /((?:c[ée]dula|documento|identificaci[óo]n|\bNIT\b|\bC\.?\s*C\.?)\D{0,24})\d+(?:[. -]\d+)*|\d(?:[. -]*\d){5,}/gi,
-                (_, etiqueta: string | undefined) =>
-                  `${etiqueta ?? ""}[número omitido]`,
-              ),
-        )
-        .join("");
-    })
     .join(" ")
     .trim();
 }
@@ -109,7 +93,10 @@ export function solicitudDeMesa(
     );
   return {
     codigo,
-    hecho: `${reproduccion ? "En la simulación" : "Registro de la Mesa"}: ${hechos.join(" ") || "se registró una alerta para revisión."}`,
+    hecho: textoSinDocumentos(
+      `${reproduccion ? "En la simulación" : "Registro de la Mesa"}: ${hechos.join(" ") || "se registró una alerta para revisión."}`,
+      contrato,
+    ),
     contrato: contrato && {
       id: contrato.id,
       entidad: contrato.entidad.nombre,
@@ -149,7 +136,7 @@ function Fila({
               "Proveedor sin nombre publicado"}
           </h3>
         )}
-        <p className="text-[15px]">{motivo}</p>
+        <p className="text-[15px]">{textoSinDocumentos(motivo, contrato)}</p>
         <RutasControl {...solicitudDeMesa(alerta, contrato, reproduccion)} />
         {contrato && (
           <p className="text-[13px] text-tinta-suave">

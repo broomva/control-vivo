@@ -131,3 +131,33 @@ test("la solicitud conserva las fechas y oculta solo el número de documento", (
   );
   expect(texto).not.toContain("12.345.678");
 });
+
+test("sin contrato enlazado la Mesa conserva el expediente público y oculta el documento en pantalla y en la solicitud", () => {
+  const mensaje =
+    "La factura del expediente CO1.PCCNTR.1234567 está pendiente. C.C. 12.345.678.";
+  const alerta = {
+    id: "fila",
+    codigo: "AGENTE_NOTA",
+    mensaje,
+    datos: {},
+    creadoEn: "2026-12-13",
+    actionId: "agente.nota",
+    nivel: "aviso",
+    estado: "abierta",
+  } as const;
+  const html = renderToStaticMarkup(
+    <AlertasPorOrigen
+      alertas={[alerta]}
+      expedientes={new Map()}
+      contratos={[]}
+    />,
+  );
+  const props = solicitudDeMesa(alerta, undefined, false);
+  for (const salida of [html, redactarSolicitud(props)]) {
+    expect(salida).toContain(
+      "La factura del expediente CO1.PCCNTR.1234567 está pendiente.",
+    );
+    expect(salida).toContain("C.C. [número omitido]");
+    expect(salida).not.toContain("12.345.678");
+  }
+});

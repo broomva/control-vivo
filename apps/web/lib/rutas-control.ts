@@ -124,16 +124,54 @@ export interface ContratoSolicitud {
   url?: string;
 }
 
+const OMITIDO = "[número omitido]";
+
+export function textoSinDocumentos(
+  texto: string,
+  contrato?: Pick<ContratoSolicitud, "id" | "url">,
+) {
+  const url = enlacePublico(contrato?.url ?? "");
+  const referencias = [
+    contrato?.id,
+    url && new URL(url).searchParams.get("noticeUID"),
+  ];
+  const protegidos = [
+    String.raw`\bCO1\.[A-Z]{2,12}\.\d+\b`,
+    String.raw`\b(?:\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})\b`,
+  ];
+  for (const referencia of referencias) {
+    if (referencia)
+      protegidos.push(
+        `(?<![\\p{L}\\p{Nd}_])${referencia.normalize("NFKC").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{Nd}_])`,
+      );
+  }
+  const fragmentos = texto
+    .normalize("NFKC")
+    .split(new RegExp(`(${protegidos.join("|")})`, "gu"));
+  return fragmentos
+    .map((parte, indice) =>
+      indice % 2
+        ? parte
+        : parte.replace(/\p{Nd}(?:[.,/ ()\u00a0-]*\p{Nd}){4,}/gu, OMITIDO),
+    )
+    .join("");
+}
+
 export function redactarSolicitud(
   alerta: { hecho: string },
   contrato?: ContratoSolicitud,
 ) {
-  const entidad = contrato?.entidad.trim();
+  const entidad = textoSinDocumentos(contrato?.entidad.trim() ?? "", contrato);
+  const referencia = textoSinDocumentos(contrato?.id ?? "", contrato);
+  const enlace = textoSinDocumentos(
+    enlacePublico(contrato?.url ?? "") ?? "",
+    contrato,
+  );
   return [
-    `A la entidad contratante: ${entidad && !/^[\d.\s-]+$/.test(entidad) ? entidad : "________________"}`,
+    `A la entidad contratante: ${entidad && !entidad.includes(OMITIDO) && !/^[\d.\s-]+$/.test(entidad) ? entidad : "________________"}`,
     "Asunto: Derecho de petición de documentos",
-    `Contrato: ${contrato?.id || "________________"}\nEnlace SECOP: ${enlacePublico(contrato?.url ?? "") ?? "________________"}`,
-    `Hecho que deseo revisar: ${alerta.hecho}`,
+    `Contrato: ${referencia || "________________"}\nEnlace SECOP: ${enlace && !enlace.includes(OMITIDO) ? enlace : "________________"}`,
+    `Hecho que deseo revisar: ${textoSinDocumentos(alerta.hecho, contrato)}`,
     "Solicito copia de las cotizaciones, los anexos escaneados y los informes de supervisión que reposen en el expediente y permitan revisar este hecho.",
     "De acuerdo con el artículo 14 de la Ley 1755 de 2015, el término general para responder esta petición de documentos es de 10 días hábiles siguientes a su recepción.",
     "Nombre: ________________\nContacto para recibir la respuesta: ________________",
