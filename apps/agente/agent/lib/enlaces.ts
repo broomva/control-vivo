@@ -22,7 +22,13 @@ export type VistaPublica =
 export interface ParametrosEnlacePublico {
   /** Identificador del aportante para constancia, seguimiento o filtro en `/`. */
   actorId?: string;
-  /** Código o id de rubro para filtro contextual en `/`. */
+  /**
+   * Slug del nombre público del rubro para `?rubro=<clave>` en `/` (ej.
+   * `agua-y-saneamiento`, `alimentacion`, `salud`, `alojamiento-temporal`,
+   * `ayuda-humanitaria-no-alimentaria`, `remocion-de-escombros-y-demoliciones`,
+   * `servicios-publicos-y-energia`, `vias-y-transporte`, `educacion`,
+   * `logistica-y-operacion`, `reserva`). Nunca se emite un código de rubro.
+   */
   rubro?: string;
   /** Estado del dinero o ejecución para filtro contextual en `/`. */
   estado?: string;
@@ -39,6 +45,7 @@ export const PARAMETROS_VISTA_INICIO = {
 } as const;
 
 const SEGMENTO_SEGURO = /^[a-zA-Z0-9._-]{1,120}$/;
+const SLUG_RUBRO_PUBLICO = /^[a-z]+(?:-[a-z]+)*$/;
 
 function limpiarParametroPublico(
   valor: string | null | undefined,
@@ -48,6 +55,21 @@ function limpiarParametroPublico(
     return undefined;
   }
   return SEGMENTO_SEGURO.test(limpio) ? limpio : undefined;
+}
+
+/**
+ * Solo acepta slugs del nombre público del rubro en minúsculas con guiones;
+ * rechaza códigos internos de rubro (como `AGU-01` o cualquier cadena con
+ * dígitos o mayúsculas) para no emitirlos nunca en enlaces públicos.
+ */
+function limpiarClaveRubro(
+  valor: string | null | undefined,
+): string | undefined {
+  const limpio = valor?.trim();
+  if (!limpio || limpio.length > 120) {
+    return undefined;
+  }
+  return SLUG_RUBRO_PUBLICO.test(limpio) ? limpio : undefined;
 }
 
 export function enlacePublico(
@@ -61,7 +83,7 @@ export function enlacePublico(
     case "inicio": {
       const consulta = new URLSearchParams();
       const actorId = limpiarParametroPublico(params.actorId);
-      const rubro = limpiarParametroPublico(params.rubro);
+      const rubro = limpiarClaveRubro(params.rubro);
       const estado = limpiarParametroPublico(params.estado);
       if (actorId) consulta.set(PARAMETROS_VISTA_INICIO.actorId, actorId);
       if (rubro) consulta.set(PARAMETROS_VISTA_INICIO.rubro, rubro);

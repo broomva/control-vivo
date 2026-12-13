@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHmac, randomBytes } from "node:crypto";
 import { ROLES } from "@control-vivo/ontology";
-import { GET as getAlertas } from "../../../../app/api/lecturas/alertas/route";
-import { usarResolvedorSesionEnPruebas } from "../../../../app/api/lecturas/compartido";
+import { GET as getAlertas } from "../../../../apps/web/app/api/lecturas/alertas/route";
+import { usarResolvedorSesionEnPruebas } from "../../../../apps/web/app/api/lecturas/compartido";
 import {
   type LeerSesionReal,
   sesionDesdeCabeceras,
-} from "../../../../lib/sesion";
+} from "../../../../apps/web/lib/sesion";
 import { conLectura } from "../db";
 import { ejecutar } from "../ejecutor";
 import { verificarEspina } from "../espina";

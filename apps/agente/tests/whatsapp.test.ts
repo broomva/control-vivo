@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { createHmac, randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
 import { leerAtlasPublico } from "../agent/lib/atlas-publico";
 import {
   enlaceMesa,
@@ -423,11 +421,15 @@ describe("Parte 2 y Class A2: control de acceso por rol, Atlas público y constr
     expect(
       enlacePublico(
         "inicio",
-        { actorId: "act-1", rubro: "AGU-01", estado: "pagada" },
+        { actorId: "act-1", rubro: "agua-y-saneamiento", estado: "pagada" },
         env,
       ),
     ).toBe(
-      `https://control-vivo.example/?${PARAMETROS_VISTA_INICIO.actorId}=act-1&${PARAMETROS_VISTA_INICIO.rubro}=AGU-01&${PARAMETROS_VISTA_INICIO.estado}=pagada`,
+      `https://control-vivo.example/?${PARAMETROS_VISTA_INICIO.actorId}=act-1&${PARAMETROS_VISTA_INICIO.rubro}=agua-y-saneamiento&${PARAMETROS_VISTA_INICIO.estado}=pagada`,
+    );
+    // Nunca emite códigos internos de rubro (como AGU-01) en enlaces públicos
+    expect(enlacePublico("inicio", { rubro: "AGU-01" }, env)).toBe(
+      "https://control-vivo.example/",
     );
     expect(enlacePublico("constancia", { actorId: "act-1" }, env)).toBe(
       "https://control-vivo.example/constancia/act-1",
@@ -657,11 +659,18 @@ describe("Class B: admisión y cierre durable vía kernel, exclusión de AGENTE_
   });
 });
 
-// Hallazgo 7: en CI, si falta `eve` en agente/node_modules, las pruebas de
+// Hallazgo 7: en CI, si falta `eve` en el workspace, las pruebas de
 // integración DEBEN FALLAR (nunca omitirse en silencio con describe.if).
-const TIENE_EVE_INSTALADO = existsSync(
-  resolve(import.meta.dir, "../node_modules/eve/package.json"),
-);
+function detectarEveInstalado(): boolean {
+  try {
+    import.meta.resolve("eve/package.json");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const TIENE_EVE_INSTALADO = detectarEveInstalado();
 
 function exigirEveEnIntegracion(): boolean {
   if (TIENE_EVE_INSTALADO) {
@@ -669,7 +678,7 @@ function exigirEveEnIntegracion(): boolean {
   }
   if (process.env.CI) {
     throw new Error(
-      "Dependencia 'eve' ausente en agente/node_modules durante CI; las pruebas de integración no pueden omitirse.",
+      "Dependencia 'eve' ausente en el workspace durante CI; las pruebas de integración no pueden omitirse.",
     );
   }
   return false;
