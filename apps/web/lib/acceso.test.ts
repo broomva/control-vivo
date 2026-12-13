@@ -250,11 +250,16 @@ test("Google vincula únicamente el correo verificado y conserva el rol existent
     alg: "RS256",
     use: "sig",
   };
-  const red = spyOn(globalThis, "fetch").mockImplementation(async (url) => {
-    if (String(url) !== "https://www.googleapis.com/oauth2/v3/certs")
-      throw new Error("URL inesperada");
-    return Response.json({ keys: [jwk] });
-  });
+  const red = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async (url: RequestInfo | URL) => {
+        if (String(url) !== "https://www.googleapis.com/oauth2/v3/certs")
+          throw new Error("URL inesperada");
+        return Response.json({ keys: [jwk] });
+      },
+      { preconnect: fetch.preconnect },
+    ),
+  );
   try {
     process.env.GOOGLE_CLIENT_ID = "control-vivo-test";
     process.env.GOOGLE_CLIENT_SECRET = "prueba-local";
