@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import { InsigniaDecision } from "@/components/nivel";
 import { Refrescar } from "@/components/refrescar";
 import { formatearFecha } from "@/lib/formato";
 import { leerEspina } from "@/lib/lecturas";
 import { sesionMesa } from "@/lib/mesa";
+
+export const metadata: Metadata = {
+  title: "Espina de eventos · Mesa de Control · Control Vivo",
+};
 
 export default async function EspinaPagina() {
   const sesion = await sesionMesa();
