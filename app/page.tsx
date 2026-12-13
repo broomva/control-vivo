@@ -1,4 +1,3 @@
-import { leerTablero } from "@control-vivo/kernel";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Ciudadana } from "@/components/atlas/ciudadana";
@@ -14,13 +13,11 @@ import {
   Filtros,
   PorRubro,
 } from "@/components/vista/vista";
-import { leerAportantes } from "@/lib/constancia";
 import {
   formatearCop,
   formatearFecha,
   formatearPorcentaje,
 } from "@/lib/formato";
-import { leerResumenPublico } from "@/lib/lecturas";
 import { WORKSPACE_DEMO } from "@/lib/sesion";
 import { enlaceVista, leerVistaCiudadana } from "@/lib/vista";
 
@@ -32,12 +29,12 @@ import { enlaceVista, leerVistaCiudadana } from "@/lib/vista";
  */
 export default async function VistaCiudadana({ searchParams }: PageProps<"/">) {
   await connection();
-  const [tablero, resumen, aportantes, datos] = await Promise.all([
-    leerTablero(WORKSPACE_DEMO),
-    leerResumenPublico(WORKSPACE_DEMO),
-    leerAportantes(WORKSPACE_DEMO),
-    searchParams.then((p) => leerVistaCiudadana(WORKSPACE_DEMO, p)),
-  ]);
+  // Una sola lectura, en una sola instantánea: el total del encabezado, los
+  // cupos, los aportantes y la vista filtrada son del mismo momento.
+  const datos = await leerVistaCiudadana(WORKSPACE_DEMO, await searchParams);
+  const tablero = datos?.tablero;
+  const resumen = datos?.resumen;
+  const aportantes = datos?.vista.opciones.aportantes ?? [];
   const filtrado = Boolean(
     datos &&
       (datos.seleccion.aportante ||
@@ -58,7 +55,7 @@ export default async function VistaCiudadana({ searchParams }: PageProps<"/">) {
     [];
   return (
     <Ciudadana>
-      {!tablero ? (
+      {!tablero || !resumen ? (
         <p className="text-tinta-suave">Aún no hay una emergencia publicada.</p>
       ) : (
         <>

@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import {
   conLectura,
+  conTransaccion,
   ejecutar,
   listarActores,
   listarAsignaciones,
@@ -30,7 +31,16 @@ import {
 } from "../../packages/kernel/src/pruebas";
 import { correrEscenario } from "../../scripts/demo/escenario";
 import { WORKSPACE_DEMO } from "../sesion";
-import { enlaceVista, leerVistaCiudadana, type VistaCiudadana } from ".";
+import {
+  CONDICIONES,
+  enlaceVista,
+  hechoDe,
+  leerVistaCiudadana,
+  OBJETOS,
+  REGLA_NO_CATALOGADA,
+  reglaDe,
+  type VistaCiudadana,
+} from ".";
 
 const RAIZ = join(import.meta.dir, "../..");
 let base: BaseDePrueba;
@@ -185,12 +195,24 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
     expect(raro.avisos).toHaveLength(3);
   });
 
-  test("compra: se abre la pedida, si está en la selección", async () => {
+  test("compra: se abre la pedida, también con el id en mayúsculas, y explica «a nombre de»", async () => {
     const asignaciones = await listarAsignaciones(WORKSPACE_DEMO);
     const viva = asignaciones.find((a) => a.estado !== "anulada");
-    const d = await vista({ compra: viva?.asignacionId ?? "" });
-    expect(d.seleccion.compra).toBe(viva?.asignacionId ?? null);
-    expect(html(d)).toContain("<details open");
+    const id = viva?.asignacionId ?? "";
+    for (const pedida of [id, id.toUpperCase()]) {
+      const d = await vista({ compra: pedida });
+      expect(d.seleccion.compra).toBe(id);
+      expect(d.avisos).toEqual([]);
+      expect(html(d)).toContain("<details open");
+      // Sin aportante elegido, la compra abierta igual explica la atribución.
+      expect(d.significa.some((t) => t.includes("fondo común"))).toBe(true);
+    }
+  });
+
+  test("una sola lectura: el total del encabezado y el de la vista vienen de la misma instantánea", async () => {
+    const d = await vista({});
+    expect(d.tablero.totalComprometidoCop).toBe(d.vista.fondo.comprometidoCop);
+    expect(d.tablero.alertasAbiertas).toBe(d.vista.alertas.length);
   });
 
   test("ningún documento, mensaje guardado ni texto libre llega al HTML", async () => {
@@ -238,6 +260,87 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
       for (const m of municipios) {
         if (m.includes("(demo)")) expect(h.includes(m)).toBe(false);
       }
+    }
+  });
+
+  test("cada código conocido, con cada acción y cada decisión, dice lo que se registró", () => {
+    const decisiones = [
+      ["bloqueado", /^Se detuvo /],
+      ["revision", / quedó en revisión: /],
+      ["permitido", / se registró con /],
+    ] as const;
+    const acciones = [...Object.keys(OBJETOS), null, "accion.desconocida"];
+    for (const codigo of Object.keys(CONDICIONES)) {
+      for (const accion of acciones) {
+        for (const [decision, forma] of decisiones) {
+          for (const nivel of ["bloqueo", "revision", "aviso"] as const) {
+            const hecho = hechoDe({ codigo, accion, decision, nivel });
+            expect([codigo, accion, decision, forma.test(hecho)]).toEqual([
+              codigo,
+              accion,
+              decision,
+              true,
+            ]);
+            expect(hecho.endsWith(`${CONDICIONES[codigo]}.`)).toBe(true);
+            // Nunca otra decisión que la registrada.
+            if (decision !== "bloqueado") expect(hecho).not.toMatch(/detuvo/);
+            if (decision !== "revision")
+              expect(hecho).not.toMatch(/quedó en revisión/);
+          }
+        }
+      }
+      expect(reglaDe(codigo)).toBe(codigo);
+    }
+    // Lo que la revisión encontró: ya no se afirma una factura donde no la hay.
+    expect(
+      hechoDe({
+        codigo: "PROVEEDOR_SIN_PRECALIFICAR",
+        accion: "asignacion.aprobar",
+        decision: "bloqueado",
+        nivel: "bloqueo",
+      }),
+    ).toBe(
+      "Se detuvo la aprobación de una compra: el proveedor no estaba precalificado.",
+    );
+    expect(
+      hechoDe({
+        codigo: "SOBRECOSTO",
+        accion: "asignacion.crear",
+        decision: "bloqueado",
+        nivel: "bloqueo",
+      }),
+    ).toBe(
+      "Se detuvo una asignación: el precio unitario superaba varias veces la mediana de referencia.",
+    );
+  });
+
+  test("un código guardado que no está en el catálogo no se publica", async () => {
+    const codigo = "LEGADO_SECRETO_Q7";
+    const mensaje = "Mensaje legado que no se publica";
+    await conTransaccion(async (tx) => {
+      await tx.query(
+        `insert into alertas (workspace_id, nivel, codigo, mensaje)
+         values ($1, 'revision', $2, $3)`,
+        [WORKSPACE_DEMO, codigo, mensaje],
+      );
+      return { confirmar: true, valor: undefined };
+    });
+    expect(reglaDe(codigo)).toBe(REGLA_NO_CATALOGADA);
+    const selecciones: Record<string, string>[] = [
+      {},
+      { estado: "en-revision" },
+    ];
+    for (const parametros of selecciones) {
+      const d = await vista(parametros);
+      const legado = d.alertas.find((a) => a.regla === REGLA_NO_CATALOGADA);
+      expect(legado?.hecho).toBe(
+        "Una operación quedó en revisión por una regla.",
+      );
+      const h = html(d);
+      expect(h).toContain(REGLA_NO_CATALOGADA);
+      expect(h).not.toContain(codigo);
+      expect(h).not.toContain(mensaje);
+      expect(JSON.stringify(d.alertas)).not.toContain(codigo);
     }
   });
 

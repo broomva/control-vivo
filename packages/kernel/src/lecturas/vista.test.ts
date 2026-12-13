@@ -6,6 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { digitoVerificacionNit, type Rol } from "@control-vivo/ontology";
+import { usarPausaDeInstantaneaEnPruebas } from "../db";
 import { conTransaccion, ejecutar } from "../index";
 import {
   type BaseDePrueba,
@@ -14,7 +15,12 @@ import {
 } from "../pruebas";
 import { totalesFacturados } from "./facturado";
 import { flujoDelFondo } from "./flujo";
-import { ETAPAS_VISTA, leerVistaPublica, type VistaPublica } from "./vista";
+import {
+  ETAPAS_VISTA,
+  leerPaginaPublica,
+  leerVistaPublica,
+  type VistaPublica,
+} from "./vista";
 
 let base: BaseDePrueba;
 const espera = 60_000;
@@ -53,6 +59,7 @@ let ws: string;
 let gobernacion: string;
 let donante: string;
 const ids = { a1: "", a2: "", a3: "" };
+let facturaRetenida = "";
 
 async function leer(filtro = {}): Promise<VistaPublica> {
   const v = await leerVistaPublica(ws, filtro);
@@ -207,7 +214,22 @@ beforeAll(async () => {
   ids.a2 = await asignar(donante, alojamiento, persona, "20000000");
   // A3: factura parecida a la de A1 (mismo emisor e importe): retenida.
   ids.a3 = await asignar(gobernacion, agua, aguas, "30000000");
-  expect((await factura(ids.a3, "FV-2", "b")).decision).toBe("revision");
+  const retenida = await factura(ids.a3, "FV-2", "b");
+  expect(retenida.decision).toBe("revision");
+  facturaRetenida = (retenida.datos as { facturaId: string }).facturaId;
+  // Dos pagos de la factura retenida, detenidos (FACTURA_NO_LIBERADA): uno
+  // con un `asignacionId` ajeno en el pedido, otro con el id en mayúsculas.
+  // Los dos tocan A3, la compra dueña de la factura.
+  for (const payload of [
+    { facturaId: facturaRetenida, asignacionId: ids.a2 },
+    { facturaId: facturaRetenida.toUpperCase() },
+  ]) {
+    const pago = await ejecutarAccion(ws, "pago.girar", payload, "aprobador");
+    expect([pago.decision, pago.alertas.map((a) => a.codigo)]).toEqual([
+      "bloqueado",
+      ["FACTURA_NO_LIBERADA"],
+    ]);
+  }
   // Un intento que el cupo detiene: no mueve dinero, deja un bloqueo.
   const bloqueado = await ejecutarAccion(
     ws,
@@ -234,6 +256,8 @@ afterAll(async () => {
 const TODAS = [
   "CUPO_EXCEDIDO",
   "ENTREGA_PARCIAL",
+  "FACTURA_NO_LIBERADA",
+  "FACTURA_NO_LIBERADA",
   "FACTURA_PARECIDA",
   "PROVEEDOR_ACTIVIDAD_AJENA",
 ];
@@ -268,7 +292,7 @@ describe("leerVistaPublica", () => {
         bloqueado: "0",
       },
       enEstadoCop: null,
-      alertas: { bloqueo: 1, revision: 2, aviso: 1 },
+      alertas: { bloqueo: 3, revision: 2, aviso: 1 },
     });
     // Cada peso en una sola etapa.
     expect(suma(Object.values(v.seleccion.etapas))).toBe("80000000");
@@ -355,6 +379,8 @@ describe("leerVistaPublica", () => {
     expect(codigos(v)).toEqual([
       "CUPO_EXCEDIDO",
       "ENTREGA_PARCIAL",
+      "FACTURA_NO_LIBERADA",
+      "FACTURA_NO_LIBERADA",
       "FACTURA_PARECIDA",
     ]);
   });
@@ -380,12 +406,20 @@ describe("leerVistaPublica", () => {
     const revision = await leer({ estado: "en-revision" });
     expect(compras(revision)).toEqual([ids.a3]);
     expect(revision.seleccion.enEstadoCop).toBe("30000000");
-    expect(codigos(revision)).toEqual(["FACTURA_PARECIDA"]);
+    expect(codigos(revision)).toEqual([
+      "FACTURA_NO_LIBERADA",
+      "FACTURA_NO_LIBERADA",
+      "FACTURA_PARECIDA",
+    ]);
 
     const bloqueado = await leer({ estado: "bloqueado" });
     expect(bloqueado.seleccion.compras).toBe(0);
     expect(bloqueado.seleccion.enEstadoCop).toBe("0");
-    expect(codigos(bloqueado)).toEqual(["CUPO_EXCEDIDO"]);
+    expect(codigos(bloqueado)).toEqual([
+      "CUPO_EXCEDIDO",
+      "FACTURA_NO_LIBERADA",
+      "FACTURA_NO_LIBERADA",
+    ]);
 
     const recibido = await leer({ estado: "recibido" });
     expect(compras(recibido)).toEqual([ids.a1]);
@@ -406,6 +440,65 @@ describe("leerVistaPublica", () => {
     });
     expect(compras(tres)).toEqual([ids.a1]);
     expect(tres.seleccion.enEstadoCop).toBe("10000000");
+  });
+
+  test("un pago detenido toca la compra dueña de su factura, aunque el pedido nombre otra o use mayúsculas", async () => {
+    const v = await leer();
+    const pagos = v.alertas.filter((a) => a.codigo === "FACTURA_NO_LIBERADA");
+    expect(
+      pagos.map((a) => [a.compraId, a.rubroCodigo, a.accion, a.decision]),
+    ).toEqual([
+      [ids.a3, "AGUA", "pago.girar", "bloqueado"],
+      [ids.a3, "AGUA", "pago.girar", "bloqueado"],
+    ]);
+    // La compra ajena (A2, sin facturas) no las muestra; su rubro tampoco.
+    const alojamiento = await leer({ rubro: "ALOJAMIENTO" });
+    expect(codigos(alojamiento)).not.toContain("FACTURA_NO_LIBERADA");
+    expect(v.compras.find((c) => c.compraId === ids.a2)?.facturas).toEqual([]);
+  });
+
+  test("una sola instantánea: el total del encabezado y el de la vista no se separan con una escritura a mitad", async () => {
+    const otro = await accion(
+      ws,
+      "actor.registrar",
+      {
+        nombre: "Cooperante a Mitad",
+        tipo: "cooperante",
+        nit: nit("900777888"),
+      },
+      "coordinador",
+    );
+    let escrito = false;
+    usarPausaDeInstantaneaEnPruebas(async (consultas) => {
+      // Después de la primera consulta (el tablero ya leyó el total), otra
+      // conexión compromete un peso más.
+      if (consultas === 1 && !escrito) {
+        escrito = true;
+        await accion(
+          ws,
+          "presupuesto.comprometer",
+          { actorId: otro.actorId, montoCop: "1", soporte: "Un peso a mitad" },
+          "coordinador",
+        );
+      }
+    });
+    try {
+      const pagina = await leerPaginaPublica(ws);
+      expect(escrito).toBe(true);
+      expect(pagina?.tablero.totalComprometidoCop).toBe("100000000");
+      expect(pagina?.vista.fondo.comprometidoCop).toBe("100000000");
+      expect(pagina?.vista.opciones.aportantes.map((a) => a.nombre)).toEqual([
+        "Gobernación de la Colina",
+      ]);
+    } finally {
+      usarPausaDeInstantaneaEnPruebas();
+    }
+    // Fuera de esa instantánea, el peso sí está: las dos cifras lo ven juntas.
+    const despues = await leerPaginaPublica(ws);
+    expect([
+      despues?.tablero.totalComprometidoCop,
+      despues?.vista.fondo.comprometidoCop,
+    ]).toEqual(["100000001", "100000001"]);
   });
 
   test("rubro o estado desconocidos se ignoran y se dicen", async () => {

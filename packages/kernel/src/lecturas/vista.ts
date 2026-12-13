@@ -27,9 +27,11 @@
 import {
   nombrePublicable,
   partePublica,
+  type Tablero,
   type TipoActor,
 } from "@control-vivo/ontology";
 import { conInstantanea, type Tx } from "../db";
+import { leerTableroEn } from "../tablero";
 import { facturaCuentaComoFacturada, facturaEnRevision } from "./facturado";
 import {
   type AsignacionConEtapas,
@@ -90,6 +92,10 @@ export interface AlertaVista {
   nivel: "bloqueo" | "revision" | "aviso";
   /** La regla que la produjo. */
   codigo: string;
+  /** La acción del evento que la registró (`action_id`); null sin evento. */
+  accion: string | null;
+  /** La decisión registrada de ese evento; null sin evento. */
+  decision: "permitido" | "revision" | "bloqueado" | null;
   fecha: string;
   compraId: string | null;
   rubroCodigo: string | null;
@@ -119,6 +125,8 @@ export interface VistaPublica {
       nombre: string;
       tipo: TipoActor;
       comprometidoCop: string;
+      /** Si hoy tiene compromiso vigente positivo (hay constancia de aporte). */
+      hayConstancia: boolean;
     }[];
     rubros: { codigo: string; nombre: string; frente: string }[];
     estados: EtapaVista[];
@@ -170,6 +178,11 @@ function sumarEtapas(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Un texto de JSON como uuid si tiene la forma de uno; si no, null. */
+function comoUuid(expresion: string): string {
+  return `(case when (${expresion}) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (${expresion})::uuid end)`;
+}
+
 async function leer(
   tx: Tx,
   workspaceId: string,
@@ -204,7 +217,7 @@ async function leer(
                          where s.workspace_id = ac.workspace_id and s.actor_id = ac.id
                            and s.estado <> 'anulada')) as con_registro
        from actores ac where ac.workspace_id = $1
-      order by ac.creado_en, ac.id`,
+      order by ac.nombre, ac.id`,
     [workspaceId],
   );
   const rubros = await tx.query<{
@@ -236,39 +249,47 @@ async function leer(
       order by f.creado_en, f.id`,
     [workspaceId],
   );
-  // A qué compra, rubro y aportante toca cada alerta abierta: por sus datos o,
-  // si no los trae (un bloqueo), por los ids del pedido que la produjo.
+  // A qué compra, rubro y aportante toca cada alerta abierta. Primero por la
+  // factura que nombra (en sus datos o en el pedido: un pago se resuelve por
+  // su factura), luego por la compra que nombra, luego por los ids del pedido
+  // que la produjo (un bloqueo sin datos). Los ids se comparan como uuid
+  // validados, nunca como texto: un id en mayúsculas es el mismo id.
   const alertas = await tx.query<{
     id: string;
     nivel: AlertaVista["nivel"];
     codigo: string;
     creado_en: Date;
+    accion: string | null;
+    decision: AlertaVista["decision"];
     asignacion_id: string | null;
     rubro_id: string | null;
     actor_id: string | null;
   }>(
     `with base as (
        select al.id, al.nivel, al.codigo, al.creado_en,
-              coalesce(al.datos->>'asignacionId', fd.asignacion_id::text,
-                       e.payload->>'asignacionId', fp.asignacion_id::text) as asignacion,
-              coalesce(al.datos->>'rubroId', e.payload->>'rubroId') as rubro,
-              e.payload->>'actorId' as actor
+              e.action_id as accion, e.decision,
+              coalesce(fd.asignacion_id, fp.asignacion_id,
+                       ${comoUuid("al.datos->>'asignacionId'")},
+                       ${comoUuid("e.payload->>'asignacionId'")}) as asignacion,
+              coalesce(${comoUuid("al.datos->>'rubroId'")},
+                       ${comoUuid("e.payload->>'rubroId'")}) as rubro,
+              ${comoUuid("e.payload->>'actorId'")} as actor
          from alertas al
          left join spine_events e on e.id = al.evento_id and e.workspace_id = al.workspace_id
          left join facturas fd on fd.workspace_id = al.workspace_id
-               and fd.id::text = al.datos->>'facturaId'
+               and fd.id = ${comoUuid("al.datos->>'facturaId'")}
          left join facturas fp on fp.workspace_id = al.workspace_id
-               and fp.id::text = e.payload->>'facturaId'
+               and fp.id = ${comoUuid("e.payload->>'facturaId'")}
         where al.workspace_id = $1 and al.estado = 'abierta'
      )
-     select b.id, b.nivel, b.codigo, b.creado_en,
+     select b.id, b.nivel, b.codigo, b.creado_en, b.accion, b.decision,
             s.id as asignacion_id,
             coalesce(s.rubro_id, r.id) as rubro_id,
             coalesce(s.actor_id, ac.id) as actor_id
        from base b
-       left join asignaciones s on s.workspace_id = $1 and s.id::text = b.asignacion
-       left join rubros r on r.workspace_id = $1 and r.id::text = b.rubro
-       left join actores ac on ac.workspace_id = $1 and ac.id::text = b.actor
+       left join asignaciones s on s.workspace_id = $1 and s.id = b.asignacion
+       left join rubros r on r.workspace_id = $1 and r.id = b.rubro
+       left join actores ac on ac.workspace_id = $1 and ac.id = b.actor
       order by b.creado_en, b.id`,
     [workspaceId],
   );
@@ -419,6 +440,8 @@ async function leer(
       alertaId: al.id,
       nivel: al.nivel,
       codigo: al.codigo,
+      accion: al.accion,
+      decision: al.decision,
       fecha: al.creado_en.toISOString(),
       compraId: al.asignacion_id,
       rubroCodigo: al.rubro_id
@@ -442,6 +465,7 @@ async function leer(
         nombre: a.nombre,
         tipo: a.tipo as TipoActor,
         comprometidoCop: a.comprometido,
+        hayConstancia: BigInt(a.comprometido) > 0n,
       })),
       rubros: rubros.rows.map((r) => ({
         codigo: r.codigo,
@@ -491,6 +515,45 @@ async function leer(
     compras,
     alertas: alertasVista,
   };
+}
+
+export interface PaginaPublica {
+  tablero: Tablero;
+  resumen: { intentosBloqueados: number; ultimaAccion: string | null };
+  vista: VistaPublica;
+}
+
+/**
+ * Todo lo que la página pública muestra, en UNA instantánea: el tablero
+ * (total, cupos, alertas abiertas), el resumen de la espina y la vista
+ * filtrada. Así ninguna respuesta muestra dos totales del fondo distintos.
+ */
+export async function leerPaginaPublica(
+  workspaceId: string,
+  filtro: FiltroVista = {},
+): Promise<PaginaPublica | undefined> {
+  return conInstantanea(async (tx) => {
+    const tablero = await leerTableroEn(tx, workspaceId);
+    if (!tablero) return undefined;
+    const vista = await leer(tx, workspaceId, filtro);
+    const {
+      rows: [espina],
+    } = await tx.query<{ bloqueados: number; ultima: Date | null }>(
+      `select count(*) filter (where decision = 'bloqueado')::int as bloqueados,
+              max(creado_en) as ultima
+         from spine_events where workspace_id = $1`,
+      [workspaceId],
+    );
+    if (!vista) return undefined;
+    return {
+      tablero,
+      resumen: {
+        intentosBloqueados: espina.bloqueados,
+        ultimaAccion: espina.ultima ? espina.ultima.toISOString() : null,
+      },
+      vista,
+    };
+  });
 }
 
 /** La Vista Ciudadana filtrada; undefined si el espacio no existe. */
