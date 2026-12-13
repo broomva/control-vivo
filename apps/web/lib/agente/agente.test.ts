@@ -1,0 +1,631 @@
+/**
+ * El lado del servidor del agente, sobre la semilla y el escenario de
+ * demostración en PostgreSQL desechable, con texto hostil plantado en cada
+ * columna de texto libre que tocan las lecturas. El espacio de salida es
+ * cerrado: se recorre entero (cada rol, cada intención, cada clave del
+ * catálogo) en lugar de probar con ejemplos.
+ */
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { conLectura, conTransaccion, ejecutar } from "@control-vivo/kernel";
+import {
+  digitoVerificacionNit,
+  nombrePublicable,
+} from "@control-vivo/ontology";
+import {
+  type BaseDePrueba,
+  llaveDePrueba,
+  prepararBaseDePrueba,
+} from "../../../../packages/kernel/src/pruebas";
+import { correrEscenario } from "../../../../scripts/demo/escenario";
+import { instantanea } from "../atlas/instantanea";
+import type { Sismo } from "../atlas/sismo";
+import { WORKSPACE_DEMO } from "../sesion";
+import { REGLA_NO_CATALOGADA } from "../vista";
+import {
+  catalogoAgente,
+  INTENCIONES,
+  LARGO_MAXIMO,
+  type RespuestaAgente,
+  ROLES_AGENTE,
+  type RolWa,
+  responderAgente,
+  TIPOS_ENLACE_AGENTE,
+} from ".";
+import { LITERALES } from "./plantillas";
+import { lineasEnviadas, renderizar, renderizarSegmento } from "./render";
+import { type ContextoAgente, componerRespuesta } from "./responder";
+
+const RAIZ = join(import.meta.dir, "../../../..");
+const URL_BASE = "https://control-vivo.example";
+let base: BaseDePrueba;
+let corte: Promise<Sismo | null>;
+const ctx: ContextoAgente = {
+  urlBase: URL_BASE,
+  atlas: () => corte,
+};
+
+/** Texto hostil plantado: nada de esto puede salir. */
+const PERSONA = "Rosa Plantada Quintero";
+const DOCUMENTO = "1077123456";
+const PROVEEDOR_NATURAL = "Julián Plantado Ruiz";
+const DOC_PROVEEDOR = "1088765432";
+const URL_HOSTIL = "https://estafa-plantada.example/pago";
+const TELEFONO = "3007654321";
+const DOMINIO = "estafa punto plantada punto co";
+const CODIGO_HOSTIL = "CC5544332211";
+const HOSTIL = `${PERSONA} ${DOCUMENTO}, visite ${URL_HOSTIL} o ${DOMINIO}, llame al ${TELEFONO}`;
+const PLANTADOS = [
+  PERSONA,
+  DOCUMENTO,
+  PROVEEDOR_NATURAL,
+  DOC_PROVEEDOR,
+  URL_HOSTIL,
+  "estafa-plantada",
+  TELEFONO,
+  DOMINIO,
+  CODIGO_HOSTIL,
+];
+
+let contradicho = "";
+const juridicos: string[] = [];
+const aportantesJuridicos: string[] = [];
+let codigosGuardados: string[] = [];
+
+async function sql(texto: string, valores: unknown[] = []) {
+  await conTransaccion(async (tx) => {
+    await tx.query(texto, valores);
+    return { confirmar: true, valor: undefined };
+  });
+}
+
+async function accion(actionId: string, rol: string, payload: unknown) {
+  const r = await ejecutar({
+    workspaceId: WORKSPACE_DEMO,
+    actionId,
+    payload,
+    mode: "commit",
+    idempotencyKey: llaveDePrueba(crypto.randomUUID()),
+    usuario: { id: `prueba-${rol}`, rol: rol as "coordinador" },
+  });
+  if (r.decision === "bloqueado" || r.error) {
+    throw new Error(`${actionId}: ${JSON.stringify(r.error ?? r.alertas)}`);
+  }
+  return r.datos as Record<string, string>;
+}
+
+beforeAll(async () => {
+  base = await prepararBaseDePrueba();
+  const semilla = Bun.spawn(["bun", "packages/kernel/scripts/seed.ts"], {
+    cwd: RAIZ,
+    env: { ...process.env, CONTROL_VIVO_SCHEMA: base.esquema },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if ((await semilla.exited) !== 0) {
+    throw new Error(await new Response(semilla.stderr).text());
+  }
+  expect((await correrEscenario({ hoy: "2026-12-12" })).ok).toBe(true);
+  const carpeta = join(RAIZ, "apps/web/public/datos/sismo");
+  corte = instantanea((archivo) =>
+    readFile(join(carpeta, `${archivo}.json`), "utf8"),
+  );
+
+  // Una persona natural aportante, con su documento y un soporte hostil.
+  const nit = (n: string) => `${n}-${digitoVerificacionNit(n)}`;
+  const { actorId } = await accion("actor.registrar", "coordinador", {
+    nombre: PERSONA,
+    tipo: "privado",
+    nit: nit(DOCUMENTO),
+  });
+  await accion("presupuesto.comprometer", "coordinador", {
+    actorId,
+    montoCop: "1000000",
+    soporte: HOSTIL,
+  });
+  // Un proveedor persona natural.
+  await accion("proveedor.inscribir", "ordenador", {
+    nit: nit(DOC_PROVEEDOR),
+    tipoPersona: "natural",
+    razonSocial: PROVEEDOR_NATURAL,
+    actividadCiiu: "4111",
+    fechaConstitucion: "2015-05-02",
+    representanteLegal: PERSONA,
+    beneficiariosFinales: [PERSONA],
+    contratosPrevios: 3,
+  });
+  // Una contradicción: un aportante privado con el documento de un
+  // proveedor jurídico. Ese proveedor deja de nombrarse.
+  const { rows: proveedores } = await conLectura((tx) =>
+    tx.query<{ razon_social: string; nit: string; verificacion: unknown }>(
+      "select razon_social, nit, verificacion from proveedores where workspace_id = $1 order by razon_social",
+      [WORKSPACE_DEMO],
+    ),
+  );
+  const juridicosSemilla = proveedores.filter((p) =>
+    nombrePublicable({
+      clase: "proveedor",
+      id: "",
+      nombre: p.razon_social,
+      verificacion: p.verificacion,
+    }),
+  );
+  const victima = juridicosSemilla[0];
+  contradicho = victima.razon_social;
+  await sql(
+    `insert into actores (workspace_id, nombre, tipo, nit)
+     values ($1, $2, 'privado', $3)`,
+    [WORKSPACE_DEMO, `${PERSONA} bis`, victima.nit],
+  );
+  juridicos.push(...juridicosSemilla.slice(1).map((p) => p.razon_social));
+  // Texto libre hostil en cada columna que una lectura toca.
+  await sql("update alertas set mensaje = $2 where workspace_id = $1", [
+    WORKSPACE_DEMO,
+    HOSTIL,
+  ]);
+  await sql(
+    "update asignaciones set concepto = $2, municipio = $2, unidad = $2 where workspace_id = $1",
+    [WORKSPACE_DEMO, HOSTIL],
+  );
+  await sql(
+    `update facturas set numero = numero || $2,
+            verificacion_dian = verificacion_dian || jsonb_build_object('nota', $2::text)
+      where workspace_id = $1`,
+    [WORKSPACE_DEMO, ` ${HOSTIL}`],
+  );
+  await sql(
+    "update recibidos set receptor = $2, evidencia = jsonb_build_object('acta', $2::text) where workspace_id = $1",
+    [WORKSPACE_DEMO, HOSTIL],
+  );
+  // Un código de alerta fuera del catálogo, con texto hostil.
+  await sql(
+    `insert into alertas (workspace_id, nivel, codigo, mensaje, datos)
+     values ($1, 'revision', $2, $2, jsonb_build_object('nota', $2::text))`,
+    [WORKSPACE_DEMO, HOSTIL],
+  );
+  await sql("update cambios_tope set motivo = $2 where workspace_id = $1", [
+    WORKSPACE_DEMO,
+    HOSTIL,
+  ]);
+  await sql(
+    `update rubros set codigo = $2
+      where id = (select id from rubros where workspace_id = $1 order by codigo limit 1)`,
+    [WORKSPACE_DEMO, CODIGO_HOSTIL],
+  );
+  const leidos = await conLectura(async (tx) => ({
+    codigos: (
+      await tx.query<{ codigo: string }>(
+        "select codigo from rubros where workspace_id = $1",
+        [WORKSPACE_DEMO],
+      )
+    ).rows.map((r) => r.codigo),
+    aportantes: (
+      await tx.query<{ nombre: string; tipo: string }>(
+        `select a.nombre, a.tipo from actores a
+          where a.workspace_id = $1 and exists (
+            select 1 from compromisos_presupuesto c
+             where c.actor_id = a.id and c.estado = 'vigente')`,
+        [WORKSPACE_DEMO],
+      )
+    ).rows,
+  }));
+  codigosGuardados = leidos.codigos;
+  aportantesJuridicos.push(
+    ...leidos.aportantes
+      .filter((a) =>
+        nombrePublicable({
+          clase: "aportante",
+          id: "",
+          nombre: a.nombre,
+          tipo: a.tipo,
+        }),
+      )
+      .map((a) => a.nombre),
+  );
+}, 180_000);
+
+afterAll(async () => {
+  await base.cerrar();
+});
+
+/** Consultas hostiles para `proveedor`: nunca se repiten en el cuerpo. */
+const CONSULTAS_HOSTILES = [
+  "'; drop table proveedores; --",
+  "<script>alert(1)</script>",
+  "x".repeat(5000),
+  PERSONA,
+  PROVEEDOR_NATURAL,
+  URL_HOSTIL,
+  "Zzqx Inexistente",
+];
+
+interface Caso {
+  rol: RolWa;
+  plan: unknown;
+  r: RespuestaAgente;
+}
+const casos: Caso[] = [];
+
+async function correr(rol: RolWa, plan: unknown) {
+  const r = await responderAgente(ctx, {
+    workspaceId: WORKSPACE_DEMO,
+    rol,
+    plan,
+  });
+  casos.push({ rol, plan, r });
+  return r;
+}
+
+/** Cada rol, cada intención (también las no permitidas), cada clave. */
+async function recorrer() {
+  if (casos.length) return;
+  const publico = await catalogoAgente(ctx, {
+    workspaceId: WORKSPACE_DEMO,
+    rol: "coordinador",
+  });
+  const valores = (nombre: string) => {
+    for (const i of publico.intenciones) {
+      for (const p of i.parametros) {
+        if (p.nombre === nombre && p.tipo === "clave") {
+          return p.valores.map((v) => v.clave);
+        }
+      }
+    }
+    return [];
+  };
+  const fragmentos = juridicos.map((n) => n.slice(0, 12));
+  for (const rol of ROLES_AGENTE) {
+    for (const intencion of INTENCIONES) {
+      if (intencion === "rubro" || intencion === "rubro_estado") {
+        for (const rubro of valores("rubro")) {
+          await correr(rol, { intencion, parametros: { rubro } });
+        }
+        await correr(rol, { intencion, parametros: { rubro: CODIGO_HOSTIL } });
+      } else if (intencion === "municipio") {
+        for (const municipio of valores("municipio")) {
+          await correr(rol, { intencion, parametros: { municipio } });
+        }
+      } else if (intencion === "proveedor") {
+        for (const consulta of [
+          ...CONSULTAS_HOSTILES,
+          ...fragmentos,
+          contradicho,
+        ]) {
+          await correr(rol, { intencion, parametros: { consulta } });
+        }
+      } else {
+        await correr(rol, { intencion, parametros: {} });
+      }
+    }
+    // Planes inválidos.
+    for (const plan of [
+      null,
+      "resumen",
+      { intencion: "no_existe", parametros: {} },
+      { intencion: "resumen", parametros: { extra: HOSTIL } },
+      { intencion: "rubro", parametros: {} },
+      { intencion: HOSTIL, parametros: {} },
+      { intencion: "resumen", parametros: {}, texto: HOSTIL },
+    ]) {
+      await correr(rol, plan);
+    }
+  }
+}
+
+describe("agente: lado del servidor", () => {
+  test("el texto hostil está plantado en cada columna que leen las respuestas", async () => {
+    const conteos = await conLectura(async (tx) => {
+      const contar = async (consulta: string) =>
+        Number(
+          (
+            await tx.query<{ n: string }>(consulta, [
+              WORKSPACE_DEMO,
+              `%${TELEFONO}%`,
+            ])
+          ).rows[0].n,
+        );
+      return {
+        alertaMensaje: await contar(
+          "select count(*) n from alertas where workspace_id = $1 and estado = 'abierta' and mensaje like $2",
+        ),
+        alertaCodigo: await contar(
+          "select count(*) n from alertas where workspace_id = $1 and estado = 'abierta' and codigo like $2",
+        ),
+        concepto: await contar(
+          "select count(*) n from asignaciones where workspace_id = $1 and concepto like $2",
+        ),
+        factura: await contar(
+          "select count(*) n from facturas where workspace_id = $1 and numero like $2",
+        ),
+        recibido: await contar(
+          "select count(*) n from recibidos where workspace_id = $1 and receptor like $2",
+        ),
+        motivo: await contar(
+          "select count(*) n from cambios_tope where workspace_id = $1 and motivo like $2",
+        ),
+        soporte: await contar(
+          "select count(*) n from compromisos_presupuesto where workspace_id = $1 and estado = 'vigente' and soporte like $2",
+        ),
+      };
+    });
+    for (const [columna, n] of Object.entries(conteos)) {
+      expect([columna, n > 0]).toEqual([columna, true]);
+    }
+    expect(juridicos.length).toBeGreaterThanOrEqual(2);
+    expect(aportantesJuridicos.length).toBeGreaterThanOrEqual(1);
+    expect(contradicho).not.toBe("");
+    expect(codigosGuardados).toContain(CODIGO_HOSTIL);
+  });
+
+  test("1. el cuerpo es solo literales y hechos: se reconstruye de sus segmentos", async () => {
+    // Ningún literal trae una cifra ni un enlace: todo número sale de un hecho.
+    for (const [id, texto] of Object.entries(LITERALES)) {
+      expect([id, /[0-9$]|https?:|www\./.test(texto)]).toEqual([id, false]);
+    }
+    for (const rol of ROLES_AGENTE) {
+      for (const intencion of INTENCIONES) {
+        const plan = { intencion, parametros: {} };
+        const { composicion } = await componerRespuesta(ctx, {
+          workspaceId: WORKSPACE_DEMO,
+          rol,
+          plan,
+        });
+        const enviadas = lineasEnviadas(composicion, URL_BASE);
+        for (const linea of enviadas) {
+          for (const s of linea) {
+            expect(["literal", "hecho"]).toContain(s.tipo);
+            if (s.tipo === "literal")
+              expect(Object.hasOwn(LITERALES, s.id)).toBe(true);
+          }
+        }
+        const r = await responderAgente(ctx, {
+          workspaceId: WORKSPACE_DEMO,
+          rol,
+          plan,
+        });
+        expect(r.cuerpo).toBe(
+          enviadas
+            .map((l) => l.map((s) => renderizarSegmento(s, URL_BASE)).join(""))
+            .join("\n"),
+        );
+      }
+    }
+  }, 120_000);
+
+  test("2. nada plantado sale en ningún cuerpo, enlace ni hecho, en todo el espacio", async () => {
+    await recorrer();
+    expect(casos.length).toBeGreaterThan(500);
+    for (const { rol, plan, r } of casos) {
+      const salida = [
+        r.cuerpo,
+        ...r.hechos,
+        ...r.enlaces.map((e) => `${e.kind}:${e.key}`),
+      ];
+      for (const plantado of PLANTADOS) {
+        for (const texto of salida) {
+          expect([rol, plan, plantado, texto.includes(plantado)]).toEqual([
+            rol,
+            plan,
+            plantado,
+            false,
+          ]);
+        }
+      }
+    }
+    // La consulta hostil nunca vuelve en la respuesta.
+    for (const { plan, r } of casos) {
+      const consulta = (plan as { parametros?: { consulta?: string } })
+        ?.parametros?.consulta;
+      if (consulta && CONSULTAS_HOSTILES.includes(consulta)) {
+        expect(r.cuerpo.includes(consulta)).toBe(false);
+      }
+    }
+  }, 300_000);
+
+  test("3. nombres solo por partePublica: jurídicos nombrados, naturales no, una contradicción oculta", async () => {
+    await recorrer();
+    const resumen = casos.find(
+      (c) =>
+        c.rol === "publico" &&
+        (c.plan as { intencion?: string })?.intencion === "resumen",
+    );
+    for (const nombre of aportantesJuridicos) {
+      expect([nombre, resumen?.r.cuerpo.includes(nombre)]).toEqual([
+        nombre,
+        true,
+      ]);
+    }
+    expect(resumen?.r.cuerpo).toContain("Personas naturales");
+    const alertas = casos.find(
+      (c) => c.rol === "auditor" && c.r.intencionEfectiva === "alertas",
+    );
+    expect(alertas?.r.cuerpo).toContain(REGLA_NO_CATALOGADA);
+    for (const nombre of juridicos) {
+      const r = await correr("publico", {
+        intencion: "proveedor",
+        parametros: { consulta: nombre.slice(0, 12) },
+      });
+      expect([nombre, r.cuerpo.includes(nombre)]).toEqual([nombre, true]);
+    }
+    for (const { r } of casos) {
+      expect(r.cuerpo.includes(contradicho)).toBe(false);
+    }
+    const buscado = await correr("publico", {
+      intencion: "proveedor",
+      parametros: { consulta: contradicho },
+    });
+    expect(buscado.cuerpo).toContain(LITERALES.proveedor_ninguno);
+  }, 300_000);
+
+  test("4. ningún código de rubro guardado sale; las claves son las públicas", async () => {
+    await recorrer();
+    const claves = new Set(
+      (
+        await catalogoAgente(ctx, {
+          workspaceId: WORKSPACE_DEMO,
+          rol: "aprobador",
+        })
+      ).intenciones
+        .flatMap((i) => i.parametros)
+        .flatMap((p) =>
+          p.tipo === "clave" ? p.valores.map((v) => v.clave) : [],
+        ),
+    );
+    for (const { r } of casos) {
+      for (const codigo of codigosGuardados) {
+        expect([codigo, new RegExp(`\\b${codigo}\\b`).test(r.cuerpo)]).toEqual([
+          codigo,
+          false,
+        ]);
+      }
+      for (const e of r.enlaces) {
+        if (e.key !== null) expect(claves.has(e.key)).toBe(true);
+      }
+    }
+  }, 300_000);
+
+  test("5. dinero con el formateador único; demostración y SECOP rotulados", async () => {
+    await recorrer();
+    const DEMO = new Set([
+      "resumen",
+      "rubro",
+      "proveedor",
+      "metrica",
+      "mis_pendientes",
+      "alertas",
+      "rubro_estado",
+    ]);
+    for (const { rol, plan } of casos.slice(0, 400)) {
+      const { composicion, intencion } = await componerRespuesta(ctx, {
+        workspaceId: WORKSPACE_DEMO,
+        rol,
+        plan,
+      });
+      for (const l of lineasEnviadas(composicion, URL_BASE)) {
+        for (const s of l) {
+          if (s.tipo === "hecho" && s.hecho.tipo === "cop") {
+            expect(renderizarSegmento(s, URL_BASE)).toMatch(
+              /^\$ \d{1,3}(\.\d{3})*$/,
+            );
+          }
+        }
+      }
+      const primera = composicion.lineas[0]?.[0];
+      if (DEMO.has(intencion)) {
+        expect([intencion, primera]).toEqual([
+          intencion,
+          { tipo: "literal", id: "demo" },
+        ]);
+      }
+      if (intencion === "contratos_sismo" || intencion === "municipio") {
+        expect([intencion, primera]).toEqual([
+          intencion,
+          { tipo: "literal", id: "secop" },
+        ]);
+      }
+    }
+  }, 300_000);
+
+  test("6. rol: lo oficial pedido por el público es ayuda; mis_pendientes cambia por rol", async () => {
+    for (const intencion of ["mis_pendientes", "alertas", "rubro_estado"]) {
+      const catalogo = await catalogoAgente(ctx, {
+        workspaceId: WORKSPACE_DEMO,
+        rol: "aprobador",
+      });
+      const parametros: Record<string, string> =
+        intencion === "rubro_estado"
+          ? {
+              rubro: (
+                catalogo.intenciones.find((i) => i.id === "rubro_estado")
+                  ?.parametros[0] as { valores: { clave: string }[] }
+              ).valores[0].clave,
+            }
+          : {};
+      const r = await correr("publico", { intencion, parametros });
+      expect([intencion, r.intencionEfectiva]).toEqual([intencion, "ayuda"]);
+      const oficial = await correr("aprobador", { intencion, parametros });
+      expect(oficial.intencionEfectiva).toBe(intencion);
+    }
+    const publico = await catalogoAgente(ctx, {
+      workspaceId: WORKSPACE_DEMO,
+      rol: "publico",
+    });
+    expect(publico.intenciones.map((i) => i.id)).not.toContain(
+      "mis_pendientes",
+    );
+    const cuerpos = new Set<string>();
+    for (const rol of [
+      "coordinador",
+      "ordenador",
+      "aprobador",
+      "receptor",
+      "auditor",
+    ] as const) {
+      const r = await correr(rol, {
+        intencion: "mis_pendientes",
+        parametros: {},
+      });
+      expect(r.intencionEfectiva).toBe("mis_pendientes");
+      cuerpos.add(r.cuerpo);
+    }
+    expect(cuerpos.size).toBe(5);
+  }, 120_000);
+
+  test("7. el cuerpo nunca pasa del largo máximo, ni con una lista enorme", async () => {
+    await recorrer();
+    for (const { r } of casos) {
+      expect(r.cuerpo.length).toBeLessThanOrEqual(LARGO_MAXIMO);
+    }
+    const enorme = renderizar(
+      {
+        lineas: Array.from({ length: 400 }, () => [
+          { tipo: "literal" as const, id: "metrica_limite" as const },
+        ]),
+        pie: [
+          [
+            { tipo: "literal", id: "ver" },
+            {
+              tipo: "hecho",
+              hecho: { tipo: "enlace", enlace: { kind: "vista", key: null } },
+            },
+          ],
+        ],
+      },
+      URL_BASE,
+    );
+    expect(enorme.cuerpo.length).toBeLessThanOrEqual(LARGO_MAXIMO);
+    expect(enorme.cuerpo.endsWith(`${LITERALES.ver}${URL_BASE}/#vista`)).toBe(
+      true,
+    );
+    expect(enorme.cuerpo).toContain(LITERALES.recorte);
+  }, 300_000);
+
+  test("8. enlaces: pares del servidor y URLs armadas sobre la base configurada", async () => {
+    await recorrer();
+    for (const { r } of casos) {
+      for (const e of r.enlaces) {
+        expect(TIPOS_ENLACE_AGENTE).toContain(e.kind);
+      }
+      const urls = r.cuerpo.match(/https?:\/\/\S+/g) ?? [];
+      expect(urls.length).toBe(r.enlaces.length);
+      for (const u of urls) expect(u.startsWith(`${URL_BASE}/`)).toBe(true);
+    }
+  }, 300_000);
+
+  test("un plan inválido, una intención desconocida o una clave fuera del catálogo: ayuda, sin lanzar", async () => {
+    await recorrer();
+    for (const plan of [
+      null,
+      42,
+      { intencion: "resumen" },
+      { intencion: "rubro", parametros: { rubro: CODIGO_HOSTIL } },
+      { intencion: "municipio", parametros: { municipio: "99999" } },
+      { intencion: "proveedor", parametros: { consulta: "ab" } },
+      { intencion: "proveedor", parametros: { consulta: "x".repeat(61) } },
+    ]) {
+      const r = await correr("publico", plan);
+      expect([plan, r.intencionEfectiva]).toEqual([plan, "ayuda"]);
+    }
+  }, 120_000);
+});
