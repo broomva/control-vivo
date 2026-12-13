@@ -20,6 +20,22 @@ import { validarProveedores } from "./opcionales";
 import { textoPublico } from "./reproduccion";
 import type { ContratoSecop, Reproduccion, Sismo } from "./sismo";
 
+test("el enlace municipal selecciona la sede solicitada y avisa si no existe", () => {
+  const ver = (municipio?: string) =>
+    renderToStaticMarkup(
+      <Territorio datos={muestra} senales={false} municipio={municipio} />,
+    );
+  for (const sede of muestra.territorio) {
+    const html = ver(sede.divipola);
+    expect(html).toContain(`<h2>${sede.municipio}</h2>`);
+    expect(html).toContain('id="contratos"');
+    expect(html).not.toContain("Municipio no encontrado");
+  }
+  expect(ver()).not.toContain("Municipio no encontrado");
+  expect(ver("")).toContain("Municipio no encontrado");
+  expect(ver("99999")).toContain("Municipio no encontrado");
+});
+
 const sinReporte: ContratoSecop = {
   ...muestra.contratos[0],
   plataforma: "secop_i",

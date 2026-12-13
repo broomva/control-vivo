@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cobertura, pagosInformados, textoCobertura } from "@/lib/atlas/fondos";
 import { textoPublico } from "@/lib/atlas/reproduccion";
 import {
@@ -22,13 +22,15 @@ import { Alcance, Comparar, Resultado } from "./simulacion";
 export function Territorio({
   datos,
   senales,
+  municipio,
 }: {
   datos: Sismo;
   senales: boolean;
+  municipio?: string;
 }) {
   const [control, comparar] = useState(false);
   const simulacion = control ? datos.reproduccion : undefined;
-  const [divipola, elegir] = useState("");
+  const [divipola, elegir] = useState(municipio);
   const [nit, seleccionar] = useState("");
 
   const { meta, territorio, proveedores, contratos } = datos;
@@ -52,7 +54,15 @@ export function Territorio({
   const lista = porMunicipio
     .filter((t) => ciudades.has(t.divipola))
     .sort((a, b) => (BigInt(b.valorCop) > BigInt(a.valorCop) ? 1 : -1));
-  const lugar = lista.find((t) => t.divipola === divipola) ?? lista[0];
+  const seleccionado = lista.find((t) => t.divipola === divipola);
+  const lugar = seleccionado ?? lista[0];
+  const codigo = seleccionado?.divipola;
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (codigo && !nit) url.searchParams.set("municipio", codigo);
+    else url.searchParams.delete("municipio");
+    if (url.href !== location.href) history.replaceState(null, "", url);
+  }, [codigo, nit]);
   const locales = publicos.filter(
     (c) => c.entidad.divipola === lugar?.divipola,
   );
@@ -68,6 +78,12 @@ export function Territorio({
   );
   return (
     <>
+      {divipola !== undefined && !seleccionado && (
+        <p aria-live="polite" className="aviso">
+          Municipio no encontrado en esta vista.
+          {lugar && ` Se muestra ${lugar.municipio} · ${lugar.departamento}.`}
+        </p>
+      )}
       <div className="herramientas">
         {datos.reproduccion ? (
           <Comparar activo={control} cambiar={comparar} />
@@ -84,7 +100,7 @@ export function Territorio({
             aria-label="Proveedor"
             onChange={(e) => {
               seleccionar(e.target.value);
-              elegir("");
+              elegir(undefined);
             }}
           >
             <option value="">
@@ -107,6 +123,13 @@ export function Territorio({
               </optgroup>
             )}
           </select>
+        ) : seleccionado ? (
+          <a
+            className="origen inline-flex min-h-11 items-center"
+            href="#contratos"
+          >
+            Ver contratos de {seleccionado.municipio} ↓
+          </a>
         ) : (
           <span>
             {meta.totales.municipios} municipios · {meta.totales.entidades}{" "}
@@ -133,7 +156,7 @@ export function Territorio({
             límites de Natural Earth y cabeceras de DANE · DIVIPOLA.
           </p>
         </div>
-        <aside className="panel lateral" key={nit}>
+        <aside id="contratos" className="panel lateral" key={nit}>
           {lugar ? (
             <>
               <select
