@@ -21,6 +21,7 @@
       "name": "agente",
       "version": "0.0.0",
       "dependencies": {
+        "@control-vivo/ontology": "workspace:*",
         "@vercel/connect": "2.9.2",
         "ai": "^7.0.172",
         "eve": "^1.9.0",
