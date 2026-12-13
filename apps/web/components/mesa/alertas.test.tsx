@@ -67,3 +67,105 @@ test("cada alerta del corte se enlaza al intento o al primer contrato de la insc
     await base.cerrar();
   }
 }, 60000);
+
+test("ordena por Prioridad aprendida y muestra la explicación breve con conteos reales por fila", () => {
+  const alertaDescartada = {
+    id: "alerta-descartada",
+    eventoId: null,
+    actionId: "asignacion.crear",
+    nivel: "revision" as const,
+    codigo: "PROVEEDOR_ACTIVIDAD_AJENA",
+    mensaje: "La actividad registrada no coincide con el rubro estimado.",
+    datos: {},
+    estado: "abierta" as const,
+    creadoEn: "2026-12-13T10:00:00.000Z",
+  };
+  const alertaConfirmada = {
+    id: "alerta-confirmada",
+    eventoId: null,
+    actionId: "factura.registrar",
+    nivel: "revision" as const,
+    codigo: "FACTURA_PARECIDA",
+    mensaje: "Hay otra factura del mismo emisor por igual valor en siete días.",
+    datos: {},
+    estado: "abierta" as const,
+    creadoEn: "2026-12-13T10:01:00.000Z",
+  };
+
+  const priorizadas = [
+    {
+      ...alertaConfirmada,
+      proveedorId: null,
+      proveedorNombre: "Suministros del Cauca SAS",
+      montoCop: "15000000",
+      puntaje: 103.5,
+      partes: {
+        severidadBase: 60,
+        pesoAprendido: 1.4545,
+        factorMonto: 1.186,
+        montoCop: "15000000",
+        prior: { a: 1, b: 1 },
+        porRegla: {
+          confirmadas: 7,
+          descartadas: 2,
+          resueltas: 9,
+          precisionSuavizada: 0.7273,
+          precisionPorcentaje: 72.7,
+          peso: 1.4545,
+        },
+        porProveedor: null,
+      },
+      explicacion: "Este tipo de alerta se confirmó 7 de 9 veces en esta Mesa.",
+    },
+    {
+      ...alertaDescartada,
+      proveedorId: null,
+      proveedorNombre: "Logística del Sur SAS",
+      montoCop: "30000000",
+      puntaje: 26.8,
+      partes: {
+        severidadBase: 60,
+        pesoAprendido: 0.3636,
+        factorMonto: 1.2286,
+        montoCop: "30000000",
+        prior: { a: 1, b: 1 },
+        porRegla: {
+          confirmadas: 1,
+          descartadas: 8,
+          resueltas: 9,
+          precisionSuavizada: 0.1818,
+          precisionPorcentaje: 18.2,
+          peso: 0.3636,
+        },
+        porProveedor: null,
+      },
+      explicacion: "Este tipo de alerta se confirmó 1 de 9 veces en esta Mesa.",
+    },
+  ];
+
+  const html = renderToStaticMarkup(
+    <AlertasPorOrigen
+      alertas={[alertaDescartada, alertaConfirmada]}
+      priorizadas={priorizadas}
+      ordenInicial="prioridad"
+      expedientes={new Map()}
+      contratos={[]}
+    />,
+  );
+
+  expect(html).toContain("Prioridad aprendida");
+  expect(html).toContain("Por origen");
+  expect(html).toContain(
+    "Este tipo de alerta se confirmó 7 de 9 veces en esta Mesa.",
+  );
+  expect(html).toContain(
+    "Este tipo de alerta se confirmó 1 de 9 veces en esta Mesa.",
+  );
+  expect(html.indexOf("Suministros del Cauca SAS")).toBeLessThan(
+    html.indexOf("Logística del Sur SAS"),
+  );
+  expect(html).not.toContain("—");
+  expect(html).not.toMatch(
+    /PROVEEDOR_|FACTURA_PARECIDA|proveedorId|asignacionId/i,
+  );
+});
