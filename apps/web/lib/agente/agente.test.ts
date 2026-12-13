@@ -664,12 +664,18 @@ describe("agente: lado del servidor", () => {
       { intencion: "rubro_estado", rubro },
     ];
     for (const plan of oficiales) {
-      const publico = await componerSinCatalogo(ctx, {
-        workspaceId: WORKSPACE_DEMO,
-        rol: "publico",
-        plan,
-      });
-      expect([plan.intencion, publico]).toEqual([plan.intencion, null]);
+      for (const rol of ["publico", "root", "", undefined, "service_agent"]) {
+        const publico = await componerSinCatalogo(ctx, {
+          workspaceId: WORKSPACE_DEMO,
+          rol: rol as RolWa,
+          plan,
+        });
+        expect([rol, plan.intencion, publico]).toEqual([
+          rol,
+          plan.intencion,
+          null,
+        ]);
+      }
       const oficial = await componerSinCatalogo(ctx, {
         workspaceId: WORKSPACE_DEMO,
         rol: "aprobador",
@@ -842,6 +848,101 @@ describe("agente: lado del servidor", () => {
     }
     expect(municipios).toBe(etiquetas.size * ROLES_AGENTE.length);
   }, 300_000);
+
+  test("A3. lo que el aprobador ve por girar es exactamente lo que pago.girar acepta", async () => {
+    // Un recibido completo para la compra facturada que aún no tiene, para
+    // que haya saldo pagable.
+    const { rows: sinRecibido } = await conLectura((tx) =>
+      tx.query<{ asignacion: string; proveedor: string; cantidad: string }>(
+        `select distinct a.id as asignacion, a.proveedor_id as proveedor,
+                a.cantidad::text as cantidad
+           from facturas f
+           join asignaciones a on a.id = f.asignacion_id and a.workspace_id = f.workspace_id
+          where f.workspace_id = $1 and f.estado = 'registrada' and a.estado = 'contratada'
+            and not exists (select 1 from recibidos r where r.asignacion_id = a.id)
+          order by a.id`,
+        [WORKSPACE_DEMO],
+      ),
+    );
+    expect(sinRecibido.length).toBeGreaterThanOrEqual(1);
+    const { asignacion, proveedor, cantidad } = sinRecibido[0];
+    await accion("recibido.registrar", "receptor", {
+      asignacionId: asignacion,
+      cantidadEsperada: cantidad,
+      cantidadRecibida: cantidad,
+      receptor: "Receptor de prueba",
+      canal: "web",
+      evidencia: { acta: "Acta de prueba" },
+    });
+    /** El oráculo (pago.girar simulado, factura por factura) contra el agente. */
+    async function comparar() {
+      const { rows: registradas } = await conLectura((tx) =>
+        tx.query<{ id: string }>(
+          "select id from facturas where workspace_id = $1 and estado = 'registrada'",
+          [WORKSPACE_DEMO],
+        ),
+      );
+      let aceptadas = 0;
+      let girable = 0n;
+      for (const f of registradas) {
+        const r = await ejecutar({
+          workspaceId: WORKSPACE_DEMO,
+          actionId: "pago.girar",
+          payload: { facturaId: f.id },
+          mode: "simulate",
+          idempotencyKey: llaveDePrueba(crypto.randomUUID()),
+          usuario: { id: "oraculo-aprobador", rol: "aprobador" },
+        });
+        if (r.ok && r.decision !== "bloqueado") {
+          aceptadas += 1;
+          girable += BigInt(String(r.datos.montoCop));
+        }
+      }
+      const r = await responderAgente(ctx, {
+        workspaceId: WORKSPACE_DEMO,
+        rol: "aprobador",
+        plan: { intencion: "mis_pendientes", parametros: {} },
+      });
+      const linea = r.segmentos.find((l) => {
+        const s = l[0];
+        return (
+          s !== undefined && "literal" in s && s.literal === "pendientes_girar"
+        );
+      });
+      if (!linea) throw new Error("sin línea de giros");
+      const hechos = linea.flatMap((s) =>
+        "hecho" in s ? [r.hechos[s.hecho]] : [],
+      );
+      expect(hechos).toEqual([
+        String(aceptadas),
+        `$ ${girable.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`,
+      ]);
+      return aceptadas;
+    }
+    const conProveedorValido = await comparar();
+    expect(conProveedorValido).toBeGreaterThanOrEqual(1);
+    // El mismo proveedor sin precalificar: el manejador bloquea ese giro.
+    const {
+      rows: [antes],
+    } = await conLectura((tx) =>
+      tx.query<{ estado: string }>(
+        "select estado from proveedores where workspace_id = $1 and id = $2",
+        [WORKSPACE_DEMO, proveedor],
+      ),
+    );
+    await sql(
+      "update proveedores set estado = 'nuevo_en_revision' where workspace_id = $1 and id = $2",
+      [WORKSPACE_DEMO, proveedor],
+    );
+    try {
+      expect(await comparar()).toBeLessThan(conProveedorValido);
+    } finally {
+      await sql(
+        "update proveedores set estado = $3 where workspace_id = $1 and id = $2",
+        [WORKSPACE_DEMO, proveedor, antes.estado],
+      );
+    }
+  }, 120_000);
 
   test("B1. un total y sus partes salen de la misma instantánea, con escrituras a mitad del turno", async () => {
     const {
