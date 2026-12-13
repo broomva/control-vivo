@@ -12,6 +12,17 @@ interface Proveedor {
 // La reproducción v1 solo inscribe personas jurídicas del corte SECOP/RUES,
 // pero sus primeras inscripciones guardaron tipoPersona nulo. Exigimos la
 // identidad del importador, el evento y su llave estable en el mismo espacio.
+// Expresión constante para consultas sobre proveedores con alias p.
+export const INSCRIPCION_SECOP_PROVEEDOR = `exists (
+      select 1 from idempotency_keys k
+      join spine_events e on e.workspace_id=k.workspace_id and e.id::text=k.resultado->>'eventoId'
+      where k.workspace_id=p.workspace_id and k.key='reproduccion:v1:proveedor:' || p.nit
+        and k.action_id='proveedor.inscribir' and e.action_id=k.action_id
+        and e.usuario_id='reproduccion-coordinador' and e.rol='coordinador'
+        and e.decision <> 'bloqueado' and e.payload->>'tipoPersona' is null and e.payload->>'nit'=p.nit
+        and e.resultado->'datos'->>'proveedorId'=p.id::text
+    )`;
+
 export async function proveedoresVerificables(
   tx: Tx,
   workspaceId: string,
@@ -19,15 +30,7 @@ export async function proveedoresVerificables(
 ) {
   const { rows } = await tx.query<Proveedor>(
     `
-    select p.id,p.nit,p.verificacion,exists (
-      select 1 from idempotency_keys k
-      join spine_events e on e.workspace_id=k.workspace_id and e.id::text=k.resultado->>'eventoId'
-      where k.workspace_id=p.workspace_id and k.key='reproduccion:v1:proveedor:' || p.nit
-        and k.action_id='proveedor.inscribir' and e.action_id=k.action_id
-        and e.usuario_id='reproduccion-coordinador' and e.rol='coordinador'
-        and e.decision <> 'bloqueado' and e.payload->>'nit'=p.nit
-        and e.resultado->'datos'->>'proveedorId'=p.id::text
-    ) as reproducida
+    select p.id,p.nit,p.verificacion,${INSCRIPCION_SECOP_PROVEEDOR} as reproducida
     from proveedores p where p.workspace_id=$1 and ($2::uuid is null or p.id=$2)
   `,
     [workspaceId, proveedorId ?? null],
@@ -37,22 +40,12 @@ export async function proveedoresVerificables(
 
 export function juridicaVerificable(p: Proveedor) {
   if (!/^[89]\d{8}-\d$/.test(p.nit) || !nitValido(p.nit)) return false;
-  let verificacion = p.verificacion;
-  if (
-    p.reproducida &&
-    verificacion &&
-    typeof verificacion === "object" &&
-    !Array.isArray(verificacion) &&
-    "tipoPersona" in verificacion &&
-    verificacion.tipoPersona === null
-  ) {
-    verificacion = { ...verificacion, tipoPersona: "juridica" };
-  }
   return esPersonaJuridica({
     clase: "proveedor",
     id: p.id,
     nombre: "",
-    verificacion,
+    verificacion: p.verificacion,
+    inscripcionSecop: p.reproducida,
   });
 }
 

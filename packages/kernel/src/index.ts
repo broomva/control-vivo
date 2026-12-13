@@ -25,6 +25,7 @@ export * from "./lecturas/vista";
 export * from "./precios";
 export { leerTablero } from "./tablero";
 export {
+  INSCRIPCION_SECOP_PROVEEDOR,
   leerRondaAgente,
   leerVerificacionesAgente,
 } from "./verificaciones/agente";

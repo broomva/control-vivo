@@ -1,4 +1,4 @@
-import { conLectura } from "@control-vivo/kernel";
+import { conLectura, INSCRIPCION_SECOP_PROVEEDOR } from "@control-vivo/kernel";
 import {
   esPersonaJuridica,
   partePublica,
@@ -105,7 +105,7 @@ export async function GET(solicitud: Request) {
 
     const filas = await tx.query<{
       id: string;
-      nit: string;
+      inscripcion_secop: boolean;
       razon_social: string;
       fecha_constitucion: string;
       actividad_ciiu: string;
@@ -115,7 +115,8 @@ export async function GET(solicitud: Request) {
       verificacion: Record<string, unknown>;
       inscrito_en: Date | string;
     }>(
-      `select p.id, p.nit, p.razon_social,
+      `select p.id, p.razon_social,
+              ${INSCRIPCION_SECOP_PROVEEDOR} as inscripcion_secop,
               to_char(p.fecha_constitucion, 'YYYY-MM-DD') as fecha_constitucion,
               p.actividad_ciiu, p.estado,
               p.monto_maximo_cop::text as monto_maximo_cop,
@@ -142,6 +143,7 @@ export async function GET(solicitud: Request) {
         id: fila.id,
         nombre: fila.razon_social,
         verificacion: fila.verificacion,
+        inscripcionSecop: fila.inscripcion_secop,
       };
       const proveedor = partePublica(registroProveedor);
       return {

@@ -24,6 +24,8 @@ export type RegistroParte =
       nombre: string;
       /** Columna `proveedores.verificacion` (jsonb) o descriptor de instantánea, tal como está guardado. */
       verificacion: unknown;
+      /** Solo desde el evento de inscripción del importador SECOP, nunca del JSON recibido. */
+      inscripcionSecop?: boolean;
     };
 
 /** Clasificación de las lecturas operativas. Los marcadores contradictorios
@@ -45,8 +47,13 @@ export function esPersonaJuridica(registro: RegistroParte): boolean {
     return false;
   }
   const rec = verificacion as Record<string, unknown>;
-  if (rec.tipoPersona !== "juridica") {
+  const importada =
+    registro.inscripcionSecop === true && rec.tipoPersona == null;
+  if (!importada && rec.tipoPersona !== "juridica") {
     return false;
+  }
+  for (const campo of ["tipoDocumento", "tipo_documento", "document_type"]) {
+    if (campo in rec && rec[campo] !== "NIT") return false;
   }
   if (
     "esPersonaJuridica" in rec &&

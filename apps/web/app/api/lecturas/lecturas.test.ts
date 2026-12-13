@@ -795,3 +795,50 @@ describe("integración real cliente del agente → sesionDesdeCabeceras (Bearer)
     }
   });
 });
+
+test("proveedores reconoce el alta histórica SECOP y rechaza un documento personal aun con nombre societario", async () => {
+  const ws = await base.crearWorkspace();
+  const nit = "900123456-8";
+  const razonSocial = "Red Ficticia de Acueductos S.A. E.S.P.";
+  const alta = await ejecutar({
+    workspaceId: ws,
+    actionId: "proveedor.inscribir",
+    usuario: { id: "reproduccion-coordinador", rol: "coordinador" },
+    mode: "commit",
+    idempotencyKey: `reproduccion:v1:proveedor:${nit}`,
+    payload: {
+      nit,
+      razonSocial,
+      fechaConstitucion: "2015-05-01",
+      actividadCiiu: "3600",
+      representanteLegal: "No disponible",
+      beneficiariosFinales: [],
+      contratosPrevios: 0,
+    },
+  });
+  expect(alta.ok).toBe(true);
+  const consultar = async () => {
+    const resp = await getProveedores(
+      solicitudConSesion("/api/lecturas/proveedores", "service_agent", ws),
+    );
+    expect(resp.status).toBe(200);
+    const datos = await resp.json();
+    expect(JSON.stringify(datos)).not.toContain(nit);
+    return datos.proveedores[0];
+  };
+  expect(await consultar()).toMatchObject({
+    nombre: razonSocial,
+    esPersonaJuridica: true,
+  });
+  await conTransaccion(async (tx) => {
+    await tx.query(
+      `update proveedores set verificacion=verificacion || '{"tipoDocumento":"CC"}'::jsonb where workspace_id=$1`,
+      [ws],
+    );
+    return { confirmar: true, valor: null };
+  });
+  expect(await consultar()).toMatchObject({
+    nombre: razonSocial,
+    esPersonaJuridica: false,
+  });
+});
