@@ -35,11 +35,11 @@ const TIEMPO_MAXIMO_MS = 8_000;
 
 export const CRITERIOS_RELACION = {
   respalda:
-    "Los resultados contienen esa cifra (también dentro de textos, filtros o advertencias), un redondeo o cambio de formato fiel de ella, o permiten calcularla con aritmética simple y correcta",
+    "Los resultados dan ese valor para la misma magnitud que afirma la frase (el mismo concepto: contratos, municipios, proveedores, monto contratado, facturado o pagado, fecha), ya sea literal (también dentro de textos, filtros o advertencias), como redondeo o cambio de formato fiel, o calculado con aritmética simple y correcta sobre esa magnitud",
   contradice:
-    "Los resultados dan un valor distinto para lo que la frase afirma con esa cifra",
+    "Los resultados dan otro valor para la misma magnitud que afirma la frase, o la cifra aparece en los resultados pero para una magnitud distinta de la que la frase le atribuye",
   no_dice:
-    "Los resultados no tratan lo que la frase afirma con esa cifra, en ningún sentido",
+    "Los resultados no traen ningún valor para la magnitud que la frase afirma con esa cifra",
 } as const;
 
 export type RelacionCifra = keyof typeof CRITERIOS_RELACION;
@@ -57,8 +57,9 @@ export const esquemaRespuestaSystemOne = z.object({
     z.object({
       type: z.literal("choice"),
       choice: z.enum(RELACIONES),
-      confidence: z.number(),
-      probabilities: z.record(z.string(), z.number()),
+      // Fuera de [0, 1] no es una confianza: una respuesta mal formada no aprueba.
+      confidence: z.number().min(0).max(1),
+      probabilities: z.record(z.string(), z.number().min(0).max(1)),
     }),
   ),
 });

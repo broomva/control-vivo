@@ -57,7 +57,7 @@ function apiFalsa(
             respalda: 0,
             contradice: 0,
             no_dice: 0,
-            [eleccion]: confianza,
+            [eleccion]: Math.min(Math.max(confianza, 0), 1),
           },
         },
       ]),
@@ -224,6 +224,17 @@ describe("crearJuezCifras sobre la API de TypeSafe", () => {
       respaldado: false,
       motivo: "error",
     });
+  });
+
+  test("una confianza fuera de [0, 1] falla cerrado aunque diga `respalda`", async () => {
+    for (const confianza of [1.2, -0.1, Number.POSITIVE_INFINITY]) {
+      const api = apiFalsa(todas("respalda", confianza));
+      const juez = crearJuezCifras({ claveApi: "k", fetch: api.fetch });
+      expect(await juez(entrada)).toMatchObject({
+        respaldado: false,
+        motivo: "error",
+      });
+    }
   });
 
   test("una respuesta sin la pregunta esperada o fuera del esquema falla cerrado", async () => {
