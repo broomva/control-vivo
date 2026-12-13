@@ -6,7 +6,7 @@ const vocabulario = new Set(
   ),
 );
 export const clavesPublicas = new Set(
-  "data output content value type text outputRef ok status datos error seccion corteDatos totalCoincidencias mostrados valorTotalCoincidenciasCop facturadoTotalCoincidenciasCop pagadoTotalCoincidenciasCop contratos municipios proveedores reglas enlaces soloSecop secop espacio rotulo nota filtros tablero resumen alertas pendientes asignaciones facturas acciones total enlaceMesa enlaceAtlas proveedoresSecop proveedoresPlataforma totalAlertasOperativas cotaSuperiorAlertasOperativas totalConfiable devueltas truncado resumenPorReglaParcial filtroNivel notaConteo resumenPorReglaDeLasDevueltas ultimaNotaAgente".split(
+  "data output content value type text outputRef ok status datos error seccion corteDatos totalCoincidencias mostrados valorTotalCoincidenciasCop facturadoTotalCoincidenciasCop pagadoTotalCoincidenciasCop contratos municipios proveedores reglas enlaces soloSecop secop espacio rotulo nota filtros tablero resumen alertas pendientes asignaciones facturas acciones total enlaceMesa enlaceAtlas proveedoresSecop proveedoresPlataforma totalAlertasOperativas cotaSuperiorAlertasOperativas totalConfiable devueltas truncado resumenPorReglaParcial filtroNivel nivelConfirmadoPorServidor notaConteo resumenPorReglaDeLasDevueltas ultimaNotaAgente".split(
     " ",
   ),
 );

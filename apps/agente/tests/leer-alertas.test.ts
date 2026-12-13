@@ -248,79 +248,112 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     }
   });
 
-  test("si el servidor no confirma el filtro nivel (despliegue mixto), filtra localmente y exige página completa para totalConfiable", () => {
-    // Contraejemplo de despliegue: API ignora ?nivel=bloqueo, responde aviso+bloqueo sin eco de nivel.
-    const despliegueCompleto: SnapshotAlertas = {
-      alertas: [
-        {
-          id: "a-aviso",
-          codigo: "SOBREPRECIO",
-          nivel: "aviso",
-          mensaje: "Aviso",
-          creadoEn: "2026-12-13T09:41:00.000Z",
-        },
-        {
-          id: "a-bloqueo",
-          codigo: "CUPO_EXCEDIDO",
-          nivel: "bloqueo",
-          mensaje: "Bloqueo",
-          creadoEn: "2026-12-13T09:42:00.000Z",
-        },
-      ],
+  test("falla cerrado sin conteo ni cota cuando la respuesta omite o discrepa en el nivel pedido (wrong-level-count)", () => {
+    const filaAviso: SnapshotAlerta = {
+      id: "a-aviso",
+      codigo: "SOBREPRECIO",
+      nivel: "aviso",
+      mensaje: "Aviso",
+      creadoEn: "2026-12-13T09:41:00.000Z",
+    };
+
+    // Contraejemplo 1: pide nivel=bloqueo, responde nivel=aviso con 1 fila aviso, total=1, truncado=false.
+    const avisoCompleta = limpiarAlertasParaConversacion(
+      {
+        alertas: [filaAviso],
+        nivel: "aviso",
+        total: 1,
+        devueltas: 1,
+        truncado: false,
+        excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-13T09:43:00.000Z",
+      },
+      { nivel: "bloqueo" },
+    );
+    expect(avisoCompleta.devueltas).toBe(0);
+    expect(avisoCompleta.totalAlertasOperativas).toBeNull();
+    expect(avisoCompleta.cotaSuperiorAlertasOperativas).toBeNull();
+    expect(avisoCompleta.totalConfiable).toBe(false);
+    expect(avisoCompleta.nivelConfirmadoPorServidor).toBe(false);
+    expect(avisoCompleta.resumenPorReglaParcial).toBe(true);
+    expect(avisoCompleta.notaConteo.toLowerCase()).toContain(
+      "no se pudo confirmar",
+    );
+
+    // Contraejemplo 2: pide nivel=bloqueo, responde nivel=aviso con total=10, truncado=true (sin cota de otra población).
+    const avisoTruncada = limpiarAlertasParaConversacion(
+      {
+        alertas: [filaAviso],
+        nivel: "aviso",
+        total: 10,
+        devueltas: 1,
+        truncado: true,
+        excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-13T09:43:00.000Z",
+      },
+      { nivel: "bloqueo" },
+    );
+    expect(avisoTruncada.devueltas).toBe(0);
+    expect(avisoTruncada.totalAlertasOperativas).toBeNull();
+    expect(avisoTruncada.cotaSuperiorAlertasOperativas).toBeNull();
+    expect(avisoTruncada.totalConfiable).toBe(false);
+    expect(avisoTruncada.nivelConfirmadoPorServidor).toBe(false);
+    expect(avisoTruncada.resumenPorReglaParcial).toBe(true);
+
+    // Nivel ausente/null al pedir nivel=bloqueo también falla cerrado sin conteo ni cota.
+    const sinEcoNivel = limpiarAlertasParaConversacion(
+      {
+        alertas: [filaAviso, ...generarAlertasOperativas(1, "bloqueo")],
+        total: 2,
+        devueltas: 2,
+        truncado: false,
+        excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-13T09:43:00.000Z",
+      },
+      { nivel: "bloqueo" },
+    );
+    expect(sinEcoNivel.devueltas).toBe(1);
+    expect(sinEcoNivel.totalAlertasOperativas).toBeNull();
+    expect(sinEcoNivel.cotaSuperiorAlertasOperativas).toBeNull();
+    expect(sinEcoNivel.totalConfiable).toBe(false);
+    expect(sinEcoNivel.nivelConfirmadoPorServidor).toBe(false);
+
+    // Cuando el nivel coincide con el solicitado, sí entrega el total exacto.
+    const nivelCoincidente = limpiarAlertasParaConversacion(
+      {
+        alertas: generarAlertasOperativas(2, "bloqueo"),
+        nivel: "bloqueo",
+        total: 2,
+        devueltas: 2,
+        truncado: false,
+        excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
+        ultimaNotaAgente: null,
+        consultadoEn: "2026-12-13T09:43:00.000Z",
+      },
+      { nivel: "bloqueo" },
+    );
+    expect(nivelCoincidente.devueltas).toBe(2);
+    expect(nivelCoincidente.totalAlertasOperativas).toBe(2);
+    expect(nivelCoincidente.cotaSuperiorAlertasOperativas).toBeNull();
+    expect(nivelCoincidente.totalConfiable).toBe(true);
+    expect(nivelCoincidente.nivelConfirmadoPorServidor).toBe(true);
+
+    // Consulta sin filtro de nivel y sin etiqueta en respuesta sigue funcionando igual.
+    const sinFiltro = limpiarAlertasParaConversacion({
+      alertas: generarAlertasOperativas(2),
       total: 2,
       devueltas: 2,
       truncado: false,
       excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
       ultimaNotaAgente: null,
       consultadoEn: "2026-12-13T09:43:00.000Z",
-    };
-
-    const limpiasCompleto = limpiarAlertasParaConversacion(despliegueCompleto, {
-      nivel: "bloqueo",
     });
-    expect(limpiasCompleto.devueltas).toBe(1);
-    expect(limpiasCompleto.alertas.map((a) => a.id)).toEqual(["a-bloqueo"]);
-    expect(limpiasCompleto.totalAlertasOperativas).toBe(1);
-    expect(limpiasCompleto.totalConfiable).toBe(true);
-    expect(limpiasCompleto.cotaSuperiorAlertasOperativas).toBeNull();
-    expect(limpiasCompleto.truncado).toBe(false);
-
-    // Mismo escenario pero con página truncada (total=10): totalConfiable debe ser false.
-    const despliegueTruncado: SnapshotAlertas = {
-      ...despliegueCompleto,
-      total: 10,
-      truncado: true,
-    };
-    const limpiasTruncado = limpiarAlertasParaConversacion(despliegueTruncado, {
-      nivel: "bloqueo",
-    });
-    expect(limpiasTruncado.devueltas).toBe(1);
-    expect(limpiasTruncado.alertas.map((a) => a.id)).toEqual(["a-bloqueo"]);
-    expect(limpiasTruncado.totalAlertasOperativas).toBeNull();
-    expect(limpiasTruncado.totalConfiable).toBe(false);
-    expect(limpiasTruncado.cotaSuperiorAlertasOperativas).toBe(9);
-    expect(limpiasTruncado.truncado).toBe(true);
-    expect(limpiasTruncado.notaConteo.toLowerCase()).toContain("no confiable");
-    expect(limpiasTruncado.notaConteo).toContain("hasta 9");
-
-    // Incluso si todas las filas devueltas en la página truncada son bloqueo, sin eco de `nivel` no se confía en `total`.
-    const sinEcoNivelTruncado = limpiarAlertasParaConversacion(
-      {
-        alertas: generarAlertasOperativas(2, "bloqueo"),
-        total: 10,
-        devueltas: 2,
-        truncado: true,
-        excluirCodigo: "AGENTE_NOTA,AGENTE_MENSAJE",
-        nivel: null,
-        ultimaNotaAgente: null,
-        consultadoEn: "2026-12-13T09:43:00.000Z",
-      },
-      { nivel: "bloqueo" },
-    );
-    expect(sinEcoNivelTruncado.devueltas).toBe(2);
-    expect(sinEcoNivelTruncado.totalAlertasOperativas).toBeNull();
-    expect(sinEcoNivelTruncado.totalConfiable).toBe(false);
-    expect(sinEcoNivelTruncado.cotaSuperiorAlertasOperativas).toBe(10);
+    expect(sinFiltro.totalAlertasOperativas).toBe(2);
+    expect(sinFiltro.totalConfiable).toBe(true);
+    expect(sinFiltro.nivelConfirmadoPorServidor).toBe(true);
   });
 
   test("en una página completa con trazas del agente, filtra en cliente y mantiene el total exacto", () => {

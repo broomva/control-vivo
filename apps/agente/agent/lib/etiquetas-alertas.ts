@@ -144,6 +144,7 @@ export interface SnapshotAlertasLimpias {
   truncado: boolean;
   resumenPorReglaParcial: boolean;
   filtroNivel: NivelFiltroAlertas | null;
+  nivelConfirmadoPorServidor: boolean;
   notaConteo: string;
   resumenPorReglaDeLasDevueltas: Array<{ regla: string; cantidad: number }>;
   alertas: AlertaOperativaLimpia[];
@@ -273,10 +274,12 @@ export function limpiarAlertasParaConversacion(
   let cotaSuperiorAlertasOperativas: number | null = null;
   let totalConfiable = true;
 
-  if (nivelInesperadoEnRespuesta) {
-    // Una consulta sin filtro de nivel recibió una respuesta etiquetada con un nivel:
-    // faltan los demás niveles, así que no hay total exacto ni cota superior válida.
+  if (!servidorConfirmoNivel) {
+    // Falla cerrado: si la respuesta omite o discrepa en la etiqueta de nivel
+    // respecto a lo solicitado (o trae un nivel inesperado en consulta abierta),
+    // no se entrega ni total exacto ni cota superior.
     totalAlertasOperativas = null;
+    cotaSuperiorAlertasOperativas = null;
     totalConfiable = false;
   } else if (totalServidorInvalido) {
     // El servidor devolvió un total no entero seguro (p. ej. fraccionario o negativo).
@@ -292,13 +295,11 @@ export function limpiarAlertasParaConversacion(
         : null;
   } else if (
     servidorTruncado &&
-    (descartadasEnCliente > 0 ||
-      !servidorExcluyoTrazas ||
-      !servidorConfirmoNivel)
+    (descartadasEnCliente > 0 || !servidorExcluyoTrazas)
   ) {
-    // Si la página está truncada y el servidor no confirmó todos los filtros
-    // solicitados (exclusión de trazas o nivel) o filtramos filas en cliente,
-    // las filas no devueltas pueden no cumplir el filtro y el total no es confiable.
+    // Si la página está truncada y el servidor no confirmó la exclusión de
+    // trazas o filtramos filas en cliente, las filas no devueltas pueden no
+    // cumplir el filtro y el total no es confiable.
     totalAlertasOperativas = null;
     totalConfiable = false;
     cotaSuperiorAlertasOperativas =
@@ -321,7 +322,7 @@ export function limpiarAlertasParaConversacion(
     servidorTruncado ||
     (totalAlertasOperativas !== null && totalAlertasOperativas > devueltas);
   const resumenPorReglaParcial =
-    truncado || filasMalformadas > 0 || nivelInesperadoEnRespuesta;
+    truncado || filasMalformadas > 0 || !servidorConfirmoNivel;
 
   const resumenPorReglaDeLasDevueltas = [...conteo.entries()]
     .map(([regla, cantidad]) => ({ regla, cantidad }))
@@ -335,8 +336,10 @@ export function limpiarAlertasParaConversacion(
     : "totalAlertasOperativas cuenta las alertas operativas abiertas (excluye las trazas internas del agente); alertasAbiertas del tablero cuenta todas las alertas abiertas, incluidas las trazas internas del agente, por lo que puede ser mayor.";
 
   let notaEstado: string;
-  if (!totalConfiable && nivelInesperadoEnRespuesta) {
-    notaEstado = `Conteo total no confiable: se consultaron todas las alertas abiertas sin filtro de nivel, pero la respuesta vino filtrada por nivel; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+  if (!totalConfiable && !servidorConfirmoNivel) {
+    notaEstado = nivelInesperadoEnRespuesta
+      ? `Conteo total no confiable: no se pudo confirmar el conteo de todas las alertas abiertas porque la respuesta vino filtrada por nivel; no hay total ni cota superior disponibles y resumenPorReglaDeLasDevueltas es parcial (${devueltas} alertas devueltas).`
+      : `Conteo total no confiable: no se pudo confirmar el conteo para el nivel ${filtroNivel} porque el servidor no confirmó ese filtro en la respuesta; no hay total ni cota superior disponibles y resumenPorReglaDeLasDevueltas es parcial (${devueltas} alertas devueltas).`;
   } else if (!totalConfiable && totalServidorInvalido) {
     notaEstado = `Conteo total no confiable: el servidor devolvió un total inválido (no entero seguro); resumenPorReglaDeLasDevueltas cubre solo las ${devueltas} alertas devueltas.`;
   } else if (!totalConfiable && filasMalformadas > 0) {
@@ -345,15 +348,12 @@ export function limpiarAlertasParaConversacion(
         ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
         : "No hay total operativo exacto disponible";
     notaEstado = `Conteo total no confiable: se descartaron ${filasMalformadas} filas con formato inválido en la respuesta. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas válidas devueltas.`;
-  } else if (
-    !totalConfiable &&
-    (!servidorConfirmoNivel || descartadasPorNivel > 0)
-  ) {
+  } else if (!totalConfiable && descartadasPorNivel > 0) {
     const detalleCota =
       cotaSuperiorAlertasOperativas !== null
         ? `No hay total operativo exacto (cota superior: hasta ${cotaSuperiorAlertasOperativas} ${alcance})`
         : "No hay total operativo exacto disponible";
-    notaEstado = `Conteo total no confiable: el servidor no confirmó el filtro de nivel ${filtroNivel} en una página truncada (se filtraron las filas recibidas en cliente), por lo que las filas no devueltas pueden incluir otros niveles. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
+    notaEstado = `Conteo total no confiable: llegaron filas de otro nivel en una página truncada (se filtraron en cliente), por lo que las filas no devueltas pueden incluir otros niveles. ${detalleCota}; resumenPorReglaDeLasDevueltas es parcial y cubre solo las ${devueltas} alertas devueltas.`;
   } else if (!totalConfiable && descartadasPorTraza > 0) {
     const detalleCota =
       cotaSuperiorAlertasOperativas !== null
@@ -383,6 +383,7 @@ export function limpiarAlertasParaConversacion(
     truncado,
     resumenPorReglaParcial,
     filtroNivel,
+    nivelConfirmadoPorServidor: servidorConfirmoNivel,
     notaConteo: `${notaDefinicion} ${notaEstado}`,
     resumenPorReglaDeLasDevueltas,
     alertas,
