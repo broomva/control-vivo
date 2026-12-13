@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
 import { Ciudadana } from "@/components/atlas/ciudadana";
 import { Fondos } from "@/components/atlas/fondos";
+import { SinMedidaDelReto } from "@/components/atlas/meta-del-reto";
 import { Territorio } from "@/components/atlas/territorio";
 import { internas, Vistas } from "@/components/atlas/vistas";
 import { instantanea } from "@/lib/atlas/instantanea";
+import { leerCoberturaDeLaMeta } from "@/lib/atlas/meta-del-reto";
 import { enlacePublico } from "@/lib/atlas/sismo";
 
 export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
@@ -13,7 +15,10 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
   }
   const vista =
     clave === "territorio" || clave === "proveedores" ? clave : "flujo";
-  const datos = await instantanea();
+  const [datos, cobertura] = await Promise.all([
+    instantanea(),
+    leerCoberturaDeLaMeta(),
+  ]);
   const fuente =
     datos?.meta.fuentes.find((f) => f.id === "jbjy-vk9h") ??
     datos?.meta.fuentes[0];
@@ -59,6 +64,7 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
                 })}
                 Corte {datos.meta.corteDatos.slice(0, 10)}
               </p>
+              {cobertura ? <SinMedidaDelReto cobertura={cobertura} /> : null}
             </>
           )
         }
