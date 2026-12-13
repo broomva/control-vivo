@@ -161,8 +161,10 @@ double-quoted, single-quoted and with a `..` inside the path, as in
 `tabla: cada alternativa que AGENTS.md nombra` (every git form, SQL client and statement,
 `vercel` form and subcommand, and migrate or seed runner this section names, one row each), and
 the cases in `comandos que la guardia detiene` and `hallazgos de la revisión
-independiente` (rounds 1 and 2). Each table's size is a number written in its test. A
-form outside those tables may pass.
+independiente` (rounds 1 and 2). Each `tabla` above has its size written as a number in its
+test; the case blocks `comandos que la guardia detiene` and `hallazgos de la revisión
+independiente` have no size number, so deleting a case there is silent. A form outside
+those tables may pass.
 
 `CONTROL_VIVO_ORQUESTADOR=1` marks the orchestrator's session for the hook. It is a
 role label, not a lock.
