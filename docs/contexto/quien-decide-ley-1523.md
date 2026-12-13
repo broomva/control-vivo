@@ -2,7 +2,7 @@
 
 ## 1. Lo que dice la Ley 1523 de 2012
 
-Texto verificado el 13 dic 2026 en Función Pública: https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=47141
+[Texto de la Ley 1523 en la compilación jurídica del MinTIC](https://normograma.mintic.gov.co/mintic/compilacion/docs/ley_1523_2012.htm).
 
 - **Rubros y prioridades.** La ley no fija una lista de rubros ni su orden. Hay dos piezas:
   - el **plan de acción específico** para la recuperación (art. 61);
@@ -18,7 +18,7 @@ Texto verificado el 13 dic 2026 en Función Pública: https://www.funcionpublica
 - **Contratación (art. 66).** No cubre todos los contratos: aplica a los que celebra la fiduciaria del Fondo, a los de entidades ejecutoras que reciben recursos del Fondo y a los de entidades territoriales y sus fondos, relacionados directamente con la respuesta, la rehabilitación y la reconstrucción de las zonas declaradas. Esos contratos siguen las formalidades de la contratación entre particulares, con el régimen especial del art. 13 de la Ley 1150 de 2007, y pueden tener cláusulas excepcionales. Los de empréstito tienen otro régimen (art. 67), y los territoriales quedan bajo el control fiscal de la urgencia manifiesta. Por eso el reto pide un control **previo**: en esos contratos no hay el trámite de selección pública ordinario.
 - **Servicios de respuesta (art. 4, num. 24).** La ley lista, entre otros, salud y saneamiento básico, albergues y alimentación, y servicios públicos. El orden entre ellos lo fija el plan o la junta, no la ley.
 
-**Recibido y supervisión (Ley 1474 de 2011, arts. 83 y 84; verificado en https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=43292).** Las entidades deben vigilar la ejecución de cada contrato con un supervisor o un interventor. La ley no describe un procedimiento de recibo, pero hace falta gravísima «certificar como recibida a satisfacción» una obra que no se ejecutó a cabalidad (art. 84, par. 1). Por eso quien certifica el recibido tiene responsabilidad personal.
+**Recibido y supervisión ([Ley 1474 de 2011](https://normograma.mintic.gov.co/mintic/compilacion/docs/ley_1474_2011.htm), arts. 83 y 84).** Las entidades deben vigilar la ejecución de cada contrato con un supervisor o un interventor. La ley no describe un procedimiento de recibo, pero hace falta gravísima «certificar como recibida a satisfacción» una obra que no se ejecutó a cabalidad (art. 84, par. 1). Por eso quien certifica el recibido tiene responsabilidad personal.
 
 No se revisaron los decretos reglamentarios ni los manuales de la UNGRD.
 
