@@ -12,11 +12,10 @@
  *     aporte y, si el motor puede evaluarlo, su asignación al rubro que le
  *     toca según el mapeo de `reproduccion.json` (estimado, y así se dice).
  *
- * Qué NO se reproduce, y por qué: las facturas (`facturas.json`) y los pagos
- * (`pagos.json`). SECOP II publica por contrato el estado y el valor, pero no
- * el CUFE ni el número de la factura, y `factura.registrar` exige los dos.
- * Inventarlos sería poner datos que la fuente no tiene, así que esas filas
- * quedan contadas en la cobertura de cada contrato y no pasan por el motor.
+ * Facturas (`facturas.json`) y pagos (`pagos.json`) de SECOP II: cada fila
+ * pasa por el ejecutor (`factura.secop` y `pago.secop`) con una clave
+ * determinística marcada como `sin_cufe` (sin inventar CUFE ni número de
+ * factura). Así la Mesa muestra las alertas reales de facturación y pago.
  *
  * Un contrato que el motor no puede evaluar queda visible como "no
  * evaluado", con su razón: persona natural, sin rubro, registro incompleto o
@@ -30,7 +29,13 @@
  * Códigos de salida: 0 completa; 1 error; 2 uso incorrecto o espacio ajeno.
  */
 import { join } from "node:path";
-import { reproducir } from "../../../scripts/datos/reproducir";
+import {
+  type FacturaSecopCruda,
+  type InsumoFactura,
+  type PagoSecopCrudo,
+  prepararFacturasYPagosSecop,
+  reproducir,
+} from "../../../scripts/datos/reproducir";
 import type {
   Contrato,
   Evaluacion,
@@ -47,17 +52,14 @@ const CARPETA_DATOS = join(
 /** Un espacio que no es de esta reproducción: no se escribe nada. */
 export class EspacioAjeno extends Error {}
 
-interface FilaSecop {
-  id: string;
-  valorTotalCop?: string;
-  valorAPagarCop?: string;
-}
+interface FilaSecop extends FacturaSecopCruda, PagoSecopCrudo {}
 
 export interface EntradaReproduccion {
   contratos: Contrato[];
   proveedores: ProveedorInstantanea[];
   facturas: FilaSecop[];
   pagos: FilaSecop[];
+  insumosFacturas?: InsumoFactura[];
   corteDatos: string;
 }
 
@@ -154,10 +156,17 @@ export async function reproducirEnEspacio(
   // tenga una llave de Croma: la reproducción no sale a la red.
   process.env.CONTROL_VIVO_VERIFICADOR = "simulado";
   const antes = await contarEventos(workspaceId);
+  const secop = prepararFacturasYPagosSecop(
+    entrada.facturas,
+    entrada.pagos,
+    entrada.insumosFacturas ?? [],
+  );
   const resumen = await reproducir(
     {
       contratos: entrada.contratos,
       proveedores: entrada.proveedores,
+      facturas: secop.facturas,
+      pagos: secop.pagos,
       corteDatos: entrada.corteDatos,
       motorCommit,
     },
@@ -230,18 +239,25 @@ export async function leerEntrada(
 ): Promise<EntradaReproduccion> {
   const leer = <T>(nombre: string) =>
     Bun.file(join(carpeta, nombre)).json() as Promise<T>;
-  const [contratos, proveedores, facturas, pagos, meta] = await Promise.all([
-    leer<Contrato[]>("contratos.json"),
-    leer<ProveedorInstantanea[]>("proveedores.json"),
-    leer<{ registros: FilaSecop[] }>("facturas.json"),
-    leer<{ registros: FilaSecop[] }>("pagos.json"),
-    leer<{ corteDatos: string }>("meta.json"),
-  ]);
+  const rutaInsumos = join(
+    import.meta.dir,
+    "../../../scripts/datos/insumos-reglas.json",
+  );
+  const [contratos, proveedores, facturas, pagos, meta, insumos] =
+    await Promise.all([
+      leer<Contrato[]>("contratos.json"),
+      leer<ProveedorInstantanea[]>("proveedores.json"),
+      leer<{ registros: FilaSecop[] }>("facturas.json"),
+      leer<{ registros: FilaSecop[] }>("pagos.json"),
+      leer<{ corteDatos: string }>("meta.json"),
+      Bun.file(rutaInsumos).json() as Promise<{ facturas: InsumoFactura[] }>,
+    ]);
   return {
     contratos,
     proveedores,
     facturas: facturas.registros,
     pagos: pagos.registros,
+    insumosFacturas: insumos.facturas,
     corteDatos: meta.corteDatos,
   };
 }
@@ -283,8 +299,9 @@ export async function principal(
   for (const [motivo, n] of Object.entries(r.porMotivo)) {
     imprimir(`  no evaluado por ${motivo}: ${n}`);
   }
+  const secop = r.resumen.facturacionSecop;
   imprimir(
-    `Facturas en SECOP II: ${r.facturas.filas} en ${r.facturas.contratos} contratos; pagos: ${r.pagos.filas} en ${r.pagos.contratos}. Ninguna pasa por el motor: SECOP no publica CUFE ni número de factura.`,
+    `Facturas SECOP II (sin_cufe; SECOP no publica CUFE): ${r.facturas.filas} en ${r.facturas.contratos} contratos; pagos: ${r.pagos.filas} en ${r.pagos.contratos}. Alertas de facturación/pago: ${secop?.alertas ?? 0}.`,
   );
   imprimir(
     `Eventos nuevos en la espina: ${r.eventosNuevos} (total ${r.eventosTotales}). Cobertura nueva: ${r.coberturaNueva}.`,
