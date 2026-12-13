@@ -549,6 +549,15 @@ async function leer(
       )
       .map((r) => r.id),
   );
+  // Las facturas validadas de cada compra, una por una: la meta aplica la
+  // regla del giro factura por factura.
+  const facturasValidadas = new Map<string, bigint[]>();
+  for (const f of facturas.rows) {
+    if (!f.validada) continue;
+    const lista = facturasValidadas.get(f.asignacion_id) ?? [];
+    lista.push(BigInt(f.monto_cop));
+    facturasValidadas.set(f.asignacion_id, lista);
+  }
   const idsSeleccion = new Set(seleccion.map((a) => a.id));
 
   const etapas = ceros();
@@ -704,7 +713,13 @@ async function leer(
           etapas: texto(g.etapas),
         };
       }),
-    metrica: metricaDelReto(seleccion, congelados),
+    metrica: metricaDelReto(
+      seleccion.map((a) => ({
+        ...a,
+        facturasValidadasCop: facturasValidadas.get(a.id) ?? [],
+      })),
+      congelados,
+    ),
     compras,
     alertas: alertasVista,
   };

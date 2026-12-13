@@ -8,7 +8,7 @@
  *                 → 6 M vinculados (y pagados: 10 M × 6/10, la regla del
  *                 giro), 4 M facturados sin recibido, 2 M sin factura.
  *   P2  R1   8 M  aprobada, sin factura                 → 8 M sin factura.
- *   P3  R1  10 M  factura parecida a la de P1: retenida  → 10 M en revisión.
+ *   P3  R1  10 M  factura parecida a la de P1: retenida  → 10 M factura en revisión.
  *   P4  R1   7 M  proveedor en revisión                 → 7 M proveedor no validado.
  *   P5  R2  90 M  facturada y recibida entera; luego la cooperante retira sus
  *                 50 M, el tope de R2 baja a 75 M y R2 queda congelado
@@ -23,6 +23,7 @@ import {
   llaveDePrueba,
   prepararBaseDePrueba,
 } from "../pruebas";
+import { type CompraDeMetrica, metricaDelReto } from "./metrica";
 import { leerVistaPublica, type VistaPublica } from "./vista";
 
 let base: BaseDePrueba;
@@ -36,9 +37,10 @@ function correr(
   payload: unknown,
   rol: Rol,
   id: string = rol,
+  workspaceId: string = ws,
 ) {
   return ejecutar({
-    workspaceId: ws,
+    workspaceId,
     actionId,
     payload,
     usuario: { rol, id },
@@ -47,8 +49,13 @@ function correr(
   });
 }
 
-async function accion(actionId: string, payload: unknown, rol: Rol) {
-  const r = await correr(actionId, payload, rol);
+async function accion(
+  actionId: string,
+  payload: unknown,
+  rol: Rol,
+  workspaceId: string = ws,
+) {
+  const r = await correr(actionId, payload, rol, rol, workspaceId);
   if (r.decision === "bloqueado" || r.error) {
     throw new Error(`${actionId}: ${JSON.stringify(r.error ?? r.alertas)}`);
   }
@@ -253,7 +260,8 @@ describe("métrica del reto: proveedor validado, rubro aprobado, factura y recib
         proveedorNoValidadoCop: "7000000",
         rubroCongeladoCop: "90000000",
         sinFacturaCop: "10000000",
-        enRevisionCop: "10000000",
+        compraEnRevisionCop: "0",
+        facturaEnRevisionCop: "10000000",
         sinRecibidoCop: "4000000",
       },
       pagado: { totalCop: "6000000", vinculadoCop: "6000000" },
@@ -276,7 +284,8 @@ describe("métrica del reto: proveedor validado, rubro aprobado, factura y recib
         proveedorNoValidadoCop: "0",
         rubroCongeladoCop: "0",
         sinFacturaCop: "2000000",
-        enRevisionCop: "0",
+        compraEnRevisionCop: "0",
+        facturaEnRevisionCop: "0",
         sinRecibidoCop: "4000000",
       },
       pagado: { totalCop: "6000000", vinculadoCop: "6000000" },
@@ -304,6 +313,160 @@ describe("métrica del reto: proveedor validado, rubro aprobado, factura y recib
         suma([metrica.vinculadoCop, ...Object.values(metrica.faltante)]),
       ).toBe(metrica.asignadoCop);
     }
+  });
+
+  test("dos facturas en una compra: la regla del giro factura por factura, ni un peso más", async () => {
+    // 5.000.001 y 7.000.001 con 5 de 10 recibidos: el giro paga 2.500.000 y
+    // 3.500.000 (cada una hacia abajo). Sobre el total daría 6.000.001.
+    const w = await base.crearWorkspace("Fondo de dos facturas");
+    const actorId = (
+      await accion(
+        "actor.registrar",
+        {
+          nombre: "Gobernación de Dos Facturas",
+          tipo: "publico",
+          nit: nit("800222333"),
+        },
+        "coordinador",
+        w,
+      )
+    ).actorId;
+    await accion(
+      "presupuesto.comprometer",
+      { actorId, montoCop: "100000000", soporte: "Soporte" },
+      "coordinador",
+      w,
+    );
+    const rubroId = (
+      await accion(
+        "rubro.crear",
+        {
+          codigo: "D1",
+          nombre: "Dotación",
+          frente: "Atención",
+          urgencia: 1,
+          pisoBps: 0,
+        },
+        "coordinador",
+        w,
+      )
+    ).rubroId;
+    await accion(
+      "topes.definir",
+      { reparto: [{ rubroId, bps: 10000 }], motivo: "Reparto inicial" },
+      "coordinador",
+      w,
+    );
+    const proveedorId = (
+      await accion(
+        "proveedor.inscribir",
+        {
+          nit: nit("901666777"),
+          tipoPersona: "juridica",
+          razonSocial: "Dotaciones de Dos Facturas S.A.S.",
+          actividadCiiu: "4111",
+          fechaConstitucion: "2015-05-02",
+          representanteLegal: "Representante de prueba",
+          beneficiariosFinales: ["Beneficiario de prueba"],
+          contratosPrevios: 3,
+        },
+        "ordenador",
+        w,
+      )
+    ).proveedorId;
+    const { asignacionId } = await accion(
+      "asignacion.crear",
+      {
+        rubroId,
+        actorId,
+        proveedorId,
+        concepto: "Objeto de prueba",
+        municipio: "La Colina",
+        montoCop: "13000000",
+        cantidad: "10",
+        unidad: "Unidad",
+      },
+      "ordenador",
+      w,
+    );
+    await accion("asignacion.aprobar", { asignacionId }, "aprobador", w);
+    const facturaIds: string[] = [];
+    for (const [numero, letra, montoCop] of [
+      ["FD-1", "d", "5000001"],
+      ["FD-2", "e", "7000001"],
+    ]) {
+      const f = await accion(
+        "factura.registrar",
+        {
+          asignacionId,
+          nitEmisor: nit("901666777"),
+          numero,
+          cufe: letra.repeat(96),
+          montoCop,
+          fecha: "2026-03-01",
+        },
+        "ordenador",
+        w,
+      );
+      facturaIds.push(f.facturaId);
+    }
+    await accion(
+      "recibido.registrar",
+      {
+        asignacionId,
+        cantidadEsperada: "10",
+        cantidadRecibida: "5",
+        receptor: "Receptora de prueba",
+        canal: "web",
+        evidencia: { acta: "Acta" },
+      },
+      "receptor",
+      w,
+    );
+    const metrica = async () => (await leerVistaPublica(w))?.metrica;
+    const antes = await metrica();
+    expect([
+      antes?.vinculadoCop,
+      antes?.faltante.sinRecibidoCop,
+      antes?.faltante.sinFacturaCop,
+    ]).toEqual(["6000000", "6000002", "999998"]);
+    const giros: string[] = [];
+    for (const facturaId of facturaIds) {
+      const pago = await correr(
+        "pago.girar",
+        { facturaId },
+        "aprobador",
+        "pagador",
+        w,
+      );
+      expect(pago.decision).toBe("permitido");
+      giros.push((pago.datos as { montoCop: string }).montoCop);
+    }
+    expect(giros).toEqual(["2500000", "3500000"]);
+    const despues = await metrica();
+    expect(despues?.vinculadoCop).toBe(suma(giros));
+    expect(despues?.pagado).toEqual({
+      totalCop: "6000000",
+      vinculadoCop: "6000000",
+    });
+  });
+
+  test("un tramo bloqueado con el proveedor validado no se esconde en otra causa: falla", () => {
+    const compra = {
+      id: "compra-imposible",
+      rubro_id: "rubro",
+      monto_cop: "10",
+      estado_proveedor: "precalificado",
+      en_lista_restrictiva: false,
+      esperada: null,
+      recibida: null,
+      factura_en_revision_cop: "0",
+      etapas: new Map([["bloqueado", 10n]]),
+      facturasValidadasCop: [],
+    } as unknown as CompraDeMetrica;
+    expect(() => metricaDelReto([compra], new Set())).toThrow(
+      "tramo bloqueado con el proveedor validado",
+    );
   });
 
   test("sin gasto en la selección: estado neutro, ni 0 % ni NaN", async () => {

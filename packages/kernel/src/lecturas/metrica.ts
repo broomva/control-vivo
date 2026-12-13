@@ -10,17 +10,20 @@
  *     proveedor precalificado (`bloqueoPorEstadoProveedor(...) === null`,
  *     el mismo predicado que habilita contratar y girar), en un rubro que no
  *     está congelado al leer (`estadoCupo`), cubiertos por una factura con
- *     soporte validado y por el recibido. Lo facturado con soporte validado
- *     es el tramo pagado + recibido + facturado del flujo
- *     (`etapasDeAsignacion`); de eso cuenta la proporción recibida
- *     (recibida / esperada), la misma regla con la que `pago.girar` paga
- *     una entrega parcial, y nunca menos de lo ya pagado.
- *   - El resto se reparte por causa, en este orden: proveedor no validado
- *     (toda la compra), rubro congelado (toda la compra), y si no, por etapa:
- *     sin factura validada, en revisión, facturado sin recibido. Vinculado más
- *     las causas suman lo asignado, al peso.
+ *     soporte validado y por el recibido. De cada factura validada cuenta lo
+ *     que la entrega permite pagar (`pagableDeFactura`, la misma función del
+ *     giro, factura por factura), nunca más que la factura y nunca menos de
+ *     lo ya pagado.
+ *   - Cada peso fuera del numerador lleva la causa que dice su registro:
+ *     proveedor no validado (toda la compra), rubro congelado (toda la
+ *     compra), compra retenida en revisión antes de facturar, factura
+ *     retenida en revisión, sin factura, o facturado sin recibido. Vinculado
+ *     más las causas suman lo asignado, al peso.
  */
-import { bloqueoPorEstadoProveedor } from "@control-vivo/ontology";
+import {
+  bloqueoPorEstadoProveedor,
+  pagableDeFactura,
+} from "@control-vivo/ontology";
 import type { AsignacionConEtapas } from "./flujo";
 
 export interface MetricaReto {
@@ -32,15 +35,27 @@ export interface MetricaReto {
   porcentajeBps: number | null;
   /** Lo que falta, por causa. Vinculado + causas = asignado. */
   faltante: {
+    /** El proveedor no está precalificado o figura en lista restrictiva. */
     proveedorNoValidadoCop: string;
+    /** El rubro quedó sobre su tope al leer. */
     rubroCongeladoCop: string;
+    /** Apartada y retenida por un control, sin factura todavía. */
+    compraEnRevisionCop: string;
+    /** Cubierto por una factura retenida en revisión. */
+    facturaEnRevisionCop: string;
+    /** Sin factura que lo cubra. */
     sinFacturaCop: string;
-    enRevisionCop: string;
+    /** Facturado con soporte validado, sin recibido que lo cubra. */
     sinRecibidoCop: string;
   };
   /** Lo pagado de la selección y cuánto de eso tiene los cuatro vínculos. */
   pagado: { totalCop: string; vinculadoCop: string };
 }
+
+/** Una compra de la selección con los montos de sus facturas validadas. */
+export type CompraDeMetrica = AsignacionConEtapas & {
+  facturasValidadasCop: readonly bigint[];
+};
 
 /** Si el proveedor de la compra está validado (precalificado y fuera de lista). */
 export function proveedorValidado(compra: {
@@ -55,33 +70,39 @@ export function proveedorValidado(compra: {
   );
 }
 
+const minimo = (a: bigint, b: bigint) => (a < b ? a : b);
 const maximo = (a: bigint, b: bigint) => (a > b ? a : b);
 
 /**
- * De lo facturado con soporte validado, lo que cubre el recibido: la regla de
- * `pago.girar` (monto facturado × recibida / esperada), tope en lo facturado.
+ * De las facturas validadas de una compra, lo que cubre el recibido: la regla
+ * del giro (`pagableDeFactura`) aplicada a cada factura, con tope en ella.
  */
 export function cubiertoPorRecibido(
   compra: { esperada: string | null; recibida: string | null },
-  facturadoCop: bigint,
+  facturasValidadasCop: readonly bigint[],
 ): bigint {
   if (compra.esperada === null || compra.recibida === null) return 0n;
   const esperada = BigInt(compra.esperada);
   if (esperada <= 0n) return 0n;
-  const cubierto = (facturadoCop * BigInt(compra.recibida)) / esperada;
-  return cubierto < facturadoCop ? cubierto : facturadoCop;
+  const recibida = BigInt(compra.recibida);
+  return facturasValidadasCop.reduce(
+    (suma, monto) =>
+      suma + minimo(monto, pagableDeFactura(monto, recibida, esperada)),
+    0n,
+  );
 }
 
 export function metricaDelReto(
-  compras: readonly AsignacionConEtapas[],
+  compras: readonly CompraDeMetrica[],
   rubrosCongelados: ReadonlySet<string>,
 ): MetricaReto {
   let asignado = 0n;
   let vinculado = 0n;
   let proveedor = 0n;
   let rubro = 0n;
+  let compraEnRevision = 0n;
+  let facturaEnRevision = 0n;
   let sinFactura = 0n;
-  let enRevision = 0n;
   let sinRecibido = 0n;
   let pagado = 0n;
   let pagadoVinculado = 0n;
@@ -99,19 +120,29 @@ export function metricaDelReto(
       rubro += monto;
       continue;
     }
+    // Con el proveedor precalificado el flujo no bloquea por proveedor: si
+    // aparece un tramo bloqueado, la lectura está mal y se dice.
+    if (etapa("bloqueado") !== 0n) {
+      throw new Error(
+        `La compra ${c.id} tiene un tramo bloqueado con el proveedor validado.`,
+      );
+    }
     const facturado = etapa("pagado") + etapa("recibido") + etapa("facturado");
-    const conRecibido = maximo(
-      etapa("pagado"),
-      cubiertoPorRecibido(c, facturado),
+    const conRecibido = minimo(
+      facturado,
+      maximo(etapa("pagado"), cubiertoPorRecibido(c, c.facturasValidadasCop)),
     );
     vinculado += conRecibido;
     pagadoVinculado += etapa("pagado");
-    sinFactura += etapa("asignado");
-    enRevision += etapa("en-revision");
     sinRecibido += facturado - conRecibido;
-    // Con el proveedor validado no hay tramo bloqueado por proveedor; si lo
-    // hubiera, se cuenta como proveedor no validado para que todo cuadre.
-    proveedor += etapa("bloqueado");
+    sinFactura += etapa("asignado");
+    // La etapa «en revisión» del flujo junta dos registros distintos: lo
+    // cubierto por facturas retenidas y una compra apartada retenida antes
+    // de facturar. Se separan con el monto de las facturas retenidas.
+    const retenido = etapa("en-revision");
+    const porFactura = minimo(retenido, BigInt(c.factura_en_revision_cop));
+    facturaEnRevision += porFactura;
+    compraEnRevision += retenido - porFactura;
   }
   return {
     asignadoCop: asignado.toString(),
@@ -121,8 +152,9 @@ export function metricaDelReto(
     faltante: {
       proveedorNoValidadoCop: proveedor.toString(),
       rubroCongeladoCop: rubro.toString(),
+      compraEnRevisionCop: compraEnRevision.toString(),
+      facturaEnRevisionCop: facturaEnRevision.toString(),
       sinFacturaCop: sinFactura.toString(),
-      enRevisionCop: enRevision.toString(),
       sinRecibidoCop: sinRecibido.toString(),
     },
     pagado: {

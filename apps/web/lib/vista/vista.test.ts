@@ -289,8 +289,9 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
       faltante: {
         proveedorNoValidadoCop: "0",
         rubroCongeladoCop: "0",
+        compraEnRevisionCop: "0",
+        facturaEnRevisionCop: "0",
         sinFacturaCop: "32500000",
-        enRevisionCop: "0",
         sinRecibidoCop: "76000000",
       },
       pagado: { totalCop: "154000000", vinculadoCop: "154000000" },

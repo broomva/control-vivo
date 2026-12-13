@@ -166,10 +166,14 @@ export const TITULO_METRICA =
 
 const CAUSAS: { clave: keyof MetricaReto["faltante"]; nombre: string }[] = [
   { clave: "sinFacturaCop", nombre: "sin factura" },
-  { clave: "enRevisionCop", nombre: "factura en revisión" },
+  {
+    clave: "compraEnRevisionCop",
+    nombre: "compra retenida en revisión antes de facturar",
+  },
+  { clave: "facturaEnRevisionCop", nombre: "factura retenida en revisión" },
   { clave: "sinRecibidoCop", nombre: "facturado sin recibido" },
   { clave: "proveedorNoValidadoCop", nombre: "proveedor no validado" },
-  { clave: "rubroCongeladoCop", nombre: "rubro congelado" },
+  { clave: "rubroCongeladoCop", nombre: "rubro congelado sobre su tope" },
 ];
 
 /**
@@ -244,9 +248,13 @@ export function MetricaDelReto({ datos }: { datos: VistaCiudadana }) {
       ) : null}
       <p className="text-[12px] text-tinta-suave">
         Mide los registros de esta plataforma en el espacio de demostración, con
-        datos ficticios; no es una cifra del gasto público real. En los
-        registros reales del Atlas no se puede medir: los contratos no tienen un
-        identificador común con sus facturas y recibidos.
+        datos ficticios; no es una cifra del gasto público real. Lo recibido se
+        cuenta sobre lo facturado con soporte validado, con la misma regla con
+        la que se paga una entrega parcial. En los registros públicos del Atlas
+        no se puede medir: la cobertura de facturas y entregas publicadas con
+        identificador de contrato es parcial, una fecha de entrega publicada no
+        certifica un recibido y el CUFE de las facturas no se verificó ante la
+        DIAN.
       </p>
     </div>
   );
