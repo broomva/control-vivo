@@ -162,6 +162,17 @@ async function verificar(width, height) {
       );
       if (id === "inicio" && p === 1) municipios = await mapa();
       if (id === "agente") {
+        const consulta = pagina.getByRole("link", {
+          name: "Consultar por WhatsApp ↗",
+        });
+        const caja = await consulta.boundingBox();
+        assert.ok(
+          caja &&
+            caja.y >= 0 &&
+            caja.y + caja.height <= height &&
+            caja.height >= 44,
+        );
+        await consulta.click({ trial: true });
         const robot = await pagina.locator(".cv-robot").boundingBox();
         const telefono = await pagina.locator(".cv-telefono").boundingBox();
         assert.ok(
@@ -211,8 +222,8 @@ async function verificar(width, height) {
   );
   assert.deepEqual(await pagina.locator("section").allInnerTexts(), textos);
   assert.equal(
-    await pagina.locator("a[href*='wa.me'],a[href*='whatsapp']").count(),
-    0,
+    await pagina.locator("#agente a[href^='https://wa.me/']").count(),
+    1,
   );
   assert.equal(await pagina.evaluate(() => document.body.scrollWidth), width);
   const enlaces = await pagina

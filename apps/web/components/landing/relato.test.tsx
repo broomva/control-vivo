@@ -182,12 +182,24 @@ test("el contrato usa la misma publicación de nombres y el mismo flujo que el A
   expect(resumirCorte(datos)?.albergue).toBeNull();
 });
 
+test("el agente ofrece una consulta pública por WhatsApp con y sin corte", async () => {
+  const destino = new URL(WHATSAPP ?? "");
+  expect(destino.origin).toBe("https://wa.me");
+  expect(destino.pathname).toBe("/12053515343");
+  expect([...destino.searchParams]).toEqual([
+    ["text", "Hola, quiero consultar el gasto de la emergencia"],
+  ]);
+  for (const datos of [await publicado(), null]) {
+    const marcado = html(datos);
+    expect(marcado.match(/Consultar por WhatsApp ↗/g)).toHaveLength(1);
+    expect(marcado).toContain(`href="${WHATSAPP}"`);
+    expect(marcado).not.toContain("WhatsApp aún no está disponible");
+  }
+});
+
 test("sin corte se mantienen la explicación y los controles, sin atribuir cifras o datos de muestra", () => {
   const texto = html(null);
-  expect(WHATSAPP).toBeNull();
-  expect(texto).not.toMatch(
-    /wa\.me|whatsapp\.com|Consultar por WhatsApp|demo|fictici|ejemplo|generada con IA/i,
-  );
+  expect(texto).not.toMatch(/demo|fictici|ejemplo|generada con IA/i);
   expect(cifras(texto)).toEqual([]);
   for (const parte of [
     "Comprar hoy",

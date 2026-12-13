@@ -325,7 +325,8 @@
   flex-wrap: wrap;
   gap: 10px;
 }
-.cv-voz nav a {
+.cv-voz nav a,
+#agente .cv-centro > a {
   border: 1px solid #ffffff9c;
   background: #09090bac;
   color: white;
@@ -336,6 +337,9 @@
   font-size: clamp(16px, 1.25vw, 24px);
   font-weight: 550;
   border-radius: 40px;
+}
+#agente .cv-centro > a {
+  background: var(--tinta);
 }
 .cv-voz nav a:first-child {
   background: white;
