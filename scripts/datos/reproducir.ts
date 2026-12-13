@@ -270,7 +270,7 @@ export function huellaRubros() {
 if (import.meta.main) {
   const hospedada = process.argv.slice(2).includes("--hospedada");
   validarDestino(process.env.DATABASE_URL, hospedada);
-  const directorio = join(import.meta.dir, "../../public/datos/sismo");
+  const directorio = join(import.meta.dir, "../../apps/web/public/datos/sismo");
   const leer = (nombre: string) => Bun.file(join(directorio, nombre)).json();
   const motorCommit = huellaGit([
     "log",

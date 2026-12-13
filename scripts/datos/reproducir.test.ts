@@ -512,7 +512,7 @@ test("una asignación sin alertas se contabiliza como permitida", async () => {
 test("el archivo publicado concilia cada contrato, sus señales y las dos particiones en COP", async () => {
   const leer = (archivo: string) =>
     Bun.file(
-      `${import.meta.dir}/../../public/datos/sismo/${archivo}.json`,
+      `${import.meta.dir}/../../apps/web/public/datos/sismo/${archivo}.json`,
     ).json();
   const r: Awaited<ReturnType<typeof reproducir>> = await leer("reproduccion");
   const contratos: Contrato[] = await leer("contratos");

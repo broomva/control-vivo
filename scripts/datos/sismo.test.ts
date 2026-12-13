@@ -22,7 +22,14 @@ import {
   type TerritorioInstantanea,
 } from "./transformar";
 
-const DIR_SISMO = join(process.cwd(), "public", "datos", "sismo");
+const DIR_SISMO = join(
+  process.cwd(),
+  "apps",
+  "web",
+  "public",
+  "datos",
+  "sismo",
+);
 
 function leerJson<T>(archivo: string): T {
   return JSON.parse(readFileSync(join(DIR_SISMO, archivo), "utf8")) as T;

@@ -244,7 +244,9 @@ test("los complementos publicados conservan el corte SECOP II sin datos personal
   const permitidos = new Set(ids);
   const { entidades, proveedores } = sujetos(contratos);
   const leer = async (nombre: string) => {
-    const archivo = await Bun.file(`public/datos/sismo/${nombre}.json`).text();
+    const archivo = await Bun.file(
+      `apps/web/public/datos/sismo/${nombre}.json`,
+    ).text();
     const privado =
       /pn-\d+|"proveedor"\s*:|"(?:documento|representante|supervisor|direccion|ordenador|cuenta|banco|correo|objeto)[^"]*"\s*:/i;
     expect(privado.test(archivo)).toBe(false);

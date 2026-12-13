@@ -22,7 +22,14 @@ import {
   variantesNitParaConsulta,
 } from "./transformar";
 
-const SALIDA_DIR = join(process.cwd(), "public", "datos", "sismo");
+const SALIDA_DIR = join(
+  process.cwd(),
+  "apps",
+  "web",
+  "public",
+  "datos",
+  "sismo",
+);
 
 // Selección explícita de columnas: nunca se consultan cuentas bancarias,
 // representantes legales, ordenadores, supervisores, teléfonos, correos ni direcciones.
@@ -395,7 +402,7 @@ async function main() {
     }
   }
 
-  console.log("\nInstantánea escrita en public/datos/sismo/:");
+  console.log("\nInstantánea escrita en apps/web/public/datos/sismo/:");
   console.log("Totales:", instantanea.meta.totales);
   console.log(
     "Señales de proveedores jurídicos:",

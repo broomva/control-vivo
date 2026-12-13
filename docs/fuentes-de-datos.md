@@ -1,7 +1,7 @@
 # Fuentes de datos del sismo (10 de agosto de 2026)
 
 Este documento describe el mapa de fuentes que alimenta la instantánea
-reproducible de **Control Vivo** (`public/datos/sismo/`), generada por
+reproducible de **Control Vivo** (`apps/web/public/datos/sismo/`), generada por
 `bun run datos:sismo` (`scripts/datos/sismo.ts`) contra los conjuntos públicos
 de `datos.gov.co` (Socrata SoQL, sin llave de API).
 
@@ -17,7 +17,7 @@ SECOP; por eso la instantánea usa un filtro textual conservador y auditable
 
 Corte **`2026-12-12`** (`extraidoEn: 2026-12-12T19:04:30.000Z`):
 
-- **Núcleo de candidatos textuales (`public/datos/sismo/contratos.json`):**
+- **Núcleo de candidatos textuales (`apps/web/public/datos/sismo/contratos.json`):**
   contratos en `jbjy-vk9h` con `fecha_de_firma >= '2026-08-10T00:00:00'` cuyo
   `objeto_del_contrato` o `descripcion_del_proceso` mencione `TERREMOTO` o
   `SISMO`. Este universo son **candidatos textuales con falsos positivos
@@ -43,7 +43,7 @@ Corte **`2026-12-12`** (`extraidoEn: 2026-12-12T19:04:30.000Z`):
   (diferencia de **COP 183.333**). En total, **4 contratos** aportan **COP
   21.183.333** al nodo `fuente:sin_desagregar`; los restantes **962 contratos**
   con valor positivo suman exactamente su `valorCop` en las 6 fuentes.
-- **Conjunto separado (no mezclado en `public/datos/sismo/`):** contratos
+- **Conjunto separado (no mezclado en `apps/web/public/datos/sismo/`):** contratos
   firmados desde `2026-08-10` con justificación `Urgencia manifiesta` en los
   departamentos afectados que no caen en el filtro textual anterior. En la
   misma corrida de `bun run datos:sismo`: **751 contratos**, **COP
@@ -135,7 +135,7 @@ con los comandos de esta sección.
 
 ### Archivos complementarios
 
-`bun run scripts/datos/adiciones.ts` genera [adiciones.json](../public/datos/sismo/adiciones.json).
+`bun run scripts/datos/adiciones.ts` genera [adiciones.json](../apps/web/public/datos/sismo/adiciones.json).
 Se conserva cada evento con su clase y fecha y se enlaza la versión por
 identificador de modificación y contrato. El plazo acumulado proviene de
 `dias_adicionados`. El valor en la versión coincide a menudo con el total
@@ -143,7 +143,7 @@ contratado. No se suma como incremento. `valorAdicionadoCop` queda nulo
 cuando la fuente no identifica el aumento en pesos.
 
 Los siguientes comandos consultan exclusivamente las columnas indicadas en
-cada script y generan archivos independientes en `public/datos/sismo/`.
+cada script y generan archivos independientes en `apps/web/public/datos/sismo/`.
 Las fuentes son dinámicas. `fuente.extraidoEn` registra la hora de extracción de cada archivo en UTC. `corteDatos` identifica la selección de contratos
 y cada enlace permite consultar la tabla de origen.
 
@@ -221,7 +221,7 @@ Las rutas de la tabla tienen prefijo `/co/` y sufijo `/v1`.
 
 ## Necesidad territorial
 
-[`necesidad.json`](../public/datos/sismo/necesidad.json) reúne los municipios
+[`necesidad.json`](../apps/web/public/datos/sismo/necesidad.json) reúne los municipios
 de cada departamento presente en `territorio.json`, incluidos los que no
 tienen contratos en el conjunto. Se cruza por código DIVIPOLA de cinco
 dígitos. El catálogo aporta el nombre oficial y el departamento.
@@ -270,12 +270,12 @@ proteger datos personales en un repositorio y sitio públicos:
    Las señales de riesgo se redactan como hechos verificables en las fuentes,
    nunca como acusaciones.
 5. `scripts/datos/sismo.test.ts` verifica estas invariantes sobre todos los
-   archivos publicados en `public/datos/sismo/` en cada corrida de CI.
+   archivos publicados en `apps/web/public/datos/sismo/` en cada corrida de CI.
 
 ## Reproducción
 
 Con PostgreSQL local migrado, `bun run datos:reproducir` genera
-[`reproduccion.json`](../public/datos/sismo/reproduccion.json) sin consultar
+[`reproduccion.json`](../apps/web/public/datos/sismo/reproduccion.json) sin consultar
 servicios externos. Cada corrida crea un espacio nuevo del perfil
 `fondo_milagro`, aplica los topes de la semilla y publica el archivo solo al
 terminar. Se rechaza reutilizar el espacio. Solo el orquestador puede habilitar
