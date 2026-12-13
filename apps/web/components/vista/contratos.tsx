@@ -42,6 +42,15 @@ export function Contratos({
   const [pendiente, esperar] = useState(false);
   const [error, fallo] = useState(false);
   const [intento, reintentar] = useState(0);
+  const [huellaInicial, fijarHuella] = useState(primera.huella);
+  if (huellaInicial !== primera.huella) {
+    fijarHuella(primera.huella);
+    guardar(primera);
+    continuar(undefined);
+    fallo(false);
+    esperar(consulta !== inicial);
+    if (consulta !== inicial) reintentar((n) => n + 1);
+  }
   // Los enlaces y Atrás/Adelante pueden cambiar la URL sin desmontar la lista.
   const consultaUrl = useSearchParams()?.get("q") ?? "";
   useEffect(() => {

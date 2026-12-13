@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { resolve } from "node:path";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { huellaCorte, nombresPublicos } from "@/components/mesa/corte";
 import { Contratos, integrarPagina } from "@/components/vista/contratos";
@@ -199,4 +201,184 @@ test("el desglose exige el mismo corte, total y contratos que el tablero", async
     { ...datos, contratos: datos.contratos.slice(1) },
   ])
     expect((await cargarRuta(huellaCorte(otro))) === null).toBe(true);
+});
+
+class NodoDom {
+  nodeType: number;
+  nodeName: string;
+  tagName: string;
+  nodeValue: string | null;
+  childNodes: NodoDom[] = [];
+  parentNode: NodoDom | null = null;
+  ownerDocument: DocumentoDom;
+  namespaceURI = "http://www.w3.org/1999/xhtml";
+  style: Record<string, string> = {};
+  attrs = new Map<string, string>();
+  constructor(
+    doc: DocumentoDom,
+    type: number,
+    name: string,
+    value: string | null = null,
+  ) {
+    this.ownerDocument = doc;
+    this.nodeType = type;
+    this.nodeName = name;
+    this.tagName = name;
+    this.nodeValue = value;
+  }
+  get firstChild(): NodoDom | null {
+    return this.childNodes[0] ?? null;
+  }
+  get lastChild(): NodoDom | null {
+    return this.childNodes.at(-1) ?? null;
+  }
+  get textContent(): string {
+    return this.nodeType === 3
+      ? (this.nodeValue ?? "")
+      : this.childNodes.map((c) => c.textContent).join("");
+  }
+  set textContent(v: string) {
+    this.childNodes = v ? [new NodoDom(this.ownerDocument, 3, "#text", v)] : [];
+  }
+  appendChild(c: NodoDom) {
+    if (c.parentNode) c.parentNode.removeChild(c);
+    c.parentNode = this;
+    this.childNodes.push(c);
+    return c;
+  }
+  insertBefore(c: NodoDom, ref: NodoDom | null) {
+    if (!ref) return this.appendChild(c);
+    if (c.parentNode) c.parentNode.removeChild(c);
+    c.parentNode = this;
+    const i = this.childNodes.indexOf(ref);
+    this.childNodes.splice(i >= 0 ? i : this.childNodes.length, 0, c);
+    return c;
+  }
+  removeChild(c: NodoDom) {
+    const i = this.childNodes.indexOf(c);
+    if (i >= 0) this.childNodes.splice(i, 1);
+    c.parentNode = null;
+    return c;
+  }
+  setAttribute(k: string, v: string) {
+    this.attrs.set(k, String(v));
+  }
+  removeAttribute(k: string) {
+    this.attrs.delete(k);
+  }
+  addEventListener() {}
+  removeEventListener() {}
+  dispatchEvent() {
+    return true;
+  }
+}
+
+class DocumentoDom {
+  nodeType = 9;
+  defaultView: unknown;
+  documentElement: NodoDom;
+  body: NodoDom;
+  activeElement: NodoDom | null = null;
+  constructor(win: unknown) {
+    this.defaultView = win;
+    this.documentElement = new NodoDom(this, 1, "HTML");
+    this.body = new NodoDom(this, 1, "BODY");
+  }
+  createElement(tag: string) {
+    return new NodoDom(this, 1, tag.toUpperCase());
+  }
+  createTextNode(t: string) {
+    return new NodoDom(this, 3, "#text", t);
+  }
+  createComment(t: string) {
+    return new NodoDom(this, 8, "#comment", t);
+  }
+  addEventListener() {}
+  removeEventListener() {}
+}
+
+test("al refrescar en la misma URL con una nueva huella, Contratos muestra la nueva primera página", async () => {
+  const corte = await instantanea();
+  if (!corte) throw Error("Falta el corte");
+  const nuevo = nombresPublicos(corte);
+  const anterior = { ...nuevo, contratos: nuevo.contratos.slice(1) };
+  const primeraAnterior = paginaContratos(anterior, "", 0);
+  const primeraNueva = paginaContratos(nuevo, "", 0);
+  expect(primeraNueva.huella).not.toBe(primeraAnterior.huella);
+
+  const g = globalThis as Record<string, unknown>;
+  const respaldo = {
+    window: g.window,
+    document: g.document,
+    navigator: g.navigator,
+    IS_REACT_ACT_ENVIRONMENT: g.IS_REACT_ACT_ENVIRONMENT,
+  };
+  const win: Record<string, unknown> = {
+    location: { search: "", href: "http://localhost/vista" },
+    history: { replaceState() {} },
+    addEventListener() {},
+    removeEventListener() {},
+    HTMLElement: NodoDom,
+    HTMLIFrameElement: class extends NodoDom {},
+    Node: NodoDom,
+    Event: globalThis.Event,
+  };
+  const doc = new DocumentoDom(win);
+  win.document = doc;
+  Object.assign(g, {
+    window: win,
+    document: doc,
+    navigator: { userAgent: "" },
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+
+  let llamadas = 0;
+  const cargar = async () => {
+    llamadas += 1;
+    return null;
+  };
+  const contenedor = doc.createElement("div");
+  const root = createRoot(contenedor as unknown as Element);
+  try {
+    await act(async () => {
+      root.render(
+        <Contratos primera={primeraAnterior} inicial="" cargar={cargar} />,
+      );
+    });
+    expect(contenedor.textContent).toContain(
+      `${primeraAnterior.total} contratos`,
+    );
+    expect(contenedor.textContent).not.toContain(nuevo.contratos[0].id);
+
+    await act(async () => {
+      root.render(
+        <Contratos primera={primeraNueva} inicial="" cargar={cargar} />,
+      );
+    });
+    expect(contenedor.textContent).toContain(`${primeraNueva.total} contratos`);
+    expect(contenedor.textContent).toContain(nuevo.contratos[0].id);
+    expect(llamadas).toBe(0);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    for (const [k, v] of Object.entries(respaldo)) {
+      if (v === undefined) delete g[k];
+      else g[k] = v;
+    }
+  }
+});
+
+test("instantanea, nombresPublicos y huellaCorte reutilizan el mismo corte sin recalcularlo al paginar", async () => {
+  const a = await instantanea();
+  const b = await instantanea();
+  if (!a || !b) throw Error("Falta el corte");
+  expect(b).toBe(a);
+  expect(nombresPublicos(b)).toBe(nombresPublicos(a));
+  const datos = nombresPublicos(a);
+  const huella = huellaCorte(datos);
+  expect(huellaCorte(datos)).toBe(huella);
+  expect(
+    huellaCorte({ ...datos, contratos: datos.contratos.slice(1) }),
+  ).not.toBe(huella);
 });

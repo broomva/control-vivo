@@ -3,8 +3,13 @@ import { cobertura, pagosInformados } from "@/lib/atlas/fondos";
 import type { Sismo } from "@/lib/atlas/sismo";
 import { nombreVisible } from "./indicadores";
 
+const huellas = new WeakMap<Sismo, string>();
+const publicos = new WeakMap<Sismo, Sismo>();
+
 export function huellaCorte(datos: Sismo) {
-  return createHash("sha256")
+  const previa = huellas.get(datos);
+  if (previa) return previa;
+  const huella = createHash("sha256")
     .update(
       JSON.stringify([
         datos.meta.corteDatos,
@@ -14,10 +19,14 @@ export function huellaCorte(datos: Sismo) {
       ]),
     )
     .digest("hex");
+  huellas.set(datos, huella);
+  return huella;
 }
 
 export function nombresPublicos(datos: Sismo): Sismo {
-  return {
+  const previo = publicos.get(datos);
+  if (previo) return previo;
+  const resultado: Sismo = {
     ...datos,
     proveedores: datos.proveedores.map((p) => ({
       ...p,
@@ -43,6 +52,8 @@ export function nombresPublicos(datos: Sismo): Sismo {
       ),
     },
   };
+  publicos.set(datos, resultado);
+  return resultado;
 }
 
 export function sedes({ contratos, territorio, necesidad }: Sismo) {

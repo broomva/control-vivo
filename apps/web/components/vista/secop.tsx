@@ -44,12 +44,14 @@ export async function VistaSecop({
       </div>
     </header>
   );
+  const primera = paginaContratos(datos, consulta, 0);
   const expedientes = (
     <section id="expedientes" className="flex flex-col gap-5">
       <DescargaOcds />
       <Contratos
+        key={primera.huella}
         inicial={consulta}
-        primera={paginaContratos(datos, consulta, 0)}
+        primera={primera}
         cargar={buscarContratos}
       />
     </section>
