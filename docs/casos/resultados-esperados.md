@@ -34,7 +34,7 @@ Estado: ✅ cumple · ⚠️ cumple distinto o sin verificar · ❌ falta. Los c
 | **T4** | `topes.reasignar` de 30 pb de ESCOMBROS a ALIMENTACION | Lo pide quien opera y lo firma **otra persona** con rol aprobador. Sin esa firma no se aplica | ⚠️ PR #1: un coordinador solo lo aplica |
 | **T16** | Apartar $400.000.000 en ALOJAMIENTO (usado 700 M: 150 apartados, 250 contratados sin pagar, 300 pagados) | `bloqueado` · faltan **$100.000.000**. Si se sumara contratado total + pagado, daría faltan 400 M: ese es el error que hay que evitar | ✅ PR #1 |
 | **T19** | Un actor privado compromete $2.000.000.000 (`presupuesto.comprometer`) | El total sube a 12.000 M y todos los topes se recalculan en el acto: ALIMENTACION queda con un tope de 1.800 M y **320 M libres**, y AGUA con 1.440 M y 490 M libres. Si antes del aporte había un rubro congelado (por ejemplo, después de T2) y recupera respaldo, sale con aviso `RUBRO_DESCONGELADO` | ✅ PR #1 en el cálculo; el aviso del kernel sin correr |
-| **T20** | 50 `asignacion.crear` simultáneas por el último peso libre | Solo una entra; las otras 49 quedan bloqueadas | ⚠️ PR #1 trae una prueba con 2 solicitudes, sin correr aquí (falta base de datos); falta la de 50 |
+| **T20** | 50 `asignacion.crear` simultáneas por el último peso libre | Solo una entra; las otras 49 quedan bloqueadas | ✅ Prueba de QA en el PR #40 (`concurrencia.trampas.test.ts`): 1 aparta, 49 `bloqueado` con `CUPO_EXCEDIDO`, apartado = tope, espina íntegra; 5 corridas iguales |
 
 ### Proveedor validado antes de asignar
 
@@ -42,7 +42,7 @@ Estado: ✅ cumple · ⚠️ cumple distinto o sin verificar · ❌ falta. Los c
 |---|---|---|---|
 | **T9** | Proveedor con CIIU 3110 (muebles) para ALOJAMIENTO | `revision` · `PROVEEDOR_ACTIVIDAD_AJENA` **en `asignacion.crear`**: la asignación queda en revisión con el cupo apartado mientras una persona decide, y no se aprueba ni se paga antes. El reto pide validar antes de asignar | ✅ `fe5312f`, en `main` desde el PR #1. Prueba de QA: PR #11 (18/18 en `handlers/presupuesto`) |
 | **T10** | Empresa constituida hace 3 semanas | `revision` · `EMPRESA_RECIENTE` | ✅ PR #3 |
-| **T11** | Proveedor marcado en una lista restrictiva (simulada y rotulada) | `bloqueado`: no se le asigna | ⚠️ `lane/compras` agregó la lista en `d31395e` (migración 022); falta la prueba de QA |
+| **T11** | Proveedor marcado en una lista restrictiva (simulada y rotulada) | `bloqueado`: no se le asigna | ❌ Brecha. Al inscribir sí bloquea, y ninguna variante de escritura del NIT pasa (✅). Pero un proveedor ya precalificado que queda en la lista después recibe la asignación (`permitido`): la lista solo se mira al inscribir. Prueba de QA en el PR #40 (`lista.trampas.test.ts`), la brecha como `test.failing` |
 | **T17** | Proveedor inscrito más de 7 días después de creado el espacio pide $60.000.000 | Su monto máximo es $50.000.000 → `bloqueado` | ✅ PR #3 + PR #1 |
 
 ### Factura, recibido y pago
