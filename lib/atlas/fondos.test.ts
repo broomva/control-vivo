@@ -1,7 +1,13 @@
 import { expect, test } from "bun:test";
 import { sumarCop } from "@/lib/formato";
 import { muestra } from "./__fixtures__/sismo";
-import { compactar, fondos, semanaIso, tramos } from "./fondos";
+import {
+  compactar,
+  fondos,
+  pagosInformados,
+  semanaIso,
+  tramos,
+} from "./fondos";
 import { instantanea } from "./instantanea";
 import { proveedor } from "./sismo";
 import { fuenteSenal, puntoMunicipio } from "./territorio";
@@ -66,4 +72,51 @@ test("la factura sin pagar y el saldo sin facturar no cuentan como pagos", () =>
   ).toBe("Persona natural");
   expect(fuenteSenal("REGISTRO_SECOP_POSTERIOR")).toEqual(["qmzu-gj57"]);
   expect(puntoMunicipio("27660")).toBeDefined();
+});
+
+test("una sola agrupación de entidades conserva selección, contratos y pesos", async () => {
+  const datos = await instantanea();
+  if (!datos) throw new Error("Falta el corte de SECOP");
+  const { flujo, contratos, meta } = datos;
+  const red = fondos(flujo, contratos, true);
+  const id = "entidad:otras_entidades";
+  const originales = new Set(red.porNodo.get(id));
+  for (const max of [3, 5]) {
+    const vista = compactar(red, flujo.capas, id, max);
+    const entidades = vista.columnas[flujo.capas.indexOf("entidad")];
+    expect(
+      entidades.filter((n) => /^otr/i.test(n.etiqueta)).map((n) => n.etiqueta),
+    ).toEqual(["Otras entidades"]);
+    expect(sumarCop(...entidades.map((n) => n.valorCop))).toBe(
+      meta.totales.valorCop,
+    );
+    const ids = vista.pasos
+      .filter((p) => p.destino === id)
+      .flatMap((p) => [...p.ids]);
+    expect(vista.porNodo.get(id)).toEqual(new Set(ids));
+    expect(vista.porNodo.get(id)?.size).toBeGreaterThan(originales.size);
+    expect(red.porNodo.get(id)).toEqual(originales);
+  }
+});
+
+test("sin reporte de pago se excluyen tanto el monto como su base", () => {
+  const c = {
+    ...muestra.contratos[0],
+    valorCop: "100",
+    pagadoCop: null,
+    facturadoCop: null,
+  };
+  expect(pagosInformados([c])).toEqual({
+    cantidad: 0,
+    pagado: null,
+    avance: null,
+  });
+  expect(
+    pagosInformados([c, { ...c, pagadoCop: "0" }, { ...c, pagadoCop: "50" }]),
+  ).toEqual({ cantidad: 2, pagado: "50", avance: 2500 });
+  expect(tramos(c).estados).toEqual({ sin_informacion: 100n });
+  expect(tramos({ ...c, pagadoCop: "30" }).estados).toEqual({
+    pagado: 30n,
+    sin_informacion: 70n,
+  });
 });

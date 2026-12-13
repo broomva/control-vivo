@@ -1,7 +1,13 @@
 "use client";
 import { type Ref, useEffect, useMemo, useState } from "react";
 import { conexiones } from "@/lib/atlas/fondo";
-import { compactar, type fondos, titulos } from "@/lib/atlas/fondos";
+import {
+  claveEstado,
+  type cobertura,
+  compactar,
+  type fondos,
+  titulos,
+} from "@/lib/atlas/fondos";
 import type { Capa } from "@/lib/atlas/sismo";
 import { formatearCop as cop } from "@/lib/formato";
 import { TablaEnlaces } from "./alternativa";
@@ -82,10 +88,12 @@ export function useDiagrama(red: Red, capas: Capa[], seleccion: string) {
   }, [red, capas, seleccion, movil]);
 }
 export function Diagrama({
+  alcance,
   vista,
   total,
   elegir,
 }: {
+  alcance?: ReturnType<typeof cobertura>;
   vista: ReturnType<typeof useDiagrama>;
   total: string;
   elegir: (id: string) => void;
@@ -132,6 +140,18 @@ export function Diagrama({
               {n.capa === "decision" && (
                 <small>{vista.porNodo.get(n.id)?.size ?? 0} contratos</small>
               )}
+              {alcance &&
+                n.capa === "estado" &&
+                claveEstado(n) !== "sin_informacion" && (
+                  <small>
+                    {reporte(
+                      claveEstado(n) === "pagado"
+                        ? alcance.pagos
+                        : alcance.facturas,
+                      alcance.total,
+                    )}
+                  </small>
+                )}
               <strong>
                 <Pesos valor={n.valorCop} />
               </strong>
@@ -141,4 +161,10 @@ export function Diagrama({
       ))}
     </div>
   );
+}
+
+function reporte(cantidad: number | null, total: number) {
+  return cantidad === null
+    ? "Cobertura desconocida"
+    : `${cantidad} de ${total} con reporte`;
 }

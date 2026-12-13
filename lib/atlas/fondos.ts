@@ -1,4 +1,4 @@
-import { sumarCop } from "@/lib/formato";
+import { avanceBps, sumarCop } from "@/lib/formato";
 import type {
   Capa,
   ContratoSecop,
@@ -6,6 +6,7 @@ import type {
   NodoFondo,
   RedFondos,
 } from "./sismo";
+import { type Cobertura, conFactura, conPago } from "./sismo";
 
 export const titulos: Record<Capa, string> = {
   fuente: "Fuente",
@@ -36,14 +37,68 @@ export function semanaIso(fecha: string) {
   return `${anio}-W${String(semana).padStart(2, "0")}`;
 }
 const menor = (a: bigint, b: bigint) => (a < b ? a : b);
+// Un pago informado en cero sí cuenta. Un dato ausente tampoco debe
+// aportar al denominador del avance.
+export function pagosInformados(filas: ContratoSecop[]) {
+  const reportados = filas.filter(conPago);
+  const base = sumarCop(...reportados.map((c) => c.valorCop));
+  const pagado = reportados.length
+    ? sumarCop(...reportados.map((c) => c.pagadoCop))
+    : null;
+  return {
+    cantidad: reportados.length,
+    pagado,
+    avance: pagado === null ? null : avanceBps(pagado, base),
+  };
+}
+
+// Las semanas del control son acumuladas. Contamos la misma selección que
+// alimenta los importes, incluidos los contratos con valor cero.
+export function cobertura(filas: ContratoSecop[], corte?: Cobertura) {
+  const total = filas.length;
+  // El corte antiguo, sin indicadores ni conteos publicados, no lleva leyenda.
+  // Si se publica un conteo, hacen falta indicadores por fila para corroborarlo.
+  const indicaPago = filas.some((c) => typeof c.pagoDisponible === "boolean");
+  const indicaFactura = filas.some(
+    (c) => typeof c.facturacionDisponible === "boolean",
+  );
+  if (
+    !indicaPago &&
+    !indicaFactura &&
+    corte?.contratosConPagoReportado === undefined &&
+    corte?.contratosConFacturacionReportada === undefined &&
+    filas.every((c) => conPago(c) && conFactura(c))
+  )
+    return;
+  return {
+    total,
+    pagos: indicaPago ? filas.filter(conPago).length : null,
+    facturas: indicaFactura ? filas.filter(conFactura).length : null,
+  };
+}
+
+export function textoCobertura(pagos: number | null, total: number) {
+  return pagos === null
+    ? "Cobertura de pago desconocida"
+    : `${pagos} de ${total} contratos con pago reportado`;
+}
+
 export function tramos(c: ContratoSecop) {
   const total = BigInt(c.valorCop);
-  const pago = menor(total, BigInt(c.pagadoCop));
-  const saldo = total - pago;
-  const pendiente = menor(
-    saldo,
-    BigInt(c.facturadoCop) > pago ? BigInt(c.facturadoCop) - pago : 0n,
-  );
+  const pago = conPago(c) ? menor(total, BigInt(c.pagadoCop)) : null;
+  const estados: Record<string, bigint> = {};
+  if (pago === null) estados.sin_informacion = total;
+  else {
+    estados.pagado = pago;
+    const saldo = total - pago;
+    if (!conFactura(c)) estados.sin_informacion = saldo;
+    else {
+      const factura = BigInt(c.facturadoCop);
+      const pendiente = menor(saldo, factura > pago ? factura - pago : 0n);
+      estados.facturado_sin_pagar = pendiente;
+      estados.sin_facturar = saldo - pendiente;
+    }
+  }
   let resto = total;
   const origenes: Record<string, bigint> = {};
   for (const clave of [
@@ -60,18 +115,13 @@ export function tramos(c: ContratoSecop) {
     resto -= monto;
   }
   if (resto > 0n) origenes.sin_desagregar = resto;
-  return {
-    origenes,
-    estados: {
-      pagado: pago,
-      facturado_sin_pagar: pendiente,
-      sin_facturar: saldo - pendiente,
-    },
-  };
+  return { origenes, estados, pago };
 }
 
 export function claveEstado(n: NodoFondo) {
   const clave = normal(n.etiqueta);
+  if (clave.includes("sininformacion") || n.id === "estado:sin_informacion")
+    return "sin_informacion";
   if (clave.includes("sinfacturar") || clave.includes("nofacturado"))
     return "sin_facturar";
   if (clave.includes("sinpagar") || clave.includes("pendiente"))
@@ -98,7 +148,7 @@ function claveFuente(n: NodoFondo) {
   return "propios";
 }
 export type Paso = Enlace & {
-  pagadoCop: string;
+  pagadoCop: string | null;
   ids: Set<string>;
   cambio?: boolean;
 };
@@ -127,21 +177,23 @@ export function recorridos(red: RedFondos, contratos: ContratoSecop[]) {
     const orden = encontrar("orden", c.entidad.orden);
     const entidad =
       encontrar("entidad", c.entidad.nombre) ??
-      encontrar("entidad", c.entidad.nit) ??
+      (c.entidad.nitDisponible !== false && c.entidad.nit.trim()
+        ? encontrar("entidad", c.entidad.nit)
+        : undefined) ??
       otras;
     const modalidad = encontrar("modalidad", c.modalidad);
     const tipo = encontrar("tipo", c.tipoContrato);
-    const { origenes, estados } = tramos(c);
+    const { origenes, estados, pago } = tramos(c);
     const total = BigInt(c.valorCop);
     function unir(
       origen: string | undefined,
       destino: string | undefined,
       valor: bigint,
-      pago: bigint,
+      informado: bigint | null,
     ) {
       if (!origen || !destino || valor <= 0n) return;
       const clave = JSON.stringify([origen, destino]);
-      const tramo = enlaces.get(clave) ?? {
+      const tramo: Paso = enlaces.get(clave) ?? {
         origen,
         destino,
         valorCop: "0",
@@ -150,7 +202,10 @@ export function recorridos(red: RedFondos, contratos: ContratoSecop[]) {
         ids: new Set<string>(),
       };
       tramo.valorCop = sumarCop(tramo.valorCop, String(valor));
-      tramo.pagadoCop = sumarCop(tramo.pagadoCop, String(pago));
+      tramo.pagadoCop =
+        informado === null || tramo.pagadoCop === null
+          ? null
+          : sumarCop(tramo.pagadoCop, String(informado));
       tramo.ids.add(c.id);
       tramo.contratos = tramo.ids.size;
       enlaces.set(clave, tramo);
@@ -167,13 +222,18 @@ export function recorridos(red: RedFondos, contratos: ContratoSecop[]) {
         encontrar("fuente", k),
         orden,
         valor,
-        total ? (valor * estados.pagado) / total : 0n,
+        pago === null ? null : (valor * pago) / total,
       );
-    unir(orden, entidad, total, estados.pagado);
-    unir(entidad, modalidad, total, estados.pagado);
-    unir(modalidad, tipo, total, estados.pagado);
+    unir(orden, entidad, total, pago);
+    unir(entidad, modalidad, total, pago);
+    unir(modalidad, tipo, total, pago);
     for (const [k, valor] of Object.entries(estados))
-      unir(tipo, encontrar("estado", k), valor, k === "pagado" ? valor : 0n);
+      unir(
+        tipo,
+        encontrar("estado", k),
+        valor,
+        k === "sin_informacion" ? null : k === "pagado" ? valor : 0n,
+      );
   }
   return { enlaces, porNodo };
 }
@@ -182,24 +242,49 @@ export function fondos(
   contratos: ContratoSecop[],
   completo: boolean,
 ) {
-  const { enlaces, porNodo } = recorridos(red, contratos);
-  const pasos: Paso[] = completo
+  // En un corte mixto un flujo anterior puede omitir este estado. En ese
+  // caso se reconstruyen también los enlaces y montos del corte completo.
+  const faltaEstado =
+    !red.nodos.some(
+      (n) => n.capa === "estado" && claveEstado(n) === "sin_informacion",
+    ) &&
+    contratos.some(
+      (c) =>
+        (!conPago(c) || !conFactura(c)) &&
+        tramos(c).estados.sin_informacion > 0n,
+    );
+  const base = faltaEstado
+    ? [
+        ...red.nodos,
+        {
+          capa: "estado",
+          id: "estado:sin_informacion",
+          etiqueta: "Sin información",
+          valorCop: "0",
+        } satisfies NodoFondo,
+      ]
+    : red.nodos;
+  const usarCorte = completo && !faltaEstado;
+  const { enlaces, porNodo } = recorridos({ ...red, nodos: base }, contratos);
+  const pasos: Paso[] = usarCorte
     ? red.enlaces.map((e) => {
         const calculado = enlaces.get(JSON.stringify([e.origen, e.destino]));
         return {
           ...e,
-          pagadoCop: calculado?.pagadoCop ?? "0",
+          pagadoCop: calculado?.pagadoCop ?? null,
           ids: calculado?.ids ?? new Set<string>(),
         };
       })
     : [...enlaces.values()];
-  const nodos = red.nodos.map((n) => ({
+  const nodos = base.map((n) => ({
     ...n,
     etiqueta:
       n.capa === "estado"
-        ? n.etiqueta.charAt(0).toUpperCase() + n.etiqueta.slice(1)
+        ? claveEstado(n) === "sin_informacion"
+          ? "Sin información"
+          : n.etiqueta.charAt(0).toUpperCase() + n.etiqueta.slice(1)
         : n.etiqueta,
-    valorCop: completo
+    valorCop: usarCorte
       ? n.valorCop
       : sumarCop(
           ...pasos
@@ -221,6 +306,7 @@ export function compactar(
   maximo: number,
 ) {
   const alias = new Map<string, string>();
+  const porNodo = new Map(datos.porNodo);
   const columnas = capas.map((capa) => {
     const todos = datos.nodos
       .filter(
@@ -235,23 +321,33 @@ export function compactar(
             : 0,
       );
     if (todos.length <= maximo || capa === capas.at(-1)) return todos;
+    // El corte ya agrupa entidades. Reservar el último lugar para esa
+    // misma bolsa evita crear un segundo nodo al reducir el diagrama.
+    const indice = todos.findIndex(
+      (n) => capa === "entidad" && normal(n.etiqueta) === "otrasentidades",
+    );
+    const grupo = indice < 0 ? undefined : todos.splice(indice, 1)[0];
     const pos = todos.findIndex((n) => n.id === seleccion);
     if (pos >= maximo - 1) todos.splice(maximo - 2, 0, ...todos.splice(pos, 1));
     const resto = todos.splice(maximo - 1);
-    const id = `grupo:${capa}`;
+    if (grupo) resto.push(grupo);
+    const id = grupo?.id ?? `grupo:${capa}`;
+    porNodo.set(
+      id,
+      new Set(resto.flatMap((n) => [...(datos.porNodo.get(n.id) ?? [])])),
+    );
     for (const n of resto) alias.set(n.id, id);
     return [
       ...todos,
       {
         id,
         capa,
-        etiqueta: `Otros (${resto.length})`,
+        etiqueta: grupo?.etiqueta ?? `Otros (${resto.length})`,
         valorCop: sumarCop(...resto.map((r) => r.valorCop)),
       },
     ];
   });
   const pasos = new Map<string, Paso>();
-  const porNodo = new Map(datos.porNodo);
   for (const tramo of datos.pasos) {
     const origen = alias.get(tramo.origen) ?? tramo.origen;
     const destino = alias.get(tramo.destino) ?? tramo.destino;
@@ -261,17 +357,14 @@ export function compactar(
       pasos.set(clave, { ...tramo, origen, destino, ids: new Set(tramo.ids) });
     else {
       previo.valorCop = sumarCop(previo.valorCop, tramo.valorCop);
-      previo.pagadoCop = sumarCop(previo.pagadoCop, tramo.pagadoCop);
+      previo.pagadoCop =
+        previo.pagadoCop === null || tramo.pagadoCop === null
+          ? null
+          : sumarCop(previo.pagadoCop, tramo.pagadoCop);
       for (const id of tramo.ids) previo.ids.add(id);
       previo.contratos = previo.ids.size || previo.contratos + tramo.contratos;
       previo.cambio ||= tramo.cambio;
     }
-    for (const n of [origen, destino])
-      if (n.startsWith("grupo:")) {
-        const ids = porNodo.get(n) ?? new Set<string>();
-        for (const id of tramo.ids) ids.add(id);
-        porNodo.set(n, ids);
-      }
   }
   return { columnas, pasos: [...pasos.values()], porNodo };
 }

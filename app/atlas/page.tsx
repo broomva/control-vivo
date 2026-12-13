@@ -17,7 +17,21 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
   const fuente =
     datos?.meta.fuentes.find((f) => f.id === "jbjy-vk9h") ??
     datos?.meta.fuentes[0];
-  const url = fuente && enlacePublico(fuente.url);
+  const incluyeI = datos?.contratos.some((c) => c.plataforma === "secop_i");
+  const incluyeII = datos?.contratos.some((c) => c.plataforma !== "secop_i");
+  const plataforma = incluyeI
+    ? incluyeII
+      ? "SECOP I y II"
+      : "SECOP I"
+    : "SECOP II";
+  const fuentes =
+    datos?.meta.fuentes.filter(
+      (f) =>
+        (incluyeII && f === fuente) ||
+        (incluyeI &&
+          /\bSECOP I\b/i.test(f.nombre) &&
+          !/multas|sanciones/i.test(f.nombre)),
+    ) ?? [];
   return (
     <Ciudadana atlas>
       <Vistas
@@ -26,17 +40,24 @@ export default async function Atlas({ searchParams }: PageProps<"/atlas">) {
           datos &&
           fuente && (
             <>
-              <span className="sello ok">Datos reales · SECOP II</span>
+              <span className="sello ok">Datos reales · {plataforma}</span>
               <p className="fuentes">
-                {url ? (
-                  <a href={url} target="_blank" rel="noreferrer">
-                    {fuente.nombre} ↗
-                  </a>
-                ) : (
-                  fuente.nombre
-                )}{" "}
-                · {fuente.publicador} · Corte{" "}
-                {datos.meta.corteDatos.slice(0, 10)}
+                {fuentes.map((f) => {
+                  const url = enlacePublico(f.url);
+                  return (
+                    <span key={f.id}>
+                      {url ? (
+                        <a href={url} target="_blank" rel="noreferrer">
+                          {f.nombre} ↗
+                        </a>
+                      ) : (
+                        f.nombre
+                      )}{" "}
+                      · {f.publicador} ·{" "}
+                    </span>
+                  );
+                })}
+                Corte {datos.meta.corteDatos.slice(0, 10)}
               </p>
             </>
           )

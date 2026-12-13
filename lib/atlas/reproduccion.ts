@@ -3,9 +3,11 @@ import type { fondos, Paso } from "./fondos";
 import type {
   ContratoSecop,
   Evaluacion,
+  Fuente,
   NodoFondo,
   Reproduccion,
 } from "./sismo";
+import { conPago } from "./sismo";
 
 const etiquetas: Record<string, string> = {
   permitido: "Permitido",
@@ -72,7 +74,7 @@ export function conDecisiones(
     // Las decisiones cuentan contratos, incluso cuando no hay pesos que dibujar.
     if (!origen || BigInt(c.valorCop) === 0n) continue;
     const clave = JSON.stringify([origen, destino]);
-    const paso = enlaces.get(clave) ?? {
+    const paso: Paso = enlaces.get(clave) ?? {
       origen,
       destino,
       valorCop: "0",
@@ -81,7 +83,10 @@ export function conDecisiones(
       ids: new Set<string>(),
     };
     paso.valorCop = sumarCop(paso.valorCop, c.valorCop);
-    paso.pagadoCop = sumarCop(paso.pagadoCop, c.pagadoCop);
+    paso.pagadoCop =
+      paso.pagadoCop === null || !conPago(c)
+        ? null
+        : sumarCop(paso.pagadoCop, c.pagadoCop);
     paso.ids.add(c.id);
     paso.contratos = paso.ids.size;
     enlaces.set(clave, paso);
@@ -166,11 +171,45 @@ export function explicaciones(e: Evaluacion, r: Reproduccion) {
   });
 }
 
+// Las referencias técnicas quedan en el enlace a la fuente, fuera de la
+// explicación. Se conservan fechas, importes y salvedades del registro.
+export function textoPublico(texto: string, fuentes: Fuente[] = []) {
+  // La referencia solo se sustituye si el catálogo la identifica.
+  const nombres = new Map(fuentes.map((f) => [f.id, f.nombre]));
+  for (const { id, nombre } of fuentes) {
+    texto = texto
+      .replaceAll(`${nombre} (${id})`, nombre)
+      .replaceAll(`${nombre.replaceAll(" - ", " ")} (${id})`, nombre);
+  }
+  return texto
+    .replace(/[\w-]+/g, (palabra) => nombres.get(palabra) ?? palabra)
+    .replace(/\btipodocproveedor\b/gi, "tipo de documento del proveedor")
+    .replace(/\s*\(null\)/gi, "")
+    .replace(/\bnull\b/gi, "sin información")
+    .replace(
+      /El campo objeto se omite por defecto/gi,
+      "Se omite el objeto del contrato",
+    )
+    .replace(/\s*·?\s*vía Croma\b/gi, "")
+    .replace(/Los valores nulos indican que/gi, "«Sin dato» indica que")
+    .trim();
+}
+
 export function limiteLegible(texto: string) {
-  return texto.replace(/\b[A-Z]+(?:_[A-Z]+)+\b/g, (codigo) => {
-    if (codigo === "PROVEEDOR_ACTIVIDAD_AJENA")
-      return "La regla de correspondencia de actividad";
-    if (codigo === "SIN_MAPEO") return "Sin rubro identificable";
-    return rubros.get(codigo) ?? "La regla de la simulación";
-  });
+  if (/motorCommit|bun run/.test(texto))
+    return "Los resultados corresponden a las reglas vigentes al hacer la simulación. Si cambian las reglas, hay que repetir el ejercicio.";
+  if (texto.includes("now()"))
+    return "La antigüedad y el plazo de inscripción se calcularon a la fecha de la simulación, sin reconstruir la fecha de cada decisión. La fecha de matrícula se usó como aproximación a la de constitución.";
+  const limite = textoPublico(texto).replace(
+    /\b[A-Z]+(?:_[A-Z]+)+\b/g,
+    (codigo) => {
+      if (codigo === "PROVEEDOR_ACTIVIDAD_AJENA")
+        return "La regla de correspondencia de actividad";
+      if (codigo === "SIN_MAPEO") return "Sin rubro identificable";
+      return rubros.get(codigo) ?? "La regla de la simulación";
+    },
+  );
+  if (/\w_\w|[a-z][A-Z]|\w+\(|\w+:\w+|`/.test(limite))
+    return "Este resultado depende de las reglas y los datos disponibles al hacer la simulación.";
+  return limite;
 }

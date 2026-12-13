@@ -104,3 +104,30 @@ export function Pesos({ valor }: { valor: string }) {
   }, [valor, pausa]);
   return <span className="cifra">{formatearCop(actual)}</span>;
 }
+
+// El lienzo necesita el color resuelto de light-dark(). Leer cada token una
+// sola vez por trazado, nunca en cada fotograma de las partículas.
+export function coloresLienzo(canvas: HTMLCanvasElement) {
+  const colores = new Map<string, string>();
+  return (nombre: string) => {
+    const guardado = colores.get(nombre);
+    if (guardado) return guardado;
+    const previo = canvas.style.color;
+    canvas.style.color = `var(${nombre})`;
+    const color = getComputedStyle(canvas).color;
+    canvas.style.color = previo;
+    colores.set(nombre, color);
+    return color;
+  };
+}
+
+export function observarTema(dibujar: () => void) {
+  const tema = matchMedia("(prefers-color-scheme: dark)");
+  const raiz = new MutationObserver(dibujar);
+  raiz.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  tema.addEventListener("change", dibujar);
+  return () => {
+    tema.removeEventListener("change", dibujar);
+    raiz.disconnect();
+  };
+}

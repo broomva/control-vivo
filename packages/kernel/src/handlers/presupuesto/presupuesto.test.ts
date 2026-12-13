@@ -67,7 +67,7 @@ function bloqueado(r: ResultadoAccion, codigo: string) {
   expect(r.alertas[0]).toMatchObject({ nivel: "bloqueo", codigo });
 }
 
-async function escenario() {
+async function escenario(estadoProveedor = "precalificado") {
   const workspaceId = await base.crearWorkspace();
   const ejecutarAccion = acciones(workspaceId);
   const { actorId, rubroId, reservaId, proveedorId } = await conTransaccion(
@@ -88,11 +88,11 @@ async function escenario() {
          values ($1,'reserva','Reserva','Atención',2,5000,2000,true) returning id
        ), proveedor as (
          insert into proveedores (workspace_id,nit,razon_social,fecha_constitucion,actividad_ciiu,estado,monto_maximo_cop)
-         values ($1,'000000002','Suministros Nube Verde','2020-01-01','3600','precalificado',20000) returning id
+         values ($1,'000000002','Suministros Nube Verde','2020-01-01','3600',$5,20000) returning id
        )
        select entidad.id as "actorId", rubro.id as "rubroId", reserva.id as "reservaId", proveedor.id as "proveedorId"
        from entidad,rubro,reserva,proveedor`,
-        [workspaceId, actor.nombre, actor.tipo, actor.nit],
+        [workspaceId, actor.nombre, actor.tipo, actor.nit, estadoProveedor],
       );
       return { confirmar: true, valor: datos.rows[0] };
     },
@@ -460,6 +460,67 @@ test("conserva ambas alertas del proveedor y solo aparta cupo al confirmar", asy
     datos: { actividadCiiu: "3110", rubroCodigo: "AGUA" },
   });
   expect(await saldo()).toMatchObject({ apartadaCop: "100" });
+});
+
+test.each([
+  "precalificar",
+  "rechazar",
+])("apartar con revisión abierta conserva el cupo hasta resolver el proveedor (%s)", async (decision) => {
+  const { workspaceId, proveedorId, ejecutarAccion, asignar, saldo } =
+    await escenario("nuevo_en_revision");
+  const reserva = await asignar("900");
+  expect(reserva.decision).toBe("revision");
+  expect(reserva.alertas).toContainEqual(
+    expect.objectContaining({
+      nivel: "revision",
+      codigo: "PROVEEDOR_EN_REVISION",
+    }),
+  );
+  const aprobar = () =>
+    ejecutarAccion(
+      "asignacion.aprobar",
+      {
+        asignacionId: reserva.datos.asignacionId,
+      },
+      "aprobador",
+    );
+  const intento = await aprobar();
+  bloqueado(intento, "PROVEEDOR_SIN_PRECALIFICAR");
+  const evento = await conLectura((tx) =>
+    tx.query(
+      "select action_id, decision, resultado from spine_events where workspace_id=$1 and id=$2",
+      [workspaceId, intento.eventoId],
+    ),
+  );
+  expect(evento.rows).toMatchObject([
+    {
+      action_id: "asignacion.aprobar",
+      decision: "bloqueado",
+      resultado: { alertas: intento.alertas },
+    },
+  ]);
+  expect(await saldo()).toMatchObject({
+    apartadaCop: "900",
+    contratadaCop: "0",
+  });
+  expect(
+    (
+      await ejecutarAccion(
+        "proveedor.resolver",
+        { proveedorId, decision, motivo },
+        "aprobador",
+      )
+    ).ok,
+  ).toBe(true);
+  if (decision === "rechazar") {
+    bloqueado(await aprobar(), "PROVEEDOR_SIN_PRECALIFICAR");
+  } else {
+    expect((await aprobar()).decision).toBe("permitido");
+    expect(await saldo()).toMatchObject({
+      apartadaCop: "0",
+      contratadaCop: "900",
+    });
+  }
 });
 
 test("separa funciones, conserva saldos por estado y verifica la espina tras una secuencia mixta", async () => {

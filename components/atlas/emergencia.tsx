@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Detalle } from "@/lib/atlas/datos";
-import { ubicacion } from "@/lib/atlas/territorio";
+import { normalizar, ubicacion } from "@/lib/atlas/territorio";
 import { formatearCop as cop, sumarCop } from "@/lib/formato";
 import limites from "@/public/geo/colombia.json";
 
@@ -14,23 +14,35 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
   const compras = detalle?.asignaciones ?? [];
   const alertas = detalle?.alertas ?? [];
   const necesidades = detalle?.necesidades ?? [];
-  const municipios = [
-    ...new Set(
-      incidentes
-        ? alertas.map((a) => a.municipio ?? "Sin ubicación")
-        : [
-            ...compras.map((a) => a.municipio),
-            ...necesidades.map((n) => n.municipio),
-          ],
-    ),
-  ];
-  const municipio = municipios.includes(elegido)
-    ? elegido
-    : (municipios.find((m) => ubicacion(m)) ?? municipios[0]);
-  const asignadas = compras.filter((a) => a.municipio === municipio);
+  // El registro usa mayúsculas DIVIPOLA y las compras admiten texto libre.
+  const nombres = incidentes
+    ? alertas.map((a) => a.municipio ?? "Sin ubicación")
+    : [
+        ...compras.map((a) => a.municipio),
+        ...necesidades.map((n) => n.municipio),
+      ];
+  const lugaresPorClave = new Map<string, string>();
+  for (const nombre of nombres) {
+    const clave = normalizar(nombre);
+    if (!lugaresPorClave.has(clave)) lugaresPorClave.set(clave, nombre);
+  }
+  const municipios = [...lugaresPorClave.values()];
+  const destacado =
+    capa === "Emergencia"
+      ? necesidades.find((n) => n.variosActores || n.sobrecobertura)?.municipio
+      : undefined;
+  const municipio =
+    lugaresPorClave.get(normalizar(elegido)) ??
+    (destacado && lugaresPorClave.get(normalizar(destacado))) ??
+    municipios.find((m) => ubicacion(m)) ??
+    municipios[0];
+  const coincide = (m: string) => normalizar(m) === normalizar(municipio ?? "");
+  const asignadas = compras.filter((a) => coincide(a.municipio));
   const puntos = municipios.filter((m) => ubicacion(m));
   const porLugar = (m: string) =>
-    alertas.filter((a) => (a.municipio ?? "Sin ubicación") === m);
+    alertas.filter(
+      (a) => normalizar(a.municipio ?? "Sin ubicación") === normalizar(m),
+    );
   return (
     <>
       <div className="herramientas">
@@ -50,8 +62,9 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
       </div>
       <div className="escena">
         <div className="mapa trama">
+          {/* biome-ignore lint/a11y/useSemanticElements: Los botones del mapa requieren un grupo SVG, no un fieldset HTML. */}
           <svg
-            role="img"
+            role="group"
             viewBox="-8 0 510 574"
             aria-label="Colombia por departamento"
           >
@@ -76,6 +89,7 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
                   role="button"
                   tabIndex={0}
                   aria-label={m}
+                  aria-pressed={municipio === m}
                   className={clase}
                   cx={punto.x}
                   cy={punto.y}
@@ -119,6 +133,34 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
                   <p className="nota">Sin coordenadas verificables.</p>
                 )}
                 <ul className="lista">
+                  {capa === "Emergencia" &&
+                    necesidades
+                      .filter((n) => coincide(n.municipio))
+                      .map((n) => (
+                        <li key={n.necesidadId}>
+                          <strong>{n.concepto}</strong>
+                          <p>
+                            {cantidad(n.cantidadCubierta)} de{" "}
+                            {cantidad(n.cantidadNecesaria)} {n.unidad} en
+                            compras previstas
+                          </p>
+                          {n.actores.length > 0 && (
+                            <p>{n.actores.map((a) => a.nombre).join(", ")}</p>
+                          )}
+                          {n.variosActores && (
+                            <Aviso
+                              titulo="Posible duplicado"
+                              texto="Varios actores prevén compras para esta necesidad. Revisa si se repiten."
+                            />
+                          )}
+                          {n.sobrecobertura && (
+                            <Aviso
+                              titulo="Sobrecobertura"
+                              texto="La cantidad prevista supera la necesidad registrada."
+                            />
+                          )}
+                        </li>
+                      ))}
                   {incidentes
                     ? porLugar(municipio).map((a) => (
                         <li key={a.id} className={a.nivel}>
@@ -141,16 +183,6 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
                           </p>
                         </li>
                       ))}
-                  {capa === capas[0] &&
-                    necesidades
-                      .filter((n) => n.municipio === municipio)
-                      .map((n) => (
-                        <li key={n.concepto + n.unidad}>
-                          {n.concepto} · {n.cantidadCubierta} de{" "}
-                          {n.cantidadNecesaria} {n.unidad} en compras previstas
-                          · {n.actores.map((a) => a.nombre).join(", ")}
-                        </li>
-                      ))}
                 </ul>
               </>
             )}
@@ -163,5 +195,20 @@ export function Emergencia({ detalle }: { detalle: Detalle }) {
         </aside>
       </div>
     </>
+  );
+}
+
+function cantidad(valor: string) {
+  return valor.replace(/\.0+$/, "").replace(".", ",");
+}
+function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
+  return (
+    <div className="mt-3">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-revision-tenue px-2 py-1 text-xs font-medium text-revision">
+        <span className="size-1.5 rounded-full bg-current" />
+        {titulo}
+      </span>
+      <p className="nota">{texto}</p>
+    </div>
   );
 }
