@@ -10,17 +10,16 @@ import {
   esFechaCalendarioIso,
   esMenosDe12MesesAntes,
   esNitPersonaJuridica,
-  evaluarActividadDistinta,
-  extraerCiiusRues,
   fechaRuesAIso,
-  NOTA_SIN_DATO_REGISTRO,
   normalizarObjeto,
+  notaSinDatoRegistro,
   pesosDesdeDecimal,
   type RegistroRuesCrudo,
   resolverDivipola,
   seleccionarRegistroRuesVigente,
   semanaIso,
   serializarDeterminista,
+  tieneEvidenciaPositivaPersonaJuridica,
 } from "./transformar";
 
 // Todos los identificadores de este archivo son estrictamente sintéticos e inventados.
@@ -228,17 +227,88 @@ describe("seleccionarRegistroRuesVigente (desempate determinista con múltiples 
   });
 });
 
-describe("evaluarActividadDistinta", () => {
-  test("marca cuando CIIU y UNSPSC conocidos no coinciden y omite cuando son afines", () => {
-    const ajena = evaluarActividadDistinta("7310", ["78"]);
-    expect(ajena?.distinta).toBe(true);
-    expect(ajena?.seccionCiiu).toBe("M");
+describe("tieneEvidenciaPositivaPersonaJuridica", () => {
+  const idA = canonicalizarNitJuridico(NIT_EMPRESA_A);
 
-    const afin = evaluarActividadDistinta("4111", ["72"]);
-    expect(afin?.distinta).toBe(false);
+  test("publica solo con forma jurídica reconocida en RUES o declaración de entidad en SECOP II", () => {
+    // 1) Forma jurídica reconocida en RUES (lista blanca)
+    expect(
+      tieneEvidenciaPositivaPersonaJuridica({
+        tipoDoc: "NIT",
+        identidadNit: idA,
+        ruesMarcaNatural: false,
+        filasRues: [
+          {
+            organizacion_juridica: "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
+          },
+        ],
+        filasSecop: [],
+      }),
+    ).toBe(true);
 
-    expect(evaluarActividadDistinta(null, ["72"])).toBeNull();
-    expect(evaluarActividadDistinta("4111", ["99"])).toBeNull();
+    // 1b) SECOP II declara condición de entidad (es_entidad = Sí o tipo_empresa reconocido)
+    expect(
+      tieneEvidenciaPositivaPersonaJuridica({
+        tipoDoc: "NIT",
+        identidadNit: idA,
+        ruesMarcaNatural: false,
+        filasRues: [],
+        filasSecop: [{ es_entidad: "Si", tipo_empresa: "Otro" }],
+      }),
+    ).toBe(true);
+    expect(
+      tieneEvidenciaPositivaPersonaJuridica({
+        tipoDoc: "NIT",
+        identidadNit: idA,
+        ruesMarcaNatural: false,
+        filasRues: [],
+        filasSecop: [{ tipo_empresa: "Entidades sin ánimo de lucro" }],
+      }),
+    ).toBe(true);
+
+    // 2) RUES con "NO ASIGNADO" NO autoriza publicación (tampoco si SECOP dice persona natural)
+    expect(
+      tieneEvidenciaPositivaPersonaJuridica({
+        tipoDoc: "NIT",
+        identidadNit: idA,
+        ruesMarcaNatural: false,
+        filasRues: [{ organizacion_juridica: "NO ASIGNADO" }],
+        filasSecop: [{ tipo_empresa: "Persona Natural colombiana" }],
+      }),
+    ).toBe(false);
+    expect(
+      tieneEvidenciaPositivaPersonaJuridica({
+        tipoDoc: "NIT",
+        identidadNit: idA,
+        ruesMarcaNatural: false,
+        filasRues: [{ organizacion_juridica: "NO ASIGNADO" }],
+        filasSecop: [],
+      }),
+    ).toBe(false);
+
+    // 3) Sin fila en RUES y sin fila en SECOP II (aunque el número tenga forma de NIT de 9 dígitos)
+    expect(
+      tieneEvidenciaPositivaPersonaJuridica({
+        tipoDoc: "NIT",
+        identidadNit: idA,
+        ruesMarcaNatural: false,
+        filasRues: [],
+        filasSecop: [],
+      }),
+    ).toBe(false);
+
+    // 4) SECOP II dice Persona Natural colombiana con un número con forma societaria (y sin RUES societario)
+    expect(
+      tieneEvidenciaPositivaPersonaJuridica({
+        tipoDoc: "NIT",
+        identidadNit: idA,
+        ruesMarcaNatural: false,
+        filasRues: [],
+        filasSecop: [
+          { es_entidad: "No", tipo_empresa: "Persona Natural colombiana" },
+        ],
+      }),
+    ).toBe(false);
   });
 });
 
@@ -339,9 +409,11 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
         numero_identificacion: NIT_EMPRESA_A,
         digito_verificacion: String(DV_EMPRESA_A),
         fecha_matricula: "20260325",
+        fecha_actualizacion: "2026/11/20 12:00:00.000000000",
         cod_ciiu_act_econ_pri: "4111",
-        estado_matricula: "ACTIVA",
+        estado_matricula: "CANCELADA",
         ultimo_ano_renovado: "2025",
+        organizacion_juridica: "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
       },
       {
         codigo_camara: "21",
@@ -349,9 +421,23 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
         numero_identificacion: NIT_EMPRESA_A,
         digito_verificacion: String(DV_EMPRESA_A),
         fecha_matricula: "20260401",
+        fecha_actualizacion: "2026/05/10 08:00:00.000000000",
         cod_ciiu_act_econ_pri: "7310",
         estado_matricula: "ACTIVA",
         ultimo_ano_renovado: "2026",
+        organizacion_juridica: "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
+      },
+      {
+        codigo_camara: "21",
+        matricula: "000950",
+        numero_identificacion: NIT_EMPRESA_B,
+        digito_verificacion: String(DV_EMPRESA_B),
+        fecha_matricula: "20180101",
+        fecha_actualizacion: "2026/04/01 08:00:00.000000000",
+        cod_ciiu_act_econ_pri: "4711",
+        estado_matricula: "ACTIVA",
+        ultimo_ano_renovado: "2026",
+        organizacion_juridica: "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
       },
     ];
 
@@ -419,22 +505,24 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       expect(esMunicipioValido(c.entidad.divipola)).toBe(true);
     }
 
-    // Empresa A: ganó la fila ACTIVA más reciente (2026, CIIU 7310) -> ACTIVIDAD_DISTINTA + EMPRESA_RECIENTE + REGISTRO_SECOP_POSTERIOR
+    // Empresa A: ganó la fila 2026 (actualizado 2026-05-10) -> año y fecha vienen de esa misma fila (no 2026-11-20 de la cancelada)
+    // y ya no existe ACTIVIDAD_DISTINTA (solo EMPRESA_RECIENTE y REGISTRO_SECOP_POSTERIOR).
     const p1 = res.proveedores.find((p) => p.nit === NIT_EMPRESA_A_CON_DV);
     expect(p1?.ultimoAnoRenovado).toBe(2026);
     expect(p1?.ciiu).toBe("7310");
+    expect(p1?.notaRegistro).toBe(
+      "Última renovación visible en el registro abierto: 2026 (actualizado 2026-05-10).",
+    );
     expect(p1?.senales.map((s) => s.codigo).sort()).toEqual([
-      "ACTIVIDAD_DISTINTA",
       "EMPRESA_RECIENTE",
       "REGISTRO_SECOP_POSTERIOR",
     ]);
 
-    // Empresa B: el respaldo por codigo 7002 traía NIT_EMPRESA_C (contradictorio) -> rechazado,
-    // sin registro SECOP válido ni RUES -> nota neutra en vez de SIN_REGISTRO_ABIERTO
+    // Empresa B: el respaldo por codigo 7002 traía NIT_EMPRESA_C (contradictorio) -> rechazado
     const p2 = res.proveedores.find((p) => p.nit === NIT_EMPRESA_B);
     expect(p2?.secopRegistradoEn).toBeNull();
-    expect(p2?.notaRegistro).toBe(NOTA_SIN_DATO_REGISTRO);
     expect(p2?.senales.map((s) => s.codigo).sort()).toEqual(["SANCION_PREVIA"]);
+    expect(p2?.senales[0]?.fuente).toBe("4n4q-k399");
 
     // Conservación exacta del dinero en las 6 capas del flujo (80 000 000 COP)
     expect(res.meta.totales.valorCop).toBe("80000000");
@@ -505,6 +593,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
           fecha_matricula: "20261101", // posterior al contrato 2026-08-15
           estado_matricula: "ACTIVA",
           ultimo_ano_renovado: "2026",
+          organizacion_juridica: "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
         },
       ],
       sanciones: [],
@@ -533,59 +622,78 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     );
   });
 
-  test("ACTIVIDAD_DISTINTA considera todas las columnas CIIU en todas las filas RUES y nombra las actividades evaluadas", () => {
-    const nitConAdicionales = NIT_EMPRESA_A;
-    const nitSinCompatibles = NIT_EMPRESA_B;
+  test("identidad positiva, fechas de la misma fila y etiqueta 'corte': NO ASIGNADO y sin evidencia se anonimizan; fecha centinela etiqueta 'corte'", () => {
+    const nitNoAsignado = NIT_EMPRESA_A;
+    const nitSasConCentinela = NIT_EMPRESA_B;
+    const nitSinEvidencia = NIT_EMPRESA_C;
 
     const res = construirInstantanea({
       extraidoEn: "2026-12-12T19:00:00.000Z",
       corteDatos: "2026-12-12",
       fuentes: [],
       contratosCrudos: [
-        // Forma exacta de regresión: CIIU principal 9499 (sección S), segmento contratado 50 (alimentos),
-        // actividades adicionales 5621 y 5619 (sección I, compatibles con segmento 50) -> NO debe disparar.
+        // 1) RUES con "NO ASIGNADO" + SECOP Persona Natural -> debe anonimizarse
         {
           ...fixtureContratos[2],
-          id_contrato: "CO1.PCCNTR.FICT.301",
-          documento_proveedor: nitConAdicionales,
-          proveedor_adjudicado: "OPERADOR ALIMENTARIO FICTICIO SAS",
-          codigo_de_categoria_principal: "V1.50101500",
+          id_contrato: "CO1.PCCNTR.FICT.401",
+          tipodocproveedor: "NIT",
+          documento_proveedor: nitNoAsignado,
+          proveedor_adjudicado: "COMERCIANTE NATURAL SINTETICO UNO",
+          objeto_del_contrato:
+            "Objeto privado de comerciante natural por sismo",
         },
-        // Ninguna actividad (primaria ni secundaria/ciiu3/ciiu4) compatible con segmento 50 -> SÍ dispara.
+        // 2) RUES con forma societaria en lista blanca + fecha_actualizacion centinela -> se publica con "(corte 2026-12-12)" y cero señales de actividad/matrícula
         {
           ...fixtureContratos[2],
-          id_contrato: "CO1.PCCNTR.FICT.302",
-          documento_proveedor: nitSinCompatibles,
-          proveedor_adjudicado: "PUBLICIDAD Y ARQUITECTURA FICTICIA SAS",
+          id_contrato: "CO1.PCCNTR.FICT.402",
+          tipodocproveedor: "NIT",
+          documento_proveedor: nitSasConCentinela,
+          proveedor_adjudicado: "EMPRESA CORROBORADA EN RUES SAS",
           codigo_de_categoria_principal: "V1.50101500",
+          objeto_del_contrato: "Suministro público por sismo",
+        },
+        // 3) NIT de 9 dígitos sin fila RUES ni SECOP -> debe anonimizarse (sin inferencia por forma del número)
+        {
+          ...fixtureContratos[2],
+          id_contrato: "CO1.PCCNTR.FICT.403",
+          tipodocproveedor: "NIT",
+          documento_proveedor: nitSinEvidencia,
+          proveedor_adjudicado: "SIN EVIDENCIA SINTETICA",
+          objeto_del_contrato: "Objeto reservado sin evidencia",
         },
       ],
-      proveedoresSecop: [],
+      proveedoresSecop: [
+        {
+          codigo: "9001",
+          nit: nitNoAsignado,
+          tipo_empresa: "Persona Natural colombiana",
+        },
+        {
+          codigo: "9002",
+          nit: nitSasConCentinela,
+          tipo_empresa: "Persona Natural colombiana",
+        },
+      ],
       registrosRues: [
         {
           codigo_camara: "21",
-          matricula: "001001",
-          numero_identificacion: nitConAdicionales,
+          matricula: "002001",
+          numero_identificacion: nitNoAsignado,
           digito_verificacion: String(DV_EMPRESA_A),
-          fecha_matricula: "20180101",
-          fecha_actualizacion: "2026/10/15 14:20:00.000000000",
-          cod_ciiu_act_econ_pri: "9499",
-          cod_ciiu_act_econ_sec: "5621",
-          ciiu3: "5619",
+          fecha_matricula: "20200101",
+          cod_ciiu_act_econ_pri: "4711",
           estado_matricula: "ACTIVA",
           ultimo_ano_renovado: "2026",
-          organizacion_juridica: "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
+          organizacion_juridica: "NO ASIGNADO",
         },
         {
           codigo_camara: "21",
-          matricula: "001002",
-          numero_identificacion: nitSinCompatibles,
+          matricula: "002002",
+          numero_identificacion: nitSasConCentinela,
           digito_verificacion: String(DV_EMPRESA_B),
-          fecha_matricula: "20180101",
-          fecha_actualizacion: "2026/09/03 09:00:00.000000000",
+          fecha_matricula: "20200101",
+          fecha_actualizacion: "1900/01/01 00:00:00.000000000", // fecha centinela -> etiqueta "corte"
           cod_ciiu_act_econ_pri: "7310",
-          cod_ciiu_act_econ_sec: "7111",
-          ciiu3: "7020",
           estado_matricula: "CANCELADA",
           ultimo_ano_renovado: "2024",
           organizacion_juridica: "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
@@ -594,121 +702,39 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       sanciones: [],
     });
 
-    expect(
-      extraerCiiusRues([
-        {
-          cod_ciiu_act_econ_pri: "9499",
-          cod_ciiu_act_econ_sec: "5621",
-          ciiu3: "5619",
-          ciiu4: "4711",
-        },
-      ]),
-    ).toEqual(["4711", "5619", "5621", "9499"]);
-
-    const pCompatible = res.proveedores.find(
-      (p) => p.nit === nitConAdicionales,
-    );
-    expect(pCompatible?.senales).toEqual([]);
-    expect(pCompatible?.notaRegistro).toBe(
-      "Última renovación visible en el registro abierto: 2026 (actualizado 2026-10-15).",
-    );
-
-    const pAjena = res.proveedores.find((p) => p.nit === nitSinCompatibles);
-    // MATRICULA_NO_ACTIVA y SIN_RENOVAR ya no se emiten; solo ACTIVIDAD_DISTINTA con fecha de fila y CIIU evaluados
-    expect(pAjena?.senales.map((s) => s.codigo)).toEqual([
-      "ACTIVIDAD_DISTINTA",
-    ]);
-    expect(pAjena?.senales[0]?.detalle).toContain("7020, 7111, 7310");
-    expect(pAjena?.senales[0]?.fuente).toBe("c82u-588k");
-    expect(pAjena?.senales[0]?.fechaFuente).toBe("2026-09-03");
-    expect(esFechaCalendarioIso("2026-09-03")).toBe(true);
-    expect(esFechaCalendarioIso("2026-02-30")).toBe(false);
-    expect(fechaRuesAIso("20260230")).toBeNull();
-    expect(pAjena?.notaRegistro).toBe(
-      "Última renovación visible en el registro abierto: 2024 (actualizado 2026-09-03).",
-    );
-  });
-
-  test("identidad: Persona Natural colombiana en SECOP sin respaldo societario en RUES se anonimiza; con RUES societario se conserva", () => {
-    const nitPnSinRues = NIT_EMPRESA_A;
-    const nitSasConErrorSecop = NIT_EMPRESA_B;
-
-    const res = construirInstantanea({
-      extraidoEn: "2026-12-12T19:00:00.000Z",
-      corteDatos: "2026-12-12",
-      fuentes: [],
-      contratosCrudos: [
-        {
-          ...fixtureContratos[2],
-          id_contrato: "CO1.PCCNTR.FICT.401",
-          tipodocproveedor: "NIT",
-          documento_proveedor: nitPnSinRues,
-          proveedor_adjudicado: "COMERCIANTE NATURAL SINTETICO UNO",
-          objeto_del_contrato:
-            "Objeto privado de comerciante natural por sismo",
-        },
-        {
-          ...fixtureContratos[2],
-          id_contrato: "CO1.PCCNTR.FICT.402",
-          tipodocproveedor: "NIT",
-          documento_proveedor: nitSasConErrorSecop,
-          proveedor_adjudicado: "EMPRESA CORROBORADA EN RUES SAS",
-          objeto_del_contrato: "Suministro público por sismo",
-        },
-      ],
-      proveedoresSecop: [
-        {
-          codigo: "9001",
-          nit: nitPnSinRues,
-          tipo_empresa: "Persona Natural colombiana",
-        },
-        {
-          codigo: "9002",
-          nit: nitSasConErrorSecop,
-          tipo_empresa: "Persona Natural colombiana",
-        },
-      ],
-      registrosRues: [
-        {
-          codigo_camara: "21",
-          matricula: "002002",
-          numero_identificacion: nitSasConErrorSecop,
-          digito_verificacion: String(DV_EMPRESA_B),
-          fecha_matricula: "20200101",
-          fecha_actualizacion: "1900/01/01 00:00:00.000000000", // fecha centinela -> usa extracción
-          cod_ciiu_act_econ_pri: "4711",
-          estado_matricula: "ACTIVA",
-          ultimo_ano_renovado: "2026",
-          organizacion_juridica: "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
-        },
-      ],
-      sanciones: [],
-    });
-
-    // El primero debe anonimizarse por completo antes de emitir cualquier archivo
-    const cPn = res.contratos.find((c) => c.id === "CO1.PCCNTR.FICT.401");
-    expect(cPn?.proveedor.tipo).toBe("natural");
-    expect(cPn?.proveedor.id).toMatch(/^pn-\d{4}$/);
-    expect(cPn?.proveedor.nombre).toBeNull();
-    expect(cPn?.objeto).toBeNull();
+    // 1 y 3 deben anonimizarse por completo antes de emitir cualquier archivo
+    for (const idAnon of ["CO1.PCCNTR.FICT.401", "CO1.PCCNTR.FICT.403"]) {
+      const c = res.contratos.find((x) => x.id === idAnon);
+      expect(c?.proveedor.tipo).toBe("natural");
+      expect(c?.proveedor.id).toMatch(/^pn-\d{4}$/);
+      expect(c?.proveedor.nombre).toBeNull();
+      expect(c?.objeto).toBeNull();
+    }
 
     const json = JSON.stringify(res);
     expect(json).not.toContain("COMERCIANTE NATURAL SINTETICO UNO");
-    expect(json).not.toContain(nitPnSinRues);
+    expect(json).not.toContain("SIN EVIDENCIA SINTETICA");
+    expect(json).not.toContain(nitNoAsignado);
+    expect(json).not.toContain(nitSinEvidencia);
     expect(json).not.toContain("Objeto privado de comerciante natural");
+    expect(json).not.toContain("Objeto reservado sin evidencia");
 
-    // El segundo tiene respaldo societario en RUES -> se conserva como persona jurídica
-    expect(res.proveedores.map((p) => p.nit)).toEqual([nitSasConErrorSecop]);
-    // Fecha centinela 1900/01/01 cae al corte de extracción (2026-12-12)
+    // 2 tiene forma societaria en lista blanca RUES -> se conserva, sin ACTIVIDAD_DISTINTA ni MATRICULA_NO_ACTIVA ni SIN_RENOVAR
+    expect(res.proveedores.map((p) => p.nit)).toEqual([nitSasConCentinela]);
+    expect(res.proveedores[0]?.senales).toEqual([]);
+    // Fecha centinela 1900/01/01 cae al corte del conjunto etiquetado como "corte" (no "actualizado" ni "registro del")
     expect(res.proveedores[0]?.notaRegistro).toBe(
-      "Última renovación visible en el registro abierto: 2026 (actualizado 2026-12-12).",
+      "Última renovación visible en el registro abierto: 2024 (corte 2026-12-12).",
     );
+    expect(esFechaCalendarioIso("2026-09-03")).toBe(true);
+    expect(esFechaCalendarioIso("2026-02-30")).toBe(false);
+    expect(fechaRuesAIso("20260230")).toBeNull();
   });
 
-  test("SIN_REGISTRO_ABIERTO: forma jurídica verificada prevalece sobre rol de comprador y es_entidad; rol comprador solo es indeterminado; NIT de entidad vacío no se cuenta", () => {
+  test("SIN_REGISTRO_ABIERTO, nota de ausencia fechada con fuente y conteo de entidadesNit sin NIT malformados", () => {
     const nitEsal = "800000040";
     const nitSasConEsEntidadYComprador = "900000050";
-    const nitIndeterminado = "900000060";
+    const nitContradictorioSecop = "900000060";
     const nitEntidadPorFlag = "890000070";
 
     const res = construirInstantanea({
@@ -716,16 +742,16 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       corteDatos: "2026-12-12",
       fuentes: [],
       contratosCrudos: [
-        // 1) Proveedor cuyo NIT también figura como comprador en el corte, sin forma jurídica verificada -> indeterminado (nota neutra, sin señal ni exclusión)
+        // 1) Solo rol de comprador sin forma jurídica verificada en RUES ni SECOP -> se anonimiza
         {
           ...fixtureContratos[2],
           id_contrato: "CO1.PCCNTR.FICT.101",
           nit_entidad: NIT_ENTIDAD_B,
           nombre_entidad: "ENTIDAD FICTICIA B",
           documento_proveedor: NIT_ENTIDAD_A,
-          proveedor_adjudicado: "ORGANISMO FICTICIO UNO",
+          proveedor_adjudicado: "ORGANISMO COMPRADOR SIN REGISTRO",
         },
-        // 2) Proveedor marcado es_entidad = "Si" sin tipo mercantil -> excluido ("no")
+        // 2) Proveedor marcado es_entidad = "Si" sin tipo mercantil -> publicado y excluido de matrícula mercantil ("no")
         {
           ...fixtureContratos[2],
           id_contrato: "CO1.PCCNTR.FICT.102",
@@ -734,7 +760,7 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
           documento_proveedor: nitEntidadPorFlag,
           proveedor_adjudicado: "ORGANISMO FICTICIO DOS",
         },
-        // 3) Entidad sin ánimo de lucro según tipo_empresa -> excluido ("no")
+        // 3) Entidad sin ánimo de lucro según tipo_empresa -> publicado y excluido ("no")
         {
           ...fixtureContratos[2],
           id_contrato: "CO1.PCCNTR.FICT.103",
@@ -752,14 +778,14 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
           documento_proveedor: nitSasConEsEntidadYComprador,
           proveedor_adjudicado: "COMERCIAL FICTICIA SAS",
         },
-        // 5) Tipo "Otro" sin RUES + nit_entidad malformado/vacío que NO debe contarse en entidadesNit
+        // 5) Entidad con filas SECOP contradictorias (mercantil y no mercantil) sin RUES -> obligacion indeterminada -> nota de ausencia con fuente y corte; nit_entidad malformado NO se cuenta
         {
           ...fixtureContratos[2],
           id_contrato: "CO1.PCCNTR.FICT.105",
           nit_entidad: "NO-ES-NIT",
           nombre_entidad: "ENTIDAD SIN NIT VALIDO",
-          documento_proveedor: nitIndeterminado,
-          proveedor_adjudicado: "ENTIDAD FICTICIA SIN TIPO",
+          documento_proveedor: nitContradictorioSecop,
+          proveedor_adjudicado: "ENTIDAD MIXTA SINTETICA",
         },
       ],
       proveedoresSecop: [
@@ -783,31 +809,41 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
         },
         {
           codigo: "8005",
-          nit: nitIndeterminado,
+          nit: nitContradictorioSecop,
           es_entidad: "No",
-          tipo_empresa: "Otro",
+          tipo_empresa: "Sociedad por acciones simplificada",
+        },
+        {
+          codigo: "8006",
+          nit: nitContradictorioSecop,
+          es_entidad: "No",
+          tipo_empresa: "Entidades sin ánimo de lucro",
         },
       ],
       registrosRues: [],
       sanciones: [],
     });
 
-    // Rol de comprador por sí solo -> indeterminado (nota neutra, sin señal)
-    const pCompradorSolo = res.proveedores.find((p) => p.nit === NIT_ENTIDAD_A);
-    expect(pCompradorSolo?.senales).toEqual([]);
-    expect(pCompradorSolo?.notaRegistro).toBe(NOTA_SIN_DATO_REGISTRO);
+    // Solo rol de comprador sin forma jurídica verificada -> anonimizado
+    const cCompradorSolo = res.contratos.find(
+      (c) => c.id === "CO1.PCCNTR.FICT.101",
+    );
+    expect(cCompradorSolo?.proveedor.tipo).toBe("natural");
+    expect(cCompradorSolo?.proveedor.nombre).toBeNull();
+    expect(cCompradorSolo?.objeto).toBeNull();
+    expect(res.proveedores.some((p) => p.nit === NIT_ENTIDAD_A)).toBe(false);
 
-    // es_entidad = Sí sin tipo mercantil -> excluido ("no")
+    // es_entidad = Sí sin tipo mercantil -> publicado, excluido ("no")
     const pEntFlag = res.proveedores.find((p) => p.nit === nitEntidadPorFlag);
     expect(pEntFlag?.senales).toEqual([]);
     expect(pEntFlag?.notaRegistro).toBeNull();
 
-    // ESAL -> excluido ("no")
+    // ESAL -> publicado, excluido ("no")
     const pEsal = res.proveedores.find((p) => p.nit === nitEsal);
     expect(pEsal?.senales).toEqual([]);
     expect(pEsal?.notaRegistro).toBeNull();
 
-    // SAS comercial con es_entidad = Sí y rol comprador -> forma mercantil prevalece, dispara señal fechada
+    // SAS comercial con es_entidad = Sí y rol comprador -> forma mercantil prevalece, dispara señal fechada con ID de fuente
     const pMerc = res.proveedores.find(
       (p) => p.nit === nitSasConEsEntidadYComprador,
     );
@@ -818,9 +854,13 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
     expect(pMerc?.senales[0]?.fechaFuente).toBe("2026-12-12");
     expect(pMerc?.notaRegistro).toBeNull();
 
-    const pInd = res.proveedores.find((p) => p.nit === nitIndeterminado);
+    // Indeterminado con nota de ausencia que nombra la fuente consultada y su fecha de corte
+    const pInd = res.proveedores.find((p) => p.nit === nitContradictorioSecop);
     expect(pInd?.senales).toEqual([]);
-    expect(pInd?.notaRegistro).toBe(NOTA_SIN_DATO_REGISTRO);
+    expect(pInd?.notaRegistro).toBe(notaSinDatoRegistro("2026-12-12"));
+    expect(pInd?.notaRegistro).toContain("RUES abierto");
+    expect(pInd?.notaRegistro).toContain("Confecámaras");
+    expect(pInd?.notaRegistro).toContain("corte 2026-12-12");
 
     // 5 unidades contratantes, pero solo 3 NIT válidos (NO-ES-NIT no se cuenta)
     expect(res.meta.totales.entidades).toBe(5);

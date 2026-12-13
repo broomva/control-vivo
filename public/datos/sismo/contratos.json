@@ -157,12 +157,12 @@
     "id": "CO1.PCCNTR.10001711",
     "justificacion": "Prestamo de uso",
     "modalidad": "Contratación directa",
-    "objeto": "LA DIRECCIÓN TERRITORIAL DE SALUD DE CALDAS; EN CALIDAD DE COMODANTE; ENTREGA A TÍTULO DE COMODATO PRECARIO; TEMPORAL Y GRATUITO A LA E.S.E. HOSPITAL DEPARTAMENTAL SAN JOSÉ DE SAN JOSÉ; CALDAS; IDENTIFICADA CON NIT NO. 810001159-5; EN CALIDAD DE COMODATARIO; TRES (3) CARPAS HOSP…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "810001159",
-      "nombre": "HOSPITAL SAN JOSE",
-      "tipo": "juridica"
+      "id": "pn-0004",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Comodato",
     "unspsc": "V1.49121503",
@@ -194,7 +194,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0004",
+      "id": "pn-0005",
       "nombre": null,
       "tipo": "natural"
     },
@@ -262,7 +262,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0005",
+      "id": "pn-0006",
       "nombre": null,
       "tipo": "natural"
     },
@@ -296,7 +296,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0006",
+      "id": "pn-0007",
       "nombre": null,
       "tipo": "natural"
     },
@@ -330,7 +330,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0007",
+      "id": "pn-0008",
       "nombre": null,
       "tipo": "natural"
     },
@@ -364,7 +364,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0008",
+      "id": "pn-0009",
       "nombre": null,
       "tipo": "natural"
     },
@@ -398,7 +398,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0009",
+      "id": "pn-0010",
       "nombre": null,
       "tipo": "natural"
     },
@@ -432,7 +432,7 @@
     "objeto": null,
     "pagadoCop": "7100000",
     "proveedor": {
-      "id": "pn-0010",
+      "id": "pn-0011",
       "nombre": null,
       "tipo": "natural"
     },
@@ -466,7 +466,7 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0011",
+      "id": "pn-0012",
       "nombre": null,
       "tipo": "natural"
     },
@@ -500,7 +500,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0012",
+      "id": "pn-0013",
       "nombre": null,
       "tipo": "natural"
     },
@@ -534,7 +534,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0013",
+      "id": "pn-0014",
       "nombre": null,
       "tipo": "natural"
     },
@@ -565,12 +565,12 @@
     "id": "CO1.PCCNTR.10008006",
     "justificacion": "Law2166of2021_Article95_SolidarityAgreements",
     "modalidad": "Contratación directa",
-    "objeto": "Convenio solidario para la ejecución de obras y acciones de reparación; rehabilitación y adecuación de viviendas afectadas por el sismo ocurrido el 10 de agosto de 2026; de acuerdo con las necesidades identificadas y priorizadas por el Municipio de Jardín; Antioquia",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "811029011",
-      "nombre": "ASOCIACION DE JUNTAS DE ACCION COMUNAL Y VIVIENDA COMUNITARIA DE JARDIN",
-      "tipo": "juridica"
+      "id": "pn-0015",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72111001",
@@ -602,7 +602,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0014",
+      "id": "pn-0016",
       "nombre": null,
       "tipo": "natural"
     },
@@ -704,7 +704,7 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0015",
+      "id": "pn-0017",
       "nombre": null,
       "tipo": "natural"
     },
@@ -738,7 +738,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0016",
+      "id": "pn-0018",
       "nombre": null,
       "tipo": "natural"
     },
@@ -772,7 +772,7 @@
     "objeto": null,
     "pagadoCop": "3500000",
     "proveedor": {
-      "id": "pn-0017",
+      "id": "pn-0019",
       "nombre": null,
       "tipo": "natural"
     },
@@ -806,7 +806,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0018",
+      "id": "pn-0020",
       "nombre": null,
       "tipo": "natural"
     },
@@ -840,7 +840,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0019",
+      "id": "pn-0021",
       "nombre": null,
       "tipo": "natural"
     },
@@ -908,7 +908,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0020",
+      "id": "pn-0022",
       "nombre": null,
       "tipo": "natural"
     },
@@ -942,7 +942,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0021",
+      "id": "pn-0023",
       "nombre": null,
       "tipo": "natural"
     },
@@ -976,7 +976,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0022",
+      "id": "pn-0024",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1044,7 +1044,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0023",
+      "id": "pn-0025",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1078,7 +1078,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0024",
+      "id": "pn-0026",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1146,7 +1146,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0025",
+      "id": "pn-0027",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1180,7 +1180,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0026",
+      "id": "pn-0028",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1214,7 +1214,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0027",
+      "id": "pn-0029",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1248,7 +1248,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0028",
+      "id": "pn-0030",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1282,7 +1282,7 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0029",
+      "id": "pn-0031",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1316,7 +1316,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0030",
+      "id": "pn-0032",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1381,12 +1381,12 @@
     "id": "CO1.PCCNTR.10029603",
     "justificacion": "Urgencia manifiesta",
     "modalidad": "Contratación directa",
-    "objeto": "CONTRATACIÓN DE SERVICIOS PROFESIONALES PARA EL DESARROLLO DE ACTIVIDADES TÉCNICAS DE IDENTIFICACIÓN; CARACTERIZACIÓN; DIAGNÓSTICO; FORTALECIMIENTO; ACOMPAÑAMIENTO Y SEGUIMIENTO A TREINTA Y CINCO (35) UNIDADES PRODUCTIVAS DE EMPRENDEDORES Y COMERCIANTES QUE HACEN PARTE DE LA MES…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "891900300",
-      "nombre": "CAMARA DE COMERCIO DE TULUA",
-      "tipo": "juridica"
+      "id": "pn-0033",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.80151504",
@@ -1486,7 +1486,7 @@
     "objeto": null,
     "pagadoCop": "4797640",
     "proveedor": {
-      "id": "pn-0031",
+      "id": "pn-0034",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1520,7 +1520,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0032",
+      "id": "pn-0035",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1554,7 +1554,7 @@
     "objeto": null,
     "pagadoCop": "2400000",
     "proveedor": {
-      "id": "pn-0033",
+      "id": "pn-0036",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1588,7 +1588,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0034",
+      "id": "pn-0037",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1622,7 +1622,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0035",
+      "id": "pn-0038",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1687,12 +1687,12 @@
     "id": "CO1.PCCNTR.10038721",
     "justificacion": "Contratos o convenios Interadministrativos (con valor)",
     "modalidad": "Contratación Directa (con ofertas)",
-    "objeto": "REALIZAR LA EVALUACIÓN TÉCNICA DE LAS EDIFICACIONES AFECTADAS POR EL SISMO DEL 10 DE AGOSTO DE 2026 EN EL MUNICIPIO DE ARMENIA; QUINDÍO; MEDIANTE INSPECCIONES Y ESTUDIOS ESPECIALIZADOS; ORIENTADOS A DETERMINAR LA CONDICIÓN ESTRUCTURAL DE CADA EDIFICACIÓN Y EMITIR LOS CONCEPTOS T…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "890000432",
-      "nombre": "UNIQUINDIO",
-      "tipo": "juridica"
+      "id": "pn-0039",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81101500",
@@ -1724,7 +1724,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0036",
+      "id": "pn-0040",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1758,7 +1758,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0037",
+      "id": "pn-0041",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1792,7 +1792,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0038",
+      "id": "pn-0042",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1894,7 +1894,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0039",
+      "id": "pn-0043",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1962,7 +1962,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0040",
+      "id": "pn-0044",
       "nombre": null,
       "tipo": "natural"
     },
@@ -1996,7 +1996,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0041",
+      "id": "pn-0045",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2098,7 +2098,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0042",
+      "id": "pn-0046",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2132,7 +2132,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0043",
+      "id": "pn-0047",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2166,7 +2166,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0044",
+      "id": "pn-0048",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2200,7 +2200,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0045",
+      "id": "pn-0049",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2234,7 +2234,7 @@
     "objeto": null,
     "pagadoCop": "3700000",
     "proveedor": {
-      "id": "pn-0046",
+      "id": "pn-0050",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2268,7 +2268,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0047",
+      "id": "pn-0051",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2302,7 +2302,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0048",
+      "id": "pn-0052",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2370,7 +2370,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0049",
+      "id": "pn-0053",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2404,7 +2404,7 @@
     "objeto": null,
     "pagadoCop": "8000000",
     "proveedor": {
-      "id": "pn-0050",
+      "id": "pn-0054",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2472,7 +2472,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0051",
+      "id": "pn-0055",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2506,7 +2506,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0052",
+      "id": "pn-0056",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2540,7 +2540,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0053",
+      "id": "pn-0057",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2574,7 +2574,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0054",
+      "id": "pn-0058",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2608,7 +2608,7 @@
     "objeto": null,
     "pagadoCop": "3000000",
     "proveedor": {
-      "id": "pn-0055",
+      "id": "pn-0059",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2642,7 +2642,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0056",
+      "id": "pn-0060",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2676,7 +2676,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0057",
+      "id": "pn-0061",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2710,7 +2710,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0058",
+      "id": "pn-0062",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2744,7 +2744,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0059",
+      "id": "pn-0063",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2778,7 +2778,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0060",
+      "id": "pn-0064",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2812,7 +2812,7 @@
     "objeto": null,
     "pagadoCop": "5250000",
     "proveedor": {
-      "id": "pn-0061",
+      "id": "pn-0065",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2846,7 +2846,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0062",
+      "id": "pn-0066",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2880,7 +2880,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0063",
+      "id": "pn-0067",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2914,7 +2914,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0064",
+      "id": "pn-0068",
       "nombre": null,
       "tipo": "natural"
     },
@@ -2948,7 +2948,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0065",
+      "id": "pn-0069",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3016,7 +3016,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0066",
+      "id": "pn-0070",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3050,7 +3050,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0067",
+      "id": "pn-0071",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3084,7 +3084,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0068",
+      "id": "pn-0072",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3152,7 +3152,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0069",
+      "id": "pn-0073",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3186,7 +3186,7 @@
     "objeto": null,
     "pagadoCop": "2952394",
     "proveedor": {
-      "id": "pn-0070",
+      "id": "pn-0074",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3220,7 +3220,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0071",
+      "id": "pn-0075",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3254,7 +3254,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0072",
+      "id": "pn-0076",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3288,7 +3288,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0073",
+      "id": "pn-0077",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3322,7 +3322,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0074",
+      "id": "pn-0078",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3356,7 +3356,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0075",
+      "id": "pn-0079",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3390,7 +3390,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0076",
+      "id": "pn-0080",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3424,7 +3424,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0077",
+      "id": "pn-0081",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3526,7 +3526,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0078",
+      "id": "pn-0082",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3560,7 +3560,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0079",
+      "id": "pn-0083",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3594,7 +3594,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0080",
+      "id": "pn-0084",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3628,7 +3628,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0081",
+      "id": "pn-0085",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3662,7 +3662,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0082",
+      "id": "pn-0086",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3696,7 +3696,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0083",
+      "id": "pn-0087",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3798,7 +3798,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0084",
+      "id": "pn-0088",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3866,7 +3866,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0085",
+      "id": "pn-0089",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3900,7 +3900,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0086",
+      "id": "pn-0090",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3934,7 +3934,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0087",
+      "id": "pn-0091",
       "nombre": null,
       "tipo": "natural"
     },
@@ -3968,7 +3968,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0088",
+      "id": "pn-0092",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4002,7 +4002,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0089",
+      "id": "pn-0093",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4070,7 +4070,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0090",
+      "id": "pn-0094",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4104,7 +4104,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0091",
+      "id": "pn-0095",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4138,7 +4138,7 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0092",
+      "id": "pn-0096",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4172,7 +4172,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0093",
+      "id": "pn-0097",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4206,7 +4206,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0094",
+      "id": "pn-0098",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4240,7 +4240,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0095",
+      "id": "pn-0099",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4274,7 +4274,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0096",
+      "id": "pn-0100",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4308,7 +4308,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0097",
+      "id": "pn-0101",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4410,7 +4410,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0098",
+      "id": "pn-0102",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4475,12 +4475,12 @@
     "id": "CO1.PCCNTR.10104962",
     "justificacion": "Contratos o convenios Interadministrativos (valor cero)",
     "modalidad": "Contratación directa",
-    "objeto": "AUNAR ESFUERZOS TÉCNICOS; ADMINISTRATIVOS Y FINANCIEROS CON LA SECRETARÍA DE CULTURA DEL DEPARTAMENTO DE CALDAS PARA REALIZAR ACCIONES DE PRIMEROS AUXILIOS PARA EL MEJORAMIENTO DE LA INFRAESTRUCTURA DEL CENTRO CULTURAL ANGASKA LA CUAL PRESENTA AFECTACIONES EN SU ESTRUCTURA FÍSIC…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "800095461",
-      "nombre": "MUNICIPIO DE RISARALDA",
-      "tipo": "juridica"
+      "id": "pn-0103",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.95121904",
@@ -4509,12 +4509,12 @@
     "id": "CO1.PCCNTR.10105144",
     "justificacion": "Contratos o convenios Interadministrativos (valor cero)",
     "modalidad": "Contratación directa",
-    "objeto": "AUNAR ESFUERZOS TECNICOS; ADMINISTRATIVOS Y FINANCIEROS CON LA SECRETARÍA DE CULTURA DEL DEPARTAMENTO DE CALDAS PARA REALIZAR ACCIONES DE PRIMEROS AUXILIOS PARA EL MEJORAMIENTO DE LA INFRAESTRUTURA DEL CENTRO DE LA MUSICA Y LAS ARTES LA CUAL PRESENTA AFECTACIONES EN SU ESTRUCTUR…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "890801138",
-      "nombre": "ALCALDIA MUNICIPIO DE RIOSUCIO CALDAS",
-      "tipo": "juridica"
+      "id": "pn-0104",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.95121904",
@@ -4546,7 +4546,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0099",
+      "id": "pn-0105",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4580,7 +4580,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0100",
+      "id": "pn-0106",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4648,7 +4648,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0101",
+      "id": "pn-0107",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4750,7 +4750,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0102",
+      "id": "pn-0108",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4818,7 +4818,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0103",
+      "id": "pn-0109",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4849,12 +4849,12 @@
     "id": "CO1.PCCNTR.10114944",
     "justificacion": "Contratos o convenios Interadministrativos (valor cero)",
     "modalidad": "Contratación directa",
-    "objeto": "Aunar esfuerzos técnicos; administrativos y financieros entre el Departamento de Caldas y el Municipio de Riosucio para la realización del estudio de vulnerabilidad sísmica de la Plaza de Mercado del municipio de Riosucio - Caldas; afectada por el sismo del 10 de agosto de 2026…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "890801138",
-      "nombre": "ALCALDIA MUNICIPIO DE RIOSUCIO CALDAS",
-      "tipo": "juridica"
+      "id": "pn-0110",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.77101604",
@@ -4886,7 +4886,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0104",
+      "id": "pn-0111",
       "nombre": null,
       "tipo": "natural"
     },
@@ -4920,7 +4920,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0105",
+      "id": "pn-0112",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5090,7 +5090,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0106",
+      "id": "pn-0113",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5124,7 +5124,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0107",
+      "id": "pn-0114",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5192,7 +5192,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0108",
+      "id": "pn-0115",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5226,7 +5226,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0109",
+      "id": "pn-0116",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5260,7 +5260,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0110",
+      "id": "pn-0117",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5294,7 +5294,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0111",
+      "id": "pn-0118",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5325,12 +5325,12 @@
     "id": "CO1.PCCNTR.10128875",
     "justificacion": "Contratos o convenios Interadministrativos (valor cero)",
     "modalidad": "Contratación directa",
-    "objeto": "AUNAR ESFUERZOS TÉCNICOS; ADMINISTRATIVOS Y FINANCIEROS ENTRE EL DEPARTAMENTO DEL CHOCÓ Y EL MUNICIPIO DE QUIBDÓ PARA DESARROLLAR ACCIONES DE RECUPERACIÓN DE VIVIENDAS Y REDUCCIÓN DEL RIESGO DERIVADAS DE LAS AFECTACIONES DEL SISMO DE MAGNITUD 7;4 OCURRIDO EL 10 DE AGOSTO DE 2026…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "891680011",
-      "nombre": "ALCALDIA MUNICIPIO DE QUIBDO",
-      "tipo": "juridica"
+      "id": "pn-0119",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72111000",
@@ -5396,7 +5396,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0112",
+      "id": "pn-0120",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5430,7 +5430,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0113",
+      "id": "pn-0121",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5532,7 +5532,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0114",
+      "id": "pn-0122",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5563,12 +5563,12 @@
     "id": "CO1.PCCNTR.10135298",
     "justificacion": "Servicios profesionales y apoyo a la gestión",
     "modalidad": "Contratación directa",
-    "objeto": "AUNAR ESFUERZOS TÉCNICOS; ADMINISTRATIVOS Y DE INFORMACIÓN ENTRE INFIMANIZALES Y LA CÁMARA DE COMERCIO DE MANIZALES POR CALDAS PARA LA EJECUCIÓN DEL «PLAN DE RECONSTRUCCIÓN Y REACTIVACIÓN ECONÓMICA DE MANIZALES»; EN SU COMPONENTE DE REPOSICIÓN DE MAQUINARIA; EQUIPOS E INSUMOS PA…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "890801042",
-      "nombre": "CÁMARA DE COMERCIO DE MANIZALES POR CALDAS",
-      "tipo": "juridica"
+      "id": "pn-0123",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Prestación de servicios",
     "unspsc": "V1.93141500",
@@ -5600,7 +5600,7 @@
     "objeto": null,
     "pagadoCop": "3000000",
     "proveedor": {
-      "id": "pn-0115",
+      "id": "pn-0124",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5668,7 +5668,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0116",
+      "id": "pn-0125",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5702,7 +5702,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0117",
+      "id": "pn-0126",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5736,7 +5736,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0118",
+      "id": "pn-0127",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5770,7 +5770,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0119",
+      "id": "pn-0128",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5804,7 +5804,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0120",
+      "id": "pn-0129",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5838,7 +5838,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0121",
+      "id": "pn-0130",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5872,7 +5872,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0122",
+      "id": "pn-0131",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5940,7 +5940,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0123",
+      "id": "pn-0132",
       "nombre": null,
       "tipo": "natural"
     },
@@ -5974,7 +5974,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0124",
+      "id": "pn-0133",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6042,7 +6042,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0125",
+      "id": "pn-0134",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6076,7 +6076,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0126",
+      "id": "pn-0135",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6110,7 +6110,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0127",
+      "id": "pn-0136",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6144,7 +6144,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0128",
+      "id": "pn-0137",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6178,7 +6178,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0129",
+      "id": "pn-0138",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6246,7 +6246,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0130",
+      "id": "pn-0139",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6280,7 +6280,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0131",
+      "id": "pn-0140",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6314,7 +6314,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0132",
+      "id": "pn-0141",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6348,7 +6348,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0133",
+      "id": "pn-0142",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6382,7 +6382,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0134",
+      "id": "pn-0143",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6416,7 +6416,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0135",
+      "id": "pn-0144",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6450,7 +6450,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0136",
+      "id": "pn-0145",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6484,7 +6484,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0137",
+      "id": "pn-0146",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6518,7 +6518,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0138",
+      "id": "pn-0147",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6552,7 +6552,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0139",
+      "id": "pn-0148",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6586,7 +6586,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0140",
+      "id": "pn-0149",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6620,7 +6620,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0141",
+      "id": "pn-0150",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6654,7 +6654,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0142",
+      "id": "pn-0151",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6688,7 +6688,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0143",
+      "id": "pn-0152",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6722,7 +6722,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0144",
+      "id": "pn-0153",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6756,7 +6756,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0145",
+      "id": "pn-0154",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6790,7 +6790,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0146",
+      "id": "pn-0155",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6824,7 +6824,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0147",
+      "id": "pn-0156",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6858,7 +6858,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0148",
+      "id": "pn-0157",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6892,7 +6892,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0149",
+      "id": "pn-0158",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6926,7 +6926,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0150",
+      "id": "pn-0159",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6960,7 +6960,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0151",
+      "id": "pn-0160",
       "nombre": null,
       "tipo": "natural"
     },
@@ -6994,7 +6994,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0152",
+      "id": "pn-0161",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7028,7 +7028,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0153",
+      "id": "pn-0162",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7062,7 +7062,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0154",
+      "id": "pn-0163",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7130,7 +7130,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0155",
+      "id": "pn-0164",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7164,7 +7164,7 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0156",
+      "id": "pn-0165",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7198,7 +7198,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0157",
+      "id": "pn-0166",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7266,7 +7266,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0158",
+      "id": "pn-0167",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7300,7 +7300,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0159",
+      "id": "pn-0168",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7334,7 +7334,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0160",
+      "id": "pn-0169",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7368,7 +7368,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0161",
+      "id": "pn-0170",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7402,7 +7402,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0162",
+      "id": "pn-0171",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7436,7 +7436,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0163",
+      "id": "pn-0172",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7470,7 +7470,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0164",
+      "id": "pn-0173",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7504,7 +7504,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0165",
+      "id": "pn-0174",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7538,7 +7538,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0166",
+      "id": "pn-0175",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7572,7 +7572,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0167",
+      "id": "pn-0176",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7606,7 +7606,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0168",
+      "id": "pn-0177",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7640,7 +7640,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0169",
+      "id": "pn-0178",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7674,7 +7674,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0170",
+      "id": "pn-0179",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7708,7 +7708,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0171",
+      "id": "pn-0180",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7776,7 +7776,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0172",
+      "id": "pn-0181",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7810,7 +7810,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0173",
+      "id": "pn-0182",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7844,7 +7844,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0174",
+      "id": "pn-0183",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7878,7 +7878,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0175",
+      "id": "pn-0184",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7912,7 +7912,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0176",
+      "id": "pn-0185",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7946,7 +7946,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0177",
+      "id": "pn-0186",
       "nombre": null,
       "tipo": "natural"
     },
@@ -7980,7 +7980,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0178",
+      "id": "pn-0187",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8014,7 +8014,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0179",
+      "id": "pn-0188",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8048,7 +8048,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0180",
+      "id": "pn-0189",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8082,7 +8082,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0181",
+      "id": "pn-0190",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8116,7 +8116,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0182",
+      "id": "pn-0191",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8150,7 +8150,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0183",
+      "id": "pn-0192",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8184,7 +8184,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0184",
+      "id": "pn-0193",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8218,7 +8218,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0185",
+      "id": "pn-0194",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8252,7 +8252,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0186",
+      "id": "pn-0195",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8286,7 +8286,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0187",
+      "id": "pn-0196",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8320,7 +8320,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0188",
+      "id": "pn-0197",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8354,7 +8354,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0189",
+      "id": "pn-0198",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8388,7 +8388,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0190",
+      "id": "pn-0199",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8422,7 +8422,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0191",
+      "id": "pn-0200",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8456,7 +8456,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0192",
+      "id": "pn-0201",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8490,7 +8490,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0193",
+      "id": "pn-0202",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8524,7 +8524,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0194",
+      "id": "pn-0203",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8592,7 +8592,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0195",
+      "id": "pn-0204",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8626,7 +8626,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0196",
+      "id": "pn-0205",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8660,7 +8660,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0197",
+      "id": "pn-0206",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8694,7 +8694,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0198",
+      "id": "pn-0207",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8728,7 +8728,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0199",
+      "id": "pn-0208",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8762,7 +8762,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0200",
+      "id": "pn-0209",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8796,7 +8796,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0201",
+      "id": "pn-0210",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8830,7 +8830,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0202",
+      "id": "pn-0211",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8864,7 +8864,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0203",
+      "id": "pn-0212",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8898,7 +8898,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0204",
+      "id": "pn-0213",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8932,7 +8932,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0205",
+      "id": "pn-0214",
       "nombre": null,
       "tipo": "natural"
     },
@@ -8997,12 +8997,12 @@
     "id": "CO1.PCCNTR.10165415",
     "justificacion": "Contratos o convenios Interadministrativos (con valor)",
     "modalidad": "Contratación Directa (con ofertas)",
-    "objeto": "AUNAR ESFUERZOS TÉCNICOS; ADMINISTRATIVOS Y FINANCIEROS PARA LA EJECUCIÓN DEL PROYECTO DENOMINADO REALIZAR LAS ACTIVIDADES DE RECONSTRUCCIÓN Y/O REHABILITACIÓN DE LA INSTITUCIÓN EDUCATIVA EL MADROÑO SEDE VERDÚN AFECTADA POR EL SISMO DEL 10 DE AGOSTO DE 2026 EN EL MUNICIPIO DE BE…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "890802650",
-      "nombre": "MUNICIPIO DE BELALCAZAR",
-      "tipo": "juridica"
+      "id": "pn-0215",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80101505",
@@ -9034,7 +9034,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0206",
+      "id": "pn-0216",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9068,7 +9068,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0207",
+      "id": "pn-0217",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9102,7 +9102,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0208",
+      "id": "pn-0218",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9133,12 +9133,12 @@
     "id": "CO1.PCCNTR.10165710",
     "justificacion": "Contratos o convenios Interadministrativos (con valor)",
     "modalidad": "Contratación Directa (con ofertas)",
-    "objeto": "AUNAR ESFUERZOS PARA LA EJECUCIÓN DEL PROYECTO DENOMINADO CONSTRUCCIÓN DE UNA VIVIENDA DE DOS HABITACIONES PARA UNA FAMILIA DAMNIFICADA POR EL SISMO DEL 10 DE AGOSTO DE 2026 EN EL MUNICIPIO DE ANSERMA; CALDAS; A EJECUTARSE EN EL MARCO DE LA POLÍTICA DE RECIPROCIDAD DE INFICALDAS…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "890801139",
-      "nombre": "MUNICIPIO DE ANSERMA CALDAS",
-      "tipo": "juridica"
+      "id": "pn-0219",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80101505",
@@ -9170,7 +9170,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0209",
+      "id": "pn-0220",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9204,7 +9204,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0210",
+      "id": "pn-0221",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9238,7 +9238,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0211",
+      "id": "pn-0222",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9272,7 +9272,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0212",
+      "id": "pn-0223",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9306,7 +9306,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0213",
+      "id": "pn-0224",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9374,7 +9374,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0214",
+      "id": "pn-0225",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9408,7 +9408,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0215",
+      "id": "pn-0226",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9442,7 +9442,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0216",
+      "id": "pn-0227",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9476,7 +9476,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0217",
+      "id": "pn-0228",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9510,7 +9510,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0218",
+      "id": "pn-0229",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9544,7 +9544,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0219",
+      "id": "pn-0230",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9578,7 +9578,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0220",
+      "id": "pn-0231",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9612,7 +9612,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0221",
+      "id": "pn-0232",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9680,7 +9680,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0222",
+      "id": "pn-0233",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9714,7 +9714,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0223",
+      "id": "pn-0234",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9748,7 +9748,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0224",
+      "id": "pn-0235",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9782,7 +9782,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0225",
+      "id": "pn-0236",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9816,7 +9816,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0226",
+      "id": "pn-0237",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9850,7 +9850,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0227",
+      "id": "pn-0238",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9884,7 +9884,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0228",
+      "id": "pn-0239",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9918,7 +9918,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0229",
+      "id": "pn-0240",
       "nombre": null,
       "tipo": "natural"
     },
@@ -9986,7 +9986,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0230",
+      "id": "pn-0241",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10017,12 +10017,12 @@
     "id": "CO1.PCCNTR.10172923",
     "justificacion": "Contratos o convenios Interadministrativos (valor cero)",
     "modalidad": "Contratación directa",
-    "objeto": "CONTRATO INTERADMINSITRATIVO DE MANDATO SIN REPRESENTACIÓN PARA LA ELABORACIÓN DE ESTUDIOS Y DISEÑOS PARA LA REPARACIÓN DE DAÑOS EN LA INSTITUCIÓN EDUCATIVA VÍCTOR MANUEL OROZCO AFECTADA POR EL SISMO DEL 10 DE AGOSTO DE 2026 Y LEVANTAMIENTO DE PLANOS ELÉCTRICOS DEL CIC URBANO PA…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "901476496",
-      "nombre": "EMPRESA DE DESARROLLO URBANO Y RURAL TAMESIS",
-      "tipo": "juridica"
+      "id": "pn-0242",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.81101500",
@@ -10054,7 +10054,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0231",
+      "id": "pn-0243",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10088,7 +10088,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0232",
+      "id": "pn-0244",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10122,7 +10122,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0233",
+      "id": "pn-0245",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10156,7 +10156,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0234",
+      "id": "pn-0246",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10190,7 +10190,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0235",
+      "id": "pn-0247",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10292,7 +10292,7 @@
     "objeto": null,
     "pagadoCop": "4500000",
     "proveedor": {
-      "id": "pn-0236",
+      "id": "pn-0248",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10326,7 +10326,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0237",
+      "id": "pn-0249",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10360,7 +10360,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0238",
+      "id": "pn-0250",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10394,7 +10394,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0239",
+      "id": "pn-0251",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10428,7 +10428,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0240",
+      "id": "pn-0252",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10462,7 +10462,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0241",
+      "id": "pn-0253",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10496,7 +10496,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0242",
+      "id": "pn-0254",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10530,7 +10530,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0243",
+      "id": "pn-0255",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10564,7 +10564,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0244",
+      "id": "pn-0256",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10598,7 +10598,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0245",
+      "id": "pn-0257",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10632,7 +10632,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0246",
+      "id": "pn-0258",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10666,7 +10666,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0247",
+      "id": "pn-0259",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10700,7 +10700,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0248",
+      "id": "pn-0260",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10734,7 +10734,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0249",
+      "id": "pn-0261",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10768,7 +10768,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0250",
+      "id": "pn-0262",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10802,7 +10802,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0251",
+      "id": "pn-0263",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10836,7 +10836,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0252",
+      "id": "pn-0264",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10870,7 +10870,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0253",
+      "id": "pn-0265",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10904,7 +10904,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0254",
+      "id": "pn-0266",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10938,7 +10938,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0255",
+      "id": "pn-0267",
       "nombre": null,
       "tipo": "natural"
     },
@@ -10972,7 +10972,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0256",
+      "id": "pn-0268",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11040,7 +11040,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0257",
+      "id": "pn-0269",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11074,7 +11074,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0258",
+      "id": "pn-0270",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11108,7 +11108,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0259",
+      "id": "pn-0271",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11142,7 +11142,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0260",
+      "id": "pn-0272",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11210,7 +11210,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0261",
+      "id": "pn-0273",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11244,7 +11244,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0262",
+      "id": "pn-0274",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11278,7 +11278,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0263",
+      "id": "pn-0275",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11312,7 +11312,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0264",
+      "id": "pn-0276",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11346,7 +11346,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0265",
+      "id": "pn-0277",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11380,7 +11380,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0266",
+      "id": "pn-0278",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11414,7 +11414,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0267",
+      "id": "pn-0279",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11448,7 +11448,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0268",
+      "id": "pn-0280",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11482,7 +11482,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0269",
+      "id": "pn-0281",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11516,7 +11516,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0270",
+      "id": "pn-0282",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11550,7 +11550,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0271",
+      "id": "pn-0283",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11584,7 +11584,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0272",
+      "id": "pn-0284",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11618,7 +11618,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0273",
+      "id": "pn-0285",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11652,7 +11652,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0274",
+      "id": "pn-0286",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11686,7 +11686,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0275",
+      "id": "pn-0287",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11720,7 +11720,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0276",
+      "id": "pn-0288",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11754,7 +11754,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0277",
+      "id": "pn-0289",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11788,7 +11788,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0278",
+      "id": "pn-0290",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11822,7 +11822,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0279",
+      "id": "pn-0291",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11924,7 +11924,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0280",
+      "id": "pn-0292",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11958,7 +11958,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0281",
+      "id": "pn-0293",
       "nombre": null,
       "tipo": "natural"
     },
@@ -11992,7 +11992,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0282",
+      "id": "pn-0294",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12026,7 +12026,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0283",
+      "id": "pn-0295",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12060,7 +12060,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0284",
+      "id": "pn-0296",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12128,7 +12128,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0285",
+      "id": "pn-0297",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12196,7 +12196,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0286",
+      "id": "pn-0298",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12230,7 +12230,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0287",
+      "id": "pn-0299",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12264,7 +12264,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0288",
+      "id": "pn-0300",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12298,7 +12298,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0289",
+      "id": "pn-0301",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12332,7 +12332,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0290",
+      "id": "pn-0302",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12366,7 +12366,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0291",
+      "id": "pn-0303",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12400,7 +12400,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0292",
+      "id": "pn-0304",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12434,7 +12434,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0293",
+      "id": "pn-0305",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12468,7 +12468,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0294",
+      "id": "pn-0306",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12502,7 +12502,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0295",
+      "id": "pn-0307",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12536,7 +12536,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0296",
+      "id": "pn-0308",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12570,7 +12570,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0297",
+      "id": "pn-0309",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12638,7 +12638,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0298",
+      "id": "pn-0310",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12672,7 +12672,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0299",
+      "id": "pn-0311",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12706,7 +12706,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0300",
+      "id": "pn-0312",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12774,7 +12774,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0301",
+      "id": "pn-0313",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12808,7 +12808,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0302",
+      "id": "pn-0314",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12876,7 +12876,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0303",
+      "id": "pn-0315",
       "nombre": null,
       "tipo": "natural"
     },
@@ -12944,7 +12944,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0304",
+      "id": "pn-0316",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13080,7 +13080,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0305",
+      "id": "pn-0317",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13114,7 +13114,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0306",
+      "id": "pn-0318",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13148,7 +13148,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0307",
+      "id": "pn-0319",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13182,7 +13182,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0308",
+      "id": "pn-0320",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13250,7 +13250,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0309",
+      "id": "pn-0321",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13284,7 +13284,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0310",
+      "id": "pn-0322",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13318,7 +13318,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0311",
+      "id": "pn-0323",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13352,7 +13352,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0312",
+      "id": "pn-0324",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13454,7 +13454,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0313",
+      "id": "pn-0325",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13488,7 +13488,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0314",
+      "id": "pn-0326",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13556,7 +13556,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0315",
+      "id": "pn-0327",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13590,7 +13590,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0316",
+      "id": "pn-0328",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13624,7 +13624,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0317",
+      "id": "pn-0329",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13692,7 +13692,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0318",
+      "id": "pn-0330",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13726,7 +13726,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0319",
+      "id": "pn-0331",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13760,7 +13760,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0320",
+      "id": "pn-0332",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13794,7 +13794,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0321",
+      "id": "pn-0333",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13828,7 +13828,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0322",
+      "id": "pn-0334",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13862,7 +13862,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0323",
+      "id": "pn-0335",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13896,7 +13896,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0324",
+      "id": "pn-0336",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13930,7 +13930,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0325",
+      "id": "pn-0337",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13964,7 +13964,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0326",
+      "id": "pn-0338",
       "nombre": null,
       "tipo": "natural"
     },
@@ -13998,7 +13998,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0327",
+      "id": "pn-0339",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14032,7 +14032,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0328",
+      "id": "pn-0340",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14066,7 +14066,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0329",
+      "id": "pn-0341",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14100,7 +14100,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0330",
+      "id": "pn-0342",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14134,7 +14134,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0331",
+      "id": "pn-0343",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14168,7 +14168,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0332",
+      "id": "pn-0344",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14202,7 +14202,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0333",
+      "id": "pn-0345",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14236,7 +14236,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0334",
+      "id": "pn-0346",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14270,7 +14270,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0335",
+      "id": "pn-0347",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14304,7 +14304,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0336",
+      "id": "pn-0348",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14338,7 +14338,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0337",
+      "id": "pn-0349",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14372,7 +14372,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0338",
+      "id": "pn-0350",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14406,7 +14406,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0339",
+      "id": "pn-0351",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14440,7 +14440,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0340",
+      "id": "pn-0352",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14474,7 +14474,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0341",
+      "id": "pn-0353",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14508,7 +14508,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0342",
+      "id": "pn-0354",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14542,7 +14542,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0343",
+      "id": "pn-0355",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14576,7 +14576,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0344",
+      "id": "pn-0356",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14610,7 +14610,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0345",
+      "id": "pn-0357",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14644,7 +14644,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0346",
+      "id": "pn-0358",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14678,7 +14678,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0347",
+      "id": "pn-0359",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14712,7 +14712,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0348",
+      "id": "pn-0360",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14746,7 +14746,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0349",
+      "id": "pn-0361",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14780,7 +14780,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0350",
+      "id": "pn-0362",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14814,7 +14814,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0351",
+      "id": "pn-0363",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14848,7 +14848,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0352",
+      "id": "pn-0364",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14882,7 +14882,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0353",
+      "id": "pn-0365",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14916,7 +14916,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0354",
+      "id": "pn-0366",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14950,7 +14950,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0355",
+      "id": "pn-0367",
       "nombre": null,
       "tipo": "natural"
     },
@@ -14984,7 +14984,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0356",
+      "id": "pn-0368",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15018,7 +15018,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0357",
+      "id": "pn-0369",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15052,7 +15052,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0358",
+      "id": "pn-0370",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15086,7 +15086,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0359",
+      "id": "pn-0371",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15120,7 +15120,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0360",
+      "id": "pn-0372",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15154,7 +15154,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0361",
+      "id": "pn-0373",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15188,7 +15188,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0362",
+      "id": "pn-0374",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15222,7 +15222,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0363",
+      "id": "pn-0375",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15256,7 +15256,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0364",
+      "id": "pn-0376",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15290,7 +15290,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0365",
+      "id": "pn-0377",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15324,7 +15324,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0366",
+      "id": "pn-0378",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15358,7 +15358,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0367",
+      "id": "pn-0379",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15392,7 +15392,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0368",
+      "id": "pn-0380",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15426,7 +15426,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0369",
+      "id": "pn-0381",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15460,7 +15460,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0370",
+      "id": "pn-0382",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15494,7 +15494,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0371",
+      "id": "pn-0383",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15528,7 +15528,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0372",
+      "id": "pn-0384",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15562,7 +15562,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0373",
+      "id": "pn-0385",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15596,7 +15596,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0374",
+      "id": "pn-0386",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15630,7 +15630,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0375",
+      "id": "pn-0387",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15664,7 +15664,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0376",
+      "id": "pn-0388",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15698,7 +15698,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0377",
+      "id": "pn-0389",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15732,7 +15732,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0378",
+      "id": "pn-0390",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15766,7 +15766,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0379",
+      "id": "pn-0391",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15800,7 +15800,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0380",
+      "id": "pn-0392",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15834,7 +15834,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0381",
+      "id": "pn-0393",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15868,7 +15868,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0382",
+      "id": "pn-0394",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15902,7 +15902,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0383",
+      "id": "pn-0395",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15936,7 +15936,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0384",
+      "id": "pn-0396",
       "nombre": null,
       "tipo": "natural"
     },
@@ -15970,7 +15970,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0385",
+      "id": "pn-0397",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16004,7 +16004,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0386",
+      "id": "pn-0398",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16038,7 +16038,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0387",
+      "id": "pn-0399",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16072,7 +16072,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0388",
+      "id": "pn-0400",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16106,7 +16106,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0389",
+      "id": "pn-0401",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16140,7 +16140,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0390",
+      "id": "pn-0402",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16174,7 +16174,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0391",
+      "id": "pn-0403",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16208,7 +16208,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0392",
+      "id": "pn-0404",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16242,7 +16242,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0393",
+      "id": "pn-0405",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16276,7 +16276,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0394",
+      "id": "pn-0406",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16310,7 +16310,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0395",
+      "id": "pn-0407",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16344,7 +16344,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0396",
+      "id": "pn-0408",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16378,7 +16378,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0397",
+      "id": "pn-0409",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16446,7 +16446,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0398",
+      "id": "pn-0410",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16480,7 +16480,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0399",
+      "id": "pn-0411",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16514,7 +16514,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0400",
+      "id": "pn-0412",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16548,7 +16548,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0401",
+      "id": "pn-0413",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16582,7 +16582,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0402",
+      "id": "pn-0414",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16616,7 +16616,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0403",
+      "id": "pn-0415",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16650,7 +16650,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0404",
+      "id": "pn-0416",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16684,7 +16684,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0405",
+      "id": "pn-0417",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16718,7 +16718,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0406",
+      "id": "pn-0418",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16752,7 +16752,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0407",
+      "id": "pn-0419",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16786,7 +16786,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0408",
+      "id": "pn-0420",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16820,7 +16820,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0409",
+      "id": "pn-0421",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16854,7 +16854,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0410",
+      "id": "pn-0422",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16888,7 +16888,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0411",
+      "id": "pn-0423",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16922,7 +16922,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0412",
+      "id": "pn-0424",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16956,7 +16956,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0413",
+      "id": "pn-0425",
       "nombre": null,
       "tipo": "natural"
     },
@@ -16990,7 +16990,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0414",
+      "id": "pn-0426",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17024,7 +17024,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0415",
+      "id": "pn-0427",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17058,7 +17058,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0416",
+      "id": "pn-0428",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17092,7 +17092,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0417",
+      "id": "pn-0429",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17126,7 +17126,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0418",
+      "id": "pn-0430",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17160,7 +17160,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0419",
+      "id": "pn-0431",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17194,7 +17194,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0420",
+      "id": "pn-0432",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17228,7 +17228,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0421",
+      "id": "pn-0433",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17262,7 +17262,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0422",
+      "id": "pn-0434",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17296,7 +17296,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0423",
+      "id": "pn-0435",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17330,7 +17330,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0424",
+      "id": "pn-0436",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17364,7 +17364,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0425",
+      "id": "pn-0437",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17398,7 +17398,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0426",
+      "id": "pn-0438",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17432,7 +17432,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0427",
+      "id": "pn-0439",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17466,7 +17466,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0428",
+      "id": "pn-0440",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17500,7 +17500,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0429",
+      "id": "pn-0441",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17534,7 +17534,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0430",
+      "id": "pn-0442",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17568,7 +17568,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0431",
+      "id": "pn-0443",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17602,7 +17602,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0432",
+      "id": "pn-0444",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17636,7 +17636,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0433",
+      "id": "pn-0445",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17670,7 +17670,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0434",
+      "id": "pn-0446",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17704,7 +17704,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0435",
+      "id": "pn-0447",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17738,7 +17738,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0436",
+      "id": "pn-0448",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17772,7 +17772,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0437",
+      "id": "pn-0449",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17806,7 +17806,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0438",
+      "id": "pn-0450",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17874,7 +17874,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0439",
+      "id": "pn-0451",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17942,7 +17942,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0440",
+      "id": "pn-0452",
       "nombre": null,
       "tipo": "natural"
     },
@@ -17976,7 +17976,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0441",
+      "id": "pn-0453",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18010,7 +18010,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0442",
+      "id": "pn-0454",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18044,7 +18044,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0443",
+      "id": "pn-0455",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18078,7 +18078,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0444",
+      "id": "pn-0456",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18112,7 +18112,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0445",
+      "id": "pn-0457",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18146,7 +18146,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0446",
+      "id": "pn-0458",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18214,7 +18214,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0447",
+      "id": "pn-0459",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18248,7 +18248,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0448",
+      "id": "pn-0460",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18282,7 +18282,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0449",
+      "id": "pn-0461",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18316,7 +18316,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0450",
+      "id": "pn-0462",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18384,7 +18384,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0451",
+      "id": "pn-0463",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18418,7 +18418,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0452",
+      "id": "pn-0464",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18486,7 +18486,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0453",
+      "id": "pn-0465",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18520,7 +18520,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0454",
+      "id": "pn-0466",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18554,7 +18554,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0455",
+      "id": "pn-0467",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18588,7 +18588,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0456",
+      "id": "pn-0468",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18622,7 +18622,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0457",
+      "id": "pn-0469",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18656,7 +18656,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0458",
+      "id": "pn-0470",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18690,7 +18690,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0459",
+      "id": "pn-0471",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18724,7 +18724,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0460",
+      "id": "pn-0472",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18758,7 +18758,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0461",
+      "id": "pn-0473",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18792,7 +18792,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0462",
+      "id": "pn-0474",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18826,7 +18826,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0463",
+      "id": "pn-0475",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18860,7 +18860,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0464",
+      "id": "pn-0476",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18894,7 +18894,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0465",
+      "id": "pn-0477",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18928,7 +18928,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0466",
+      "id": "pn-0478",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18962,7 +18962,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0467",
+      "id": "pn-0479",
       "nombre": null,
       "tipo": "natural"
     },
@@ -18996,7 +18996,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0468",
+      "id": "pn-0480",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19030,7 +19030,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0469",
+      "id": "pn-0481",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19064,7 +19064,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0470",
+      "id": "pn-0482",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19098,7 +19098,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0471",
+      "id": "pn-0483",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19132,7 +19132,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0472",
+      "id": "pn-0484",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19166,7 +19166,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0473",
+      "id": "pn-0485",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19200,7 +19200,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0474",
+      "id": "pn-0486",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19234,7 +19234,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0475",
+      "id": "pn-0487",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19268,7 +19268,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0476",
+      "id": "pn-0488",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19302,7 +19302,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0477",
+      "id": "pn-0489",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19336,7 +19336,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0478",
+      "id": "pn-0490",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19370,7 +19370,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0479",
+      "id": "pn-0491",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19404,7 +19404,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0480",
+      "id": "pn-0492",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19438,7 +19438,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0481",
+      "id": "pn-0493",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19472,7 +19472,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0482",
+      "id": "pn-0494",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19506,7 +19506,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0483",
+      "id": "pn-0495",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19540,7 +19540,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0484",
+      "id": "pn-0496",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19574,7 +19574,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0485",
+      "id": "pn-0497",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19608,7 +19608,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0486",
+      "id": "pn-0498",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19676,7 +19676,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0487",
+      "id": "pn-0499",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19710,7 +19710,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0488",
+      "id": "pn-0500",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19744,7 +19744,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0489",
+      "id": "pn-0501",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19778,7 +19778,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0490",
+      "id": "pn-0502",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19812,7 +19812,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0491",
+      "id": "pn-0503",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19846,7 +19846,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0492",
+      "id": "pn-0504",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19880,7 +19880,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0493",
+      "id": "pn-0505",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19914,7 +19914,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0494",
+      "id": "pn-0506",
       "nombre": null,
       "tipo": "natural"
     },
@@ -19982,7 +19982,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0495",
+      "id": "pn-0507",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20016,7 +20016,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0496",
+      "id": "pn-0508",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20084,7 +20084,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0497",
+      "id": "pn-0509",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20118,7 +20118,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0498",
+      "id": "pn-0510",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20186,7 +20186,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0499",
+      "id": "pn-0511",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20220,7 +20220,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0500",
+      "id": "pn-0512",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20254,7 +20254,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0501",
+      "id": "pn-0513",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20288,7 +20288,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0502",
+      "id": "pn-0514",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20322,7 +20322,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0503",
+      "id": "pn-0515",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20356,7 +20356,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0504",
+      "id": "pn-0516",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20390,7 +20390,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0505",
+      "id": "pn-0517",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20424,7 +20424,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0506",
+      "id": "pn-0518",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20458,7 +20458,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0507",
+      "id": "pn-0519",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20492,7 +20492,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0508",
+      "id": "pn-0520",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20526,7 +20526,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0509",
+      "id": "pn-0521",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20594,7 +20594,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0510",
+      "id": "pn-0522",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20628,7 +20628,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0511",
+      "id": "pn-0523",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20662,7 +20662,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0512",
+      "id": "pn-0524",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20696,7 +20696,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0513",
+      "id": "pn-0525",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20730,7 +20730,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0514",
+      "id": "pn-0526",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20798,7 +20798,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0515",
+      "id": "pn-0527",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20832,7 +20832,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0516",
+      "id": "pn-0528",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20866,7 +20866,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0517",
+      "id": "pn-0529",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20900,7 +20900,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0518",
+      "id": "pn-0530",
       "nombre": null,
       "tipo": "natural"
     },
@@ -20931,12 +20931,12 @@
     "id": "CO1.PCCNTR.10226134",
     "justificacion": "Regla aplicable",
     "modalidad": "Contratación régimen especial",
-    "objeto": "Aunar esfuerzos técnicos; administrativos y financieros entre el FONDO NACIONAL DE VIVIENDA - FONVIVIENDA y EL FONDO MILAGRO para contribuir al cumplimiento del objeto de LAS PARTES; mediante la articulación de acciones y recursos destinados a la atención habitacional de los hog…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "830121208",
-      "nombre": "FONDO NACIONAL DE VIVIENDA",
-      "tipo": "juridica"
+      "id": "pn-0531",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.93151611",
@@ -20968,7 +20968,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0519",
+      "id": "pn-0532",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21002,7 +21002,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0520",
+      "id": "pn-0533",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21036,7 +21036,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0521",
+      "id": "pn-0534",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21070,7 +21070,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0522",
+      "id": "pn-0535",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21104,7 +21104,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0523",
+      "id": "pn-0536",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21138,7 +21138,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0524",
+      "id": "pn-0537",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21206,7 +21206,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0525",
+      "id": "pn-0538",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21240,7 +21240,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0526",
+      "id": "pn-0539",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21274,7 +21274,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0527",
+      "id": "pn-0540",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21308,7 +21308,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0528",
+      "id": "pn-0541",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21376,7 +21376,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0529",
+      "id": "pn-0542",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21410,7 +21410,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0530",
+      "id": "pn-0543",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21444,7 +21444,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0531",
+      "id": "pn-0544",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21546,7 +21546,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0532",
+      "id": "pn-0545",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21614,7 +21614,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0533",
+      "id": "pn-0546",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21682,7 +21682,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0534",
+      "id": "pn-0547",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21818,7 +21818,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0535",
+      "id": "pn-0548",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21852,7 +21852,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0536",
+      "id": "pn-0549",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21886,7 +21886,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0537",
+      "id": "pn-0550",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21920,7 +21920,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0538",
+      "id": "pn-0551",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21954,7 +21954,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0539",
+      "id": "pn-0552",
       "nombre": null,
       "tipo": "natural"
     },
@@ -21988,7 +21988,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0540",
+      "id": "pn-0553",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22022,7 +22022,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0541",
+      "id": "pn-0554",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22056,7 +22056,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0542",
+      "id": "pn-0555",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22090,7 +22090,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0543",
+      "id": "pn-0556",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22124,7 +22124,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0544",
+      "id": "pn-0557",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22192,7 +22192,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0545",
+      "id": "pn-0558",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22226,7 +22226,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0546",
+      "id": "pn-0559",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22260,7 +22260,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0547",
+      "id": "pn-0560",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22294,7 +22294,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0548",
+      "id": "pn-0561",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22328,7 +22328,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0549",
+      "id": "pn-0562",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22362,7 +22362,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0550",
+      "id": "pn-0563",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22396,7 +22396,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0551",
+      "id": "pn-0564",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22430,7 +22430,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0552",
+      "id": "pn-0565",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22532,7 +22532,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0553",
+      "id": "pn-0566",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22566,7 +22566,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0554",
+      "id": "pn-0567",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22600,7 +22600,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0555",
+      "id": "pn-0568",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22634,7 +22634,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0556",
+      "id": "pn-0569",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22668,7 +22668,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0557",
+      "id": "pn-0570",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22702,7 +22702,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0558",
+      "id": "pn-0571",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22736,7 +22736,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0559",
+      "id": "pn-0572",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22770,7 +22770,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0560",
+      "id": "pn-0573",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22906,7 +22906,7 @@
     "objeto": null,
     "pagadoCop": "2548000",
     "proveedor": {
-      "id": "pn-0561",
+      "id": "pn-0574",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22940,7 +22940,7 @@
     "objeto": null,
     "pagadoCop": "8000000",
     "proveedor": {
-      "id": "pn-0562",
+      "id": "pn-0575",
       "nombre": null,
       "tipo": "natural"
     },
@@ -22974,7 +22974,7 @@
     "objeto": null,
     "pagadoCop": "21170000",
     "proveedor": {
-      "id": "pn-0563",
+      "id": "pn-0576",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23008,7 +23008,7 @@
     "objeto": null,
     "pagadoCop": "3528000",
     "proveedor": {
-      "id": "pn-0564",
+      "id": "pn-0577",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23076,7 +23076,7 @@
     "objeto": null,
     "pagadoCop": "4723437",
     "proveedor": {
-      "id": "pn-0565",
+      "id": "pn-0578",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23107,12 +23107,12 @@
     "id": "CO1.PCCNTR.9795488",
     "justificacion": "Contratos o convenios Interadministrativos (con valor)",
     "modalidad": "Contratación Directa (con ofertas)",
-    "objeto": "CONTRATO INTERADMINISTRATIVO DE ADMINISTRACIÓN DELEGADA DE RECURSOS SIN REPRESENTANCIÒN PARA LA CONSTRUCCIÓN DE 20 VIVIENDAS NUEVAS RURALES PARA LAS FAMILIAS AFECTADAS POR EL SISMO DEL 14 DE SEPTIEMBRE DE 2025 EN EL MUNICIPIO DE FRONTINO ANTIOQUIA",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "901442761",
-      "nombre": "EDUNA (PROVEEDOR)",
-      "tipo": "juridica"
+      "id": "pn-0579",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80101600",
@@ -23178,7 +23178,7 @@
     "objeto": null,
     "pagadoCop": "15600000",
     "proveedor": {
-      "id": "pn-0566",
+      "id": "pn-0580",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23246,7 +23246,7 @@
     "objeto": null,
     "pagadoCop": "6000000",
     "proveedor": {
-      "id": "pn-0567",
+      "id": "pn-0581",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23280,7 +23280,7 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0568",
+      "id": "pn-0582",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23314,7 +23314,7 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0569",
+      "id": "pn-0583",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23348,7 +23348,7 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0570",
+      "id": "pn-0584",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23416,7 +23416,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0571",
+      "id": "pn-0585",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23450,7 +23450,7 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0572",
+      "id": "pn-0586",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23484,7 +23484,7 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0573",
+      "id": "pn-0587",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23518,7 +23518,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0574",
+      "id": "pn-0588",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23552,7 +23552,7 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0575",
+      "id": "pn-0589",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23586,7 +23586,7 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0576",
+      "id": "pn-0590",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23654,7 +23654,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0577",
+      "id": "pn-0591",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23722,7 +23722,7 @@
     "objeto": null,
     "pagadoCop": "39990000",
     "proveedor": {
-      "id": "pn-0578",
+      "id": "pn-0592",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23756,7 +23756,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0579",
+      "id": "pn-0593",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23858,7 +23858,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0580",
+      "id": "pn-0594",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23892,7 +23892,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0581",
+      "id": "pn-0595",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23926,7 +23926,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0582",
+      "id": "pn-0596",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23960,7 +23960,7 @@
     "objeto": null,
     "pagadoCop": "10500000",
     "proveedor": {
-      "id": "pn-0583",
+      "id": "pn-0597",
       "nombre": null,
       "tipo": "natural"
     },
@@ -23994,7 +23994,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0584",
+      "id": "pn-0598",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24028,7 +24028,7 @@
     "objeto": null,
     "pagadoCop": "2925000",
     "proveedor": {
-      "id": "pn-0585",
+      "id": "pn-0599",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24062,7 +24062,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0586",
+      "id": "pn-0600",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24368,7 +24368,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0587",
+      "id": "pn-0601",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24402,7 +24402,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0588",
+      "id": "pn-0602",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24504,7 +24504,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0589",
+      "id": "pn-0603",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24538,7 +24538,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0590",
+      "id": "pn-0604",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24572,7 +24572,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0591",
+      "id": "pn-0605",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24742,7 +24742,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0592",
+      "id": "pn-0606",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24776,7 +24776,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0593",
+      "id": "pn-0607",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24810,7 +24810,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0594",
+      "id": "pn-0608",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24844,7 +24844,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0595",
+      "id": "pn-0609",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24878,7 +24878,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0596",
+      "id": "pn-0610",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24912,7 +24912,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0597",
+      "id": "pn-0611",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24946,7 +24946,7 @@
     "objeto": null,
     "pagadoCop": "6198000",
     "proveedor": {
-      "id": "pn-0598",
+      "id": "pn-0612",
       "nombre": null,
       "tipo": "natural"
     },
@@ -24980,7 +24980,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0599",
+      "id": "pn-0613",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25014,7 +25014,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0600",
+      "id": "pn-0614",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25048,7 +25048,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0601",
+      "id": "pn-0615",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25082,7 +25082,7 @@
     "objeto": null,
     "pagadoCop": "2260000",
     "proveedor": {
-      "id": "pn-0602",
+      "id": "pn-0616",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25218,7 +25218,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0603",
+      "id": "pn-0617",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25286,7 +25286,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0604",
+      "id": "pn-0618",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25320,7 +25320,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0605",
+      "id": "pn-0619",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25354,7 +25354,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0606",
+      "id": "pn-0620",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25388,7 +25388,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0607",
+      "id": "pn-0621",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25422,7 +25422,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0608",
+      "id": "pn-0622",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25524,7 +25524,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0609",
+      "id": "pn-0623",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25558,7 +25558,7 @@
     "objeto": null,
     "pagadoCop": "8730000",
     "proveedor": {
-      "id": "pn-0610",
+      "id": "pn-0624",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25592,7 +25592,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0611",
+      "id": "pn-0625",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25626,7 +25626,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0612",
+      "id": "pn-0626",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25660,7 +25660,7 @@
     "objeto": null,
     "pagadoCop": "4132000",
     "proveedor": {
-      "id": "pn-0613",
+      "id": "pn-0627",
       "nombre": null,
       "tipo": "natural"
     },
@@ -25694,7 +25694,7 @@
     "objeto": null,
     "pagadoCop": "3518000",
     "proveedor": {
-      "id": "pn-0614",
+      "id": "pn-0628",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26034,7 +26034,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0615",
+      "id": "pn-0629",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26065,12 +26065,12 @@
     "id": "CO1.PCCNTR.9886774",
     "justificacion": "Urgencia manifiesta",
     "modalidad": "Contratación directa",
-    "objeto": "AUNAR ESFUERZOS TÉCNICOS; ADMINISTRATIVOS; FINANCIEROS Y JURÍDICOS PARA ESTABLECER LAS CONDICIONES GENERALES; LAS REGLAS DE GOBERNANZA Y LOS ESTÁNDARES DE CONTROL CONFORME A LOS CUALES INFIMANIZALES PODRÁ ACTUAR COMO ALIADO ESTRATÉGICO DEL MUNICIPIO EN LA GESTIÓN DE LOS RECURSOS…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "890801059",
-      "nombre": "INSTITUTO DE FINANCIAMIENTO PROMOCIÓN Y DESARROLLO DE MANIZALES - INFI-MANIZALES",
-      "tipo": "juridica"
+      "id": "pn-0630",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80101500",
@@ -26102,7 +26102,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0616",
+      "id": "pn-0631",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26204,7 +26204,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0617",
+      "id": "pn-0632",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26238,7 +26238,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0618",
+      "id": "pn-0633",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26303,12 +26303,12 @@
     "id": "CO1.PCCNTR.9899723",
     "justificacion": "Contratos o convenios Interadministrativos (con valor)",
     "modalidad": "Contratación Directa (con ofertas)",
-    "objeto": "apoyar a EL MUNICIPIO en la gerencia de la reconstrucción del Municipio con ocasión del sismo del 10 de agosto de 2026; mediante la conformación; contratación y coordinación; por parte de INFIMANIZALES; del equipo directivo y técnico especializado que se requiera para la estruct…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "890801059",
-      "nombre": "INSTITUTO DE FINANCIAMIENTO PROMOCIÓN Y DESARROLLO DE MANIZALES - INFI-MANIZALES",
-      "tipo": "juridica"
+      "id": "pn-0634",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.80101500",
@@ -26374,7 +26374,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0619",
+      "id": "pn-0635",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26646,7 +26646,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0620",
+      "id": "pn-0636",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26680,7 +26680,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0621",
+      "id": "pn-0637",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26714,7 +26714,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0622",
+      "id": "pn-0638",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26748,7 +26748,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0623",
+      "id": "pn-0639",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26816,7 +26816,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0624",
+      "id": "pn-0640",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26850,7 +26850,7 @@
     "objeto": null,
     "pagadoCop": "9200000",
     "proveedor": {
-      "id": "pn-0625",
+      "id": "pn-0641",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26884,7 +26884,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0626",
+      "id": "pn-0642",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26918,7 +26918,7 @@
     "objeto": null,
     "pagadoCop": "4600000",
     "proveedor": {
-      "id": "pn-0627",
+      "id": "pn-0643",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26952,7 +26952,7 @@
     "objeto": null,
     "pagadoCop": "10000000",
     "proveedor": {
-      "id": "pn-0628",
+      "id": "pn-0644",
       "nombre": null,
       "tipo": "natural"
     },
@@ -26986,7 +26986,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0629",
+      "id": "pn-0645",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27020,7 +27020,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0630",
+      "id": "pn-0646",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27054,7 +27054,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0631",
+      "id": "pn-0647",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27088,7 +27088,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0632",
+      "id": "pn-0648",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27122,7 +27122,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0633",
+      "id": "pn-0649",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27156,7 +27156,7 @@
     "objeto": null,
     "pagadoCop": "6000000",
     "proveedor": {
-      "id": "pn-0634",
+      "id": "pn-0650",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27190,7 +27190,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0635",
+      "id": "pn-0651",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27258,7 +27258,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0636",
+      "id": "pn-0652",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27292,7 +27292,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0637",
+      "id": "pn-0653",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27360,7 +27360,7 @@
     "objeto": null,
     "pagadoCop": "4800000",
     "proveedor": {
-      "id": "pn-0638",
+      "id": "pn-0654",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27428,7 +27428,7 @@
     "objeto": null,
     "pagadoCop": "6252430",
     "proveedor": {
-      "id": "pn-0639",
+      "id": "pn-0655",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27530,7 +27530,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0640",
+      "id": "pn-0656",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27598,7 +27598,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0641",
+      "id": "pn-0657",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27632,7 +27632,7 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0642",
+      "id": "pn-0658",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27666,7 +27666,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0643",
+      "id": "pn-0659",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27700,7 +27700,7 @@
     "objeto": null,
     "pagadoCop": "2400000",
     "proveedor": {
-      "id": "pn-0644",
+      "id": "pn-0660",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27734,7 +27734,7 @@
     "objeto": null,
     "pagadoCop": "4900000",
     "proveedor": {
-      "id": "pn-0645",
+      "id": "pn-0661",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27768,7 +27768,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0646",
+      "id": "pn-0662",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27802,7 +27802,7 @@
     "objeto": null,
     "pagadoCop": "2800000",
     "proveedor": {
-      "id": "pn-0647",
+      "id": "pn-0663",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27836,7 +27836,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0648",
+      "id": "pn-0664",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27904,7 +27904,7 @@
     "objeto": null,
     "pagadoCop": "2400000",
     "proveedor": {
-      "id": "pn-0649",
+      "id": "pn-0665",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27938,7 +27938,7 @@
     "objeto": null,
     "pagadoCop": "4603539",
     "proveedor": {
-      "id": "pn-0650",
+      "id": "pn-0666",
       "nombre": null,
       "tipo": "natural"
     },
@@ -27972,7 +27972,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0651",
+      "id": "pn-0667",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28006,7 +28006,7 @@
     "objeto": null,
     "pagadoCop": "5600000",
     "proveedor": {
-      "id": "pn-0652",
+      "id": "pn-0668",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28040,7 +28040,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0653",
+      "id": "pn-0669",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28074,7 +28074,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0654",
+      "id": "pn-0670",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28108,7 +28108,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0655",
+      "id": "pn-0671",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28142,7 +28142,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0656",
+      "id": "pn-0672",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28176,7 +28176,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0657",
+      "id": "pn-0673",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28210,7 +28210,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0658",
+      "id": "pn-0674",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28244,7 +28244,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0659",
+      "id": "pn-0675",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28312,7 +28312,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0660",
+      "id": "pn-0676",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28346,7 +28346,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0661",
+      "id": "pn-0677",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28411,12 +28411,12 @@
     "id": "CO1.PCCNTR.9934669",
     "justificacion": "Contratos o convenios Interadministrativos (con valor)",
     "modalidad": "Contratación Directa (con ofertas)",
-    "objeto": "APOYAR AL MUNICIPIO DE MANIZALES EN LA GESTIÓN Y EJECUCIÓN DE LAS ACCIONES REQUERIDAS PARA LA EVALUACIÓN; INTERVENCIÓN Y DEMOLICIÓN CONTROLADA DE LAS EDIFICACIONES E INMUEBLES AFECTADOS O EN CONDICIÓN DE RIESGO COMO CONSECUENCIA DEL SISMO DEL 10 DE AGOSTO DE 2026; CON CARGO A LO…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "890801059",
-      "nombre": "INSTITUTO DE FINANCIAMIENTO PROMOCIÓN Y DESARROLLO DE MANIZALES - INFI-MANIZALES",
-      "tipo": "juridica"
+      "id": "pn-0678",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.72141100",
@@ -28448,7 +28448,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0662",
+      "id": "pn-0679",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28482,7 +28482,7 @@
     "objeto": null,
     "pagadoCop": "4400000",
     "proveedor": {
-      "id": "pn-0663",
+      "id": "pn-0680",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28584,7 +28584,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0664",
+      "id": "pn-0681",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28618,7 +28618,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0665",
+      "id": "pn-0682",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28686,7 +28686,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0666",
+      "id": "pn-0683",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28720,7 +28720,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0667",
+      "id": "pn-0684",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28890,7 +28890,7 @@
     "objeto": null,
     "pagadoCop": "1463379312",
     "proveedor": {
-      "id": "pn-0668",
+      "id": "pn-0685",
       "nombre": null,
       "tipo": "natural"
     },
@@ -28992,7 +28992,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0669",
+      "id": "pn-0686",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29026,7 +29026,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0670",
+      "id": "pn-0687",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29060,7 +29060,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0671",
+      "id": "pn-0688",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29094,7 +29094,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0672",
+      "id": "pn-0689",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29128,7 +29128,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0673",
+      "id": "pn-0690",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29162,7 +29162,7 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0674",
+      "id": "pn-0691",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29196,7 +29196,7 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0675",
+      "id": "pn-0692",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29230,7 +29230,7 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0676",
+      "id": "pn-0693",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29264,7 +29264,7 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0677",
+      "id": "pn-0694",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29298,7 +29298,7 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0678",
+      "id": "pn-0695",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29332,7 +29332,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0679",
+      "id": "pn-0696",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29366,7 +29366,7 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0680",
+      "id": "pn-0697",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29400,7 +29400,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0681",
+      "id": "pn-0698",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29434,7 +29434,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0682",
+      "id": "pn-0699",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29468,7 +29468,7 @@
     "objeto": null,
     "pagadoCop": "2200000",
     "proveedor": {
-      "id": "pn-0683",
+      "id": "pn-0700",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29502,7 +29502,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0684",
+      "id": "pn-0701",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29536,7 +29536,7 @@
     "objeto": null,
     "pagadoCop": "2800000",
     "proveedor": {
-      "id": "pn-0685",
+      "id": "pn-0702",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29570,7 +29570,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0686",
+      "id": "pn-0703",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29604,7 +29604,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0687",
+      "id": "pn-0704",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29638,7 +29638,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0688",
+      "id": "pn-0705",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29672,7 +29672,7 @@
     "objeto": null,
     "pagadoCop": "10000000",
     "proveedor": {
-      "id": "pn-0689",
+      "id": "pn-0706",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29706,7 +29706,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0690",
+      "id": "pn-0707",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29740,7 +29740,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0691",
+      "id": "pn-0708",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29808,7 +29808,7 @@
     "objeto": null,
     "pagadoCop": "7400000",
     "proveedor": {
-      "id": "pn-0692",
+      "id": "pn-0709",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29842,7 +29842,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0693",
+      "id": "pn-0710",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29876,7 +29876,7 @@
     "objeto": null,
     "pagadoCop": "7000000",
     "proveedor": {
-      "id": "pn-0694",
+      "id": "pn-0711",
       "nombre": null,
       "tipo": "natural"
     },
@@ -29944,7 +29944,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0695",
+      "id": "pn-0712",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30046,7 +30046,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0696",
+      "id": "pn-0713",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30080,7 +30080,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0697",
+      "id": "pn-0714",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30114,7 +30114,7 @@
     "objeto": null,
     "pagadoCop": "5600000",
     "proveedor": {
-      "id": "pn-0698",
+      "id": "pn-0715",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30148,7 +30148,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0699",
+      "id": "pn-0716",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30182,7 +30182,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0700",
+      "id": "pn-0717",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30216,7 +30216,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0701",
+      "id": "pn-0718",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30284,7 +30284,7 @@
     "objeto": null,
     "pagadoCop": "2200000",
     "proveedor": {
-      "id": "pn-0702",
+      "id": "pn-0719",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30318,7 +30318,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0703",
+      "id": "pn-0720",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30352,7 +30352,7 @@
     "objeto": null,
     "pagadoCop": "4800000",
     "proveedor": {
-      "id": "pn-0704",
+      "id": "pn-0721",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30386,7 +30386,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0705",
+      "id": "pn-0722",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30420,7 +30420,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0706",
+      "id": "pn-0723",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30454,7 +30454,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0707",
+      "id": "pn-0724",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30488,7 +30488,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0708",
+      "id": "pn-0725",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30556,7 +30556,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0709",
+      "id": "pn-0726",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30590,7 +30590,7 @@
     "objeto": null,
     "pagadoCop": "2400000",
     "proveedor": {
-      "id": "pn-0710",
+      "id": "pn-0727",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30624,7 +30624,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0711",
+      "id": "pn-0728",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30658,7 +30658,7 @@
     "objeto": null,
     "pagadoCop": "2900000",
     "proveedor": {
-      "id": "pn-0712",
+      "id": "pn-0729",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30692,7 +30692,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0713",
+      "id": "pn-0730",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30726,7 +30726,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0714",
+      "id": "pn-0731",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30760,7 +30760,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0715",
+      "id": "pn-0732",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30794,7 +30794,7 @@
     "objeto": null,
     "pagadoCop": "6600000",
     "proveedor": {
-      "id": "pn-0716",
+      "id": "pn-0733",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30828,7 +30828,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0717",
+      "id": "pn-0734",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30896,7 +30896,7 @@
     "objeto": null,
     "pagadoCop": "2400000",
     "proveedor": {
-      "id": "pn-0718",
+      "id": "pn-0735",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30927,12 +30927,12 @@
     "id": "CO1.PCCNTR.9960774",
     "justificacion": "Contratos o convenios Interadministrativos (con valor)",
     "modalidad": "Contratación Directa (con ofertas)",
-    "objeto": "CONTRATO INTERADMINISTRATIVO DE MANDATO SIN REPRESENTACIÓN PARA LA GESTIÓN Y ADQUISICIÓN DE MATERIALES; ELEMENTOS E INSUMOS DE CONSTRUCCIÓN REQUERIDOS PARA LA ATENCIÓN; MITIGACIÓN; REPARACIÓN Y RECUPERACIÓN DE LAS AFECTACIONES PRESENTADAS EN LA INFRAESTRUCTURA FÍSICA; VIAL Y DE…",
+    "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "901829766",
-      "nombre": "EMPRESA DE DESARROLLO Y RENOVACION MUNICIPAL DE SANTA FE DE ANTIOQUIA (PROVEEDOR)",
-      "tipo": "juridica"
+      "id": "pn-0736",
+      "nombre": null,
+      "tipo": "natural"
     },
     "tipoContrato": "Otro",
     "unspsc": "V1.39121700",
@@ -30964,7 +30964,7 @@
     "objeto": null,
     "pagadoCop": "2200000",
     "proveedor": {
-      "id": "pn-0719",
+      "id": "pn-0737",
       "nombre": null,
       "tipo": "natural"
     },
@@ -30998,7 +30998,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0720",
+      "id": "pn-0738",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31066,7 +31066,7 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0721",
+      "id": "pn-0739",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31100,7 +31100,7 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0722",
+      "id": "pn-0740",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31168,7 +31168,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0723",
+      "id": "pn-0741",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31236,7 +31236,7 @@
     "objeto": null,
     "pagadoCop": "7600000",
     "proveedor": {
-      "id": "pn-0724",
+      "id": "pn-0742",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31304,7 +31304,7 @@
     "objeto": null,
     "pagadoCop": "2000000",
     "proveedor": {
-      "id": "pn-0725",
+      "id": "pn-0743",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31338,7 +31338,7 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0726",
+      "id": "pn-0744",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31372,7 +31372,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0727",
+      "id": "pn-0745",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31406,7 +31406,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0728",
+      "id": "pn-0746",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31440,7 +31440,7 @@
     "objeto": null,
     "pagadoCop": "2800000",
     "proveedor": {
-      "id": "pn-0729",
+      "id": "pn-0747",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31474,7 +31474,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0730",
+      "id": "pn-0748",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31508,7 +31508,7 @@
     "objeto": null,
     "pagadoCop": "2900000",
     "proveedor": {
-      "id": "pn-0731",
+      "id": "pn-0749",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31542,7 +31542,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0732",
+      "id": "pn-0750",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31576,7 +31576,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0733",
+      "id": "pn-0751",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31610,7 +31610,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0734",
+      "id": "pn-0752",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31644,7 +31644,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0735",
+      "id": "pn-0753",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31678,7 +31678,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0736",
+      "id": "pn-0754",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31712,7 +31712,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0737",
+      "id": "pn-0755",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31746,7 +31746,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0738",
+      "id": "pn-0756",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31814,7 +31814,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0739",
+      "id": "pn-0757",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31882,7 +31882,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0740",
+      "id": "pn-0758",
       "nombre": null,
       "tipo": "natural"
     },
@@ -31984,7 +31984,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0741",
+      "id": "pn-0759",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32086,7 +32086,7 @@
     "objeto": null,
     "pagadoCop": "2800000",
     "proveedor": {
-      "id": "pn-0742",
+      "id": "pn-0760",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32120,7 +32120,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0743",
+      "id": "pn-0761",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32154,7 +32154,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0744",
+      "id": "pn-0762",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32222,7 +32222,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0745",
+      "id": "pn-0763",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32256,7 +32256,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0746",
+      "id": "pn-0764",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32290,7 +32290,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0747",
+      "id": "pn-0765",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32324,7 +32324,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0748",
+      "id": "pn-0766",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32358,7 +32358,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0749",
+      "id": "pn-0767",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32426,7 +32426,7 @@
     "objeto": null,
     "pagadoCop": "10000000",
     "proveedor": {
-      "id": "pn-0750",
+      "id": "pn-0768",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32460,7 +32460,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0751",
+      "id": "pn-0769",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32494,7 +32494,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0752",
+      "id": "pn-0770",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32562,7 +32562,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0753",
+      "id": "pn-0771",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32596,7 +32596,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0754",
+      "id": "pn-0772",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32664,7 +32664,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0755",
+      "id": "pn-0773",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32698,7 +32698,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0756",
+      "id": "pn-0774",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32732,7 +32732,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0757",
+      "id": "pn-0775",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32800,7 +32800,7 @@
     "objeto": null,
     "pagadoCop": "6000000",
     "proveedor": {
-      "id": "pn-0758",
+      "id": "pn-0776",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32834,7 +32834,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0759",
+      "id": "pn-0777",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32936,7 +32936,7 @@
     "objeto": null,
     "pagadoCop": "9350000",
     "proveedor": {
-      "id": "pn-0760",
+      "id": "pn-0778",
       "nombre": null,
       "tipo": "natural"
     },
@@ -32970,7 +32970,7 @@
     "objeto": null,
     "pagadoCop": "5000000",
     "proveedor": {
-      "id": "pn-0761",
+      "id": "pn-0779",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33004,7 +33004,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0762",
+      "id": "pn-0780",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33038,7 +33038,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0763",
+      "id": "pn-0781",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33072,7 +33072,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0764",
+      "id": "pn-0782",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33106,7 +33106,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0765",
+      "id": "pn-0783",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33174,7 +33174,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0766",
+      "id": "pn-0784",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33208,7 +33208,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0767",
+      "id": "pn-0785",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33242,7 +33242,7 @@
     "objeto": null,
     "pagadoCop": "3800000",
     "proveedor": {
-      "id": "pn-0768",
+      "id": "pn-0786",
       "nombre": null,
       "tipo": "natural"
     },
@@ -33276,7 +33276,7 @@
     "objeto": null,
     "pagadoCop": "0",
     "proveedor": {
-      "id": "pn-0769",
+      "id": "pn-0787",
       "nombre": null,
       "tipo": "natural"
     },

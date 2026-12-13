@@ -1,7 +1,7 @@
 {
   "fuente": {
     "corteDatos": "2026-12-12",
-    "extraidoEn": "2026-12-12T22:59:49.703Z",
+    "extraidoEn": "2026-12-13T00:12:45.703Z",
     "plataforma": "SECOP I y II",
     "conjuntos": [
       {
@@ -35,7 +35,7 @@
   ],
   "cobertura": {
     "contratos": 979,
-    "proveedores": 176,
+    "proveedores": 161,
     "entidades": 109,
     "entidadesConCodigoDeProveedor": 27
   },

@@ -161,9 +161,9 @@ const inactiva: ProveedorInstantanea = {
   estadoMatricula: "CANCELADA",
   senales: [
     {
-      codigo: "ACTIVIDAD_DISTINTA",
-      detalle: "Actividad distinta",
-      fuente: "c82u-588k",
+      codigo: "SANCION_PREVIA",
+      detalle: "Sanción previa",
+      fuente: "4n4q-k399",
       fechaFuente: "2026-12-12",
     },
   ],
@@ -302,7 +302,7 @@ test("el ejecutor reproduce en orden, conserva COP y separa registro, revisión 
   });
   expect(r.contratos[7]).toMatchObject({
     alertas: ["PROVEEDOR_EN_REVISION"],
-    senalesRegistro: ["ACTIVIDAD_DISTINTA"],
+    senalesRegistro: ["SANCION_PREVIA"],
   });
   expect(r.contratos[9]).toMatchObject({ motivo: "MONTO_CERO", valorCop: "0" });
   expect(r.contratos[10]).toMatchObject({

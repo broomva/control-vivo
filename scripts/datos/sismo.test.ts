@@ -8,7 +8,7 @@ import {
   esFechaCalendarioIso,
   type FlujoInstantanea,
   type MetaInstantanea,
-  NOTA_SIN_DATO_REGISTRO,
+  notaSinDatoRegistro,
   type ProveedorInstantanea,
   type SemanaInstantanea,
   type TerritorioInstantanea,
@@ -257,9 +257,14 @@ describe("instantánea real del sismo · conservación del dinero en flujo.json"
 });
 
 describe("instantánea real del sismo · clasificación de señales y texto al visitante", () => {
-  test("toda señal publicada lleva fuente resuelta en meta.fuentes y fechaFuente de calendario real (YYYY-MM-DD), sin MATRICULA_NO_ACTIVA ni SIN_RENOVAR", () => {
-    const codigosProhibidos = new Set(["MATRICULA_NO_ACTIVA", "SIN_RENOVAR"]);
+  test("toda señal publicada lleva fuente resuelta en meta.fuentes y fechaFuente de calendario real (YYYY-MM-DD), sin ACTIVIDAD_DISTINTA, MATRICULA_NO_ACTIVA ni SIN_RENOVAR", () => {
+    const codigosProhibidos = new Set([
+      "ACTIVIDAD_DISTINTA",
+      "MATRICULA_NO_ACTIVA",
+      "SIN_RENOVAR",
+    ]);
     const idsFuentes = new Set(meta.fuentes.map((f) => f.id));
+    const notaSinDatoEsperada = notaSinDatoRegistro(meta.corteDatos);
     for (const p of proveedores) {
       for (const s of p.senales) {
         expect(codigosProhibidos.has(s.codigo)).toBe(false);
@@ -268,9 +273,9 @@ describe("instantánea real del sismo · clasificación de señales y texto al v
         expect(s.fechaFuente >= "1950-01-01").toBe(true);
       }
       if (p.notaRegistro != null) {
-        const esSinDato = p.notaRegistro === NOTA_SIN_DATO_REGISTRO;
+        const esSinDato = p.notaRegistro === notaSinDatoEsperada;
         const esRenovacion =
-          /^Última renovación visible en el registro abierto: \d{4} \(actualizado \d{4}-\d{2}-\d{2}\)\.$/.test(
+          /^Última renovación visible en el registro abierto: \d{4} \((?:actualizado|corte) \d{4}-\d{2}-\d{2}\)\.$/.test(
             p.notaRegistro,
           );
         expect(esSinDato || esRenovacion).toBe(true);

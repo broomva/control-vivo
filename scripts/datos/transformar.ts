@@ -66,9 +66,6 @@ export interface RegistroRuesCrudo {
   fecha_matricula?: string | null;
   fecha_actualizacion?: string | null;
   cod_ciiu_act_econ_pri?: string | null;
-  cod_ciiu_act_econ_sec?: string | null;
-  ciiu3?: string | null;
-  ciiu4?: string | null;
   estado_matricula?: string | null;
   ultimo_ano_renovado?: string | null;
   organizacion_juridica?: string | null;
@@ -130,8 +127,7 @@ export type CodigoSenalProveedor =
   | "REGISTRO_SECOP_POSTERIOR"
   | "EMPRESA_RECIENTE"
   | "SIN_REGISTRO_ABIERTO"
-  | "SANCION_PREVIA"
-  | "ACTIVIDAD_DISTINTA";
+  | "SANCION_PREVIA";
 
 export interface SenalProveedor {
   codigo: CodigoSenalProveedor;
@@ -538,8 +534,36 @@ function parsearAnio(valor: string | null | undefined): number {
 
 export type ObligacionRegistroMercantil = "si" | "no" | "indeterminado";
 
-export const NOTA_SIN_DATO_REGISTRO =
-  "sin dato de registro mercantil en la fuente abierta";
+export function notaSinDatoRegistro(fechaCorte: string): string {
+  return `Sin registro mercantil en RUES abierto (Confecámaras, corte ${fechaCorte}).`;
+}
+
+/**
+ * Formas jurídicas de persona jurídica explícitamente reconocidas en el RUES
+ * abierto (claves normalizadas sin tildes ni puntuación). Cualquier valor fuera
+ * de esta lista (p. ej. "NO ASIGNADO", "PERSONA NATURAL" o vacío) no autoriza
+ * publicar nombre, documento ni objeto del contrato.
+ */
+export const ORGANIZACIONES_JURIDICAS_RUES_PERMITIDAS = new Set<string>([
+  "SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
+  "SOCIEDAD ANONIMA",
+  "SOCIEDAD LIMITADA",
+  "SOCIEDAD EN COMANDITA SIMPLE",
+  "SOCIEDAD EN COMANDITA POR ACCIONES",
+  "SOCIEDAD COLECTIVA",
+  "EMPRESA UNIPERSONAL",
+  "SOCIEDAD EXTRANJERA",
+  "OTRAS SOCIEDADES",
+  "EMPRESAS INDUSTRIALES Y COMERCIALES DEL ESTADO",
+  "CORPORACIONES",
+  "FUNDACIONES",
+  "ASOCIACIONES",
+  "COOPERATIVAS",
+  "ENTIDADES SIN ANIMO DE LUCRO",
+  "CORPORACIONES ASOCIACIONES Y FUNDACIONES CREADAS PARA ADELANTAR ACTIVIDADES EN COMUNIDADES INDIGENAS",
+  "ASOCIACIONES CORPORACIONES FUNDACIONES E INSTITUCIONES DE UTILIDAD COMUN GREMIALES DE BENEFICENCIA PROFESIONALES JUVENILES SOCIALES DEMOCRATICAS Y PARTICIPATIVAS CIVICAS Y COMUNITARIAS DE EGRESADOS DE REHABILITACION SOCIAL Y AYUDA A INDIGENTES Y CLUBES SOCIALES",
+  "LAS DEMAS ORGANIZACIONES CIVILES CORPORACIONES FUNDACIONES",
+]);
 
 /**
  * Naturalezas societarias mercantiles en SECOP II (`tipo_empresa`, normalizado)
@@ -578,8 +602,58 @@ export const TIPOS_EMPRESA_NO_MERCANTILES = new Set<string>([
   "PERSONA NATURAL COLOMBIANA",
 ]);
 
+/**
+ * Formas jurídicas de entidad reconocidas en SECOP II Proveedores
+ * (`tipo_empresa`, normalizado). Excluye "OTRO" y "PERSONA NATURAL COLOMBIANA".
+ */
+export const TIPOS_EMPRESA_ENTIDAD_SECOP = new Set<string>([
+  ...TIPOS_EMPRESA_MERCANTILES,
+  ...[...TIPOS_EMPRESA_NO_MERCANTILES].filter(
+    (t) => t !== "PERSONA NATURAL COLOMBIANA",
+  ),
+]);
+
 const RUES_ORG_NO_MERCANTIL =
   /SIN [AÁ]NIMO DE LUCRO|ENTIDAD.*P[UÚ]BLICA|CORPORACI[OÓ]N|FUNDACI[OÓ]N|ASOCIACI[OÓ]N|COOPERATIVA|COMUNIDADES IND[IÍ]GENAS/i;
+
+/**
+ * Única función de decisión para autorizar la publicación de nombre, documento
+ * y objeto de un proveedor como persona jurídica (Ley 1581 de 2012):
+ *  - Nunca infiere personalidad jurídica a partir de la forma del documento ni
+ *    del rol de comprador en el corte.
+ *  - Si RUES marca PERSONA NATURAL, anonimiza siempre.
+ *  - Publica únicamente cuando:
+ *    (a) RUES aporta una `organizacion_juridica` presente en
+ *        `ORGANIZACIONES_JURIDICAS_RUES_PERMITIDAS`, o
+ *    (b) SECOP II Proveedores declara que es una entidad (`es_entidad = Sí` sin
+ *        tipo persona natural, o `tipo_empresa` en `TIPOS_EMPRESA_ENTIDAD_SECOP`).
+ *  - Todo lo demás queda indeterminado y toma la ruta de anonimización (`pn-NNNN`).
+ */
+export function tieneEvidenciaPositivaPersonaJuridica(entrada: {
+  tipoDoc: string;
+  identidadNit: IdentidadNitJuridico | null;
+  ruesMarcaNatural: boolean;
+  filasRues: readonly RegistroRuesCrudo[];
+  filasSecop: readonly ProveedorSecopCrudo[];
+}): boolean {
+  if (entrada.tipoDoc !== "NIT" || !entrada.identidadNit) return false;
+  if (entrada.ruesMarcaNatural) return false;
+
+  const ruesReconocida = entrada.filasRues.some((r) => {
+    const clave = normalizarClaveTexto(String(r.organizacion_juridica ?? ""));
+    return (
+      clave.length > 0 && ORGANIZACIONES_JURIDICAS_RUES_PERMITIDAS.has(clave)
+    );
+  });
+  if (ruesReconocida) return true;
+
+  return entrada.filasSecop.some((f) => {
+    const tipo = normalizarClaveTexto(String(f.tipo_empresa ?? ""));
+    if (tipo === "PERSONA NATURAL COLOMBIANA") return false;
+    if (normalizarClaveTexto(String(f.es_entidad ?? "")) === "SI") return true;
+    return tipo.length > 0 && TIPOS_EMPRESA_ENTIDAD_SECOP.has(tipo);
+  });
+}
 
 /**
  * Determina a partir de campos estructurados (sin listas de nombres) si un
@@ -642,30 +716,6 @@ export function obligacionRegistroMercantil(entrada: {
 }
 
 /**
- * Extrae todos los códigos CIIU de 4 dígitos registrados en cualquier columna
- * de actividad (`cod_ciiu_act_econ_pri`, `cod_ciiu_act_econ_sec`, `ciiu3`,
- * `ciiu4`) a través de todas las filas RUES del proveedor.
- */
-export function extraerCiiusRues(
-  filas: readonly RegistroRuesCrudo[],
-): string[] {
-  const vistos = new Set<string>();
-  for (const fila of filas) {
-    for (const campo of [
-      fila.cod_ciiu_act_econ_pri,
-      fila.cod_ciiu_act_econ_sec,
-      fila.ciiu3,
-      fila.ciiu4,
-    ]) {
-      if (!campo) continue;
-      const m = /(\d{4})/.exec(String(campo).trim());
-      if (m) vistos.add(m[1]);
-    }
-  }
-  return [...vistos].sort();
-}
-
-/**
  * Selecciona determinísticamente la fila de referencia de RUES para mostrar
  * CIIU principal, estado y última renovación visible:
  * 1) último año renovado más alto,
@@ -707,136 +757,6 @@ export function seleccionarRegistroRuesVigente(
       .localeCompare(String(b.estado_matricula ?? "").trim());
   });
   return ordenadas[0] ?? null;
-}
-
-/**
- * Mapeo explícito de división CIIU (2 dígitos) a sección CIIU Rev. 4 A.C. (DANE).
- */
-export function seccionCiiuDesdeCodigo(
-  ciiu: string | null | undefined,
-): string | null {
-  if (!ciiu) return null;
-  const m = /(\d{2})/.exec(ciiu.trim());
-  if (!m) return null;
-  const div = Number.parseInt(m[1], 10);
-  if (div >= 1 && div <= 3) return "A";
-  if (div >= 5 && div <= 9) return "B";
-  if (div >= 10 && div <= 33) return "C";
-  if (div === 35) return "D";
-  if (div >= 36 && div <= 39) return "E";
-  if (div >= 41 && div <= 43) return "F";
-  if (div >= 45 && div <= 47) return "G";
-  if (div >= 49 && div <= 53) return "H";
-  if (div >= 55 && div <= 56) return "I";
-  if (div >= 58 && div <= 63) return "J";
-  if (div >= 64 && div <= 66) return "K";
-  if (div === 68) return "L";
-  if (div >= 69 && div <= 75) return "M";
-  if (div >= 77 && div <= 82) return "N";
-  if (div === 84) return "O";
-  if (div === 85) return "P";
-  if (div >= 86 && div <= 88) return "Q";
-  if (div >= 90 && div <= 93) return "R";
-  if (div >= 94 && div <= 96) return "S";
-  return null;
-}
-
-/**
- * Tabla explícita de segmentos UNSPSC (2 dígitos) -> secciones CIIU compatibles.
- * Solo se emite ACTIVIDAD_DISTINTA cuando tanto la sección CIIU como el segmento
- * UNSPSC están en esta tabla y no se corresponden.
- */
-export const SECCIONES_CIIU_COMPATIBLES_POR_UNSPSC: Readonly<
-  Record<string, readonly string[]>
-> = {
-  "15": ["B", "C", "D", "G", "H"],
-  "22": ["C", "F", "G", "N"],
-  "26": ["C", "D", "F", "G"],
-  "27": ["C", "F", "G"],
-  "30": ["B", "C", "F", "G"],
-  "31": ["C", "F", "G"],
-  "40": ["C", "D", "E", "F", "G"],
-  "43": ["C", "G", "J", "M", "N"],
-  "48": ["C", "G", "I"],
-  "49": ["C", "G", "P", "R"],
-  "50": ["A", "C", "G", "I"],
-  "70": ["A", "E", "M", "N", "O", "S"],
-  "72": ["C", "D", "E", "F", "L", "M", "N"],
-  "76": ["E", "F", "N"],
-  "78": ["G", "H", "N"],
-  "80": ["J", "K", "L", "M", "N", "O", "P", "Q", "S"],
-  "81": ["C", "D", "E", "F", "J", "M", "N", "P"],
-  "82": ["J", "M", "N", "R", "S"],
-  "83": ["D", "E", "F", "J", "O"],
-  "84": ["K", "M", "O"],
-  "90": ["G", "H", "I", "N", "R", "S"],
-  "93": ["M", "N", "O", "P", "Q", "R", "S"],
-  "94": ["O", "P", "Q", "R", "S"],
-  "95": ["F", "L", "M", "O"],
-};
-
-export function extraerSegmentoUnspsc(
-  unspsc: string | null | undefined,
-): string | null {
-  if (!unspsc) return null;
-  const m = /(?:V\d+\.)?(\d{2})\d{4,}/.exec(unspsc.trim());
-  return m ? m[1] : null;
-}
-
-export function evaluarActividadDistinta(
-  ciius: string | readonly string[] | null,
-  segmentosUnspsc: readonly string[],
-): {
-  distinta: boolean;
-  seccionCiiu: string;
-  seccionesCiiu: string[];
-  ciiusEvaluados: string[];
-  segmentosAjeno: string[];
-} | null {
-  const listaBruta = Array.isArray(ciius) ? ciius : ciius ? [ciius] : [];
-  const ciiusEvaluados: string[] = [];
-  const seccionesSet = new Set<string>();
-  for (const codigo of listaBruta) {
-    const limpio = String(codigo ?? "").trim();
-    const sec = seccionCiiuDesdeCodigo(limpio);
-    if (!sec) continue;
-    const cod4 = /(\d{4})/.exec(limpio)?.[1] ?? limpio;
-    if (!ciiusEvaluados.includes(cod4)) ciiusEvaluados.push(cod4);
-    seccionesSet.add(sec);
-  }
-  const seccionesCiiu = [...seccionesSet].sort();
-  if (seccionesCiiu.length === 0) return null;
-  ciiusEvaluados.sort();
-
-  const conocidos = [
-    ...new Set(
-      segmentosUnspsc.filter((s) => s in SECCIONES_CIIU_COMPATIBLES_POR_UNSPSC),
-    ),
-  ].sort();
-  if (conocidos.length === 0) return null;
-
-  const esCompatible = (seg: string) =>
-    seccionesCiiu.some((sec) =>
-      SECCIONES_CIIU_COMPATIBLES_POR_UNSPSC[seg].includes(sec),
-    );
-
-  const ajenos = conocidos.filter((seg) => !esCompatible(seg));
-  if (ajenos.length === 0 || conocidos.some(esCompatible)) {
-    return {
-      distinta: false,
-      seccionCiiu: seccionesCiiu[0],
-      seccionesCiiu,
-      ciiusEvaluados,
-      segmentosAjeno: [],
-    };
-  }
-  return {
-    distinta: true,
-    seccionCiiu: seccionesCiiu[0],
-    seccionesCiiu,
-    ciiusEvaluados,
-    segmentosAjeno: ajenos,
-  };
 }
 
 /** Devuelve semana ISO (`YYYY-Www`) y lunes/domingo en formato `YYYY-MM-DD`. */
@@ -1118,9 +1038,8 @@ export function construirInstantanea(
   entrada: EntradaInstantanea,
 ): InstantaneaSismo {
   // Índice RUES: (a) por documento crudo para detectar PERSONA NATURAL antes de clasificar,
-  // (b) por base9 canónica validada para los cruces de persona jurídica y evidencia societaria.
+  // (b) por base9 canónica validada para los cruces de persona jurídica.
   const ruesPersonaNaturalCrudo = new Set<string>();
-  const ruesSocietariaBase9 = new Set<string>();
   const ruesPorBase9 = new Map<string, RegistroRuesCrudo[]>();
 
   for (const r of entrada.registrosRues) {
@@ -1137,8 +1056,6 @@ export function construirInstantanea(
     if (!identidad) continue;
     if (esPnRues) {
       ruesPersonaNaturalCrudo.add(identidad.base9);
-    } else if (org.length > 0) {
-      ruesSocietariaBase9.add(identidad.base9);
     }
     const lista = ruesPorBase9.get(identidad.base9) ?? [];
     lista.push(r);
@@ -1146,7 +1063,7 @@ export function construirInstantanea(
   }
 
   // Índice SECOP II proveedores antes de emitir contratos para resolver identidad
-  // (p. ej. tipo_empresa = "Persona Natural colombiana" sin respaldo societario en RUES).
+  // únicamente con evidencia positiva de forma jurídica o condición de entidad.
   const secopPorBase9 = new Map<string, ProveedorSecopCrudo[]>();
   const secopPorCodigo = new Map<string, ProveedorSecopCrudo[]>();
   for (const p of entrada.proveedoresSecop) {
@@ -1199,7 +1116,6 @@ export function construirInstantanea(
 
   const contratos: ContratoInstantanea[] = [];
   const codigosProveedorPorBase9 = new Map<string, Set<string>>();
-  const segmentosUnspscPorBase9 = new Map<string, Set<string>>();
   const nitPublicadoPorBase9 = new Map<string, string>();
 
   for (const r of crudosOrdenados) {
@@ -1214,19 +1130,19 @@ export function construirInstantanea(
     const ruesMarcaNatural =
       ruesPersonaNaturalCrudo.has(docCrudo) ||
       (identidad !== null && ruesPersonaNaturalCrudo.has(identidad.base9));
-    const secopMarcaNaturalSinRespaldo =
-      identidad !== null &&
-      !ruesSocietariaBase9.has(identidad.base9) &&
-      filasSecopVerificadas(identidad.base9, codProv ? [codProv] : []).some(
-        (f) =>
-          normalizarClaveTexto(String(f.tipo_empresa ?? "")) ===
-          "PERSONA NATURAL COLOMBIANA",
-      );
-    const esNitJuridico =
-      tipoDoc === "NIT" &&
-      identidad !== null &&
-      !ruesMarcaNatural &&
-      !secopMarcaNaturalSinRespaldo;
+    const filasRuesProv = identidad
+      ? (ruesPorBase9.get(identidad.base9) ?? [])
+      : [];
+    const filasSecopProv = identidad
+      ? filasSecopVerificadas(identidad.base9, codProv ? [codProv] : [])
+      : [];
+    const esNitJuridico = tieneEvidenciaPositivaPersonaJuridica({
+      tipoDoc,
+      identidadNit: identidad,
+      ruesMarcaNatural,
+      filasRues: filasRuesProv,
+      filasSecop: filasSecopProv,
+    });
 
     if (tipoDoc === "NIT" && !esNitJuridico) {
       nitPersonaNatural += 1;
@@ -1254,12 +1170,6 @@ export function construirInstantanea(
         const set = codigosProveedorPorBase9.get(identidad.base9) ?? new Set();
         set.add(codProv);
         codigosProveedorPorBase9.set(identidad.base9, set);
-      }
-      const seg = extraerSegmentoUnspsc(r.codigo_de_categoria_principal);
-      if (seg) {
-        const set = segmentosUnspscPorBase9.get(identidad.base9) ?? new Set();
-        set.add(seg);
-        segmentosUnspscPorBase9.set(identidad.base9, set);
       }
     } else {
       secuenciaPn += 1;
@@ -1393,18 +1303,20 @@ export function construirInstantanea(
       const filaVigente = seleccionarRegistroRuesVigente(filasRues);
 
       // Fecha de matrícula más antigua entre cámaras (evita falsos positivos por traslado de domicilio)
-      const fechasRues = filasRues
-        .map((f) => fechaRuesAIso(f.fecha_matricula))
-        .filter((f): f is string => f !== null)
-        .sort();
-      const ruesMatriculadoEn = fechasRues[0] ?? null;
+      const filasConMatricula = filasRues
+        .map((fila) => ({ fila, fecha: fechaRuesAIso(fila.fecha_matricula) }))
+        .filter(
+          (x): x is { fila: RegistroRuesCrudo; fecha: string } =>
+            x.fecha !== null,
+        )
+        .sort((a, b) => a.fecha.localeCompare(b.fecha));
+      const ruesMatriculadoEn = filasConMatricula[0]?.fecha ?? null;
+      const fechaFuenteMatricula =
+        fechaRuesAIso(filasConMatricula[0]?.fila.fecha_actualizacion) ??
+        fechaExtraccion;
 
-      // Fecha de actualización más reciente en las filas RUES del proveedor (o extracción)
-      const fechasActRues = filasRues
-        .map((f) => fechaRuesAIso(f.fecha_actualizacion))
-        .filter((f): f is string => f !== null)
-        .sort();
-      const fechaFuenteRues = fechasActRues.at(-1) ?? fechaExtraccion;
+      // La fecha de actualización de la nota de renovación proviene de la misma fila que el año mostrado.
+      const fechaActVigente = fechaRuesAIso(filaVigente?.fecha_actualizacion);
 
       const ciiu = filaVigente?.cod_ciiu_act_econ_pri
         ? String(filaVigente.cod_ciiu_act_econ_pri).trim()
@@ -1443,11 +1355,13 @@ export function construirInstantanea(
             fechaFuente: fechaExtraccion,
           });
         } else if (obligacion === "indeterminado") {
-          notaRegistro = NOTA_SIN_DATO_REGISTRO;
+          notaRegistro = notaSinDatoRegistro(fechaExtraccion);
         }
       } else {
         if (ultimoAnoRenovado !== null) {
-          notaRegistro = `Última renovación visible en el registro abierto: ${ultimoAnoRenovado} (actualizado ${fechaFuenteRues}).`;
+          notaRegistro = fechaActVigente
+            ? `Última renovación visible en el registro abierto: ${ultimoAnoRenovado} (actualizado ${fechaActVigente}).`
+            : `Última renovación visible en el registro abierto: ${ultimoAnoRenovado} (corte ${fechaExtraccion}).`;
         }
 
         if (
@@ -1459,19 +1373,7 @@ export function construirInstantanea(
             codigo: "EMPRESA_RECIENTE",
             detalle: `Matrícula en RUES abierto del ${ruesMatriculadoEn}, menos de 12 meses antes de su primer contrato en el conjunto (${p.primeraFirma}).`,
             fuente: "c82u-588k",
-            fechaFuente: fechaFuenteRues,
-          });
-        }
-
-        const ciiusRegistrados = extraerCiiusRues(filasRues);
-        const segs = [...(segmentosUnspscPorBase9.get(p.base9) ?? [])];
-        const evalAct = evaluarActividadDistinta(ciiusRegistrados, segs);
-        if (evalAct?.distinta) {
-          senales.push({
-            codigo: "ACTIVIDAD_DISTINTA",
-            detalle: `Actividades CIIU registradas en RUES (${evalAct.ciiusEvaluados.join(", ")}; secciones ${evalAct.seccionesCiiu.join(", ")}) sin correspondencia con el segmento UNSPSC contratado (${evalAct.segmentosAjeno.join(", ")}).`,
-            fuente: "c82u-588k",
-            fechaFuente: fechaFuenteRues,
+            fechaFuente: fechaFuenteMatricula,
           });
         }
       }
@@ -1657,7 +1559,7 @@ export function construirInstantanea(
   }
   if (nitPersonaNatural > 0) {
     advertencias.push(
-      `${nitPersonaNatural} contratos registrados en SECOP II con tipo NIT corresponden a persona natural comerciante (identificación no societaria o clasificación de persona natural en el registro mercantil) y se anonimizaron como persona natural (Ley 1581 de 2012).`,
+      `${nitPersonaNatural} contratos registrados en SECOP II con tipo NIT no cuentan con forma jurídica verificada en el registro mercantil abierto ni en SECOP II Proveedores (o corresponden a persona natural) y se anonimizaron (Ley 1581 de 2012).`,
     );
   }
   if (noNitNoCc > 0) {

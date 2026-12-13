@@ -1,7 +1,7 @@
 {
   "fuente": {
     "corteDatos": "2026-12-12",
-    "extraidoEn": "2026-12-12T22:59:28.812Z",
+    "extraidoEn": "2026-12-13T00:12:28.227Z",
     "plataforma": "SECOP II",
     "conjuntos": [
       {
@@ -22,11 +22,11 @@
     "pagoConfirmado": { "filas": 232, "contratos": 160 }
   },
   "personasNaturales": {
-    "filas": 679,
-    "contratos": 462,
-    "sumaFilasCop": "5482449733"
+    "filas": 681,
+    "contratos": 464,
+    "sumaFilasCop": "5967004484"
   },
-  "contratosConRegistro": 67,
+  "contratosConRegistro": 65,
   "registros": [
     {
       "id": "CO1.PCCNTR.10000738",
@@ -38,12 +38,6 @@
       "id": "CO1.PCCNTR.10015891",
       "estado": "En Gestión",
       "valorTotalCop": "20000000",
-      "pagoConfirmado": false
-    },
-    {
-      "id": "CO1.PCCNTR.10029603",
-      "estado": "En Gestión",
-      "valorTotalCop": "50066000",
       "pagoConfirmado": false
     },
     {
@@ -639,12 +633,6 @@
       "estado": "Pagado",
       "valorTotalCop": "276000000",
       "pagoConfirmado": true
-    },
-    {
-      "id": "CO1.PCCNTR.9960774",
-      "estado": "En Gestión",
-      "valorTotalCop": "434488751",
-      "pagoConfirmado": false
     },
     {
       "id": "CO1.PCCNTR.9965953",

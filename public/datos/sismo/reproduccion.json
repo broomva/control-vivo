@@ -1,6 +1,6 @@
 {
   "corteDatos": "2026-12-12",
-  "motorCommit": "e107dba1849640597cf368b7f5ab67733203ec62",
+  "motorCommit": "b9c38d5f44bc2e97d8f23bc8b4fc52f5e33f5220",
   "rubrosHuella": "ba7114fb9271d318e9b5cc9b007473d7408c6a48",
   "totales": {
     "contratos": 979,
@@ -17,9 +17,9 @@
       "n": 934,
       "valorCop": "215743062509",
       "porMotivo": {
-        "PERSONA_NATURAL": { "n": 769, "valorCop": "55156852559" },
+        "PERSONA_NATURAL": { "n": 782, "valorCop": "64664888933" },
         "SIN_MAPEO": { "n": 127, "valorCop": "134952818580" },
-        "REGISTRO_INCOMPLETO": { "n": 25, "valorCop": "25633391370" },
+        "REGISTRO_INCOMPLETO": { "n": 12, "valorCop": "16125354996" },
         "MONTO_CERO": { "n": 13, "valorCop": "0" }
       }
     }
@@ -1182,7 +1182,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "766099102",
       "alertas": []
     },
@@ -1270,7 +1270,7 @@
     {
       "id": "CO1.PCCNTR.9817885",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "100000000",
@@ -1351,7 +1351,7 @@
     {
       "id": "CO1.PCCNTR.9820479",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "65000000",
@@ -1923,7 +1923,7 @@
     {
       "id": "CO1.PCCNTR.9877675",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "100000000",
@@ -2024,7 +2024,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "500000000",
       "alertas": []
     },
@@ -2047,7 +2047,7 @@
     {
       "id": "CO1.PCCNTR.9901756",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "38079600",
@@ -2259,7 +2259,7 @@
     {
       "id": "CO1.PCCNTR.9915421",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "MONTO_CERO",
       "valorCop": "0",
@@ -2527,7 +2527,7 @@
       "rubro": "VIAS",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "5500000000",
       "alertas": []
     },
@@ -3016,7 +3016,7 @@
     {
       "id": "CO1.PCCNTR.9923754",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "119890000",
@@ -3171,7 +3171,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "500000000",
       "alertas": []
     },
@@ -3473,7 +3473,7 @@
     {
       "id": "CO1.PCCNTR.9978265",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "713133443",
@@ -3903,7 +3903,7 @@
       "rubro": "ALOJAMIENTO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "485766569",
       "alertas": []
     },
@@ -4205,7 +4205,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "100132000",
       "alertas": []
     },
@@ -4266,7 +4266,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "1000000000",
       "alertas": []
     },
@@ -4961,7 +4961,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "80000000",
       "alertas": []
     },
@@ -4970,7 +4970,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "175683164",
       "alertas": []
     },
@@ -5069,7 +5069,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "90792612",
       "alertas": []
     },
@@ -5941,7 +5941,7 @@
     {
       "id": "CO1.PCCNTR.10161439",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "92805532",
@@ -6222,7 +6222,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "49473755",
       "alertas": []
     },
@@ -6249,7 +6249,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "63000000",
       "alertas": []
     },
@@ -6391,11 +6391,7 @@
     {
       "id": "CO1.PCCNTR.10172054",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": [
-        "REGISTRO_SECOP_POSTERIOR",
-        "EMPRESA_RECIENTE",
-        "ACTIVIDAD_DISTINTA"
-      ],
+      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "EMPRESA_RECIENTE"],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "37086400",
@@ -6406,7 +6402,7 @@
       "rubro": "SIN_MAPEO",
       "senalesRegistro": [],
       "decision": "no_evaluado",
-      "motivo": "REGISTRO_INCOMPLETO",
+      "motivo": "PERSONA_NATURAL",
       "valorCop": "197089172",
       "alertas": []
     },
@@ -7120,7 +7116,7 @@
     {
       "id": "CO1.PCCNTR.10194290",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "353058202",
@@ -7244,7 +7240,7 @@
     {
       "id": "CO1.PCCNTR.10203471",
       "rubro": "ALOJAMIENTO",
-      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR", "ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": ["REGISTRO_SECOP_POSTERIOR"],
       "decision": "revision",
       "alertas": ["PROVEEDOR_EN_REVISION", "PROVEEDOR_ACTIVIDAD_AJENA"]
     },
@@ -8615,7 +8611,7 @@
     {
       "id": "CO1.PCCNTR.10214340",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "MONTO_CERO",
       "valorCop": "0",
@@ -9281,7 +9277,7 @@
     {
       "id": "CO1.PCCNTR.10209616",
       "rubro": "SIN_MAPEO",
-      "senalesRegistro": ["ACTIVIDAD_DISTINTA"],
+      "senalesRegistro": [],
       "decision": "no_evaluado",
       "motivo": "SIN_MAPEO",
       "valorCop": "23800000",
@@ -9888,6 +9884,6 @@
     "La fuente pública omite representantes y beneficiarios finales. La experiencia solo incluye contratos anteriores de esta instantánea. La inscripción simulada queda en revisión por falta de beneficiarios publicados. Por eso ningún contrato puede resultar permitido en esta reproducción.",
     "El motor usa now() para la antigüedad y la oportunidad de la inscripción. No se reproduce la fecha de cada decisión. La fecha de matrícula aproxima la de constitución.",
     "Las señales de SECOP y RUES se muestran aparte. La acción no recibe la fecha de inscripción en SECOP, el estado de matrícula ni el año de renovación.",
-    "El motor evaluó 45 de 979 contratos y dejó 934 sin evaluar (769 por anonimización de personas naturales, 127 por falta de un rubro compatible, 25 por datos de registro incompletos y 13 por valor cero)."
+    "El motor evaluó 45 de 979 contratos y dejó 934 sin evaluar (782 por anonimización de personas naturales, 127 por falta de un rubro compatible, 12 por datos de registro incompletos y 13 por valor cero)."
   ]
 }
