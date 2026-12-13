@@ -1,6 +1,7 @@
 import {
   bloqueoPorEstadoProveedor,
   bloqueoPorListaRestrictiva,
+  pagableDeFactura,
   pagoGirar,
   recibidoRegistrar,
 } from "@control-vivo/ontology";
@@ -189,7 +190,11 @@ registrarHandler(
         "Falta la constancia de recibido de la asignación.",
       );
     const monto = BigInt(factura.monto_cop);
-    const acumulado = (monto * BigInt(saldo.recibida)) / BigInt(saldo.esperada);
+    const acumulado = pagableDeFactura(
+      monto,
+      BigInt(saldo.recibida),
+      BigInt(saldo.esperada),
+    );
     const giro = acumulado - BigInt(saldo.pagado);
     const retenido = monto - acumulado;
     if (giro <= 0n)

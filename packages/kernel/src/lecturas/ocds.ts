@@ -40,29 +40,34 @@ function valor(monto: string) {
 async function leerPartes(tx: Tx, workspaceId: string) {
   // Una contradicción en otro registro del mismo documento también oculta
   // el nombre. El documento solo agrupa registros, nunca decide su tipo.
-  const { rows } = await tx.query<RegistroParte & { documento: string }>(
-    `select 'aportante' as clase, id, nombre, tipo, null::jsonb as verificacion,
-            regexp_replace(nit, '[.[:space:]-]', '', 'g') as documento
+  const { rows } = await tx.query<RegistroParte & { nit: string }>(
+    `select 'aportante' as clase, id, nombre, tipo, null::jsonb as verificacion, nit
        from actores where workspace_id = $1
      union all
-     select 'proveedor', id, razon_social, null, verificacion,
-            regexp_replace(nit, '[.[:space:]-]', '', 'g')
+     select 'proveedor', id, razon_social, null, verificacion, nit
        from proveedores where workspace_id = $1`,
     [workspaceId],
   );
   const ocultos = new Set<string>();
-  const partes = new Map<string, { documento: string; nombre: string }>();
+  const partes = new Map<string, { claves: string[]; nombre: string }>();
   for (const registro of rows) {
     const parte = partePublica(registro);
-    if (!parte.publica) ocultos.add(registro.documento);
+    const nit = registro.nit.replace(/[.\s]/g, "");
+    // Sin guion no se distingue el dígito de verificación. Basta que coincidan
+    // los primeros nueve dígitos. Conservar también la coincidencia completa
+    // sin separadores para documentos más cortos escritos de ambas formas.
+    const claves = [nit.split("-", 1)[0].slice(0, 9), nit.replaceAll("-", "")];
+    if (!parte.publica) {
+      for (const clave of claves) ocultos.add(clave);
+    }
     partes.set(`${registro.clase}:${registro.id}`, {
-      documento: registro.documento,
+      claves,
       nombre: parte.nombre,
     });
   }
   return (clase: RegistroParte["clase"], id: string) => {
     const parte = partes.get(`${clase}:${id}`);
-    if (!parte || ocultos.has(parte.documento)) return {};
+    if (!parte || parte.claves.some((clave) => ocultos.has(clave))) return {};
     return { name: parte.nombre };
   };
 }
