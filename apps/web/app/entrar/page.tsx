@@ -36,7 +36,7 @@ export default async function Entrar({searchParams}:{searchParams:Promise<{ingre
         {ciudadano && <Link className="underline" href="/vista">Ir a la Vista Ciudadana</Link>}
         <form action={salir}><button className="min-h-11 underline" type="submit">Salir</button></form>
       </section>}
-      {!ciudadano && <IngresoSocial google={Boolean(googleConfigurado())} />}
+      {!ciudadano && <IngresoSocial whatsapp={Boolean(process.env.KAPSO_API_KEY?.trim() && process.env.KAPSO_PHONE_NUMBER_ID?.trim())} google={Boolean(googleConfigurado())} />}
       <section
         aria-labelledby="titulo-correo"
         className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5"

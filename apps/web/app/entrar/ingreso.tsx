@@ -89,7 +89,7 @@ export function IngresoConCorreo() {
   );
 }
 
-export function IngresoSocial({ google }: { google: boolean }) {
+export function IngresoSocial({ google, whatsapp }: { google: boolean; whatsapp: boolean }) {
   const [telefono, cambiar] = useState("");
   const [codigo, escribir] = useState("");
   const [destino, enviado] = useState("");
@@ -138,7 +138,7 @@ export function IngresoSocial({ google }: { google: boolean }) {
   }
   return (
     <>
-      <section className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5">
+      {whatsapp && <section className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5">
         <h2 className="font-semibold">Entrar con WhatsApp</h2>
         <form onSubmit={continuar} className="flex flex-col gap-4">
           <label>
@@ -197,7 +197,7 @@ export function IngresoSocial({ google }: { google: boolean }) {
             </button>
           )}
         </form>
-      </section>
+      </section>}
       {google && (
         <button
           type="button"
