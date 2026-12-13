@@ -4,7 +4,7 @@ Solo datos abiertos de datos.gov.co. Los crudos se guardan en una carpeta
 temporal que se borra al final; al archivo de salida solo llegan agregados, sin
 nombres ni documentos. Aporte del carril de QA (Jc) para el GovTech Hackathon 2026.
 
-Uso:  python -I scripts/qa/precios_emergencia.py salida.md   (unos 21 minutos)
+Uso:  python -I scripts/qa/precios_emergencia.py salida.md   (entre 15 y 21 minutos)
 """
 
 import json
@@ -234,14 +234,15 @@ def secop_familias():
 
 # ---------------------------------------------------------------- SECOP II: proveedores atipicos en emergencia
 def secop_atipicos():
-    w = (
-        f"fecha_de_firma >= '{DESDE}' AND (justificacion_modalidad_de = 'Urgencia manifiesta' "
-        "OR upper(objeto_del_contrato) like '%EMERGENCIA%' OR upper(objeto_del_contrato) like '%CALAMIDAD%' "
-        "OR upper(objeto_del_contrato) like '%DESASTRE%' OR upper(objeto_del_contrato) like '%DAMNIFICAD%' "
-        "OR upper(objeto_del_contrato) like '%URGENCIA MANIFIESTA%' OR upper(objeto_del_contrato) like '%HUMANITARIA%' "
-        "OR upper(objeto_del_contrato) like '%COVID%' OR upper(objeto_del_contrato) like '%OLA INVERNAL%' "
-        "OR upper(objeto_del_contrato) like '%INUNDACI%' OR upper(objeto_del_contrato) like '%SISMO%')"
-    )
+    # El filtro del servidor busca los mismos terminos que es_emergencia_secop, en el objeto
+    # y en la descripcion del proceso; el filtro local despues quita el ruido.
+    terminos = ["EMERGENCIA", "CALAMIDAD", "DESASTRE", "DAMNIFICAD", "HUMANITARIA", "OLA INVERNAL",
+                "FEN_MENO DE LA NI", "FEN_MENO DEL NI", "INUNDACI", "SISMO", "TERREMOTO", "AVALANCHA",
+                "DESLIZAMIENTO", "REMOCI_N EN MASA", "INCENDIO% FORESTAL", "VENDAVAL", "CRECIENTE",
+                "COVID", "SARS", "PANDEMIA", "URGENCIA MANIFIESTA"]
+    campos = ["objeto_del_contrato", "descripcion_del_proceso"]
+    ors = " OR ".join(f"upper({c}) like '%{t}%'" for c in campos for t in terminos)
+    w = f"fecha_de_firma >= '{DESDE}' AND (justificacion_modalidad_de = 'Urgencia manifiesta' OR {ors})"
     lote = soql(SECOP_CONTRATOS, {
         "$select": "id_contrato,documento_proveedor,tipodocproveedor,tipo_de_contrato,departamento,valor_del_contrato,"
                    "fecha_de_firma,justificacion_modalidad_de,objeto_del_contrato,descripcion_del_proceso",
@@ -267,8 +268,9 @@ def secop_atipicos():
     for c in contratos:
         por_prov[c["doc"]].append(c)
 
-    # Fecha de registro en SECOP II de cada proveedor (solo NIT, sin nombres).
-    docs = sorted(por_prov)
+    # Fecha de registro en SECOP II: solo se consulta para documentos tipo NIT, que son los unicos
+    # que usa la senal de registro reciente. Ninguna cedula sale en la URL de una consulta.
+    docs = sorted({c["doc"] for c in contratos if "NIT" in c["tipodoc"]})
     creacion = {}
     for i in range(0, len(docs), 150):
         ids = ",".join(f"'{d}'" for d in docs[i:i + 150])
@@ -341,7 +343,7 @@ def main(salida):
     L.append(f"- **SECOP II - Contratos Electrónicos** (`{SECOP_CONTRATOS}`): valor total de cada contrato. Fuente de las secciones B y C.")
     L.append(f"- **SECOP II - Proveedores Registrados** (`{SECOP_PROVEEDORES}`): fecha de registro de cada proveedor en SECOP II. Fuente de la sección C.\n")
     L.append("## Qué cuenta como emergencia\n")
-    L.append("Cualquier situación de emergencia declarada en el país, no solo el sismo:")
+    L.append("Cualquier emergencia en el país, no solo el sismo, identificada por palabras clave o por la justificación de urgencia manifiesta (no se cruzó con las declaratorias):")
     L.append("- **TVEC:** la orden se hizo con un instrumento de emergencia (su agregación dice «emergencia» o «desastre», por ejemplo «APM Riesgo y Emergencias», «Atención a Emergencias» o los de COVID-19), o la compró una entidad de gestión del riesgo (UNGRD, oficinas o fondos de gestión del riesgo, Defensa Civil o Cruz Roja).")
     L.append("- **SECOP II:** el contrato se justificó por urgencia manifiesta, o su objeto o la descripción del proceso mencionan una emergencia o una calamidad: emergencia, calamidad, desastre, damnificados, ayuda humanitaria, ola invernal, fenómeno de La Niña o de El Niño, inundación, sismo, avalancha, deslizamiento, incendio forestal, vendaval o COVID-19. Se descarta el ruido («plan de emergencias», «brigada», «iluminación de emergencia», «servicio de urgencias»).")
     L.append("- Todo lo demás cuenta como **compra normal**. Se buscó por palabras clave, así que es una aproximación.\n")
@@ -381,7 +383,7 @@ def main(salida):
                 L.append(f"| {fam} | {grupo} | 0 | — | — | — | — |")
 
     L.append("\n## C. Proveedores atípicos en contratos de emergencia (SECOP II, todo el país)\n")
-    L.append("Dos niveles. **Estricto:** urgencia manifiesta o una calamidad declarada en el objeto (calamidad, desastre, damnificados, ayuda humanitaria, ola invernal, fenómeno de La Niña o de El Niño, inundación, sismo, avalancha, deslizamiento, incendio forestal o vendaval). **Amplio:** lo anterior más cualquier mención de «emergencia» o de COVID-19 (puede meter gasto rutinario de bomberos o de salud).\n")
+    L.append("Dos niveles. **Estricto:** contratos justificados por urgencia manifiesta (es la justificación de la modalidad, no una declaratoria de desastre) o cuyo objeto o descripción mencionan una calamidad (calamidad, desastre, damnificados, ayuda humanitaria, ola invernal, fenómeno de La Niña o de El Niño, inundación, sismo, avalancha, deslizamiento, incendio forestal o vendaval). **Amplio:** lo anterior más cualquier mención de «emergencia» o de COVID-19 (puede meter gasto rutinario de bomberos o de salud). Las consultas no tienen fecha final ni insumo congelado: otra corrida puede dar otras cifras.\n")
     L.append("Son **señales para revisar**, no irregularidades probadas.\n")
     e, a = at["estricto"], at["amplio"]
     L.append("| | Estricto | Amplio |")
@@ -390,8 +392,8 @@ def main(salida):
     L.append(f"| Valor (COP) | {cop(e['valor'])} | {cop(a['valor'])} |")
     L.append(f"| … justificados por urgencia manifiesta | {e['urgencia_manifiesta']} | {a['urgencia_manifiesta']} |")
     L.append(f"| Proveedores distintos | {e['proveedores']} | {a['proveedores']} |")
-    L.append(f"| Personas jurídicas en contratos que no son de prestación de servicios (con fecha de registro en SECOP II) | {e['jur_proveedores']} ({e['jur_con_fecha']}) | {a['jur_proveedores']} ({a['jur_con_fecha']}) |")
-    L.append(f"| … registradas en SECOP II 30 días o menos antes de su primer contrato de emergencia | {e['registro_30d']} | {a['registro_30d']} |")
+    L.append(f"| Proveedores registrados con NIT en contratos que no son de prestación de servicios (con fecha de registro en SECOP II). El NIT no prueba persona jurídica | {e['jur_proveedores']} ({e['jur_con_fecha']}) | {a['jur_proveedores']} ({a['jur_con_fecha']}) |")
+    L.append(f"| … registrados en SECOP II 30 días o menos antes de su primer contrato que cumple el filtro en esta muestra | {e['registro_30d']} | {a['registro_30d']} |")
     L.append(f"| … 7 días o menos antes | {e['registro_7d']} | {a['registro_7d']} |")
     L.append(f"| Personas naturales (con cédula) en contratos de suministro, compraventa u obra | {e['pn_bienes_proveedores']} personas · {e['pn_bienes_contratos']} contratos · ${cop(e['pn_bienes_valor'])} | {a['pn_bienes_proveedores']} personas · {a['pn_bienes_contratos']} contratos · ${cop(a['pn_bienes_valor'])} |")
     L.append(f"| Proveedores con contratos de emergencia en 3 departamentos o más | {e['multi_depto_3']} | {a['multi_depto_3']} |")
@@ -399,7 +401,7 @@ def main(salida):
     L.append(f"| Parte del valor en el 1 % de proveedores más grandes | {e['top1pct_share']*100:.1f} % ({e['top1pct_n']} proveedores) | {a['top1pct_share']*100:.1f} % ({a['top1pct_n']} proveedores) |")
     L.append(f"| Parte del valor en los 10 proveedores más grandes | {e['top10_share']*100:.1f} % | {a['top10_share']*100:.1f} % |")
     L.append("\nLímites: la fecha de registro solo existe para quien está en el conjunto de proveedores registrados. Un mismo proveedor puede aparecer con documentos escritos de forma distinta. No se cruzaron sanciones: el conjunto abierto de multas que se encontró es de SECOP I.\n")
-    L.append(f"_Generado por `scripts/precios_emergencia.py` en {round(time.time()-t0)} s._\n")
+    L.append(f"_Generado por `scripts/qa/precios_emergencia.py` en {round(time.time()-t0)} s._\n")
     with open(salida, "w", encoding="utf-8") as fh:
         fh.write("\n".join(L))
     print("\n".join(L))

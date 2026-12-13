@@ -1,6 +1,6 @@
 # Control Vivo frente a los indicadores de riesgo de OCP y el estándar OCDS
 
-Aporte del carril de QA (Jc), 13 dic 2026. Muestra que cada regla de Control Vivo responde a un indicador internacional de riesgo en contratación pública, y dónde Control Vivo va más allá: actúa **antes** del pago.
+Aporte del carril de QA (Jc), 13 dic 2026. Muestra qué señales de riesgo de la guía internacional de OCP tienen una regla parecida en Control Vivo, y dónde Control Vivo va más allá: actúa **antes** del pago.
 
 ## Fuente
 
@@ -8,16 +8,18 @@ Aporte del carril de QA (Jc), 13 dic 2026. Muestra que cada regla de Control Viv
 - OCP es la autora del estándar de datos OCDS (Open Contracting Data Standard).
 - «Empresa recién creada» **no** es un indicador de OCP: es una regla propia de Control Vivo (`EMPRESA_RECIENTE`).
 
-## 1. Cada regla de Control Vivo y su indicador de OCP
+## 1. Señales de OCP con una regla parecida en Control Vivo
 
-| Código OCP | Nombre en la guía | Regla de Control Vivo | Momento |
+Son **analogías**, no el mismo cálculo: OCP define cada indicador sobre datos publicados de contratación, y Control Vivo aplica una regla parecida antes de mover el dinero. Tampoco es el cálculo de la librería Cardinal.
+
+| Código OCP | Nombre en la guía | Señal parecida en Control Vivo | Momento |
 |---|---|---|---|
 | R046 | Bidder is debarred or on sanctions list | `PROVEEDOR_LISTA_RESTRICTIVA` (lista simulada), revisada en cada paso de la compra | Inscribir, asignar, facturar, recibir y girar |
 | R045 | Bidder is not listed in business registries | Verificación RUES (simulada o con Croma) | Inscribir |
-| R048 | Heterogeneous supplier | `PROVEEDOR_ACTIVIDAD_AJENA` (CIIU frente al rubro) | Asignar |
-| R017 | Unreasonably low or high line item | Sobrecosto frente a la banda de precios de TVEC | Asignar |
+| R048 | Heterogeneous supplier | `PROVEEDOR_ACTIVIDAD_AJENA`. OCP mide la variedad de lo que un proveedor gana entre contratos; Control Vivo compara su actividad declarada (CIIU) con el rubro | Asignar |
+| R017 | Unreasonably low or high line item | Sobrecosto frente a la banda de precios de TVEC. OCP cubre las dos colas (muy bajo o muy alto); Control Vivo revisa solo el precio alto | Asignar |
 | R068 | Contract transactions exceed contract amount | Lo facturado no supera lo asignado; el giro no supera lo recibido | Facturar y girar |
-| R067 | Delivery failure | `ENTREGA_PARCIAL` y `SIN_RECIBIDO` (se retiene lo pendiente) | Girar |
+| R067 | Delivery failure | `ENTREGA_PARCIAL` y `SIN_RECIBIDO` (se retiene lo pendiente). OCP compara la entrega con una fecha debida; Control Vivo, con la cantidad contratada | Girar |
 
 Sin equivalente en OCP, aportes propios de Control Vivo: `CUPO_EXCEDIDO` (el cupo dinámico del reto) y `FACTURA_DUPLICADA`.
 
@@ -29,28 +31,28 @@ Calculado por QA sobre la foto de SECOP II del Atlas (`apps/web/public/datos/sis
 
 | Código OCP | Qué mide | Valor en el corte |
 |---|---|---|
-| R013 | Uso alto de modalidades no competitivas | 937 de 979 contratos son de contratación directa (95,7 %), con el 89,3 % del valor |
-| R018 | Una sola oferta recibida | 20 de 966 procesos con dato (poco significativo en contratación directa, donde no hay convocatoria) |
+| R013 | Uso alto de modalidades no competitivas (OCP lo mide **por comprador**) | En el conjunto: 937 de 979 contratos son de contratación directa (95,7 %), con el 89,3 % del valor. No se calculó por comprador |
+| R018 | Una sola oferta en un proceso abierto o selectivo | 20 de 966 procesos con dato tienen una sola oferta: 11 de contratación directa con ofertas, 6 de mínima cuantía y 3 de régimen especial con ofertas. Solo los de mínima cuantía se acercan a la definición de OCP |
 | R064 | Contratos con modificaciones | 206 contratos con algún evento de modificación registrado; 74 con días adicionados |
-| R069 | Adiciones en valor | 9 contratos con adición en valor (la fuente no trae el monto adicionado) |
+| R069 | Adiciones en valor | 9 contratos con eventos de cambio de valor: 10 eventos, de los que 4 están publicados, 1 cancelado y 5 sin versión. La fuente no trae el monto adicionado |
 | R068 | Pagado mayor que lo contratado | 0 contratos. Al corte se ha pagado el 8,5 % y facturado el 11,5 % del valor contratado |
 
-Además, 769 de los 979 contratos son con personas naturales. Se muestran solo agregados, sin nombre ni documento.
+Además, 769 de los 979 contratos están clasificados como de personas naturales en el Atlas (incluye 4 contratos con otro tipo de documento, que se enmascaran en esa categoría). Se muestran solo agregados, sin nombre ni documento.
 
 Ninguna señal prueba una irregularidad: son alertas para revisar.
 
 ## 3. Por qué hace falta Control Vivo aunque existan estas herramientas
 
 - OCP mantiene **Cardinal**, una librería abierta que calcula señales de riesgo sobre datos OCDS de cualquier país: https://cardinal.readthedocs.io/en/latest/cli/indicators/index.html
-- Sus 11 indicadores (R003, R018, R024, R025, R028, R030, R035, R036, R038, R048 y R058) comparan sobre todo ofertas entre competidores. Con el 95,7 % de contratación directa en el sismo, solo aplicarían R018 y R048.
+- Sus 11 indicadores (R003, R018, R024, R025, R028, R030, R035, R036, R038, R048 y R058) comparan sobre todo ofertas entre competidores, y con el 95,7 % de contratación directa en el sismo la mayoría tendría poco que medir. No verificamos uno por uno cuáles aplicarían: R003, por ejemplo, puede usar solo las fechas del proceso.
 - Además, todos se calculan **después** de publicado el contrato.
-- **Conclusión:** las herramientas internacionales miden la competencia, y en la emergencia casi no la hay. Ese hueco lo llena Control Vivo, con control previo por cupo, proveedor, factura y recibido.
+- **Conclusión:** las herramientas internacionales miden sobre todo la competencia y trabajan después de publicado el contrato; en la emergencia casi no hay competencia. Ese hueco lo llena Control Vivo, con control previo por cupo, proveedor, factura y recibido.
 
 ## 4. OCDS en Colombia
 
-- Colombia publicó SECOP I, SECOP II y TVEC en OCDS solo de enero de 2011 a abril de 2022. El registro de OCP lo marca como «no longer updated by the publisher»: https://data.open-contracting.org/en/publication/61
-- Por eso los contratos del sismo de 2026 **no** están en OCDS publicado, y Cardinal no se puede aplicar directo a los datos actuales.
-- No hay una explicación pública de por qué se dejó de publicar: no se atribuye una causa.
+- En el registro de OCP, **esa publicación** de Colombia (SECOP I, SECOP II y TVEC en OCDS) cubre de enero de 2011 a abril de 2022 y está marcada como «no longer updated by the publisher»: https://data.open-contracting.org/en/publication/61. No buscamos a fondo si existe otra publicación posterior.
+- En esa publicación no están los contratos del sismo de 2026, así que Cardinal no se puede aplicar directo sobre ella.
+- No encontramos una explicación pública de por qué dejó de actualizarse; no se atribuye una causa.
 - **Equivalencia del ciclo de Control Vivo con las etapas de OCDS:**
 
   | Etapa OCDS | Control Vivo |
@@ -61,8 +63,4 @@ Ninguna señal prueba una irregularidad: son alertas para revisar.
   | contracts | Aprobación por otra persona |
   | implementation | Pagos (`transactions`), recibidos (`milestones`) y facturas (`documents`) |
 
-- **Control Vivo ya exporta en OCDS 1.1** (PR #50, en `main` desde `6ef089a`): las compras de la Vista Ciudadana se descargan en `/api/publico/ocds`, con nombres solo de personas jurídicas declaradas y sin documentos. Frase para el pitch: «Colombia publicó en OCDS hasta 2022; Control Vivo exporta la emergencia en ese estándar desde el día uno».
-
-## 5. Cita verificada para el pitch
-
-OCP, lecciones de la pandemia de COVID-19: los países que compraron de forma más abierta compraron mejor, y los que no lo hicieron pagaron dos veces. https://www.open-contracting.org/2020/10/23/open-contracting-lessons-from-the-covid-19-pandemic/
+- **Control Vivo ya exporta en OCDS 1.1** (PR #50, en `main` desde `6ef089a`): las compras de la Vista Ciudadana se descargan en `/api/publico/ocds`, con nombres solo de personas jurídicas declaradas y sin documentos. Frase para el pitch: «La publicación de Colombia en OCDS que registra OCP llega hasta 2022; Control Vivo exporta la emergencia en ese estándar desde el día uno».

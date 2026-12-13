@@ -1,6 +1,6 @@
 # Precios en emergencia frente a compra normal (2026-12-12)
 
-Aporte del carril de QA (Jc), 13 dic 2026. Sirve para calibrar la banda de precios de `docs/precios-de-referencia.md` cuando hay una emergencia declarada. Las secciones A a C las genera `scripts/qa/precios_emergencia.py` (unos 21 minutos; solo datos abiertos de datos.gov.co); la D es una comparación hecha a mano.
+Aporte del carril de QA (Jc), 13 dic 2026. Sirve para calibrar la banda de precios de `docs/precios-de-referencia.md` cuando hay una emergencia declarada. Las secciones A a C las genera `scripts/qa/precios_emergencia.py` (entre 15 y 21 minutos; solo datos abiertos de datos.gov.co); la D es una comparación hecha a mano.
 
 Solo agregados. Sin nombres, documentos ni proveedores. Las filas crudas se procesaron en memoria y en una carpeta temporal que se borró al terminar.
 
@@ -15,7 +15,7 @@ Todas las cifras se consultaron el **2026-12-12** en la API pública de datos.go
 
 ## Qué cuenta como emergencia
 
-Cualquier situación de emergencia declarada en el país, no solo el sismo:
+Cualquier emergencia en el país, no solo el sismo, identificada por palabras clave o por la justificación de urgencia manifiesta (no se cruzó con las declaratorias):
 - **TVEC:** la orden se hizo con un instrumento de emergencia (su agregación dice «emergencia» o «desastre», por ejemplo «APM Riesgo y Emergencias», «Atención a Emergencias» o los de COVID-19), o la compró una entidad de gestión del riesgo (UNGRD, oficinas o fondos de gestión del riesgo, Defensa Civil o Cruz Roja).
 - **SECOP II:** el contrato se justificó por urgencia manifiesta, o su objeto o la descripción del proceso mencionan una emergencia o una calamidad: emergencia, calamidad, desastre, damnificados, ayuda humanitaria, ola invernal, fenómeno de La Niña o de El Niño, inundación, sismo, avalancha, deslizamiento, incendio forestal, vendaval o COVID-19. Se descarta el ruido («plan de emergencias», «brigada», «iluminación de emergencia», «servicio de urgencias»).
 - Todo lo demás cuenta como **compra normal**. Se buscó por palabras clave, así que es una aproximación.
@@ -62,26 +62,26 @@ SECOP II no publica el precio unitario: este es el **valor total de cada contrat
 
 ## C. Proveedores atípicos en contratos de emergencia (SECOP II, todo el país)
 
-Dos niveles. **Estricto:** urgencia manifiesta o una calamidad declarada en el objeto (calamidad, desastre, damnificados, ayuda humanitaria, ola invernal, fenómeno de La Niña o de El Niño, inundación, sismo, avalancha, deslizamiento, incendio forestal o vendaval). **Amplio:** lo anterior más cualquier mención de «emergencia» o de COVID-19 (puede meter gasto rutinario de bomberos o de salud).
+Dos niveles. **Estricto:** contratos justificados por urgencia manifiesta (es la justificación de la modalidad, no una declaratoria de desastre) o cuyo objeto o descripción mencionan una calamidad (calamidad, desastre, damnificados, ayuda humanitaria, ola invernal, fenómeno de La Niña o de El Niño, inundación, sismo, avalancha, deslizamiento, incendio forestal o vendaval). **Amplio:** lo anterior más cualquier mención de «emergencia» o de COVID-19 (puede meter gasto rutinario de bomberos o de salud). Las consultas no tienen fecha final ni insumo congelado: otra corrida puede dar otras cifras.
 
 Son **señales para revisar**, no irregularidades probadas.
 
 | | Estricto | Amplio |
 |---|---|---|
-| Contratos de emergencia desde 2023-01-01 | 33511 | 45641 |
-| Valor (COP) | 8.539.620.728.115 | 11.423.840.851.558 |
+| Contratos de emergencia desde 2023-01-01 | 34106 | 46384 |
+| Valor (COP) | 8.674.397.659.724 | 11.654.774.485.632 |
 | … justificados por urgencia manifiesta | 4129 | 4129 |
-| Proveedores distintos | 16576 | 22112 |
-| Personas jurídicas en contratos que no son de prestación de servicios (con fecha de registro en SECOP II) | 2735 (2252) | 3927 (3091) |
-| … registradas en SECOP II 30 días o menos antes de su primer contrato de emergencia | 219 | 262 |
-| … 7 días o menos antes | 129 | 145 |
-| Personas naturales (con cédula) en contratos de suministro, compraventa u obra | 442 personas · 625 contratos · $259.704.696.752 | 616 personas · 887 contratos · $286.937.503.721 |
-| Proveedores con contratos de emergencia en 3 departamentos o más | 14 | 97 |
-| Proveedores con 10 contratos de emergencia o más | 133 | 225 |
-| Parte del valor en el 1 % de proveedores más grandes | 61.1 % (165 proveedores) | 61.7 % (221 proveedores) |
-| Parte del valor en los 10 proveedores más grandes | 23.2 % | 20.8 % |
+| Proveedores distintos | 16931 | 22524 |
+| Proveedores registrados con NIT en contratos que no son de prestación de servicios (con fecha de registro en SECOP II). El NIT no prueba persona jurídica | 2849 (2331) | 4052 (3181) |
+| … registrados en SECOP II 30 días o menos antes de su primer contrato que cumple el filtro en esta muestra | 225 | 271 |
+| … 7 días o menos antes | 131 | 150 |
+| Personas naturales (con cédula) en contratos de suministro, compraventa u obra | 455 personas · 640 contratos · $261.834.058.388 | 630 personas · 906 contratos · $290.644.441.317 |
+| Proveedores con contratos de emergencia en 3 departamentos o más | 19 | 100 |
+| Proveedores con 10 contratos de emergencia o más | 137 | 229 |
+| Parte del valor en el 1 % de proveedores más grandes | 60.7 % (169 proveedores) | 61.6 % (225 proveedores) |
+| Parte del valor en los 10 proveedores más grandes | 22.9 % | 20.4 % |
 
-Límites: el nivel estricto **sobreestima**, porque «desastre» también aparece en contratos de rutina de las oficinas de «gestión del riesgo de desastres»; la cifra que sí es una emergencia declarada es la de urgencia manifiesta (4.129 contratos). La fecha de registro solo existe para quien está en el conjunto de proveedores registrados. Un mismo proveedor puede aparecer con documentos escritos de forma distinta. No se cruzaron sanciones: el conjunto abierto de multas que se encontró es de SECOP I.
+Límites: la fecha de registro solo existe para quien está en el conjunto de proveedores registrados. Un mismo proveedor puede aparecer con documentos escritos de forma distinta. No se cruzaron sanciones: el conjunto abierto de multas que se encontró es de SECOP I.
 
 ## D. Comparación con las bandas del repo
 
@@ -89,10 +89,10 @@ Bandas del repo: leídas el 2026-12-12 de `control_vivo.bandas_precio` en ClickH
 
 | Ítem | Banda del repo: mediana · p75 | Revisión desde | Bloqueo desde | Lo que muestra este archivo |
 |---|---|---|---|---|
-| Kit de aseo | 35.541 · 37.347 (617 compras) | 41.083 | 71.083 | En emergencia (345 compras), la mediana es 37.347 y el p90, 52.598. Entre el 10 % y el 50 % de las compras de emergencia caerían en revisión; ninguna se bloquearía (el máximo es 69.456). |
+| Kit de aseo | 35.541 · 37.347 (617 compras) | por encima de 41.081,7 (el primer precio entero es 41.082) | por encima de 71.082 | En emergencia hay 345 líneas, de **19 órdenes**, con mediana de 37.347, p90 de 52.598 y máximo de 69.456 (corrida del 12 dic). Con el comparador exacto del repo califican 343: **43 (12,5 %) pasan el umbral de revisión y ninguna el de bloqueo** (cálculo de la revisión independiente del equipo en el #51). |
 | Colchoneta 190 cm | 255.378 · 284.900 (206 compras) | 313.391 | 510.757 | No hay compras de emergencia en TVEC. En compra normal (todas las medidas), la mediana es 202.215 y el p90, 329.465. |
-| Agua, mercados y carpas | sin banda | — | — | El repo no tiene banda: esas compras no se revisan por precio. Son las que más se compran en emergencia (sección B). |
+| Agua, mercados y carpas | sin banda | — | — | El repo no tiene banda: esas compras no se revisan por precio. En SECOP II, agua y mercados están entre las familias con más contratos de emergencia; las carpas tienen pocos (sección B). |
 
-Conclusión para el equipo: la banda del kit de aseo es razonable para bloquear, pero en emergencia mandaría a revisión una parte de las compras legítimas. Una tolerancia mayor en emergencia (por ejemplo, p90 de emergencia) evitaría frenar lo urgente, que es lo que pide el reto. Es una recomendación de QA, no una decisión.
+Conclusión para el equipo: con la banda actual, ninguna compra de kit de aseo de emergencia de esta muestra se bloquea, y una de cada ocho pide una segunda mirada. La banda no frena lo urgente; solo agrega revisión. Si el equipo quiere menos revisiones en emergencia, una tolerancia mayor (por ejemplo, el p90 de emergencia) es una opción; la decisión es del equipo. Las brechas que más pesan son agua, mercados y carpas, que no tienen banda.
 
-_Secciones A a C generadas por `scripts/qa/precios_emergencia.py` en 1258 s._
+_Secciones A a C generadas por `scripts/qa/precios_emergencia.py` el 13 dic 2026 en 955 s (las A y B coinciden con la corrida del 12 dic)._
