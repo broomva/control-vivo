@@ -1,4 +1,5 @@
-import { corte, dinero, filas, fuente, publicar } from "./fuentes";
+import { corte, dinero, filas, fuente, prepararEnStaging } from "./fuentes";
+import { publicarDesdeStaging } from "./publicar";
 
 type Fila = {
   id_contrato?: string;
@@ -185,7 +186,7 @@ if (import.meta.main) {
         const f = fuentes[nombre];
         const registros = await filas<Fila>(f.id, f.clave, ids, f.campos);
         const datos = ejecucion(nombre, registros, contratos, corteDatos);
-        await publicar(nombre, datos);
+        await prepararEnStaging(nombre, datos);
         console.log(
           nombre,
           datos.total,
@@ -195,4 +196,5 @@ if (import.meta.main) {
       }),
     );
   }
+  await publicarDesdeStaging();
 }

@@ -1,7 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
 import { DIVIPOLA } from "@control-vivo/ontology";
+import {
+  escribirEnStaging,
+  guardarIdentidadesAnonimizadas,
+  publicarDesdeStaging,
+} from "./publicar";
 import {
   consultarConteo,
   consultarPaginado,
@@ -11,7 +13,7 @@ import {
 import {
   type ContratoCrudo,
   canonicalizarNitJuridico,
-  construirInstantanea,
+  construirInstantaneaConIdentidades,
   FILTRO_CORE,
   type FuenteMeta,
   type ProveedorSecopCrudo,
@@ -21,15 +23,6 @@ import {
   serializarDeterminista,
   variantesNitParaConsulta,
 } from "./transformar";
-
-const SALIDA_DIR = join(
-  process.cwd(),
-  "apps",
-  "web",
-  "public",
-  "datos",
-  "sismo",
-);
 
 // Selección explícita de columnas: nunca se consultan cuentas bancarias,
 // representantes legales, ordenadores, supervisores, teléfonos, correos ni direcciones.
@@ -345,55 +338,44 @@ async function main() {
     );
   }
 
-  const archivosAdicionales: Record<string, unknown> = {};
-  const rutaNecesidad = join(SALIDA_DIR, "necesidad.json");
-  if (existsSync(rutaNecesidad)) {
-    archivosAdicionales["necesidad.json"] = JSON.parse(
-      readFileSync(rutaNecesidad, "utf8"),
-    );
-  }
+  // Toda transformación y verificación termina en memoria antes de escribir en staging.
+  const { instantanea, identidadesAnonimizadas } =
+    construirInstantaneaConIdentidades({
+      extraidoEn,
+      corteDatos,
+      fuentes,
+      contratosCrudos,
+      proveedoresSecop: [...secopUnicos.values()],
+      registrosRues,
+      sanciones,
+      advertenciasExtra,
+    });
 
-  // Toda transformación y verificación (incluido el escaneo de privacidad sobre todos los
-  // archivos de salida y necesidad.json) termina en memoria antes de escribir un solo archivo.
-  const instantanea = construirInstantanea({
-    extraidoEn,
-    corteDatos,
-    fuentes,
-    contratosCrudos,
-    proveedoresSecop: [...secopUnicos.values()],
-    registrosRues,
-    sanciones,
-    advertenciasExtra,
-    archivosAdicionales,
-  });
-
-  await mkdir(SALIDA_DIR, { recursive: true });
+  const contratosJson = serializarDeterminista(instantanea.contratos);
   await Promise.all([
-    Bun.write(
-      join(SALIDA_DIR, "meta.json"),
-      serializarDeterminista(instantanea.meta),
-    ),
-    Bun.write(
-      join(SALIDA_DIR, "contratos.json"),
-      serializarDeterminista(instantanea.contratos),
-    ),
-    Bun.write(
-      join(SALIDA_DIR, "proveedores.json"),
+    escribirEnStaging("meta.json", serializarDeterminista(instantanea.meta)),
+    escribirEnStaging("contratos.json", contratosJson),
+    escribirEnStaging(
+      "proveedores.json",
       serializarDeterminista(instantanea.proveedores),
     ),
-    Bun.write(
-      join(SALIDA_DIR, "territorio.json"),
+    escribirEnStaging(
+      "territorio.json",
       serializarDeterminista(instantanea.territorio),
     ),
-    Bun.write(
-      join(SALIDA_DIR, "flujo.json"),
-      serializarDeterminista(instantanea.flujo),
-    ),
-    Bun.write(
-      join(SALIDA_DIR, "semanas.json"),
+    escribirEnStaging("flujo.json", serializarDeterminista(instantanea.flujo)),
+    escribirEnStaging(
+      "semanas.json",
       serializarDeterminista(instantanea.semanas),
     ),
+    guardarIdentidadesAnonimizadas(
+      identidadesAnonimizadas,
+      contratosJson,
+      corteDatos,
+    ),
   ]);
+
+  await publicarDesdeStaging();
 
   const conteoSenales = new Map<string, number>();
   for (const p of instantanea.proveedores) {
@@ -402,7 +384,7 @@ async function main() {
     }
   }
 
-  console.log("\nInstantánea escrita en apps/web/public/datos/sismo/:");
+  console.log("\nInstantánea publicada vía compuerta de privacidad:");
   console.log("Totales:", instantanea.meta.totales);
   console.log(
     "Señales de proveedores jurídicos:",

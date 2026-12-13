@@ -1,6 +1,10 @@
-import { join } from "node:path";
 import { DIVIPOLA, municipioPorCodigo } from "@control-vivo/ontology";
 import { z } from "zod";
+import {
+  escribirEnStaging,
+  leerPublicado,
+  publicarDesdeStaging,
+} from "./publicar";
 import {
   serializarDeterminista,
   type TerritorioInstantanea,
@@ -158,7 +162,6 @@ export async function construirNecesidad(
 if (import.meta.main) {
   const clave = process.env.CROMA_API_KEY;
   if (!clave) throw new Error("Falta la credencial de Croma.");
-  const directorio = join(import.meta.dir, "../../apps/web/public/datos/sismo");
   const cliente = limitarLlamadas(async (ruta, filtros) => {
     const respuesta = await fetch(`https://api.croma.run${ruta}`, {
       method: "POST",
@@ -175,14 +178,11 @@ if (import.meta.main) {
     return respuesta.json();
   });
   try {
-    const territorio = await Bun.file(
-      join(directorio, "territorio.json"),
-    ).json();
+    const territorio =
+      await leerPublicado<TerritorioInstantanea[]>("territorio.json");
     const datos = await construirNecesidad(territorio, cliente.consultar);
-    await Bun.write(
-      join(directorio, "necesidad.json"),
-      serializarDeterminista(datos),
-    );
+    await escribirEnStaging("necesidad.json", serializarDeterminista(datos));
+    await publicarDesdeStaging();
     console.log(`${datos.municipios.length} municipios en necesidad.json`);
   } finally {
     console.log(`Llamadas a Croma: ${cliente.llamadas} de ${MAX_LLAMADAS}`);

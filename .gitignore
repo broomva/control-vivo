@@ -11,3 +11,4 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 .turbo/
+.staging-sismo/

@@ -1,14 +1,21 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
+import {
+  escribirEnStaging,
+  leerPublicado,
+  publicarDesdeStaging,
+} from "./publicar";
 import { consultarPorLista } from "./socrata";
 import { type ContratoInstantanea, pesosDesdeDecimal } from "./transformar";
 
-const dir = join(import.meta.dir, "../../apps/web/public/datos/sismo");
-
 export async function corte() {
-  const contratos: (ContratoInstantanea & { plataforma?: string })[] =
-    await Bun.file(join(dir, "contratos.json")).json();
-  const { corteDatos } = await Bun.file(join(dir, "meta.json")).json();
+  const contratos =
+    await leerPublicado<(ContratoInstantanea & { plataforma?: string })[]>(
+      "contratos.json",
+    );
+  const { corteDatos } = await leerPublicado<{ corteDatos: string }>(
+    "meta.json",
+  );
   const secop = contratos.filter(
     (c) =>
       /^CO1\.PCCNTR\.\d+$/.test(c.id) &&
@@ -48,12 +55,17 @@ export function dinero(s?: string) {
   return pesosDesdeDecimal(s).toString();
 }
 
-export async function publicar(nombre: string, datos: unknown) {
-  const destino = join(dir, `${nombre}.json`);
+export async function prepararEnStaging(nombre: string, datos: unknown) {
+  const nombreArchivo = `${nombre}.json`;
   const json = execFileSync(
     join(import.meta.dir, "../../node_modules/.bin/biome"),
-    ["format", "--stdin-file-path", destino],
+    ["format", "--stdin-file-path", nombreArchivo],
     { input: JSON.stringify(datos), maxBuffer: 8 * 1024 * 1024 },
   );
-  await Bun.write(destino, json);
+  await escribirEnStaging(nombreArchivo, json);
+}
+
+export async function publicar(nombre: string, datos: unknown) {
+  await prepararEnStaging(nombre, datos);
+  await publicarDesdeStaging();
 }

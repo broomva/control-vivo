@@ -1275,9 +1275,12 @@ function resolverIdentidadRues(
   return idNum ?? idNit ?? null;
 }
 
-export function construirInstantanea(
+export function construirInstantaneaConIdentidades(
   entrada: EntradaInstantanea,
-): InstantaneaSismo {
+): {
+  instantanea: InstantaneaSismo;
+  identidadesAnonimizadas: IdentidadAnonimizada[];
+} {
   // Índice RUES: (a) por documento crudo para detectar PERSONA NATURAL antes de clasificar,
   // (b) por base9 canónica validada para los cruces de persona jurídica.
   const ruesPersonaNaturalCrudo = new Set<string>();
@@ -2049,7 +2052,7 @@ export function construirInstantanea(
     identidadesAnonimizadas,
   );
 
-  return {
+  const instantanea: InstantaneaSismo = {
     meta,
     contratos,
     proveedores,
@@ -2057,6 +2060,17 @@ export function construirInstantanea(
     flujo,
     semanas,
   };
+
+  return {
+    instantanea,
+    identidadesAnonimizadas,
+  };
+}
+
+export function construirInstantanea(
+  entrada: EntradaInstantanea,
+): InstantaneaSismo {
+  return construirInstantaneaConIdentidades(entrada).instantanea;
 }
 
 function ordenarClaves(valor: unknown): unknown {
