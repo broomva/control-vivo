@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Corte } from "./datos";
 import { Controles, Grafo, Plan, Ronda, Trazabilidad } from "./grafo";
 import { Movimiento } from "./movimiento";
+import type { Resultado } from "./reglas";
 
 // Activar con la URL del canal verificado cuando esté disponible.
 export const WHATSAPP: string | null = null;
@@ -200,7 +201,46 @@ function Casa({ escena }: { escena: "techo" | "umbral" }) {
   );
 }
 
-export function Relato({ corte }: { corte: Corte }) {
+function Resultados({ reglas }: { reglas: Resultado[] }) {
+  if (!reglas.length)
+    return (
+      <span>La señal indica qué revisar. La decisión queda registrada.</span>
+    );
+  return (
+    <details className="cv-resultados">
+      <summary>
+        Reglas de Control Vivo aplicadas a registros públicos reales
+      </summary>
+      <p>
+        Señales del corte completo. No acreditan una irregularidad ni un bloqueo
+        en SECOP.
+      </p>
+      <ul>
+        {reglas.map(({ codigo, evaluados, marcados, enlaces }) => (
+          <li key={codigo}>
+            <strong>{codigo.toLowerCase().replaceAll("_", " ")}</strong>
+            <span>
+              {marcados} de {evaluados} registros para revisión
+            </span>
+            {enlaces.map((enlace) => (
+              <a key={enlace} href={enlace} target="_blank" rel="noreferrer">
+                Ver registro ↗
+              </a>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+export function Relato({
+  corte,
+  reglas = [],
+}: {
+  corte: Corte;
+  reglas?: Resultado[];
+}) {
   const albergue = corte?.albergue ?? null;
   const fuente = <Fuente corte={corte} />;
   return (
@@ -305,12 +345,12 @@ export function Relato({ corte }: { corte: Corte }) {
       </Escena>
       <Escena
         id="ontologia"
-        titulo="Ontología / Modelo de la compra"
+        titulo="Ontología / Modelo del contrato"
         fuente={fuente}
         siguiente="controles"
         pie="La ontología conecta la compra con su rubro, su proveedor y sus reglas."
       >
-        <h2>Una compra, todos sus vínculos.</h2>
+        <h2>Un contrato, todos sus vínculos.</h2>
         <Grafo albergue={albergue} />
       </Escena>
       <Escena
@@ -329,19 +369,7 @@ export function Relato({ corte }: { corte: Corte }) {
         </div>
         <Controles />
         <div className="cv-senal">
-          {corte?.senal && (
-            <blockquote>
-              En todo el corte,{" "}
-              <a href={corte.senal.fuente} target="_blank" rel="noreferrer">
-                {corte.senal.cantidad}{" "}
-                {corte.senal.cantidad === 1
-                  ? "proveedor se registró"
-                  : "proveedores se registraron"}{" "}
-                en SECOP II el día del sismo o después ↗
-              </a>
-              . La fecha por sí sola no indica una irregularidad.
-            </blockquote>
-          )}
+          <Resultados reglas={reglas} />
           <small>Consultas DIAN y RUES simuladas</small>
         </div>
       </Escena>

@@ -7,6 +7,7 @@ import { instantanea } from "@/lib/atlas/instantanea";
 import { conFactura, conPago, proveedor, type Sismo } from "@/lib/atlas/sismo";
 import { formatearCop } from "@/lib/formato";
 import { resumirCorte } from "./datos";
+import { leerReglas } from "./reglas";
 import { Relato, WHATSAPP } from "./relato";
 
 async function publicado() {
@@ -77,11 +78,15 @@ function esperarSecop(datos: Sismo) {
       ? [
           ...cifras(albergue.entidad.nombre),
           ...cifras(proveedor(albergue)),
+          ...fuentes,
+          ...cifras(albergue.modalidad),
+          ...cifras(albergue.justificacion),
+          albergue.firmadoEn.slice(0, 10),
+          ...cifras(albergue.id),
           monto,
         ]
       : []),
     fecha,
-    ...(registros.length ? [String(registros.length)] : []),
     fecha,
     ...(registros.length ? [String(registros.length)] : []),
     fecha,
@@ -143,6 +148,15 @@ test("el contrato usa la misma publicación de nombres y el mismo flujo que el A
   if (!c) throw new Error("No se encontró el contrato de albergue del corte");
   const corte = resumirCorte(datos);
   expect(corte?.albergue?.entidad).toBe(c.entidad.nombre);
+  expect(corte?.albergue?.id).toBe(c.id);
+  expect(corte?.albergue?.modalidad).toBe(c.modalidad);
+  expect(corte?.albergue?.justificacion).toBe(c.justificacion);
+  const empresa = datos.proveedores.find((p) => p.nit === c.proveedor.id);
+  if (empresa?.estadoMatricula === "ACTIVA") {
+    expect(html(datos)).toContain("Matrícula activa");
+    empresa.estadoMatricula = null;
+    expect(html(datos)).not.toContain("Matrícula activa");
+  }
   expect(corte?.albergue?.proveedor).toBe(proveedor(c));
   expect(corte?.albergue?.enlace).toBe(c.url);
   expect(corte?.senal?.cantidad).toBeGreaterThan(0);
@@ -187,4 +201,55 @@ test("sin corte se mantienen la explicación y los controles, sin atribuir cifra
     "Cuándo entregan",
   ])
     expect(texto).toContain(parte);
+});
+
+test("las reglas solo muestran marcas positivas con fuente del mismo corte", async () => {
+  const datos = await publicado();
+  const { id, url } = datos.contratos[0];
+  const base = {
+    codigo: "FACTURA_DUPLICADA",
+    evaluados: 14,
+    marcados: 2,
+    ejemplos: [{ id, url }],
+  };
+  const cargar = (fila: object, corteDatos = datos.meta.corteDatos) =>
+    leerReglas(datos, async () =>
+      JSON.stringify({ corteDatos, reglas: [fila] }),
+    );
+  const render = async (fila: object) =>
+    renderToStaticMarkup(
+      <Relato corte={resumirCorte(datos)} reglas={await cargar(fila)} />,
+    );
+  const resultado = await render(base);
+  expect(resultado).toContain(
+    "Reglas de Control Vivo aplicadas a registros públicos reales",
+  );
+  expect(resultado).toContain("2 de 14 registros");
+  expect(resultado).toContain(url.replaceAll("&", "&amp;"));
+  expect(await render({ ...base, marcados: 1, evaluados: 30 })).toContain(
+    "1 de 30 registros",
+  );
+  for (const campos of [
+    { marcados: 0 },
+    { marcados: 15 },
+    { evaluados: -2 },
+    { marcados: 0.5 },
+    { ejemplos: [] },
+    { ejemplos: [{ id, url: "javascript:alert(1)" }] },
+    { ejemplos: [{ id, url: datos.contratos[1].url }] },
+    { ejemplos: [{ id: "no-publicado" }] },
+  ]) {
+    expect(await cargar({ ...base, ...campos })).toEqual([]);
+  }
+  expect(await cargar(base, "1999-01-01")).toEqual([]);
+  expect(await render({ ...base, marcados: 0 })).not.toContain(
+    "aplicadas a registros",
+  );
+  expect(await leerReglas(datos, async () => "{")).toEqual([]);
+  expect(
+    await leerReglas(datos, async () => {
+      throw Object.assign(new Error("sin archivo"), { code: "ENOENT" });
+    }),
+  ).toEqual([]);
+  expect(await leerReglas(null)).toEqual([]);
 });

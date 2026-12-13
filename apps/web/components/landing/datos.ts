@@ -19,10 +19,25 @@ function leerAlbergue(datos: Sismo, contratos: ContratoSecop[]) {
       enlacePublico(c.url),
   );
   if (!contrato) return null;
+  const empresa =
+    contrato.proveedor.tipo === "juridica"
+      ? datos.proveedores.find((p) => p.nit === contrato.proveedor.id)
+      : undefined;
+  const registro = datos.meta.fuentes.find((f) => f.id === "c82u-588k");
   const fuentes = fondos(datos.flujo, [contrato], false)
     .nodos.filter((n) => n.capa === "fuente" && BigInt(n.valorCop) > 0n)
     .map((n) => ({ nombre: n.etiqueta, monto: formatearCop(n.valorCop) }));
   return {
+    id: contrato.id,
+    modalidad: contrato.modalidad,
+    justificacion: contrato.justificacion,
+    matricula:
+      registro && empresa?.estadoMatricula === "ACTIVA"
+        ? {
+            fuente: ficha(registro.id),
+            sinSenales: empresa.senales.length === 0,
+          }
+        : null,
     entidad: contrato.entidad.nombre,
     proveedor: proveedor(contrato),
     fecha: contrato.firmadoEn.slice(0, 10),

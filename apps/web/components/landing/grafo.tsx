@@ -17,6 +17,7 @@ type Nodo = {
   nombre: string;
   valor: string;
   detalle?: string;
+  origen?: ReactNode;
   icono: keyof typeof iconos;
   tono?: "alerta" | "bloqueo" | "verde" | "ia";
 };
@@ -102,7 +103,7 @@ function Red({
       </svg>
       {[izquierda, derecha].map((grupo, lado) => (
         <div key={lado === 0 ? "entrada" : "salida"} className="cv-lado">
-          {grupo.map(({ nombre, valor, detalle, icono, tono }, j) => {
+          {grupo.map(({ nombre, valor, detalle, icono, tono, origen }, j) => {
             const i = lado === 0 ? j : j + izquierda.length;
             return (
               <div
@@ -115,7 +116,9 @@ function Red({
                 <span data-guia="" aria-hidden="true" />
                 <Icono tipo={icono} />
                 <div>
-                  <small>{nombre}</small>
+                  <small>
+                    {nombre} {origen && <span>{origen}</span>}
+                  </small>
                   <strong>{valor}</strong>
                   {detalle && <p>{detalle}</p>}
                 </div>
@@ -173,51 +176,86 @@ export function Plan({ albergue }: { albergue: Albergue }) {
 }
 
 export function Grafo({ albergue }: { albergue: Albergue }) {
+  const registro = albergue?.matricula;
+  const fuentes = albergue?.fuentes ?? [];
+  const secop = albergue ? "SECOP II" : undefined;
   return (
     <Red
       izquierda={[
         {
           nombre: "Entidad",
+          origen: secop,
           valor: albergue?.entidad ?? "Entidad contratante",
           icono: "entidad",
         },
         {
           nombre: "Proveedor",
+          origen: registro ? (
+            <a href={registro.fuente} target="_blank" rel="noreferrer">
+              RUES ↗
+            </a>
+          ) : (
+            secop
+          ),
           valor: albergue?.proveedor ?? "Registro público",
+          detalle: registro
+            ? registro.sinSenales
+              ? "Matrícula activa. Sin señales en el corte."
+              : "Matrícula activa."
+            : undefined,
           icono: "proveedor",
         },
         {
-          nombre: "Valor contratado",
-          valor: albergue?.monto ?? "Consultar contrato",
+          nombre: "Fuentes",
+          origen: secop,
+          valor: fuentes.map((f) => f.nombre).join(" y ") || "Financiación",
+          detalle: fuentes.map((f) => f.monto).join(" + "),
           icono: "valor",
         },
       ]}
       derecha={[
         {
+          nombre: "Modalidad",
+          origen: secop,
+          valor: albergue?.modalidad ?? "Forma de contratación",
+          detalle: albergue
+            ? [albergue.justificacion, `Firma del ${albergue.fecha}`]
+                .filter(Boolean)
+                .join(". ")
+            : undefined,
+          icono: "nota",
+        },
+        {
           nombre: "Regla de cupo",
-          valor: "Respetar el tope del rubro",
+          valor: "Tope del rubro",
           icono: "cupo",
           tono: "ia",
         },
         {
-          nombre: "Regla de asignación",
-          valor: "Verificar al proveedor",
-          icono: "regla",
-          tono: "alerta",
-        },
-        {
           nombre: "Regla de pago",
-          valor: "Exigir el recibido",
-          icono: "nota",
+          valor: "Sin recibido no hay pago",
+          icono: "regla",
           tono: "ia",
         },
       ]}
     >
       <div className="cv-cristal cv-compra">
-        <small>{albergue ? "Contrato" : "Compra"}</small>
+        <small>
+          {albergue ? (
+            <>
+              Contrato{" "}
+              <a href={albergue.enlace} target="_blank" rel="noreferrer">
+                {albergue.id} ↗
+              </a>
+            </>
+          ) : (
+            "Compra"
+          )}
+        </small>
         <strong>
           {albergue ? "Albergue temporal" : "Gasto de emergencia"}
         </strong>
+        {albergue && <b>{albergue.monto}</b>}
         <div className="cv-carga" />
         <small>Datos y reglas aplicables</small>
       </div>
@@ -292,9 +330,8 @@ const controles: Nodo[] = [
   },
   {
     nombre: "Factura duplicada",
-    valor: "Bloqueo",
-    detalle:
-      "Si se presenta la misma factura otra vez, la regla detiene el duplicado.",
+    valor: "Bloquear si se repite",
+    detalle: "Se verifica el CUFE o la combinación de emisor, número y tipo.",
     icono: "nota",
     tono: "bloqueo",
   },
