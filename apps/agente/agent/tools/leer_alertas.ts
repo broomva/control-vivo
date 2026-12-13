@@ -42,8 +42,20 @@ export async function consultarAlertasOperativas(
       enlaceMesa: enlace,
     };
   }
+  if (respuesta.ok) {
+    return {
+      ok: false as const,
+      status: respuesta.status,
+      error: {
+        codigo: "RESPUESTA_VACIA",
+        mensaje: "La lectura de alertas devolvió una respuesta vacía.",
+      },
+      enlaceMesa: enlace,
+    };
+  }
   return {
     ...respuesta,
+    ok: false as const,
     enlaceMesa: enlace,
   };
 }

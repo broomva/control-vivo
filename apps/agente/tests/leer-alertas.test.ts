@@ -310,4 +310,61 @@ describe("leer_alertas y limpiarAlertasParaConversacion", () => {
     expect(desc.claves).toEqual(clavesEmitidas);
     expect(desc.claves).not.toContain("otra");
   });
+
+  test("devuelve ok:false y no intenta sobrescribir estadoAgente cuando GET /api/lecturas/alertas responde 200 con cuerpo vacío o null", async () => {
+    const fetchVacio = (async () =>
+      new Response("null", {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })) as typeof fetch;
+
+    const resultado = await consultarAlertasOperativas(
+      {},
+      { env: ENV_PRUEBA, fetchImpl: fetchVacio },
+    );
+
+    expect(resultado.ok).toBe(false);
+    expect(resultado.status).toBe(200);
+    if (!resultado.ok) {
+      expect(resultado.error?.codigo).toBe("RESPUESTA_VACIA");
+    }
+
+    // Ejecuta la herramienta completa con 200 vacío: si entrara a estadoAgente.update
+    // fuera de sesión eve lanzaría error; al devolver ok:false preserva el estado.
+    const envPrevio = {
+      CONTROL_VIVO_URL: process.env.CONTROL_VIVO_URL,
+      CONTROL_VIVO_AGENTE_TOKEN: process.env.CONTROL_VIVO_AGENTE_TOKEN,
+      CONTROL_VIVO_AGENTE_WORKSPACE: process.env.CONTROL_VIVO_AGENTE_WORKSPACE,
+    };
+    const fetchPrevio = globalThis.fetch;
+    try {
+      Object.assign(process.env, ENV_PRUEBA);
+      globalThis.fetch = fetchVacio;
+      const destinatarioHash = randomBytes(32).toString("hex");
+      const auth = construirAuthWhatsApp({
+        destinatarioHash,
+        ...resolverRolWhatsApp(destinatarioHash, {
+          CONTROL_VIVO_WA_FUNCIONARIOS: `${destinatarioHash}:auditor`,
+        }),
+        workspaceId: randomUUID(),
+      });
+      const resolver = Reflect.get(leerAlertas, Symbol.for("eve.dynamic"));
+      const herramienta = resolver({
+        session: { auth: { current: auth }, schedule: undefined },
+      }) as {
+        execute: (input: {
+          nivel?: "aviso" | "revision" | "bloqueo";
+        }) => Promise<{ ok: boolean; status: number }>;
+      };
+      const salida = await herramienta.execute({});
+      expect(salida.ok).toBe(false);
+      expect(salida.status).toBe(200);
+    } finally {
+      globalThis.fetch = fetchPrevio;
+      for (const [k, v] of Object.entries(envPrevio)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
 });
