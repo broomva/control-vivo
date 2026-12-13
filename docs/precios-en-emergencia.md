@@ -1,17 +1,13 @@
-# Precios en emergencia frente a compra normal (2026-12-12)
-
-Aporte del carril de QA (Jc), 13 dic 2026. Sirve para calibrar la banda de precios de `docs/precios-de-referencia.md` cuando hay una emergencia declarada. Las secciones A a C las genera `scripts/qa/precios_emergencia.py` (entre 15 y 21 minutos; solo datos abiertos de datos.gov.co); la D es una comparación hecha a mano.
-
-Solo agregados. Sin nombres, documentos ni proveedores. Las filas crudas se procesaron en memoria y en una carpeta temporal que se borró al terminar.
+# Precios en compras de emergencia
 
 ## Fuentes y fecha de cada cifra
 
-Todas las cifras se consultaron el **2026-12-12** en la API pública de datos.gov.co (SoQL). Periodo: compras y contratos con fecha desde el **2023-01-01**. Valores en pesos corrientes, sin ajustar por inflación.
+Las tablas A, B y C muestran los agregados de la ejecución documentada del [script de precios](../scripts/qa/precios_emergencia.py). El filtro comienza el 2023-01-01 y no fija fecha final. Los pesos son corrientes. Para repetir la consulta se necesita internet: `python3 scripts/qa/precios_emergencia.py salida.md`. Las fuentes se actualizan y una nueva ejecución puede dar otros resultados. [Registro público de la corrida y de la revisión](https://github.com/broomva/control-vivo/pull/51#issuecomment-7664471910).
 
-- **TVEC - Compras por ítem** (`3hdv-smhz`): precio unitario por ítem de orden de compra de la Tienda Virtual del Estado Colombiano. Fuente de las secciones A.
-- **Tienda Virtual del Estado Colombiano - Consolidado** (`rgxm-mmea`): instrumento de agregación y entidad de cada orden, para separar emergencia de compra normal. Se actualizó hasta octubre de 2026, así que las órdenes más recientes pueden quedar sin instrumento y cuentan como normales.
-- **SECOP II - Contratos Electrónicos** (`jbjy-vk9h`): valor total de cada contrato. Fuente de las secciones B y C.
-- **SECOP II - Proveedores Registrados** (`qmzu-gj57`): fecha de registro de cada proveedor en SECOP II. Fuente de la sección C.
+- [TVEC - Compras por item](https://www.datos.gov.co/d/3hdv-smhz): precio por ítem.
+- [Tienda Virtual del Estado Colombiano - Consolidado](https://www.datos.gov.co/d/rgxm-mmea): instrumento y entidad de cada orden, cuando hay cruce.
+- [SECOP II - Contratos Electrónicos](https://www.datos.gov.co/d/jbjy-vk9h): valor total de cada contrato.
+- [SECOP II - Proveedores Registrados](https://www.datos.gov.co/d/qmzu-gj57): fecha de registro cuando consta en la fuente.
 
 ## Qué cuenta como emergencia
 
@@ -22,30 +18,30 @@ Cualquier emergencia en el país, no solo el sismo, identificada por palabras cl
 
 ## A. Precio unitario en la Tienda Virtual (TVEC)
 
-Ítems aceptados: 2342, de 1501 órdenes; 1430 órdenes tienen instrumento y entidad en el consolidado. Cada familia se separa por la unidad de medida que trae la fuente, porque un precio por caja no se compara con uno por unidad. Solo se muestran las unidades con 5 compras o más. Se descartaron 114 filas con la unidad vacía o rota (por ejemplo «0.55 metros»).
+Ítems aceptados: 2342, de 1501 órdenes; 1430 órdenes tienen instrumento y entidad en el consolidado. Cada familia se separa por la unidad de medida que trae la fuente, porque un precio por caja no se compara con uno por unidad. Solo se muestran las unidades con 5 compras o más. Se descartaron 114 filas con la unidad vacía o rota.
 
 | Familia | Unidad | Grupo | Compras | Mínimo | Mediana | P90 | Máximo |
 |---|---|---|---|---|---|---|---|
-| colchoneta | unidad | emergencia | 0 | — | — | — | — |
+| colchoneta | unidad | emergencia | 0 | s/d | s/d | s/d | s/d |
 | colchoneta | unidad | normal | 693 | 25.000 | 202.215 | 329.465 | 714.964 |
 | kit de aseo | unidad | emergencia | 345 | 31.312 | 37.347 | 52.598 | 69.456 |
 | kit de aseo | unidad | normal | 388 | 2.180 | 25.990 | 37.930 | 260.015 |
-| agua para consumo | caja | emergencia | 0 | — | — | — | — |
+| agua para consumo | caja | emergencia | 0 | s/d | s/d | s/d | s/d |
 | agua para consumo | caja | normal | 342 | 11.011 | 23.040 | 27.200 | 27.200 |
-| agua para consumo | unidad | emergencia | 0 | — | — | — | — |
+| agua para consumo | unidad | emergencia | 0 | s/d | s/d | s/d | s/d |
 | agua para consumo | unidad | normal | 213 | 168 | 23.529 | 68.640 | 900.000 |
-| mercado o kit alimentario | unidad | emergencia | 0 | — | — | — | — |
+| mercado o kit alimentario | unidad | emergencia | 0 | s/d | s/d | s/d | s/d |
 | mercado o kit alimentario | unidad | normal | 48 | 1.750 | 78.806 | 819.784 | 2.514.827 |
-| carpa | unidad | emergencia | 0 | — | — | — | — |
+| carpa | unidad | emergencia | 0 | s/d | s/d | s/d | s/d |
 | carpa | unidad | normal | 311 | 2.890 | 3.513.072 | 14.161.000 | 90.740.741 |
 
 Ojo: cada familia mezcla presentaciones (tamaños de carpa, colchonetas de distinta medida, agua en bolsa, botella o garrafón, mercados de distinto contenido). La mediana sirve como orden de magnitud, no como banda para bloquear. La banda que usa el repo (`docs/precios-de-referencia.md`) es más estricta: acepta solo descripciones exactas.
 
-Hallazgo: en la Tienda Virtual casi no quedan compras marcadas como de emergencia; solo los kits de aseo tienen un grupo de emergencia con tamaño útil. Las entidades compran en emergencia sobre todo por contratación directa en SECOP II, no por la Tienda Virtual (en el sismo, el 95,7 % de los contratos fue directo; ver el Atlas).
+En las familias y unidades que aparecen en la tabla, solo el kit de aseo tiene compras que cumplen el filtro de emergencia.
 
 ## B. Valor total de los contratos en SECOP II
 
-SECOP II no publica el precio unitario: este es el **valor total de cada contrato** cuyo objeto menciona el bien (se excluyen acueducto, plazas o estudios de mercado y carpas para eventos, y los contratos de menos de $100.000). Un contrato puede incluir otros bienes y cantidades muy distintas, así que mide el tamaño del contrato, no el precio.
+La sección B toma de esta fuente el **valor total de cada contrato** cuyo objeto menciona el bien (se excluyen acueducto, plazas o estudios de mercado y carpas para eventos, y los contratos de menos de $100.000). Un contrato puede incluir otros bienes y cantidades muy distintas, así que mide el tamaño del contrato, no el precio.
 
 | Familia | Grupo | Contratos | Mínimo | Mediana | P90 | Máximo |
 |---|---|---|---|---|---|---|
@@ -83,16 +79,6 @@ Son **señales para revisar**, no irregularidades probadas.
 
 Límites: la fecha de registro solo existe para quien está en el conjunto de proveedores registrados. Un mismo proveedor puede aparecer con documentos escritos de forma distinta. No se cruzaron sanciones: el conjunto abierto de multas que se encontró es de SECOP I.
 
-## D. Comparación con las bandas del repo
+## Cómo usar la comparación
 
-Bandas del repo: leídas el 2026-12-12 de `control_vivo.bandas_precio` en ClickHouse, con acceso de solo lectura. Las calcula el repo con TVEC `3hdv-smhz`, solo con descripciones exactas, entre 2023 y 2026. Regla del repo: revisión por encima del p75 + 10 % y bloqueo por encima de 2 veces la mediana.
-
-| Ítem | Banda del repo: mediana · p75 | Revisión desde | Bloqueo desde | Lo que muestra este archivo |
-|---|---|---|---|---|
-| Kit de aseo | 35.541 · 37.347 (617 compras) | por encima de 41.081,7 (el primer precio entero es 41.082) | por encima de 71.082 | En emergencia hay 345 líneas, de **19 órdenes**, con mediana de 37.347, p90 de 52.598 y máximo de 69.456 (corrida del 12 dic). Con el comparador exacto del repo califican 343: **43 (12,5 %) pasan el umbral de revisión y ninguna el de bloqueo** (cálculo de la revisión independiente del equipo en el #51). |
-| Colchoneta 190 cm | 255.378 · 284.900 (206 compras) | 313.391 | 510.757 | No hay compras de emergencia en TVEC. En compra normal (todas las medidas), la mediana es 202.215 y el p90, 329.465. |
-| Agua, mercados y carpas | sin banda | — | — | El repo no tiene banda: esas compras no se revisan por precio. En SECOP II, agua y mercados están entre las familias con más contratos de emergencia; las carpas tienen pocos (sección B). |
-
-Conclusión para el equipo: con la banda actual, ninguna compra de kit de aseo de emergencia de esta muestra se bloquea, y una de cada ocho pide una segunda mirada. La banda no frena lo urgente; solo agrega revisión. Si el equipo quiere menos revisiones en emergencia, una tolerancia mayor (por ejemplo, el p90 de emergencia) es una opción; la decisión es del equipo. Las brechas que más pesan son agua, mercados y carpas, que no tienen banda.
-
-_Secciones A a C generadas por `scripts/qa/precios_emergencia.py` el 13 dic 2026 en 955 s (las A y B coinciden con la corrida del 12 dic)._
+La tabla A compara líneas de compra por unidad y familia. La tabla B compara contratos completos. Ninguna permite concluir por sí sola que una compra tuvo sobrecosto. Para revisar una asignación, Control Vivo exige una descripción comparable a la del artículo de referencia. Las bandas y la regla aplicada se explican en [Precios de referencia](precios-de-referencia.md).

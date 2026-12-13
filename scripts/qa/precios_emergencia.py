@@ -338,8 +338,8 @@ def main(salida):
     L.append("Solo agregados. Sin nombres, documentos ni proveedores. Las filas crudas se procesaron en memoria y en una carpeta temporal que se borró al terminar.\n")
     L.append("## Fuentes y fecha de cada cifra\n")
     L.append(f"Todas las cifras se consultaron el **{HOY}** en la API pública de datos.gov.co (SoQL). Periodo: compras y contratos con fecha desde el **{DESDE}**. Valores en pesos corrientes, sin ajustar por inflación.\n")
-    L.append(f"- **TVEC - Compras por ítem** (`{TVEC_ITEMS}`): precio unitario por ítem de orden de compra de la Tienda Virtual del Estado Colombiano. Fuente de las secciones A.")
-    L.append(f"- **Tienda Virtual del Estado Colombiano - Consolidado** (`{TVEC_ORDENES}`): instrumento de agregación y entidad de cada orden, para separar emergencia de compra normal. Se actualizó hasta octubre de 2026, así que las órdenes más recientes pueden quedar sin instrumento y cuentan como normales.")
+    L.append(f"- **TVEC - Compras por item** (`{TVEC_ITEMS}`): precio unitario por ítem de orden de compra de la Tienda Virtual del Estado Colombiano. Fuente de las secciones A.")
+    L.append(f"- **Tienda Virtual del Estado Colombiano - Consolidado** (`{TVEC_ORDENES}`): instrumento de agregación y entidad de cada orden, para separar emergencia de compra normal.")
     L.append(f"- **SECOP II - Contratos Electrónicos** (`{SECOP_CONTRATOS}`): valor total de cada contrato. Fuente de las secciones B y C.")
     L.append(f"- **SECOP II - Proveedores Registrados** (`{SECOP_PROVEEDORES}`): fecha de registro de cada proveedor en SECOP II. Fuente de la sección C.\n")
     L.append("## Qué cuenta como emergencia\n")
@@ -349,7 +349,7 @@ def main(salida):
     L.append("- Todo lo demás cuenta como **compra normal**. Se buscó por palabras clave, así que es una aproximación.\n")
 
     L.append("## A. Precio unitario en la Tienda Virtual (TVEC)\n")
-    L.append(f"Ítems aceptados: {len(items)}, de {n_ordenes} órdenes; {n_ordenes_info} órdenes tienen instrumento y entidad en el consolidado. Cada familia se separa por la unidad de medida que trae la fuente, porque un precio por caja no se compara con uno por unidad. Solo se muestran las unidades con 5 compras o más. Se descartaron {descartadas_unidad[0]} filas con la unidad vacía o rota (por ejemplo «0.55 metros»).\n")
+    L.append(f"Ítems aceptados: {len(items)}, de {n_ordenes} órdenes; {n_ordenes_info} órdenes tienen instrumento y entidad en el consolidado. Cada familia se separa por la unidad de medida que trae la fuente, porque un precio por caja no se compara con uno por unidad. Solo se muestran las unidades con 5 compras o más. Se descartaron {descartadas_unidad[0]} filas con la unidad vacía o rota.\n")
     L.append("| Familia | Unidad | Grupo | Compras | Mínimo | Mediana | P90 | Máximo |")
     L.append("|---|---|---|---|---|---|---|---|")
     g = defaultdict(list)
@@ -368,7 +368,6 @@ def main(salida):
                 else:
                     L.append(f"| {fam} | {u.lower()} | {grupo} | 0 | — | — | — | — |")
     L.append("\nOjo: cada familia mezcla presentaciones (tamaños de carpa, colchonetas de distinta medida, agua en bolsa, botella o garrafón, mercados de distinto contenido). La mediana sirve como orden de magnitud, no como banda para bloquear. La banda que usa el repo (`docs/precios-de-referencia.md`) es más estricta: acepta solo descripciones exactas.\n")
-    L.append("Hallazgo: en la Tienda Virtual casi no quedan compras marcadas como de emergencia; solo los kits de aseo tienen un grupo de emergencia con tamaño útil. Las entidades compran en emergencia sobre todo por contratación directa en SECOP II, no por la Tienda Virtual (en el sismo, el 95,7 % de los contratos fue directo; ver el Atlas).\n")
 
     L.append("## B. Valor total de los contratos en SECOP II\n")
     L.append("SECOP II no publica el precio unitario: este es el **valor total de cada contrato** cuyo objeto menciona el bien (se excluyen acueducto, plazas o estudios de mercado y carpas para eventos, y los contratos de menos de $100.000). Un contrato puede incluir otros bienes y cantidades muy distintas, así que mide el tamaño del contrato, no el precio.\n")
