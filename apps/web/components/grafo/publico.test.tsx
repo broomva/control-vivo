@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { type Caso, rastreable, red } from "@/lib/grafo/modelo";
+import contratos from "@/public/datos/sismo/contratos.json";
 import { GrafoSecop } from "./publico";
 
 test("la búsqueda ciudadana se limita a expedientes de SECOP con enlaces en COP", async () => {
@@ -20,4 +21,17 @@ test("la búsqueda ciudadana se limita a expedientes de SECOP con enlaces en COP
   const html = renderToStaticMarkup(grafo);
   expect(html).toContain("Seguir el dinero");
   expect(html).not.toContain("Ver mi fondo");
+});
+
+test("el grafo de Vista reserva nombres de personas y descripciones de texto libre", async () => {
+  const { cargarPublicos } = GrafoSecop({ reservaPersonas: true }).props;
+  const casos: Caso[] = await cargarPublicos();
+  const porId = new Map(contratos.map((c) => [c.id, c]));
+  for (const caso of casos) {
+    const contrato = porId.get(caso.id);
+    if (!contrato) throw Error("Falta el contrato del grafo");
+    expect(caso.concepto).toBe(contrato.tipoContrato);
+    expect(caso.senales).toEqual([]);
+    if (contrato.proveedor.tipo !== "juridica") expect(caso.proveedor).toBe("");
+  }
 });

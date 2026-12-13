@@ -142,7 +142,7 @@ export function Contratos({
       )}
       {error && !desde && (
         <button
-          className="mv-accion"
+          className="min-h-11 self-start rounded-full border border-linea px-5 py-2"
           type="button"
           onClick={() => reintentar(intento + 1)}
         >
@@ -168,10 +168,13 @@ export function Contratos({
                   {f.entidad} · {f.municipio}
                 </p>
                 <p className="mt-1 text-xs text-tinta-suave">
-                  {f.firmadoEn} ·{" "}
+                  <time dateTime={f.firmadoEn} className="font-mono">
+                    {f.firmadoEn}
+                  </time>{" "}
+                  ·{" "}
                   {url ? (
                     <a
-                      className="underline underline-offset-2"
+                      className="font-mono underline underline-offset-2"
                       href={url}
                       target="_blank"
                       rel="noreferrer"
@@ -179,7 +182,7 @@ export function Contratos({
                       {f.id} en SECOP ↗
                     </a>
                   ) : (
-                    f.id
+                    <span className="font-mono">{f.id}</span>
                   )}
                 </p>
                 {f.alertas?.length ? (
@@ -197,16 +200,6 @@ export function Contratos({
                     </ul>
                   </details>
                 ) : null}
-                {f.objeto && (
-                  <details className="mt-2 text-sm">
-                    <summary className="min-h-11 cursor-pointer py-3">
-                      Objeto del contrato
-                    </summary>
-                    <p className="mt-2 wrap-anywhere text-tinta-suave">
-                      {f.objeto}
-                    </p>
-                  </details>
-                )}
                 {f.facturas?.length ? (
                   <details className="mt-2 text-sm">
                     <summary className="min-h-11 cursor-pointer py-3">

@@ -320,7 +320,7 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
 
   test("la descarga en OCDS está en el bloque de SECOP, antes de los contratos", () => {
     const enlace = renderToStaticMarkup(createElement(DescargaOcds));
-    expect(enlace).toContain(`href="${ENLACE_OCDS}"`);
+    expect(enlace).toContain(`href="${ENLACE_OCDS}?reserva=personas"`);
     expect(enlace).toContain("download");
     expect(enlace).toContain("Descargar compras en OCDS 1.1 (JSON)");
     const pagina = readFileSync(
@@ -328,7 +328,7 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
       "utf8",
     );
     const posicion = pagina.indexOf("<DescargaOcds />");
-    expect(posicion).toBeGreaterThan(pagina.indexOf("<h1"));
+    expect(posicion).toBeGreaterThan(pagina.indexOf('id="expedientes"'));
     expect(posicion).toBeLessThan(pagina.indexOf("<Contratos"));
   });
 
