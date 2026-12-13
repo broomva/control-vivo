@@ -6,8 +6,9 @@ import { Movimiento } from "./movimiento";
 import type { Resultado } from "./reglas";
 import { Resultados } from "./resultados";
 
-// Activar con la URL del canal verificado cuando esté disponible.
-export const WHATSAPP: string | null = null;
+export const WHATSAPP: string | null =
+  "https://wa.me/12053515343?text=" +
+  encodeURIComponent("Hola, quisiera consultar el gasto de la emergencia");
 
 function Escena({
   id,
@@ -350,15 +351,16 @@ export function Relato({
         <div className="cv-texto">
           <h2>La ronda del agente de IA.</h2>
           <p>
-            Por WhatsApp podrá mostrar datos públicos a la ciudadanía y
-            pendientes a quien aprueba, recibe o coordina. Siempre con la
-            fuente.
+            Por WhatsApp muestra el gasto y su fuente, y los pendientes de quien
+            aprueba, recibe o coordina.
           </p>
         </div>
         <Ronda corte={corte}>
           <Telefono corte={corte} />
           {WHATSAPP ? (
-            <a href={WHATSAPP}>Consultar por WhatsApp ↗</a>
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">
+              Consultar por WhatsApp <span aria-hidden="true">↗</span>
+            </a>
           ) : (
             <small>WhatsApp aún no está disponible</small>
           )}
