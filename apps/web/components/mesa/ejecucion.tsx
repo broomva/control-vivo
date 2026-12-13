@@ -49,7 +49,7 @@ export function Ejecucion({ datos, fuente }: Props) {
             clase="mv-seis"
             titulo="Ejecución documentada"
             fuente={fuente}
-            vista="cobertura"
+            vista={null}
           >
             <div className="mv-grande">{ids.size} contratos</div>
             <p>
@@ -116,7 +116,7 @@ function Ofertas({ fuente, ids }: { fuente: string; ids: Set<string> }) {
       clase="mv-seis"
       titulo="Ofertas por proceso"
       fuente={fuente}
-      vista="cobertura"
+      vista={null}
     >
       <div className="mv-grande">{procesos.length} procesos</div>
       <p>
@@ -173,6 +173,7 @@ function Proyectos({ datos, fuente }: Props) {
   return (
     <Panel
       id="inversion"
+      vista={null}
       titulo="Proyectos de inversión"
       fuente={`DNP · ${fuente}`}
     >

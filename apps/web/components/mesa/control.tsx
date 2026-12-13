@@ -32,7 +32,7 @@ function Cobertura({ fuente }: { fuente: string }) {
       clase="mv-cinco"
       titulo="Alcance de la simulación"
       fuente={fuente}
-      vista="cobertura"
+      vista={null}
     >
       <div className="mv-grande">{formatearPorcentaje(porcentaje)}</div>
       <p>
@@ -97,7 +97,7 @@ function Reglas({ reglas, fuente }: { reglas: Resultado[]; fuente: string }) {
       clase="mv-siete"
       titulo="Reglas de Control Vivo"
       fuente={fuente}
-      vista="cobertura"
+      vista={null}
     >
       <p>{ROTULO_REGLAS}. Cada señal requiere verificación.</p>
       {reglas.map((r) => (
@@ -151,7 +151,7 @@ function Semanas({ fuente }: { fuente: string }) {
       id="semanas"
       titulo="Decisiones simuladas por semana de firma"
       fuente={fuente}
-      vista="cobertura"
+      vista={null}
     >
       <div className="mv-claves">
         {estados.map(([k, label, color]) => (

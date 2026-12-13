@@ -16,8 +16,9 @@ export default async function EspinaPagina() {
             Espina de eventos
           </h1>
           <span className="text-[14px] text-tinta-suave">
-            Cada acción confirmada o bloqueada deja un evento encadenado por
-            hash. Ninguna fila se edita ni se borra.
+            Cada acción confirmada o bloqueada queda en un registro encadenado.
+            Los números de evento se comparten entre espacios, por eso puede
+            haber saltos.
           </span>
         </div>
         <Refrescar leidoEn={leidoEn} />
@@ -39,9 +40,9 @@ export default async function EspinaPagina() {
       {espina.eventos.length === 0 ? (
         <p className="text-tinta-suave">Aún no hay eventos.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[14px]">
-            <thead className="text-[12px] uppercase tracking-wide text-tinta-suave">
+        <div className="min-w-0 overflow-x-auto">
+          <table className="w-full border-collapse text-left text-[14px] max-lg:block">
+            <thead className="text-[12px] uppercase tracking-wide text-tinta-suave max-lg:sr-only">
               <tr className="border-b border-linea">
                 <th className="py-2 pr-4 font-semibold">#</th>
                 <th className="py-2 pr-4 font-semibold">Hora</th>
@@ -52,26 +53,36 @@ export default async function EspinaPagina() {
                 <th className="py-2 font-semibold">Hash</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-lg:block">
               {espina.eventos.map((evento) => (
-                <tr key={evento.id} className="border-b border-linea">
-                  <td className="cifra py-2 pr-4 text-tinta-suave">
+                <tr
+                  key={evento.id}
+                  className="border-b border-linea max-lg:grid max-lg:grid-cols-[auto_minmax(0,1fr)_auto] max-lg:items-center max-lg:gap-x-3 max-lg:gap-y-2 max-lg:py-4"
+                >
+                  <td className="cifra text-tinta-suave max-lg:col-start-1 max-lg:row-start-1 lg:py-2 lg:pr-4">
+                    <span aria-hidden="true" className="lg:hidden">
+                      #
+                    </span>
                     {evento.seq}
                   </td>
-                  <td className="py-2 pr-4 whitespace-nowrap">
+                  <td className="whitespace-nowrap max-lg:col-span-2 max-lg:row-start-3 max-lg:text-xs max-lg:text-tinta-suave lg:py-2 lg:pr-4">
                     {formatearFecha(evento.creadoEn)}
                   </td>
-                  <td className="py-2 pr-4 font-mono text-[13px]">
+                  <td className="font-mono text-[13px] max-lg:col-span-3 max-lg:row-start-2 max-lg:wrap-anywhere lg:py-2 lg:pr-4">
                     {evento.actionId}
                   </td>
-                  <td className="py-2 pr-4 font-mono text-[13px]">
+                  <td className="font-mono text-[13px] max-lg:col-span-3 max-lg:row-start-4 max-lg:wrap-anywhere max-lg:text-xs max-lg:text-tinta-suave lg:py-2 lg:pr-4">
+                    <span className="lg:hidden">Autor · </span>
                     {evento.usuarioId}
                   </td>
-                  <td className="py-2 pr-4">{evento.rol}</td>
-                  <td className="py-2 pr-4">
+                  <td className="max-lg:col-start-2 max-lg:row-start-1 max-lg:font-medium max-lg:wrap-anywhere lg:py-2 lg:pr-4">
+                    {evento.rol}
+                  </td>
+                  <td className="max-lg:col-start-3 max-lg:row-start-1 max-lg:justify-self-end lg:py-2 lg:pr-4">
                     <InsigniaDecision decision={evento.decision} />
                   </td>
-                  <td className="py-2 font-mono text-[12px] text-tinta-tenue">
+                  <td className="font-mono text-xs text-tinta-suave max-lg:col-start-3 max-lg:row-start-3 max-lg:justify-self-end lg:py-2">
+                    <span className="lg:hidden">Hash </span>
                     {evento.hash.slice(0, 12)}…
                   </td>
                 </tr>

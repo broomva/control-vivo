@@ -282,6 +282,44 @@ test("el año del censo proviene del nombre de la fuente y se omite el intermedi
   expect(html).toContain("«Sin dato» indica que faltan datos.");
 });
 
+test("Cobertura explica si no puede ubicar la capa y conserva el selector", () => {
+  const ver = (municipio?: string) =>
+    renderToStaticMarkup(
+      <Emergencia
+        detalle={{
+          actores: [],
+          proveedores: [],
+          compromisos: [],
+          facturas: [],
+          alertas: [],
+          asignaciones: municipio
+            ? [
+                {
+                  asignacionId: "asignacion",
+                  actorId: "actor",
+                  rubroId: "rubro",
+                  proveedorId: "proveedor",
+                  municipio,
+                  concepto: "Compra",
+                  montoCop: "1",
+                  pagadoCop: "0",
+                },
+              ]
+            : [],
+          necesidades: [],
+        }}
+      />,
+    );
+  const sinPuntos = ver("Sin ubicación");
+  expect(sinPuntos).toContain("Sin coordenadas verificables");
+  expect(sinPuntos).toContain('aria-label="Municipio"');
+  expect(sinPuntos).not.toContain("<svg");
+  expect(ver()).toContain("Sin registros para ubicar");
+  const conPuntos = ver("Medellín");
+  expect(conPuntos).toContain("<circle");
+  expect(conPuntos).not.toContain("Sin coordenadas verificables");
+});
+
 test("solo varios actores sugieren duplicación, el exceso se indica por separado", () => {
   for (const variosActores of [false, true])
     for (const sobrecobertura of [false, true]) {
