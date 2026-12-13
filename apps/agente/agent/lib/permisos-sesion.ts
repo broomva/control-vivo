@@ -1,17 +1,19 @@
 /**
- * Control de acceso por sesión aplicado en código (fail-closed, nunca solo en
- * instrucciones).
+ * Control de acceso por sesión aplicado en código (fail-closed, nunca desde
+ * texto del usuario ni argumentos del modelo).
  *
+ * - `whatsapp_publico`: únicamente las 5 herramientas de lectura pública
+ *   (`consultar_resumen_publico`, `consultar_contratos_publicos`,
+ *   `consultar_proveedores_publicos`, `consultar_municipios_publicos`,
+ *   `consultar_reglas_publicas`). Cero herramientas del espacio de trabajo.
+ * - `whatsapp_funcionario`: herramientas públicas + herramientas de lectura y
+ *   simulación del espacio de trabajo (`leer_tablero`, `leer_alertas`,
+ *   `leer_pendientes`, `leer_proveedores`, `leer_acciones`, `simular_accion`).
+ *   `confirmar_accion` queda deshabilitada en código en WhatsApp.
  * - `interno`: rondas programadas (`schedule !== undefined`) o sesiones
- *   interactivas autenticadas del canal interno de `eve` (autenticador no
- *   WhatsApp presente).
- * - `whatsapp_publico`: cero herramientas del espacio de trabajo (WhatsApp
- *   opera además fuera del bucle conversacional mediante `clasificador.ts` +
- *   `POST /api/agente/envio`).
- * - `whatsapp_funcionario`: solo lectura/simulación; `confirmar_accion`
- *   deshabilitada en código.
- * - `denegado`: falla cerrado (cero herramientas) cuando falta autenticación
- *   y no hay ejecución programada.
+ *   internas autenticadas de `eve`: todas las herramientas.
+ * - `denegado`: falla cerrado (cero herramientas, cero pasos) sin autenticador
+ *   válido ni ejecución programada.
  */
 
 export type AlcanceSesion =
@@ -20,18 +22,34 @@ export type AlcanceSesion =
   | "whatsapp_funcionario"
   | "denegado";
 
+export const HERRAMIENTAS_PUBLICAS = [
+  "consultar_resumen_publico",
+  "consultar_contratos_publicos",
+  "consultar_proveedores_publicos",
+  "consultar_municipios_publicos",
+  "consultar_reglas_publicas",
+] as const;
+
+export const HERRAMIENTAS_FUNCIONARIO = [
+  "leer_tablero",
+  "leer_alertas",
+  "leer_pendientes",
+  "leer_proveedores",
+  "leer_acciones",
+  "simular_accion",
+] as const;
+
 export type NombreHerramientaAgente =
-  | "leer_tablero"
-  | "leer_alertas"
-  | "leer_pendientes"
-  | "leer_proveedores"
-  | "leer_acciones"
-  | "simular_accion"
+  | (typeof HERRAMIENTAS_PUBLICAS)[number]
+  | (typeof HERRAMIENTAS_FUNCIONARIO)[number]
   | "confirmar_accion";
+
+const SET_PUBLICAS = new Set<string>(HERRAMIENTAS_PUBLICAS);
 
 export interface AuthActualMinima {
   readonly authenticator?: string;
   readonly principalType?: string;
+  readonly principalId?: string;
   readonly attributes?: Readonly<Record<string, unknown>>;
 }
 
@@ -41,6 +59,12 @@ export function resolverAlcanceSesion(
 ): AlcanceSesion {
   const attrs = authCurrent?.attributes;
   if (attrs?.channel === "whatsapp") {
+    if (
+      authCurrent?.authenticator !== "kapso-whatsapp" &&
+      authCurrent?.authenticator !== "whatsapp-kapso"
+    ) {
+      return "denegado";
+    }
     if (attrs.waScope === "funcionario") {
       return "whatsapp_funcionario";
     }
@@ -69,12 +93,22 @@ export function resolverRolEnSesion(
   return typeof rol === "string" && rol.trim() !== "" ? rol.trim() : "publico";
 }
 
+export function resolverWorkspaceIdEnSesion(
+  authCurrent: AuthActualMinima | null | undefined,
+): string | undefined {
+  const ws = authCurrent?.attributes?.workspaceId;
+  return typeof ws === "string" && ws.trim() !== "" ? ws.trim() : undefined;
+}
+
 export function herramientaPermitidaParaAlcance(
   herramienta: NombreHerramientaAgente,
   alcance: AlcanceSesion,
 ): boolean {
-  if (alcance === "denegado" || alcance === "whatsapp_publico") {
+  if (alcance === "denegado") {
     return false;
+  }
+  if (alcance === "whatsapp_publico") {
+    return SET_PUBLICAS.has(herramienta);
   }
   if (alcance === "whatsapp_funcionario") {
     return herramienta !== "confirmar_accion";
@@ -86,16 +120,32 @@ export function construirAuthWhatsApp(params: {
   destinatarioHash: string;
   alcance: "publico" | "funcionario";
   rol: string;
+  workspaceId: string;
 }) {
+  const hash = params.destinatarioHash.toLowerCase();
   return {
-    authenticator: "whatsapp-kapso",
-    principalId: params.destinatarioHash.toLowerCase(),
-    principalType: params.alcance === "funcionario" ? "official" : "public",
+    principalType: "user",
+    authenticator: "kapso-whatsapp",
+    principalId: hash,
     attributes: {
       channel: "whatsapp",
       waScope: params.alcance,
       waRol: params.rol,
-      recipientHash: params.destinatarioHash.toLowerCase(),
+      workspaceId: params.workspaceId,
+      recipientHash: hash,
     },
   } as const;
+}
+
+/**
+ * Clave de sesión durable de `eve` particionada por hash, alcance y rol:
+ * si un teléfono se retira de `CONTROL_VIVO_WA_FUNCIONARIOS` (degradación a
+ * `publico`), jamás reanuda su sesión anterior de funcionario ni ve su historial.
+ */
+export function construirClaveSesionWhatsApp(params: {
+  destinatarioHash: string;
+  alcance: "publico" | "funcionario";
+  rol: string;
+}): string {
+  return `${params.destinatarioHash.toLowerCase()}:${params.alcance}:${params.rol.trim().toLowerCase()}`;
 }

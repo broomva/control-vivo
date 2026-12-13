@@ -4,6 +4,8 @@
  * carácter escrito por un modelo ni por una persona llega al cuerpo.
  */
 export const LITERALES = {
+  respaldo_seguro:
+    "No pude verificar la respuesta. Puede consultar la información en Control Vivo.",
   // Comunes
   separador: ": ",
   coma: ", ",

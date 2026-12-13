@@ -190,6 +190,27 @@ describe("simulación, llave única generada en código y anti-replay (hallazgos
     );
   });
 
+  test("simular en WhatsApp no guarda autorización ni emite llave", async () => {
+    const sim = await ejecutarSimulacion({
+      actionId: "agente.nota",
+      payload: {},
+      estado: crearEstadoInicial(),
+      soloLectura: true,
+      actualizarEstado: () => {
+        throw new Error("escritura de estado");
+      },
+      http: {
+        env: ENV_CON_TOKEN,
+        fetchImpl: crearFetchSimulado(() =>
+          Response.json({ ok: true, decision: "permitido", alertas: [] }),
+        ),
+      },
+    });
+    expect(sim.ok).toBe(true);
+    expect(sim.listoParaConfirmar).toBe(false);
+    expect(sim.llaveConfirmacion).toBeNull();
+  });
+
   test("confirma una sola vez, rechaza payload alterado, rechaza replay tras commit y admite reintento solo en error transitorio", async () => {
     let estado: EstadoSesionAgente = crearEstadoInicial();
     const actualizar = (fn: (s: EstadoSesionAgente) => EstadoSesionAgente) => {
