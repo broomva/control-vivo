@@ -7,12 +7,24 @@
  *
  * Variables: BETTER_AUTH_SECRET y BETTER_AUTH_URL.
  */
+import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { phoneNumber } from "better-auth/plugins";
 import type { Pool } from "pg";
+import {
+  enviarCodigo,
+  googleConfigurado,
+  nuevoCiudadano,
+} from "./acceso-proveedores";
+import { normalizarTelefono } from "./acceso-telefono";
 import { obtenerPoolAuth } from "./db";
 
+import { WORKSPACE_CIUDADANO } from "./workspace";
+
 export interface OpcionesAuth {
+  enviarOTP?: (datos: { phoneNumber: string; code: string }) => Promise<void>;
   pool?: Pool;
   /** Falso en pruebas: el límite de intentos usa la IP y no hay IP. */
   limitarIntentos?: boolean;
@@ -22,10 +34,42 @@ export interface OpcionesAuth {
 export const MAXIMO_INTENTOS_POR_MINUTO = 5;
 
 export function crearAuth(opciones: OpcionesAuth = {}) {
+  const pool = opciones.pool ?? obtenerPoolAuth();
+  const google = googleConfigurado();
   return betterAuth({
     appName: "Control Vivo",
-    database: opciones.pool ?? obtenerPoolAuth(),
+    database: pool,
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/phone-number/send-otp") return;
+        const telefono = ctx.body?.phoneNumber;
+        if (
+          typeof telefono !== "string" ||
+          normalizarTelefono(telefono) !== telefono
+        )
+          return;
+        // Reservar antes de que el complemento reemplace el código todavía válido.
+        const id =
+          "wa-espera-" + createHash("sha256").update(telefono).digest("hex");
+        const reserva = await pool.query(
+          `insert into auth_verification (id, identifier, value, "expiresAt")
+           values ($1, $1, 'espera', now() + interval '60 seconds')
+           on conflict (id) do update set "expiresAt" = excluded."expiresAt", "updatedAt" = now()
+           where auth_verification."expiresAt" <= now()
+           returning id`,
+          [id],
+        );
+        if (!reserva.rowCount)
+          throw new APIError("TOO_MANY_REQUESTS", {
+            message: "Espera un minuto para pedir otro código.",
+          });
+      }),
+    },
     emailAndPassword: { enabled: true, disableSignUp: true },
+    socialProviders: google ? { google } : {},
+    databaseHooks: {
+      user: { create: { before: async (user) => nuevoCiudadano(user) } },
+    },
     rateLimit: {
       enabled: opciones.limitarIntentos ?? process.env.NODE_ENV !== "test",
       storage: "database",
@@ -33,20 +77,47 @@ export function crearAuth(opciones: OpcionesAuth = {}) {
       window: 60,
       max: 30,
       customRules: {
+        "/phone-number/send-otp": { window: 60, max: 3 },
         "/sign-in/email": { window: 60, max: MAXIMO_INTENTOS_POR_MINUTO },
       },
     },
     user: {
       modelName: "auth_user",
       additionalFields: {
-        rol: { type: "string", required: true, input: false },
-        workspaceId: { type: "string", required: true, input: false },
+        rol: {
+          type: "string",
+          required: true,
+          input: false,
+          defaultValue: "ciudadano",
+        },
+        workspaceId: {
+          type: "string",
+          required: true,
+          input: false,
+          defaultValue: WORKSPACE_CIUDADANO,
+        },
       },
     },
     session: { modelName: "auth_session", expiresIn: 60 * 60 * 12 },
-    account: { modelName: "auth_account" },
+    account: {
+      modelName: "auth_account",
+      accountLinking: { enabled: true, trustedProviders: ["google"] },
+    },
     verification: { modelName: "auth_verification" },
-    plugins: [nextCookies()],
+    plugins: [
+      phoneNumber({
+        sendOTP: opciones.enviarOTP ?? ((datos) => enviarCodigo(datos)),
+        phoneNumberValidator: (n) => normalizarTelefono(n) === n,
+        signUpOnVerification: {
+          getTempEmail: (n) => n.slice(1) + "@telefono.invalid",
+          getTempName: () => "Ciudadano",
+        },
+        otpLength: 6,
+        expiresIn: 300,
+        allowedAttempts: 3,
+      }),
+      nextCookies(),
+    ],
   });
 }
 

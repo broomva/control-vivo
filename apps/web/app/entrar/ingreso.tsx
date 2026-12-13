@@ -1,7 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
+import {
+  AVISO_WHATSAPP,
+  ERROR_ENVIO,
+  normalizarTelefono,
+} from "@/lib/acceso-telefono";
 import { authCliente } from "@/lib/auth-cliente";
 import { mensajeDeIngreso } from "@/lib/errores-acceso";
 
@@ -11,7 +15,6 @@ export const BOTON =
   "inline-flex h-11 w-full items-center justify-center rounded-full px-5 text-[14px] font-semibold active:scale-[0.97] disabled:opacity-50";
 
 export function IngresoConCorreo() {
-  const router = useRouter();
   const idCorreo = useId();
   const idClave = useId();
   const idError = useId();
@@ -32,8 +35,7 @@ export function IngresoConCorreo() {
         setError(mensajeDeIngreso(fallo));
         return;
       }
-      router.push("/mesa");
-      router.refresh();
+      window.location.assign("/entrar");
     } catch {
       setError(mensajeDeIngreso(null));
     } finally {
@@ -88,5 +90,166 @@ export function IngresoConCorreo() {
         {enviando ? "Entrando…" : "Entrar a la Mesa"}
       </button>
     </form>
+  );
+}
+
+export function IngresoSocial({
+  google,
+  whatsapp,
+}: {
+  google: boolean;
+  whatsapp: boolean;
+}) {
+  const idErrorWhatsApp = useId();
+  const [errorGoogle, avisarGoogle] = useState("");
+  const [telefono, cambiar] = useState("");
+  const [codigo, escribir] = useState("");
+  const [destino, enviado] = useState("");
+  const [error, avisar] = useState("");
+  const [ocupado, esperar] = useState(false);
+  const contacto = normalizarTelefono(
+    process.env.NEXT_PUBLIC_CONTROL_VIVO_WA_NUMERO ?? "",
+  );
+  async function continuar(e: FormEvent) {
+    e.preventDefault();
+    const numero = normalizarTelefono(telefono);
+    if (!numero) {
+      avisar("Escribe un número de teléfono válido.");
+      return;
+    }
+    esperar(true);
+    avisar("");
+    try {
+      if (destino) {
+        const res = await authCliente.phoneNumber.verify({
+          phoneNumber: destino,
+          code: codigo,
+        });
+        if (res.error)
+          avisar(
+            "No se pudo verificar el código. Revisa los seis dígitos o solicita otro código.",
+          );
+        else window.location.assign("/entrar?ingreso=1");
+      } else {
+        const res = await authCliente.phoneNumber.sendOtp({
+          phoneNumber: numero,
+        });
+        if (res.error)
+          avisar(
+            res.error.status === 429
+              ? "Espera un minuto para pedir otro código."
+              : res.error.code === "ENVIO_WHATSAPP"
+                ? AVISO_WHATSAPP
+                : ERROR_ENVIO,
+          );
+        else enviado(numero);
+      }
+    } catch {
+      avisar(destino ? "No se pudo verificar el código." : ERROR_ENVIO);
+    } finally {
+      esperar(false);
+    }
+  }
+  return (
+    <>
+      {whatsapp && (
+        <section
+          aria-labelledby="titulo-whatsapp"
+          className="flex flex-col gap-4 rounded-hoja border border-linea bg-superficie p-5"
+        >
+          <h2 id="titulo-whatsapp" className="font-semibold">
+            Entrar con WhatsApp
+          </h2>
+          <form onSubmit={continuar} className="flex flex-col gap-4">
+            <label>
+              Teléfono
+              <input
+                type="tel"
+                aria-describedby={
+                  error && !destino ? idErrorWhatsApp : undefined
+                }
+                autoComplete="tel"
+                required
+                className={CAMPO}
+                value={telefono}
+                disabled={Boolean(destino) || ocupado}
+                onChange={(e) => cambiar(e.target.value)}
+              />
+            </label>
+            {destino && (
+              <label>
+                Código de seis dígitos
+                <input
+                  className={CAMPO}
+                  aria-describedby={error ? idErrorWhatsApp : undefined}
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  required
+                  value={codigo}
+                  onChange={(e) => escribir(e.target.value)}
+                />
+              </label>
+            )}
+            {error && (
+              <p id={idErrorWhatsApp} role="alert">
+                {error}
+              </p>
+            )}
+            {error === AVISO_WHATSAPP && contacto && (
+              <a
+                className="underline"
+                href={`https://wa.me/${contacto.slice(1)}?text=ENTRAR`}
+              >
+                Escribir ENTRAR por WhatsApp
+              </a>
+            )}
+            <button
+              type="submit"
+              className={`${BOTON} bg-tinta text-fondo`}
+              disabled={ocupado}
+            >
+              {destino ? "Verificar código" : "Recibir código"}
+            </button>
+            {destino && (
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() => {
+                  enviado("");
+                  escribir("");
+                  avisar("");
+                }}
+              >
+                Cambiar número
+              </button>
+            )}
+          </form>
+        </section>
+      )}
+      {google && (
+        <section>
+          <button
+            type="button"
+            className={`${BOTON} border border-linea`}
+            onClick={async () => {
+              avisarGoogle("");
+              try {
+                const res = await authCliente.signIn.social({
+                  provider: "google",
+                  callbackURL: "/entrar?ingreso=1",
+                });
+                if (res.error) avisarGoogle("No se pudo entrar con Google.");
+              } catch {
+                avisarGoogle("No se pudo entrar con Google.");
+              }
+            }}
+          >
+            Entrar con Google
+          </button>
+          {errorGoogle && <p role="alert">{errorGoogle}</p>}
+        </section>
+      )}
+    </>
   );
 }
