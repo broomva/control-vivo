@@ -1,8 +1,10 @@
 import { Ciudadana } from "@/components/atlas/ciudadana";
+import { FrescuraCorte } from "@/components/frescura-corte";
 import { GrafoSecop } from "@/components/grafo/publico";
 import { fuenteCorte, nombresPublicos } from "@/components/mesa/corte";
 import { recorrido } from "@/components/mesa/recorrido";
 import { instantanea } from "@/lib/atlas/instantanea";
+import { leerUltimaSincronizacionPublica } from "@/lib/corte";
 import { Contratos } from "./contratos";
 import { paginaContratos } from "./pagina";
 import { DescargaOcds } from "./vista";
@@ -27,14 +29,22 @@ export async function VistaSecop({
 } = {}) {
   const { q, entidad } = (await searchParams) ?? {};
   const consulta = (Array.isArray(q) ? q[0] : q)?.trim() ?? "";
-  const corte = await instantanea();
+  const [corte, sincronizacion] = await Promise.all([
+    instantanea(),
+    leerUltimaSincronizacionPublica(),
+  ]);
   if (!corte)
     return <Ciudadana>El corte de SECOP aún no está disponible.</Ciudadana>;
   const datos = nombresPublicos(corte);
   const cabecera = (
     <header className="mv-cabecera">
       <div>
-        <p>{fuenteCorte(datos)}</p>
+        <p>
+          <FrescuraCorte
+            sincronizadoEn={sincronizacion?.terminadoEn}
+            respaldo={fuenteCorte(datos)}
+          />
+        </p>
         <h1>Contratos publicados en SECOP</h1>
         <p className="mv-intro">
           Consulta quién contrató, con quién y cuánto se ha pagado. La búsqueda
