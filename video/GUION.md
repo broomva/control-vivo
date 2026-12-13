@@ -1,4 +1,6 @@
-# Control Vivo · Guion de grabación
+# Control Vivo · Guion ejecutable del corte 2
+
+El render actual usa esta tabla. Para el corte 3, consultar el [storyboard](STORYBOARD.md), la [locución prevista](locucion.txt) y las [notas de producción](PRODUCCION.md). La composición del corte 3 se ajustará después de las capturas. Cada render genera su propia hoja de voz en la carpeta de salida.
 
 Corte de 01:29 a 24 fps, 1920 × 1080. El recorrido empieza con una pregunta ciudadana. Después seguimos los kits escolares y una factura repetida en el escenario de demostración. Cada cambio de plano deja tiempo para leer el resultado.
 
@@ -41,7 +43,7 @@ Solo en esa ventana, usar https://control-vivo.vercel.app. Para la Mesa, solicit
 | --- | --- | --- |
 | contratos.png | 00:05–00:11 | /atlas?vista=flujo en modo observado, con la fuente, el corte, el valor contratado y el pagado. |
 | territorio.png | 00:11–00:16 | /atlas?vista=territorio con mapa y sedes. |
-| privacidad.png | 00:16–00:26 | Atlas ciudadano con una fila «Persona natural» y el pago. Evitar las señales específicas de proveedores hasta validar la corrección. |
+| privacidad.png | 00:16–00:26 | Atlas ciudadano con una fila «Persona natural» y el pago. Si se muestra una señal, conservar su fuente y la fecha del registro cuando exista. |
 | cupo.png | 00:26–00:41 | Educación antes del retiro. Incluir también cupo-0031.png tras el retiro y cupo-0036.png con el rubro congelado. |
 | rescate.png | 00:41–00:49 | Traslado de Reserva a Educación y rescate-0045.png con el transporte permitido. |
 | simular.png | 00:49–00:57 | /mesa/acciones, Registrar factura. Incluir simular-0053.png con el resultado de Simular. |
