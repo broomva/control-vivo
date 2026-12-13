@@ -87,11 +87,14 @@ Vercel. Do not add an ORM, a second database driver or a state library without a
 - Fictional seed records (invented buyers, suppliers and transactions) are for internal
   tests only. Never use real names in these records. Keep them out of public routes,
   agent answers and downloads.
-- Keep existing test fixtures. Do not add new fixtures or demo data. Never label a
-  public page or its content "demo".
+- Use real records from SECOP II on datos.gov.co (`scripts/datos/fuentes.ts`), Croma,
+  PostgreSQL and ClickHouse. Cached records are valid. Keep existing test fixtures.
+  Do not add new fixtures or demo data. Never use the label "demo" anywhere in the product.
 - Preserve the source spelling of public buyer and supplier names through `partePublica`,
-  including natural persons. Keep personal document fields and stored budget codes off
-  public surfaces. Describe record signals as facts, never accusations.
+  including natural persons. Exclude document numbers used as names. `nombrePublicable`
+  rejects names containing only digits after removing spaces, periods and hyphens.
+  Keep document fields and stored budget codes off public surfaces. Describe record
+  signals as facts, never accusations.
 - No number appears in the interface or the README unless the running system computed it.
 
 ## Safe autonomy
