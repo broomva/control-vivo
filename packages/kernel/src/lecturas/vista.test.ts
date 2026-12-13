@@ -498,7 +498,7 @@ describe("leerVistaPublica", () => {
   });
 
   test("la clave pública de un rubro sale de su nombre y vuelve al mismo rubro", async () => {
-    // Cada clave es el slug de su nombre y los 8 primeros caracteres del
+    // Cada clave es el slug de su nombre y los 32 primeros caracteres del
     // SHA-256 de su id: depende solo de su fila. Las dos «Agua» comparten
     // slug y se distinguen por la huella.
     for (const [nombre, slug] of [
@@ -507,7 +507,7 @@ describe("leerVistaPublica", () => {
       ["alojamiento", "alojamiento-temporal"],
     ] as const) {
       const h = createHash("sha256").update(rubroIds[nombre]).digest("hex");
-      expect(claves[nombre]).toBe(`${slug}-${h.slice(0, 8)}`);
+      expect(claves[nombre]).toBe(`${slug}-${h.slice(0, 32)}`);
     }
     expect(new Set(Object.values(claves)).size).toBe(3);
     for (const [nombre, clave] of Object.entries(claves)) {
@@ -551,7 +551,7 @@ describe("leerVistaPublica", () => {
   });
 
   test("la clave se resuelve solo por la huella: el slug es decoración", async () => {
-    const h = claves.agua.slice(-8);
+    const h = claves.agua.slice(-32);
     // Otro slug, o ninguno, con la misma huella: el mismo rubro.
     for (const clave of [`otro-nombre-${h}`, `-${h}`, `x-${h.toUpperCase()}`]) {
       expect((await leer({ rubro: clave })).filtro.rubro?.rubroId).toBe(
@@ -562,7 +562,9 @@ describe("leerVistaPublica", () => {
     for (const clave of [
       "agua-y-saneamiento-00000000",
       "agua-y-saneamiento",
-      `agua-y-saneamiento-${h.slice(0, 7)}`,
+      `agua-y-saneamiento-${h.slice(0, 8)}`,
+      `agua-y-saneamiento-${h.slice(0, 31)}`,
+      `agua-y-saneamiento-${h}0`,
     ]) {
       const v = await leer({ rubro: clave });
       expect([clave, v.filtro.rubro, v.filtro.ignorados]).toEqual([
@@ -590,7 +592,7 @@ describe("leerVistaPublica", () => {
     const vista = async (filtro = {}) =>
       (await leerVistaPublica(espacio, filtro)) as VistaPublica;
     const [enlace] = (await vista()).opciones.rubros.map((r) => r.clave);
-    expect(enlace).toMatch(/^agua-y-saneamiento-[0-9a-f]{8}$/);
+    expect(enlace).toMatch(/^agua-y-saneamiento-[0-9a-f]{32}$/);
     // El caso del revisor: otra línea cuyo nombre da el mismo slug, con un id
     // que ordena antes. Y otra sin una letra ni un número.
     await conTransaccion(async (tx) => {
@@ -612,7 +614,7 @@ describe("leerVistaPublica", () => {
       "Rubro sin nombre",
     ]);
     const sinNombre = opciones.find((r) => r.nombre === "Rubro sin nombre");
-    expect(sinNombre?.clave).toMatch(/^sin-nombre-[0-9a-f]{8}$/);
+    expect(sinNombre?.clave).toMatch(/^sin-nombre-[0-9a-f]{32}$/);
     expect(await elegido(sinNombre?.clave ?? "")).toBe(
       "00000000-0000-4000-8000-000000000002",
     );
@@ -629,39 +631,83 @@ describe("leerVistaPublica", () => {
     const nueva = (await vista()).opciones.rubros.find(
       (r) => r.nombre === "Saneamiento básico",
     )?.clave;
-    expect(nueva).toBe(`saneamiento-basico-${enlace.slice(-8)}`);
+    expect(nueva).toBe(`saneamiento-basico-${enlace.slice(-32)}`);
     expect(JSON.stringify(await vista({ rubro: enlace }))).not.toMatch(
       /CC5544332211|TI 11223344|NIT 900111222/,
     );
   });
 
-  test("clavesDeRubros: dos huellas con los mismos 8 caracteres se alargan las dos, y solo ellas", () => {
-    // Huella forzada: «a» y «b» comparten 8 caracteres y difieren en el 12.
-    const huellas: Record<string, string> = {
-      a: `12345678aaaa${"0".repeat(52)}`,
-      b: `12345678bbbb${"0".repeat(52)}`,
-      c: `abcdef01${"0".repeat(56)}`,
-    };
-    const huella = (id: string) => huellas[id];
+  test("un enlace emitido sigue eligiendo su rubro cuando llega otro cuya huella real empieza igual", async () => {
+    // Dos UUID cuyos SHA-256 reales comparten los 8 primeros caracteres
+    // (da62806f), hallados por búsqueda de cumpleaños sobre
+    // crypto.randomUUID() (27 320 intentos). Es el caso del revisor: con una
+    // clave de prefijo variable, el segundo rubro alargaba la del primero.
+    const primero = "48fbbcc4-b803-4c86-b868-8a2ee28fb28a";
+    const segundo = "6d78983d-bcf5-48be-981c-61cf5cb88791";
+    const sha = (id: string) => createHash("sha256").update(id).digest("hex");
+    expect([sha(primero).slice(0, 8), sha(segundo).slice(0, 8)]).toEqual([
+      "da62806f",
+      "da62806f",
+    ]);
+    const espacio = await base.crearWorkspace("Fondo de las huellas");
+    const insertar = (id: string, codigo: string, nombre: string) =>
+      conTransaccion(async (tx) => {
+        await tx.query(
+          `insert into rubros (workspace_id, id, codigo, nombre, frente, urgencia, tope_bps, piso_bps)
+           values ($1, $2, $3, $4, 'Atención', 1, 0, 0)`,
+          [espacio, id, codigo, nombre],
+        );
+        return { confirmar: true, valor: undefined };
+      });
+    const vista = async (filtro = {}) =>
+      (await leerVistaPublica(espacio, filtro)) as VistaPublica;
+    await insertar(primero, "C1", "Canal norte");
+    const [enlace] = (await vista()).opciones.rubros.map((r) => r.clave);
+    expect((await vista({ rubro: enlace })).filtro.rubro?.rubroId).toBe(
+      primero,
+    );
+    await insertar(segundo, "C2", "Canal sur");
+    // El mismo enlace, después: el mismo rubro, sin aviso. Y la clave
+    // publicada del primero no cambió.
+    const despues = await vista({ rubro: enlace });
+    expect([despues.filtro.rubro?.rubroId, despues.filtro.ignorados]).toEqual([
+      primero,
+      [],
+    ]);
+    const claves = Object.fromEntries(
+      despues.opciones.rubros.map((r) => [r.nombre, r.clave]),
+    );
+    expect(claves["Canal norte"]).toBe(enlace);
+    expect(
+      (await vista({ rubro: claves["Canal sur"] })).filtro.rubro?.rubroId,
+    ).toBe(segundo);
+    // La forma: 32 caracteres fijos de la huella, sin depender de la otra fila.
+    expect(claves).toEqual({
+      "Canal norte": `canal-norte-${sha(primero).slice(0, 32)}`,
+      "Canal sur": `canal-sur-${sha(segundo).slice(0, 32)}`,
+    });
+  });
+
+  test("clavesDeRubros: dos filas con la misma huella completa hacen fallar la lectura", () => {
+    const huella = (id: string) =>
+      id === "c"
+        ? `abcdef01${"0".repeat(56)}`
+        : `${"1".repeat(32)}${id.repeat(32)}`;
     const filas = [
       { id: "a", nombre: "Salud" },
       { id: "b", nombre: "Salud" },
       { id: "c", nombre: "!!!" },
     ];
-    const c = clavesDeRubros(filas, huella);
-    expect([c.get("a"), c.get("b"), c.get("c")]).toEqual([
-      "salud-12345678aaaa",
-      "salud-12345678bbbb",
-      "sin-nombre-abcdef01",
-    ]);
-    expect(rubroDeClave("salud-12345678aaaa", filas, huella)).toBe("a");
-    expect(rubroDeClave("salud-12345678bbbb", filas, huella)).toBe("b");
-    // Los 8 caracteres comunes ya no eligen a ninguno de los dos.
-    expect(rubroDeClave("salud-12345678", filas, huella)).toBeUndefined();
-    expect(rubroDeClave("sin-nombre-abcdef01", filas, huella)).toBe("c");
-    // Sin colisión, la huella real de 8.
+    // «a» y «b» comparten los 32 caracteres de la clave: no se emite nada.
+    expect(() => clavesDeRubros(filas, huella)).toThrow(/comparten la huella/);
+    const unica = clavesDeRubros([filas[2]], huella);
+    expect(unica.get("c")).toBe(`sin-nombre-abcdef01${"0".repeat(24)}`);
+    expect(rubroDeClave(unica.get("c") ?? "", [filas[2]], huella)).toBe("c");
+    expect(
+      rubroDeClave("sin-nombre-abcdef01", [filas[2]], huella),
+    ).toBeUndefined();
     expect(clavesDeRubros([{ id: "c", nombre: "Agua" }]).get("c")).toBe(
-      `agua-${huellaSha256("c").slice(0, 8)}`,
+      `agua-${huellaSha256("c").slice(0, 32)}`,
     );
   });
 

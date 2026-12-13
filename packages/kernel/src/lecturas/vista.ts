@@ -16,7 +16,8 @@
  *     (código), fecha y a qué compra, rubro o aportante tocan.
  *   - El código de un rubro no sale de aquí: lo define el coordinador y puede
  *     llevar cualquier texto. Un rubro se elige y se enlaza por su `clave`,
- *     el slug de su nombre y la huella de su id (ver `clavesDeRubros`).
+ *     el slug de su nombre y 32 caracteres de la huella de su id (ver
+ *     `clavesDeRubros`).
  *
  * Atribución: el aporte entra a un fondo común. Lo único que liga una compra
  * a un aportante es la columna `asignaciones.actor_id`, que registra a nombre
@@ -245,48 +246,61 @@ export type Huella = (id: string) => string;
 export const huellaSha256: Huella = (id) =>
   createHash("sha256").update(id.toLowerCase()).digest("hex");
 
-const LARGOS_DE_HUELLA = [8, 12, 16, 20, 24, 32, 64];
+/**
+ * Caracteres hexadecimales de la huella en la clave: 32 (128 bits), fijos.
+ * Producir a propósito otra fila con los mismos 32 exige del orden de 2^64
+ * evaluaciones de SHA-256 aun eligiendo los ids a mano (cumpleaños), y los
+ * ids los genera PostgreSQL. Por eso la clave no depende de ninguna otra fila.
+ */
+export const LARGO_HUELLA = 32;
+
+function huellaCorta(id: string, huella: Huella): string {
+  return huella(id).slice(0, LARGO_HUELLA);
+}
 
 /**
  * La clave pública de cada rubro: `<slug del nombre>-<h>`, con `h` los
- * primeros 8 caracteres de la huella de su id. Depende solo de la fila: otro
- * rubro con el mismo nombre no la mueve. El slug es decoración para quien lee;
- * la clave se resuelve solo por `h` (`rubroDeClave`), así que renombrar un
- * rubro tampoco rompe un enlace. Si dos rubros del espacio comparten los 8
- * caracteres, los dos se alargan a 12, 16… hasta distinguirse.
+ * primeros 32 caracteres de la huella de su id. Es función de la fila sola:
+ * ni otro rubro ni un cambio de nombre la mueven, porque se resuelve solo por
+ * `h` y por igualdad exacta (`rubroDeClave`); el slug es decoración. Si dos
+ * rubros llegaran a compartir `h`, la lectura falla en vez de cambiar en
+ * silencio lo que elige un enlace.
  */
 export function clavesDeRubros(
   rubros: readonly { id: string; nombre: string }[],
   huella: Huella = huellaSha256,
 ): Map<string, string> {
-  const huellas = rubros.map((r) => ({ ...r, h: huella(r.id) }));
   const claves = new Map<string, string>();
-  for (const r of huellas) {
-    const largo =
-      LARGOS_DE_HUELLA.find((n) =>
-        huellas.every(
-          (o) => o.id === r.id || o.h.slice(0, n) !== r.h.slice(0, n),
-        ),
-      ) ?? 64;
-    claves.set(r.id, `${slugFlujo(r.nombre)}-${r.h.slice(0, largo)}`);
+  const vistas = new Map<string, string>();
+  for (const r of rubros) {
+    const h = huellaCorta(r.id, huella);
+    const otro = vistas.get(h);
+    if (otro !== undefined && otro !== r.id) {
+      throw new Error(
+        `Dos rubros comparten la huella ${h}: ${otro} y ${r.id}.`,
+      );
+    }
+    vistas.set(h, r.id);
+    claves.set(r.id, `${slugFlujo(r.nombre)}-${h}`);
   }
   return claves;
 }
 
 /**
- * El rubro de una clave, por su huella y nada más: el texto después del
- * último guion, de 8 a 64 caracteres hexadecimales, debe ser el comienzo de
- * la huella de exactamente un rubro. Si no, la clave no elige nada.
+ * El rubro de una clave: el texto después del último guion debe ser,
+ * exactamente, los 32 caracteres de la huella de un rubro. Otra longitud u
+ * otro valor no eligen nada.
  */
 export function rubroDeClave(
   clave: string,
   rubros: readonly { id: string }[],
   huella: Huella = huellaSha256,
 ): string | undefined {
-  const parte = /-([0-9a-f]{8,64})$/.exec(clave.trim().toLowerCase())?.[1];
+  const parte = new RegExp(`-([0-9a-f]{${LARGO_HUELLA}})$`).exec(
+    clave.trim().toLowerCase(),
+  )?.[1];
   if (!parte) return undefined;
-  const candidatos = rubros.filter((r) => huella(r.id).startsWith(parte));
-  return candidatos.length === 1 ? candidatos[0].id : undefined;
+  return rubros.find((r) => huellaCorta(r.id, huella) === parte)?.id;
 }
 
 /** Un nombre sin una letra ni un número se muestra con una etiqueta visible. */

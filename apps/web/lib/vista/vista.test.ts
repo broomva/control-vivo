@@ -429,9 +429,9 @@ describe("Vista Ciudadana con filtros sobre el escenario", () => {
   test("el código de un rubro no sale ni en el HTML ni en la carga RSC, en ninguna selección", async () => {
     const todo = await vista({});
     const claves = todo.vista.opciones.rubros.map((r) => r.clave);
-    // Cada valor de `rubro`: el slug del nombre y 8 caracteres de huella. Se
+    // Cada valor de `rubro`: el slug del nombre y 32 caracteres de huella. Se
     // toma de la lectura, nunca se construye a mano.
-    expect(claves.map((c) => c.replace(/-[0-9a-f]{8}$/, ""))).toEqual([
+    expect(claves.map((c) => c.replace(/-[0-9a-f]{32}$/, ""))).toEqual([
       "agua-y-saneamiento",
       "alimentacion",
       "salud",
