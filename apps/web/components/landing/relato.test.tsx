@@ -437,6 +437,8 @@ test("WhatsApp acepta el número configurado con o sin prefijo internacional", (
     enlaceWhatsApp("573001234567"),
   );
   expect(new URL(enlaceWhatsApp("3001234567")).pathname).toBe("/573001234567");
+  expect(new URL(enlaceWhatsApp("12053515343")).pathname).toBe("/12053515343");
+  expect(new URL(enlaceWhatsApp("12025550123")).pathname).toBe("/12025550123");
   expect(enlaceWhatsApp("invalido")).toBe(enlaceWhatsApp());
 });
 
@@ -444,7 +446,11 @@ test("la ilustración permite cambiar el retiro sin desplazar la página", () =>
   const seccion = html(null).split('id="cupo"')[1].split("</section>")[0];
   expect(seccion).toContain('type="range"');
   expect(seccion).toContain("Dinero que retira el donante");
-  expect(seccion).toContain('aria-live="polite"');
+  expect(seccion).toContain(
+    'aria-valuetext="Retira 100 % del aporte. El límite ya no cubre lo contratado."',
+  );
+  expect(seccion).toContain('aria-live="polite">Las rayas rojas');
+  expect(seccion).not.toContain("El límite alcanza para cubrir lo contratado.");
   expect(seccion).toContain("Valor de los contratos firmados");
   expect(seccion).not.toContain("data-accion");
 });
