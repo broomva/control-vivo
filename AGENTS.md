@@ -21,7 +21,8 @@ invoices. Forms matter least.
   moves. Every change of caps or assignments is recorded and auditable.
 - The control must not stop urgent purchases: reallocating percentages is one quick action.
 - DIAN (CUFE) and RUES checks are simulated and labelled as simulated in the interface.
-- Rubros are data defined by the coordinator. The statutory rubros are seed data.
+- The coordinator defines rubros. Statutory rubros are real regulatory reference data.
+  Their names may be published even when loaded alongside fictional test records.
 
 ## Layout
 
@@ -30,7 +31,7 @@ invoices. Forms matter least.
 | `packages/ontology` | Declarative contract: rubros, money states, actions, roles, alert levels, profiles. No I/O. |
 | `packages/kernel` | PostgreSQL schema, migrations and the single action executor. All money writes live here. |
 | `apps/agente/` | Vercel eve agent. Build with Node 24. |
-| `scripts/` | Repository-wide data regeneration and demo entry points. |
+| `scripts/` | Repository-wide data regeneration and script entry points. |
 | `apps/web/app/` | Next.js App Router: Mesa de Control (authenticated) and Vista Ciudadana (public). |
 | `apps/web/app/api/actions/[actionId]/route.ts` | The only write endpoint. Calls the kernel. |
 | `apps/web/lib/` | Auth, database pool, analytics and advisor clients. |
@@ -83,8 +84,11 @@ Vercel. Do not add an ORM, a second database driver or a state library without a
   Kernel tests run against a real PostgreSQL in a throwaway schema.
 - Secrets live in `.env.local` (git-ignored) and in Vercel. Never print, log or commit one.
 - Interface text is Spanish (Colombia). Domain terms keep the names in `packages/ontology`.
-- Seed data is fictional and for internal tests only. Keep it out of public routes, agent
-  answers and downloads. Never add a real name to a seed.
+- Fictional seed records (invented buyers, suppliers and transactions) are for internal
+  tests only. Never use real names in these records. Keep them out of public routes,
+  agent answers and downloads.
+- Keep existing test fixtures. Do not add new fixtures or demo data. Never label a
+  public page or its content "demo".
 - Preserve the source spelling of public buyer and supplier names through `partePublica`,
   including natural persons. Keep personal document fields and stored budget codes off
   public surfaces. Describe record signals as facts, never accusations.
@@ -105,7 +109,7 @@ request; run any action in `simulate`.
 
 **Ask the orchestrator or a person first:** a change outside your file scope; a new
 dependency, service or environment variable; any change to a gate (the files listed
-under "guardia-no-se-edita-sola" below); a decision about scope, about what the demo
+under "guardia-no-se-edita-sola" below); a decision about scope, about what the product
 shows, or one that is hard to undo.
 
 **Never:** print, open or commit a secret; skip or re-point a hook; force push; push to
@@ -127,9 +131,10 @@ company or person in seed data; state a number the running system did not comput
 | Every money write obeys the cap, for people and agents alike | the kernel: `POST /api/actions/:actionId` is the only write endpoint; the executor checks the role and locks the workspace, and `asignacion.crear` refuses an amount above the rubro's cupo (`CUPO_EXCEDIDO`, `RUBRO_CONGELADO`) inside that transaction (`packages/kernel/src/handlers/presupuesto/presupuesto.test.ts`) |
 | The product's own agent cannot move money alone | two separate checks. The kernel's role check: `service_agent` may run only `agente.nota`, `proveedor.inscribir`, `factura.registrar` and `sistema.ping`; every other action, assigning, approving, receiving and paying included, refuses it with `ROL_NO_AUTORIZADO` (pinned for `recibido.registrar` in `packages/kernel/src/handlers/compras/compras.test.ts`). The product agent's confirmation policy, in `apps/agente/`: it commits only an action it simulated first, with a one-use key bound to that payload; in an interactive session each commit needs a person's approval (`user-approval`), and a scheduled round may commit only `agente.nota` (`apps/agente/tests/reglas.test.ts`) |
 
-What is not enforced by a machine: staying inside your file scope, fictional seed data,
-and "no number the system did not compute". Those are checked when the pull request is
-read.
+Pull request reviewers check rules without general automated enforcement. Changes must
+stay within the assigned file scope. Fictional seed records must never contain a real
+name. Signals must describe facts, never accusations. The running system must compute
+every number shown in the interface or README.
 
 The git hooks are an opt-in local aid, off on a fresh clone; nothing runs them on
 install. `bun run hooks:instalar` points this checkout at `.githooks/`; when a hooks path
@@ -188,7 +193,7 @@ proactive WhatsApp templates. No separate MCP server. No image generation.
 | `bun run format` | Apply Biome fixes |
 | `bun test` | Run all tests |
 | `bun run db:migrate` | Apply `packages/kernel/migrations/*.sql` in order |
-| `bun run db:seed` | Load the fictional demo workspace |
+| `bun run db:seed` | Load the fictional workspace for internal tests |
 
 <!-- BEGIN:nextjs-agent-rules -->
 
