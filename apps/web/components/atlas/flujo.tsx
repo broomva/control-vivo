@@ -277,11 +277,14 @@ export function Flujo({
           {proveedores?.length === 0 && "Sin asignaciones"}
         </section>
         <section>
-          <h2>Pagado</h2>
+          <h2>Pagado por la Mesa</h2>
           <div className="destino" data-nodo="pagado">
             <Icono tipo="pago" />
             <strong>{cop(pagado)}</strong>
             <small>de {cop(tablero.facturadoCop)} facturados</small>
+            {resumen.conReproduccion && (
+              <small>Reproducción del motor · SECOP II</small>
+            )}
           </div>
         </section>
       </div>
