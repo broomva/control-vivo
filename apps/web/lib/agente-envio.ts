@@ -27,6 +27,7 @@ import {
 } from "@/lib/agente/guarda-salida";
 import { soloSecop } from "@/lib/agente-publico";
 import { formatearCop } from "@/lib/formato";
+import { describirResultados } from "./agente/diagnostico-guarda";
 import { LITERALES } from "./agente/plantillas";
 
 const ROLES_CONOCIDOS = new Set<RolMensajeAgente>([
@@ -378,6 +379,7 @@ export type ResultadoEnvioConversacional =
       mensaje: string;
       violaciones: ViolacionGuarda[];
       notaCorreccion: string;
+      reintentoHasta: number | null;
     }
   | {
       ok: false;
@@ -453,7 +455,9 @@ export async function prepararEnvioConversacionalAgente(
   if (
     !fila ||
     fila.estado !== "en_proceso" ||
-    fila.reclamadoPor !== tokenReclamo
+    fila.reclamadoPor !== tokenReclamo ||
+    !fila.vigenteHasta ||
+    fila.vigenteHasta.getTime() <= Date.now()
   ) {
     return {
       ok: false,
@@ -519,16 +523,30 @@ export async function prepararEnvioConversacionalAgente(
   });
 
   if (!guarda.ok) {
-    console.warn(...new Set(guarda.violaciones.map((v) => v.codigo)));
+    const herramientas = describirResultados(resultadosHerramientas);
+    const formas = new Set<string>();
+    for (const { codigo, diagnostico } of guarda.violaciones) {
+      const contexto = diagnostico ?? { forma: "", antes: [], despues: [] };
+      console.warn(JSON.stringify({ codigo, ...contexto, herramientas }));
+      if (contexto.forma) formas.add(contexto.forma);
+    }
     return {
       ok: false,
       status: 422,
       codigo: "GUARDA_RECHAZADA",
+      reintentoHasta: fila.admiteCorreccion
+        ? fila.vigenteHasta.getTime()
+        : null,
       mensaje: "El borrador violó la guarda de salida del servidor.",
-      violaciones: guarda.violaciones,
-      notaCorreccion:
+      violaciones: guarda.violaciones.map(({ codigo, detalle }) => ({
+        codigo,
+        detalle,
+      })),
+      notaCorreccion: [
         guarda.notaCorreccion ??
-        "Reescribe la respuesta usando solo hechos de las herramientas de este turno.",
+          "Use solo hechos de las herramientas de este turno.",
+        "Formas detectadas: " + ([...formas].join(", ") || "sin cifra") + ".",
+      ].join("\n"),
     };
   }
 

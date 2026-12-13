@@ -96,6 +96,7 @@ export interface ResultadoEnvioConversacionalHttp {
   sinUrlPublica503: boolean;
   status: number;
   notaCorreccion?: string;
+  reintentoHasta?: number;
   violaciones?: Array<{ codigo: string; detalle: string }>;
   datos?: {
     partes: string[];
@@ -699,10 +700,18 @@ export async function prepararEnvioConversacionalWhatsApp(params: {
       unknown
     > | null;
 
-    if (resp.status === 422) {
+    if (
+      resp.status === 422 &&
+      esRegistro(json?.error) &&
+      json.error.codigo === "GUARDA_RECHAZADA"
+    ) {
       return {
         ok: false,
         guardaRechazada422: true,
+        reintentoHasta:
+          typeof json?.reintentoHasta === "number"
+            ? json.reintentoHasta
+            : undefined,
         conflicto409: false,
         sinUrlPublica503: false,
         status: 422,

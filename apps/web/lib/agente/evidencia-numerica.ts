@@ -234,21 +234,38 @@ function montoEscalado(e: Evidencia, cifra: string, ceros: number) {
   return false;
 }
 
-export function cifrasRespaldadas(texto: string, e: Evidencia): boolean {
+export function cifrasRespaldadas(
+  texto: string,
+  e: Evidencia,
+  alRechazar?: (texto: string, inicio: number, cita: string) => void,
+): boolean {
+  const rechazar = (fuente: string, inicio: number, cita: string) => {
+    alRechazar?.(fuente, inicio, cita);
+    return false;
+  };
   let fechasValidas = true;
-  const verificarFecha = (fecha: string) => {
+  const verificarFecha = (
+    fecha: string,
+    cita: string,
+    inicio: number,
+    fuente: string,
+  ) => {
     if (
       ![...e.fechasExactas].some(
         (f) => f === fecha || f.startsWith(fecha + "-"),
       )
-    )
+    ) {
+      if (fechasValidas) rechazar(fuente, inicio, cita);
       fechasValidas = false;
+    }
     return " ";
   };
   const sinFechas = texto
-    .replace(fechaIso, verificarFecha)
-    .replace(fechaNatural, (_, dia, mes, anio) =>
-      verificarFecha(fechaCanonica(dia, mes, anio)),
+    .replace(fechaIso, (iso, inicio, fuente) =>
+      verificarFecha(iso, iso, inicio, fuente),
+    )
+    .replace(fechaNatural, (cita, dia, mes, anio, inicio, fuente) =>
+      verificarFecha(fechaCanonica(dia, mes, anio), cita, inicio, fuente),
     );
   if (!fechasValidas) return false;
 
@@ -257,13 +274,14 @@ export function cifrasRespaldadas(texto: string, e: Evidencia): boolean {
   let secuenciasValidas = true;
   const resto = sinFechas.replace(
     /\d+(?:[.\p{Zs}\p{Pd}]+\d+){2,}/gu,
-    (secuencia) => {
+    (secuencia, inicio, fuente) => {
       const digitos = secuencia.replace(/\D/g, "");
       if (digitos.length < 7) return secuencia;
       if (
         !Object.values(e.numeros).some((valores) => valores.has(digitos)) &&
         !e.cifrasTexto.has(digitos)
       ) {
+        if (secuenciasValidas) rechazar(fuente, inicio, secuencia);
         secuenciasValidas = false;
       }
       return digitos;
@@ -279,7 +297,7 @@ export function cifrasRespaldadas(texto: string, e: Evidencia): boolean {
     const despues = resto.slice(m.index + m[0].length);
     const signo = /[-−]\s*$/.test(antes) ? "-" : "";
     const cifra = crudo.replace(/\.(?=\d{3}(?:[.,]|$))/g, "").replace(",", ".");
-    if (!/^\d+(?:\.\d+)?$/.test(cifra)) return false;
+    if (!/^\d+(?:\.\d+)?$/.test(cifra)) return rechazar(resto, m.index, m[0]);
     const valor = decimal(signo + cifra);
     if (unidad && /%|ciento/i.test(unidad)) {
       const contexto =
@@ -290,9 +308,10 @@ export function cifrasRespaldadas(texto: string, e: Evidencia): boolean {
           antes,
         )?.[0] ??
         "";
-      if (!respaldaPorcentaje(e, valor, contexto)) return false;
+      if (!respaldaPorcentaje(e, valor, contexto))
+        return rechazar(resto, m.index, m[0]);
     } else if (/magnitud\s*$/i.test(antes)) {
-      if (!e.magnitudes.has(valor)) return false;
+      if (!e.magnitudes.has(valor)) return rechazar(resto, m.index, m[0]);
     } else if (escala) {
       const ceros = /^mil$/i.test(escala)
         ? 3
@@ -305,7 +324,7 @@ export function cifrasRespaldadas(texto: string, e: Evidencia): boolean {
         /^\s+(?:de\s+)?(?:contratos|personas|habitantes|hogares|proveedores|entidades|viviendas)\b/i.test(
           despues,
         );
-      if (signo) return false;
+      if (signo) return rechazar(resto, m.index, m[0]);
       if (esConteo && !prefijo && !unidad) {
         const { unidades, divisor } = fraccionDecimal(cifra);
         const escalado = unidades * 10n ** BigInt(ceros);
@@ -313,19 +332,20 @@ export function cifrasRespaldadas(texto: string, e: Evidencia): boolean {
           escalado % divisor !== 0n ||
           !e.numeros.conteo.has(String(escalado / divisor))
         )
-          return false;
-      } else if (!montoEscalado(e, cifra, ceros)) return false;
+          return rechazar(resto, m.index, m[0]);
+      } else if (!montoEscalado(e, cifra, ceros))
+        return rechazar(resto, m.index, m[0]);
     } else if (prefijo || unidad) {
-      if (!e.numeros.cop.has(valor)) return false;
+      if (!e.numeros.cop.has(valor)) return rechazar(resto, m.index, m[0]);
     } else if (
       /^(?:19|20)\d{2}$/.test(crudo) &&
       !/^\s+(?:contratos|habitantes|hogares|proveedores|entidades)\b/i.test(
         despues,
       )
     ) {
-      verificarFecha(crudo);
+      verificarFecha(crudo, m[0], m.index, resto);
     } else if (!e.numeros.conteo.has(valor) && !e.cifrasTexto.has(valor))
-      return false;
+      return rechazar(resto, m.index, m[0]);
   }
   return fechasValidas;
 }

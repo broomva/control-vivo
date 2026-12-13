@@ -45,6 +45,7 @@ export async function POST(solicitud: Request) {
           },
           violaciones: resultado.violaciones,
           notaCorreccion: resultado.notaCorreccion,
+          reintentoHasta: resultado.reintentoHasta,
         },
         422,
       );
