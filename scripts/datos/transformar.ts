@@ -100,7 +100,7 @@ export interface IdentidadAnonimizada {
 }
 
 export interface FugaPrivacidad {
-  archivoEtiqueta: string;
+  indice: number;
   tipo: "nombre" | "documento";
   conteo: number;
 }
@@ -750,191 +750,20 @@ const NOMBRES_GENERICOS_SECOP = new Set<string>([
   "NO APLICA",
 ]);
 
-/**
- * Lista cerrada de los 18 archivos de datos conocidos del corte. Solo estos
- * nombres pueden aparecer en diagnósticos; cualquier otro archivo se reporta
- * únicamente por su posición en la lista ordenada (`archivo#N`).
- */
-export const ARCHIVOS_DATOS_CONOCIDOS = new Set<string>([
-  "adiciones.json",
-  "cdp.json",
-  "competencia.json",
-  "contratos.json",
-  "entregas.json",
-  "facturas.json",
-  "flujo.json",
-  "garantias.json",
-  "inversion.json",
-  "meta.json",
-  "necesidad.json",
-  "pagos.json",
-  "proveedores.json",
-  "reproduccion.json",
-  "sanciones.json",
-  "semanas.json",
-  "suspensiones.json",
-  "territorio.json",
-]);
-
-export function etiquetaSeguraArchivo(
-  archivo: string,
-  indiceUno: number,
-): string {
-  return ARCHIVOS_DATOS_CONOCIDOS.has(archivo)
-    ? archivo
-    : `archivo#${indiceUno}`;
-}
-
-const ARCHIVOS_CON_ENTIDAD_CONTRATANTE = new Set<string>([
-  "contratos.json",
-  "flujo.json",
-  "reproduccion.json",
-  "sanciones.json",
-  "inversion.json",
-  "competencia.json",
-]);
-
-function esRutaValorEntidadContratantePermitida(
-  archivo: string,
-  ruta: string,
-  valor: string,
-  padre: Record<string, unknown> | undefined,
-): boolean {
-  if (
-    archivo === "contratos.json" &&
-    /^\[\d+\]\.entidad\.(nit|nombre)$/.test(ruta)
-  ) {
-    return true;
-  }
-  if (
-    archivo === "flujo.json" &&
-    /^nodos\[\d+\]\.(id|etiqueta)$/.test(ruta) &&
-    padre?.capa === "entidad"
-  ) {
-    return true;
-  }
-  if (
-    archivo === "flujo.json" &&
-    /^enlaces\[\d+\]\.(origen|destino)$/.test(ruta) &&
-    valor.startsWith("entidad:")
-  ) {
-    return true;
-  }
-  if (
-    archivo === "reproduccion.json" &&
-    /^porEntidad\[\d+\]\.(nit|nombre)$/.test(ruta)
-  ) {
-    return true;
-  }
-  if (
-    (archivo === "sanciones.json" ||
-      archivo === "inversion.json" ||
-      archivo === "competencia.json") &&
-    (/(?:^|\.)entidad(?:\.(?:nit|nombre))?$/.test(ruta) ||
-      /(?:^|\.)nombreEntidad$/.test(ruta) ||
-      /^secopI\.entidades(?:Contratistas|Emisoras)\[\d+\]\.(?:nit|nombre)$/.test(
-        ruta,
-      ) ||
-      /^registrosSecopII\.porEntidad(?:ComoProveedor|Creadora)\[\d+\]\.referencia$/.test(
-        ruta,
-      ))
-  ) {
-    return true;
-  }
-  return false;
-}
-
-/**
- * Redacta únicamente los VALORES de cadena en rutas explícitas de entidad
- * contratante de los 6 archivos conocidos, conservando intactas TODAS las
- * claves JSON, números y demás valores para el escaneo de texto crudo.
- */
-function redactarSoloValoresEntidadContratante(
-  archivo: string,
-  valor: unknown,
-  ruta = "",
-  padre?: Record<string, unknown>,
-): unknown {
-  if (typeof valor === "string") {
-    return esRutaValorEntidadContratantePermitida(archivo, ruta, valor, padre)
-      ? ""
-      : valor;
-  }
-  if (Array.isArray(valor)) {
-    return valor.map((item, i) =>
-      redactarSoloValoresEntidadContratante(archivo, item, `${ruta}[${i}]`),
-    );
-  }
-  if (valor && typeof valor === "object") {
-    const obj = valor as Record<string, unknown>;
-    const salida: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(obj)) {
-      salida[k] = redactarSoloValoresEntidadContratante(
-        archivo,
-        v,
-        ruta ? `${ruta}.${k}` : k,
-        obj,
-      );
-    }
-    return salida;
-  }
-  return valor;
-}
-
 function compilarPatronDocumento(digitos: string): RegExp {
   const cuerpo = digitos.split("").join("[.\\s,\\-]*");
   return new RegExp(`(?<!\\d)${cuerpo}(?!\\d)`);
 }
 
-function prepararTextosEscaneoArchivo(
-  archivo: string,
-  contenido: unknown,
-): string[] {
-  if (typeof contenido === "string") {
-    if (ARCHIVOS_CON_ENTIDAD_CONTRATANTE.has(archivo)) {
-      try {
-        const parsed = JSON.parse(contenido) as unknown;
-        return [
-          JSON.stringify(
-            redactarSoloValoresEntidadContratante(archivo, parsed),
-          ),
-        ];
-      } catch {
-        return [contenido];
-      }
-    }
-    // Para archivos no exentos, escanear el texto crudo literal Y su forma JSON
-    // decodificada (si es JSON válido) para cubrir escapes \uXXXX, claves y números.
-    const textos = [contenido];
-    try {
-      const decodificado = JSON.stringify(JSON.parse(contenido));
-      if (decodificado !== contenido) textos.push(decodificado);
-    } catch {
-      // No es JSON: el texto crudo ya está incluido.
-    }
-    return textos;
-  }
-
-  if (ARCHIVOS_CON_ENTIDAD_CONTRATANTE.has(archivo)) {
-    return [
-      JSON.stringify(redactarSoloValoresEntidadContratante(archivo, contenido)),
-    ];
-  }
-  return [JSON.stringify(contenido)];
-}
-
 /**
- * Escanea el TEXTO CRUDO de cada archivo (claves JSON, números, valores de
- * texto, separadores en documentos) y cada NOMBRE de archivo buscando nombres
- * normalizados (2+ palabras) o documentos de identidades anonimizadas,
- * omitiendo únicamente los valores de cadena de rutas explícitas de entidad
- * contratante en los 6 archivos conocidos.
- *
- * Los diagnósticos no incluyen ningún dato de entrada: solo la etiqueta segura
- * del archivo (nombre conocido o posición `archivo#N`), el tipo y el conteo.
+ * Comprobación de mejor esfuerzo sobre los BYTES CRUDOS de cada archivo y su
+ * nombre, sin reserialización JSON ni excepciones por ruta JSON. Si una entidad
+ * contratante coincide con una identidad anonimizada, detiene la corrida para
+ * revisión manual. Los diagnósticos solo devuelven índice ordenado, tipo y
+ * conteo (nunca rutas, claves, nombres ni textos del sistema de archivos).
  */
 export function auditarPrivacidadSalida(
-  archivos: Readonly<Record<string, unknown>>,
+  archivos: Readonly<Record<string, string | Uint8Array>>,
   identidadesAnonimizadas: readonly IdentidadAnonimizada[],
 ): FugaPrivacidad[] {
   const nombres = new Set<string>();
@@ -965,13 +794,10 @@ export function auditarPrivacidadSalida(
 
   for (let i = 0; i < nombresOrdenados.length; i++) {
     const archivo = nombresOrdenados[i];
-    const etiqueta = etiquetaSeguraArchivo(archivo, i + 1);
-    const textosContenido = prepararTextosEscaneoArchivo(
-      archivo,
-      archivos[archivo],
-    );
-    // Incluir siempre el nombre del archivo en los textos escaneados (sin exenciones).
-    const textos = [archivo, ...textosContenido];
+    const crudo = archivos[archivo];
+    const textoCrudo =
+      typeof crudo === "string" ? crudo : Buffer.from(crudo).toString("utf8");
+    const textos = [archivo, textoCrudo];
     const textosNorm = textos.map((t) => normalizarClaveTexto(t));
 
     let hitsNombre = 0;
@@ -982,7 +808,7 @@ export function auditarPrivacidadSalida(
     }
     if (hitsNombre > 0) {
       fugas.push({
-        archivoEtiqueta: etiqueta,
+        indice: i + 1,
         tipo: "nombre",
         conteo: hitsNombre,
       });
@@ -996,7 +822,7 @@ export function auditarPrivacidadSalida(
     }
     if (hitsDoc > 0) {
       fugas.push({
-        archivoEtiqueta: etiqueta,
+        indice: i + 1,
         tipo: "documento",
         conteo: hitsDoc,
       });
@@ -1007,23 +833,20 @@ export function auditarPrivacidadSalida(
 }
 
 /**
- * Exige que la auditoría de privacidad de salida sea vacía; en caso contrario
- * falla nombrando únicamente etiqueta segura de archivo, tipo y conteo (nunca
- * rutas JSON, claves, nombres desconocidos ni valores anonimizados).
+ * Comprobación de mejor esfuerzo sobre bytes crudos: falla con código de error
+ * e índice únicamente (sin rutas, sin nombres de archivo, sin claves ni valores).
  */
 export function exigirPrivacidadSalida(
-  archivos: Readonly<Record<string, unknown>>,
+  archivos: Readonly<Record<string, string | Uint8Array>>,
   identidadesAnonimizadas: readonly IdentidadAnonimizada[],
 ): void {
   const fugas = auditarPrivacidadSalida(archivos, identidadesAnonimizadas);
   if (fugas.length > 0) {
     const detalle = fugas
       .slice(0, 10)
-      .map((f) => `${f.archivoEtiqueta} (${f.tipo}: ${f.conteo})`)
-      .join("; ");
-    throw new Error(
-      `Fuga de privacidad detectada en ${fugas.length} archivo(s)/categoría(s) antes de publicar: ${detalle}`,
-    );
+      .map((f) => `#${f.indice}:${f.tipo}:${f.conteo}`)
+      .join(",");
+    throw new Error(`ERR_PRIVACIDAD_SALIDA:${detalle}`);
   }
 }
 
@@ -1389,7 +1212,6 @@ export interface EntradaInstantanea {
   registrosRues: readonly RegistroRuesCrudo[];
   sanciones: readonly SancionCruda[];
   advertenciasExtra?: readonly string[];
-  archivosAdicionales?: Readonly<Record<string, unknown>>;
 }
 
 function resolverIdentidadRues(
@@ -2169,20 +1991,6 @@ export function construirInstantaneaConIdentidades(
     },
     advertencias,
   };
-
-  // Auditoría obligatoria en el generador antes de devolver o escribir ningún archivo.
-  exigirPrivacidadSalida(
-    {
-      ...(entrada.archivosAdicionales ?? {}),
-      "meta.json": meta,
-      "contratos.json": contratos,
-      "proveedores.json": proveedores,
-      "territorio.json": territorio,
-      "flujo.json": flujo,
-      "semanas.json": semanas,
-    },
-    identidadesAnonimizadas,
-  );
 
   const instantanea: InstantaneaSismo = {
     meta,

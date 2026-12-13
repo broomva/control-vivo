@@ -2,31 +2,39 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
+  lstatSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
-  statSync,
 } from "node:fs";
-import { chmod, mkdir, rename, unlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
 import {
-  ARCHIVOS_DATOS_CONOCIDOS,
-  etiquetaSeguraArchivo,
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
+import {
   exigirPrivacidadSalida,
   type IdentidadAnonimizada,
 } from "./transformar";
 
+const REPO_RAIZ = resolve(import.meta.dir, "../..");
+const REPO_RAIZ_REAL = realpathSync(REPO_RAIZ);
+
 export const DIRECTORIO_PUBLICO_DEFECTO = join(
-  import.meta.dir,
-  "../../apps/web/public/datos/sismo",
+  REPO_RAIZ,
+  "apps/web/public/datos/sismo",
 );
 
 /**
- * Directorio de staging fuera del árbol del repositorio (ubicación de estado/temp
- * del sistema operativo, permisos 0700), sobrescribible por variable de entorno
- * para pruebas. Nunca deja archivos privados donde un commit o un despliegue
- * puedan incluirlos.
+ * Directorio de staging siempre fuera del árbol del repositorio (estado/temp
+ * del sistema operativo, modo 0700). Cualquier sobrescritura que resuelva
+ * dentro de la raíz del repositorio (léxica o real) se rechaza.
  */
 export const DIRECTORIO_STAGING_DEFECTO = join(
   process.env.XDG_STATE_HOME || tmpdir(),
@@ -53,11 +61,43 @@ export interface LibroMayorPublicacion {
   archivos: Record<string, string>;
 }
 
+function esSubruta(candidata: string, raiz: string): boolean {
+  const rel = relative(raiz, candidata);
+  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+}
+
+function resolverRutaRealMasCercana(ruta: string): string {
+  const abs = resolve(ruta);
+  const pendientes: string[] = [];
+  let actual = abs;
+  while (!existsSync(actual)) {
+    const padre = dirname(actual);
+    if (padre === actual) return abs;
+    pendientes.unshift(basename(actual));
+    actual = padre;
+  }
+  const baseReal = realpathSync(actual);
+  return pendientes.length ? join(baseReal, ...pendientes) : baseReal;
+}
+
+function validarStagingFueraDeRepo(stagingDir: string): string {
+  const lexica = resolve(stagingDir);
+  if (esSubruta(lexica, REPO_RAIZ) || esSubruta(lexica, REPO_RAIZ_REAL)) {
+    throw new Error("ERR_STAGING_EN_REPO");
+  }
+  const real = resolverRutaRealMasCercana(lexica);
+  if (esSubruta(real, REPO_RAIZ) || esSubruta(real, REPO_RAIZ_REAL)) {
+    throw new Error("ERR_STAGING_EN_REPO");
+  }
+  return lexica;
+}
+
 function resolverDirectorios(opciones?: OpcionesPublicacion) {
-  const stagingDir =
+  const stagingCrudo =
     opciones?.stagingDir ??
     process.env.CONTROL_VIVO_STAGING_DIR ??
     DIRECTORIO_STAGING_DEFECTO;
+  const stagingDir = validarStagingFueraDeRepo(stagingCrudo);
   const publicDir =
     opciones?.publicDir ??
     process.env.CONTROL_VIVO_PUBLIC_DIR ??
@@ -80,7 +120,7 @@ function validarNombreArchivo(nombreArchivo: string): string {
     limpio.includes("/") ||
     limpio.includes("\\")
   ) {
-    throw new Error("Nombre de archivo inválido para publicación.");
+    throw new Error("ERR_NOMBRE_ARCHIVO");
   }
   return limpio;
 }
@@ -107,9 +147,7 @@ export async function leerPublicado<T = unknown>(
 }
 
 /**
- * Escribe un candidato a publicación exclusivamente en el directorio de
- * staging (`<stagingDir>/salida/<nombreArchivo>`). Nunca toca el directorio
- * público.
+ * Escribe un candidato exclusivamente en el staging fuera del repositorio.
  */
 export async function escribirEnStaging(
   nombreArchivo: string,
@@ -126,10 +164,8 @@ export async function escribirEnStaging(
 }
 
 /**
- * Persiste el conjunto de identidades anonimizadas en staging (fuera del árbol
- * del repositorio, fuera de `salida/`, con permisos 0600 y atado al SHA-256 de
- * `contratos.json`) para que toda ejecución posterior valide contra el mismo
- * conjunto exacto antes de publicar.
+ * Persiste el conjunto de identidades anonimizadas en staging (fuera del
+ * repositorio, modo 0600, atado al SHA-256 de `contratos.json`).
  */
 export async function guardarIdentidadesAnonimizadas(
   identidades: readonly IdentidadAnonimizada[],
@@ -153,9 +189,7 @@ function cargarManifiestoIdentidades(
   candidatoDir: string,
 ): ManifiestoIdentidades {
   if (!existsSync(identidadesPath)) {
-    throw new Error(
-      "Publicación rechazada: falta el conjunto de identidades anonimizadas en staging. Ejecute primero `bun run datos:sismo`.",
-    );
+    throw new Error("ERR_MANIFIESTO_AUSENTE");
   }
   let manifiesto: ManifiestoIdentidades;
   try {
@@ -163,9 +197,7 @@ function cargarManifiestoIdentidades(
       readFileSync(identidadesPath, "utf8"),
     ) as ManifiestoIdentidades;
   } catch {
-    throw new Error(
-      "Publicación rechazada: el manifiesto de identidades anonimizadas en staging es ilegible.",
-    );
+    throw new Error("ERR_MANIFIESTO_INVALIDO");
   }
   if (
     !manifiesto ||
@@ -173,41 +205,31 @@ function cargarManifiestoIdentidades(
     !Array.isArray(manifiesto.identidades) ||
     manifiesto.identidades.length === 0
   ) {
-    throw new Error(
-      "Publicación rechazada: el conjunto de identidades anonimizadas en staging está vacío o incompleto.",
-    );
+    throw new Error("ERR_MANIFIESTO_INVALIDO");
   }
 
   const rutaContratos = join(candidatoDir, "contratos.json");
   if (!existsSync(rutaContratos)) {
-    throw new Error(
-      "Publicación rechazada: falta contratos.json en el directorio candidato para verificar el manifiesto de identidades.",
-    );
+    throw new Error("ERR_CONTRATOS_AUSENTE");
   }
-  const hashActual = sha256(readFileSync(rutaContratos));
-  if (hashActual !== manifiesto.contratosSha256) {
-    throw new Error(
-      "Publicación rechazada: el manifiesto de identidades anonimizadas en staging no coincide con el SHA-256 de contratos.json.",
-    );
+  if (sha256(readFileSync(rutaContratos)) !== manifiesto.contratosSha256) {
+    throw new Error("ERR_MANIFIESTO_HASH");
   }
 
   return manifiesto;
 }
 
 /**
- * Verifica que el directorio público coincida exactamente con su libro mayor
- * SHA-256 (`publicacion.json`), escrito únicamente por la compuerta tras un
- * escaneo limpio. Falla si falta algún archivo, sobra algún archivo no
- * registrado o cambia un solo byte respecto al hash registrado.
+ * Verifica en CI que el directorio público contiene exactamente los archivos
+ * registrados en `publicacion.json` con sus valores SHA-256. Los diagnósticos
+ * solo emiten código de error e índice (nunca rutas ni mensajes del FS).
  */
 export function verificarLibroMayorPublicacion(
   publicDir = DIRECTORIO_PUBLICO_DEFECTO,
 ): LibroMayorPublicacion {
   const rutaLibro = join(publicDir, ARCHIVO_LIBRO_MAYOR);
   if (!existsSync(rutaLibro)) {
-    throw new Error(
-      `Libro mayor de publicación ausente (${ARCHIVO_LIBRO_MAYOR}).`,
-    );
+    throw new Error("ERR_LIBRO_AUSENTE");
   }
   let libro: LibroMayorPublicacion;
   try {
@@ -215,9 +237,7 @@ export function verificarLibroMayorPublicacion(
       readFileSync(rutaLibro, "utf8"),
     ) as LibroMayorPublicacion;
   } catch {
-    throw new Error(
-      `Libro mayor de publicación ilegible (${ARCHIVO_LIBRO_MAYOR}).`,
-    );
+    throw new Error("ERR_LIBRO_INVALIDO");
   }
   if (
     !libro ||
@@ -225,9 +245,7 @@ export function verificarLibroMayorPublicacion(
     !libro.archivos ||
     typeof libro.archivos !== "object"
   ) {
-    throw new Error(
-      `Formato inválido del libro mayor de publicación (${ARCHIVO_LIBRO_MAYOR}).`,
-    );
+    throw new Error("ERR_LIBRO_INVALIDO");
   }
 
   const entradasDisco = readdirSync(publicDir)
@@ -235,185 +253,155 @@ export function verificarLibroMayorPublicacion(
     .sort();
   const entradasLibro = Object.keys(libro.archivos).sort();
 
-  const faltantesEnLibro = entradasDisco.filter((f) => !(f in libro.archivos));
-  if (faltantesEnLibro.length > 0) {
-    throw new Error(
-      `Archivos en el directorio público fuera del libro mayor: ${faltantesEnLibro.length} archivo(s).`,
-    );
+  const fueraDelLibro = entradasDisco.filter((f) => !(f in libro.archivos));
+  if (fueraDelLibro.length > 0) {
+    throw new Error(`ERR_LIBRO_EXTRA:${fueraDelLibro.length}`);
   }
 
-  const faltantesEnDisco = entradasLibro.filter(
+  const ausentesEnDisco = entradasLibro.filter(
     (f) => !entradasDisco.includes(f),
   );
-  if (faltantesEnDisco.length > 0) {
-    throw new Error(
-      `Archivos registrados en el libro mayor ausentes en disco: ${faltantesEnDisco.length} archivo(s).`,
-    );
+  if (ausentesEnDisco.length > 0) {
+    throw new Error(`ERR_LIBRO_FALTANTE:${ausentesEnDisco.length}`);
   }
 
   for (let i = 0; i < entradasDisco.length; i++) {
     const nombre = entradasDisco[i];
     const ruta = join(publicDir, nombre);
-    if (!statSync(ruta).isFile()) {
-      throw new Error(
-        `Entrada no permitida en directorio público (${etiquetaSeguraArchivo(nombre, i + 1)}).`,
-      );
+    const info = lstatSync(ruta);
+    if (info.isSymbolicLink() || !info.isFile()) {
+      throw new Error(`ERR_LIBRO_ENTRADA:#${i + 1}`);
     }
-    const actual = sha256(readFileSync(ruta));
-    if (actual !== libro.archivos[nombre]) {
-      throw new Error(
-        `Hash SHA-256 distinto del libro mayor en ${etiquetaSeguraArchivo(nombre, i + 1)}.`,
-      );
+    if (sha256(readFileSync(ruta)) !== libro.archivos[nombre]) {
+      throw new Error(`ERR_LIBRO_HASH:#${i + 1}`);
     }
   }
 
   return libro;
 }
 
-async function esperarAntesDeIntercambioSiPrueba(): Promise<void> {
-  const marcador = process.env.CONTROL_VIVO_ESPERAR_PRE_INTERCAMBIO;
+async function esperarTrasPrimeraCopiaSiPrueba(): Promise<void> {
+  const marcador = process.env.CONTROL_VIVO_ESPERAR_TRAS_PRIMERA_COPIA;
   if (!marcador) return;
   await writeFile(marcador, "listo\n");
-  await new Promise<void>((resolve) => {
+  await new Promise<void>((resolveWait) => {
     process.stdin.resume();
-    process.stdin.once("end", () => resolve());
-    process.stdin.once("close", () => resolve());
+    process.stdin.once("end", () => resolveWait());
+    process.stdin.once("close", () => resolveWait());
   });
 }
 
 /**
- * Única puerta de publicación hacia `apps/web/public/datos/sismo/`.
+ * Copia archivos verificados desde staging (fuera del repositorio) hacia el
+ * directorio público y escribe `publicacion.json` al final.
  *
- * 1. Construye el directorio público candidato completo en un directorio
- *    temporal vecino (archivos conservados de la publicación actual más todos
- *    los archivos presentes en staging).
- * 2. Verifica el conjunto de identidades anonimizadas en staging; si falta o
- *    no coincide con `contratos.json`, rehúsa publicar.
- * 3. Escanea el TEXTO CRUDO de TODOS los archivos del directorio candidato
- *    (conservados y nuevos) y todos sus NOMBRES de archivo contra nombres y
- *    documentos de toda identidad anonimizada. Ante cualquier hallazgo falla
- *    con diagnósticos sin contenido (etiqueta segura, tipo y conteo) y deja el
- *    directorio público intacto.
- * 4. Solo con cero hallazgos escribe `publicacion.json` (SHA-256 de cada
- *    archivo publicado) en el directorio candidato e intercambia el directorio
- *    completo mediante renombrado atómico.
+ * - Nunca crea directorios temporales, de respaldo ni manifiestos dentro del
+ *   repositorio (el candidato se arma y verifica dentro de `stagingDir`).
+ * - Ejecuta una comprobación de mejor esfuerzo sobre los bytes crudos y los
+ *   nombres de archivo de todo el candidato antes de copiar.
+ * - Escribe `publicacion.json` al final: una corrida interrumpida deja solo
+ *   archivos públicos y un estado que `verificarLibroMayorPublicacion` rechaza.
  */
 export async function publicarDesdeStaging(
   opciones?: OpcionesPublicacion,
-): Promise<string[]> {
-  const { salidaDir, identidadesPath, publicDir } =
+): Promise<number> {
+  const { stagingDir, salidaDir, identidadesPath, publicDir } =
     resolverDirectorios(opciones);
 
   const entradasStaging = existsSync(salidaDir)
     ? readdirSync(salidaDir).sort()
     : [];
-  const padrePublico = dirname(publicDir);
-  await mkdir(padrePublico, { recursive: true });
 
-  const idCorrida = `${process.pid}-${randomUUID()}`;
-  const candidatoDir = join(padrePublico, `.candidato-sismo-${idCorrida}`);
-  const respaldoDir = join(padrePublico, `.respaldo-sismo-${idCorrida}`);
-
-  await mkdir(candidatoDir, { recursive: true });
-  let intercambioHecho = false;
+  await asegurarDirectorioPrivado(stagingDir);
+  const candidatoDir = join(
+    stagingDir,
+    `.candidato-${process.pid}-${randomUUID()}`,
+  );
+  await asegurarDirectorioPrivado(candidatoDir);
 
   try {
-    // 1. Copiar todos los archivos conservados de la publicación actual (excepto el libro mayor).
+    // 1. Copiar archivos conservados de la publicación actual al candidato (fuera del repo).
     if (existsSync(publicDir)) {
       const actuales = readdirSync(publicDir).sort();
       for (let i = 0; i < actuales.length; i++) {
         const nombre = actuales[i];
         if (nombre === ARCHIVO_LIBRO_MAYOR || nombre.startsWith(".")) continue;
         const ruta = join(publicDir, nombre);
-        if (!statSync(ruta).isFile()) continue;
+        const info = lstatSync(ruta);
+        if (info.isSymbolicLink() || !info.isFile()) {
+          throw new Error(`ERR_ENTRADA_PUBLICA:#${i + 1}`);
+        }
         copyFileSync(ruta, join(candidatoDir, nombre));
       }
     }
 
-    // 2. Superponer todos los archivos presentes en staging (listados desde el directorio).
+    // 2. Superponer archivos de staging rechazando enlaces simbólicos o entradas no regulares.
     for (let i = 0; i < entradasStaging.length; i++) {
       const nombre = entradasStaging[i];
       if (nombre === ARCHIVO_LIBRO_MAYOR || nombre.startsWith(".")) {
-        throw new Error(
-          `Publicación rechazada: entrada reservada en staging (${etiquetaSeguraArchivo(nombre, i + 1)}).`,
-        );
+        throw new Error(`ERR_ENTRADA_STAGING:#${i + 1}`);
       }
       const ruta = join(salidaDir, nombre);
-      if (!statSync(ruta).isFile()) {
-        throw new Error(
-          `Publicación rechazada: entrada no permitida en staging (${etiquetaSeguraArchivo(nombre, i + 1)}).`,
-        );
+      const info = lstatSync(ruta);
+      if (info.isSymbolicLink() || !info.isFile()) {
+        throw new Error(`ERR_ENTRADA_STAGING:#${i + 1}`);
       }
       copyFileSync(ruta, join(candidatoDir, nombre));
     }
 
     const entradasCandidato = readdirSync(candidatoDir).sort();
     if (entradasCandidato.length === 0) {
-      throw new Error(
-        "Publicación rechazada: el directorio candidato está vacío.",
-      );
+      throw new Error("ERR_CANDIDATO_VACIO");
     }
 
-    // 3. Cargar y verificar el manifiesto de identidades anonimizadas contra el candidato.
+    // 3. Verificar el manifiesto de identidades contra contratos.json en el candidato.
     const manifiesto = cargarManifiestoIdentidades(
       identidadesPath,
       candidatoDir,
     );
 
-    // 4. Leer texto crudo y hashes de TODOS los archivos del directorio candidato.
-    const textosParaAuditoria: Record<string, string> = {};
+    // 4. Leer bytes crudos y calcular SHA-256 de todo el candidato.
+    const bytesPorArchivo: Record<string, Uint8Array> = {};
     const hashes: Record<string, string> = {};
-    for (let i = 0; i < entradasCandidato.length; i++) {
-      const nombre = entradasCandidato[i];
+    for (const nombre of entradasCandidato) {
       const bytes = readFileSync(join(candidatoDir, nombre));
-      textosParaAuditoria[nombre] = bytes.toString("utf8");
+      bytesPorArchivo[nombre] = bytes;
       hashes[nombre] = sha256(bytes);
     }
 
-    // 5. Escaneo de texto crudo y nombres de archivo sobre TODO el directorio candidato.
-    // Si falla, el directorio público no ha sido tocado ni en un solo byte.
-    exigirPrivacidadSalida(textosParaAuditoria, manifiesto.identidades);
+    // 5. Comprobación de mejor esfuerzo sobre bytes crudos y nombres de archivo.
+    exigirPrivacidadSalida(bytesPorArchivo, manifiesto.identidades);
 
-    // 6. Escribir el libro mayor SHA-256 únicamente tras un escaneo limpio.
+    // 6. Copiar únicamente los archivos finales verificados al directorio público.
+    await mkdir(publicDir, { recursive: true });
+    let copiados = 0;
+    for (const nombre of entradasStaging) {
+      copyFileSync(join(candidatoDir, nombre), join(publicDir, nombre));
+      copiados += 1;
+      if (copiados === 1) {
+        await esperarTrasPrimeraCopiaSiPrueba();
+      }
+    }
+
+    // 7. Escribir el libro mayor SHA-256 al final.
     const libroMayor: LibroMayorPublicacion = {
       algoritmo: "sha256",
       archivos: hashes,
     };
     await Bun.write(
-      join(candidatoDir, ARCHIVO_LIBRO_MAYOR),
+      join(publicDir, ARCHIVO_LIBRO_MAYOR),
       `${JSON.stringify(libroMayor, null, 2)}\n`,
     );
 
-    await esperarAntesDeIntercambioSiPrueba();
-
-    // 7. Intercambio atómico del directorio completo: actual -> respaldo, candidato -> actual, borrar respaldo.
-    const teniaPublico = existsSync(publicDir);
-    if (teniaPublico) {
-      await rename(publicDir, respaldoDir);
-    }
-    try {
-      await rename(candidatoDir, publicDir);
-      intercambioHecho = true;
-    } catch (err) {
-      if (teniaPublico && existsSync(respaldoDir) && !existsSync(publicDir)) {
-        await rename(respaldoDir, publicDir);
-      }
-      throw err;
-    }
-
-    if (existsSync(respaldoDir)) {
-      rmSync(respaldoDir, { recursive: true, force: true });
-    }
-
-    // 8. Limpiar la cola de staging solo tras completar el intercambio.
+    // 8. Limpiar la cola de staging solo tras completar la escritura del libro mayor.
     for (const nombre of entradasStaging) {
       const ruta = join(salidaDir, nombre);
       if (existsSync(ruta)) await unlink(ruta);
     }
 
-    return entradasCandidato;
+    return entradasCandidato.length;
   } finally {
-    if (!intercambioHecho && existsSync(candidatoDir)) {
+    if (existsSync(candidatoDir)) {
       rmSync(candidatoDir, { recursive: true, force: true });
     }
   }
@@ -421,14 +409,14 @@ export async function publicarDesdeStaging(
 
 if (import.meta.main) {
   try {
-    const publicados = await publicarDesdeStaging();
-    const conocidos = publicados.filter((n) => ARCHIVOS_DATOS_CONOCIDOS.has(n));
-    const otros = publicados.length - conocidos.length;
-    console.log(
-      `Publicados ${publicados.length} archivo(s) verificados (${conocidos.length} conocidos, ${otros} adicionales) + ${ARCHIVO_LIBRO_MAYOR}.`,
-    );
+    const total = await publicarDesdeStaging();
+    console.log(`OK_PUBLICACION:${total}`);
   } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+    const msg = error instanceof Error ? error.message : "";
+    const codigo = /^ERR_[A-Z0-9_]+(?::[^\s/\\]+)?$/.test(msg)
+      ? msg
+      : "ERR_PUBLICACION_FALLIDA";
+    console.error(codigo);
     process.exit(1);
   }
 }

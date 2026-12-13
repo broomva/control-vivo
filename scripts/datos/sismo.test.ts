@@ -433,33 +433,33 @@ describe("instantánea real del sismo · clasificación de señales y texto al v
         { nombresNormalizados: [nombrePlantado], documentos: [] },
       ];
 
-      // Caso 1: fuga plantada en necesidad.json
+      // Caso 1: fuga plantada en necesidad.json (bytes crudos)
       let errNec: Error | null = null;
       try {
         exigirPrivacidadSalida(
-          { "necesidad.json": JSON.parse(readFileSync(rutaNec, "utf8")) },
+          { "necesidad.json": readFileSync(rutaNec) },
           identidades,
         );
       } catch (e) {
         errNec = e as Error;
       }
       expect(errNec).not.toBeNull();
-      expect(errNec?.message).toContain("necesidad.json (nombre: 1)");
+      expect(errNec?.message).toBe("ERR_PRIVACIDAD_SALIDA:#1:nombre:1");
       expect(errNec?.message).not.toContain("notaPrueba");
       expect(errNec?.message).not.toContain(nombrePlantado);
 
-      // Caso 2: fuga plantada en territorio.json
+      // Caso 2: fuga plantada en territorio.json (bytes crudos)
       let errTer: Error | null = null;
       try {
         exigirPrivacidadSalida(
-          { "territorio.json": JSON.parse(readFileSync(rutaTer, "utf8")) },
+          { "territorio.json": readFileSync(rutaTer) },
           identidades,
         );
       } catch (e) {
         errTer = e as Error;
       }
       expect(errTer).not.toBeNull();
-      expect(errTer?.message).toContain("territorio.json (nombre: 1)");
+      expect(errTer?.message).toBe("ERR_PRIVACIDAD_SALIDA:#1:nombre:1");
       expect(errTer?.message).not.toContain("municipio");
       expect(errTer?.message).not.toContain(nombrePlantado);
     } finally {

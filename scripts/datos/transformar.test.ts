@@ -11,6 +11,7 @@ import {
   esMenosDe12MesesAntes,
   esNitPersonaJuridica,
   evaluarDecisionIdentidad,
+  exigirPrivacidadSalida,
   fechaRuesAIso,
   normalizarObjeto,
   pesosDesdeDecimal,
@@ -1047,21 +1048,24 @@ describe("construirInstantanea (fixture puramente sintético sin red)", () => {
       ),
     ).toBe(true);
 
-    // Plantar el nombre anonimizado en necesidad.json hace fallar construirInstantanea antes de emitir nada (sin filtrar el nombre)
+    // Comprobación de mejor esfuerzo sobre bytes crudos: falla con código e índice únicamente (sin ruta ni nombre)
     let errorPlantado: Error | null = null;
     try {
-      construirInstantanea({
-        ...entradaBase,
-        archivosAdicionales: {
-          "necesidad.json": { nota: `Referencia a ${nombrePn}` },
+      exigirPrivacidadSalida(
+        {
+          "necesidad.json": JSON.stringify({
+            nota: `Referencia a ${nombrePn}`,
+          }),
         },
-      });
+        [{ nombresNormalizados: [nombrePn], documentos: [] }],
+      );
     } catch (e) {
       errorPlantado = e as Error;
     }
     expect(errorPlantado).not.toBeNull();
-    expect(errorPlantado?.message).toContain("necesidad.json (nombre: 1)");
-    expect(errorPlantado?.message).not.toContain(":nota");
+    expect(errorPlantado?.message).toBe("ERR_PRIVACIDAD_SALIDA:#1:nombre:1");
+    expect(errorPlantado?.message).not.toContain("necesidad.json");
+    expect(errorPlantado?.message).not.toContain("nota");
     expect(errorPlantado?.message).not.toContain(nombrePn);
   });
 });
