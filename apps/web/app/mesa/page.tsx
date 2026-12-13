@@ -154,7 +154,11 @@ export default async function TableroMesa({
         <p className="mv-vacio">No está disponible el corte de SECOP II.</p>
       )}
       {activa && decisiones}
-      <AgenteSiempreActivo notas={notasAgente} fuente={interno} />
+      <AgenteSiempreActivo
+        notas={notasAgente}
+        fuente={interno}
+        conFondo={estado.conFondo}
+      />
       {resumen && (
         <Panel id="fondo" titulo="Flujo del fondo de la Mesa" fuente={interno}>
           <div className="atlas">

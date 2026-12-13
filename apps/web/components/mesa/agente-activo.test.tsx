@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { RONDA_AGENTE_MINUTOS } from "@control-vivo/ontology";
+import {
+  CRON_RONDA_AGENTE,
+  RONDA_AGENTE_MINUTOS,
+} from "@control-vivo/ontology";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { NotaAgente } from "@/lib/lecturas";
 import { AgenteSiempreActivo, enlacesDeReferencias } from "./agente-activo";
@@ -11,16 +14,18 @@ const nota = (parcial: Partial<NotaAgente> = {}): NotaAgente => ({
   creadoEn: "2026-12-12T15:10:00.000Z",
   ...parcial,
 });
-const html = (notas: NotaAgente[]) =>
-  renderToStaticMarkup(<AgenteSiempreActivo notas={notas} fuente="Mesa" />);
+const html = (notas: NotaAgente[], conFondo = true) =>
+  renderToStaticMarkup(
+    <AgenteSiempreActivo notas={notas} fuente="Mesa" conFondo={conFondo} />,
+  );
 
 test("sin notas muestra el estado vacío honesto con la cadencia compartida", () => {
   expect(RONDA_AGENTE_MINUTOS).toBe(10);
+  expect(CRON_RONDA_AGENTE).toBe("*/10 * * * *");
   const resultado = html([]);
   expect(resultado).toContain("Agente siempre activo");
-  expect(resultado).toContain(
-    "El agente revisa cada 10 minutos; aún no hay notas en esta emergencia.",
-  );
+  expect(resultado.match(/cada 10 minutos/g)).toHaveLength(1);
+  expect(resultado).toContain("Aún no hay notas en esta emergencia.");
   expect(resultado).not.toContain("<ol");
 });
 
@@ -43,7 +48,7 @@ test("lista las notas con hora de Bogotá, resumen y enlaces a vistas existentes
   expect(resultado).toContain("Rubro AGU-01");
   expect(resultado).not.toContain("estado:abc123");
   expect(resultado).not.toContain("origen:");
-  expect(resultado).not.toContain("aún no hay notas");
+  expect(resultado).not.toContain("Aún no hay notas");
 });
 
 test("muestra los canales: WhatsApp en vivo y avisos proactivos próximamente", () => {
@@ -69,9 +74,10 @@ test("el texto de una nota se escapa y las referencias raras no generan enlaces"
 
 test("las referencias repetidas se muestran una sola vez", () => {
   expect(
-    enlacesDeReferencias(["rubro:AGU-01", "rubro:AGU-01", "alerta:X1"]).map(
-      (e) => e.etiqueta,
-    ),
+    enlacesDeReferencias(
+      ["rubro:AGU-01", "rubro:AGU-01", "alerta:X1"],
+      true,
+    ).map((e) => e.etiqueta),
   ).toEqual(["Rubro AGU-01", "Alerta X1"]);
 });
 
@@ -79,4 +85,10 @@ test("sin resumen no queda un renglón vacío", () => {
   expect(html([nota({ resumen: "", referencias: [] })])).toContain(
     "Nota sin resumen.",
   );
+});
+
+test("sin fondo enlaza al grafo de la Mesa porque no hay panel de cupos", () => {
+  const resultado = html([nota({ referencias: ["rubro:AGU-01"] })], false);
+  expect(resultado).toContain('href="/mesa#actores"');
+  expect(resultado).not.toContain('href="/mesa#cupos"');
 });

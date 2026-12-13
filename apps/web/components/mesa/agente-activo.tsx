@@ -10,7 +10,10 @@ const REFERENCIA = /^(alerta|rubro):([A-Za-z0-9._-]{1,64})$/;
  * Cada referencia con vista propia en la Mesa se convierte en enlace. Las
  * demás (`origen:`, `estado:`) son huellas internas de la ronda y no se muestran.
  */
-export function enlacesDeReferencias(referencias: readonly string[]) {
+export function enlacesDeReferencias(
+  referencias: readonly string[],
+  conFondo: boolean,
+) {
   const vistos = new Set<string>();
   const enlaces: { clave: string; etiqueta: string; href: string }[] = [];
   for (const referencia of referencias) {
@@ -28,15 +31,15 @@ export function enlacesDeReferencias(referencias: readonly string[]) {
         : {
             clave: referencia,
             etiqueta: `Rubro ${valor}`,
-            href: "/mesa#cupos",
+            href: conFondo ? "/mesa#cupos" : "/mesa#actores",
           },
     );
   }
   return enlaces;
 }
 
-function Nota({ nota }: { nota: NotaAgente }) {
-  const enlaces = enlacesDeReferencias(nota.referencias);
+function Nota({ nota, conFondo }: { nota: NotaAgente; conFondo: boolean }) {
+  const enlaces = enlacesDeReferencias(nota.referencias, conFondo);
   return (
     <li className="grid min-w-0 gap-1.5 py-3">
       <time
@@ -55,7 +58,7 @@ function Nota({ nota }: { nota: NotaAgente }) {
               key={clave}
               prefetch={false}
               href={href}
-              className="inline-flex min-h-8 items-center gap-1 rounded-full border border-linea px-3 text-[13px] font-medium hover:bg-tenue"
+              className="inline-flex min-h-8 max-w-full wrap-anywhere items-center gap-1 rounded-full border border-linea px-3 text-[13px] font-medium hover:bg-tenue"
             >
               {etiqueta} <span aria-hidden="true">↗</span>
             </Link>
@@ -69,9 +72,11 @@ function Nota({ nota }: { nota: NotaAgente }) {
 export function AgenteSiempreActivo({
   notas,
   fuente,
+  conFondo,
 }: {
   notas: NotaAgente[];
   fuente: string;
+  conFondo: boolean;
 }) {
   return (
     <Panel
@@ -81,22 +86,19 @@ export function AgenteSiempreActivo({
       fuente={fuente}
     >
       <p>
-        Revisa esta emergencia cada {RONDA_AGENTE_MINUTOS} minutos y deja una
-        nota cuando algo cambia. No firma recibidos ni mueve dinero sin una
-        persona.
+        El agente revisa esta emergencia cada {RONDA_AGENTE_MINUTOS} minutos y
+        deja una nota cuando detecta cambios. No firma recibidos ni mueve dinero
+        sin una persona.
       </p>
       {notas.length === 0 ? (
-        <p data-vacio>
-          El agente revisa cada {RONDA_AGENTE_MINUTOS} minutos; aún no hay notas
-          en esta emergencia.
-        </p>
+        <p data-vacio>Aún no hay notas en esta emergencia.</p>
       ) : (
         <ol
           aria-label="Últimas notas del agente"
           className="grid divide-y divide-linea border-y border-linea"
         >
           {notas.map((nota) => (
-            <Nota key={nota.eventoId} nota={nota} />
+            <Nota key={nota.eventoId} nota={nota} conFondo={conFondo} />
           ))}
         </ol>
       )}
