@@ -11,10 +11,7 @@ import {
   listarFuncionariosConVentanaAbierta,
   registrarVentanaFuncionario,
 } from "../lib/proactivo";
-import {
-  extraerResultadosHerramientasDeEntrega,
-  textoDeCasoEnEntrega,
-} from "../lib/turno-herramientas";
+import { extraerResultadosHerramientasDeEntrega } from "../lib/turno-herramientas";
 import {
   admitirMensajeWhatsApp,
   cerrarMensajeWhatsApp,
@@ -354,9 +351,7 @@ export default defineChannel({
                       extraerResultadosHerramientasDeEntrega(entrega),
                       entrega.result(),
                     ]);
-                    const texto =
-                      textoDeCasoEnEntrega(herramientas) ??
-                      resultado.reply?.trim();
+                    const texto = resultado.reply?.trim();
                     if (!texto) break;
                     evidencia = [...evidencia, ...herramientas].slice(-40);
                     const evaluacion =

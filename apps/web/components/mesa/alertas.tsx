@@ -12,7 +12,8 @@ import {
 } from "./alertas-vista";
 import { MOTIVOS_REPRODUCCION } from "./motivos-reproduccion";
 
-const montos = {
+/** Cifras que la Mesa muestra en una alerta; el caso las conserva todas. */
+export const MONTOS_MESA = {
   montoCop: "Monto",
   facturadoCop: "Total facturado",
   asignadoCop: "Monto asignado",
@@ -64,7 +65,7 @@ export function solicitudDeMesa(
     !motivo && condicion ? `Condición de la regla: ${condicion}.` : "",
   ].filter(Boolean);
   const datos = alerta.datos ?? {};
-  for (const [clave, etiqueta] of Object.entries(montos)) {
+  for (const [clave, etiqueta] of Object.entries(MONTOS_MESA)) {
     const valor = datos[clave];
     if (
       (typeof valor === "string" && /^-?\d+$/.test(valor)) ||

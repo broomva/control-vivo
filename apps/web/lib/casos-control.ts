@@ -130,6 +130,14 @@ const MONTOS = [
   ["diferenciaCop", "Diferencia registrada"],
   ["montoSolicitadoCop", "Monto solicitado"],
   ["saldoCop", "Saldo registrado"],
+  ["facturadoCop", "Total facturado"],
+  ["asignadoCop", "Monto asignado"],
+  ["disponibleCop", "Saldo disponible"],
+  ["faltanteCop", "Faltante"],
+  ["sinRespaldoCop", "Sin respaldo"],
+  ["montoMaximoCop", "Monto máximo"],
+  ["topeCop", "Tope"],
+  ["usadoCop", "Monto utilizado"],
 ] as const;
 
 const SOLICITUDES = {

@@ -107,31 +107,3 @@ export function liberarCaso(
 ) {
   actualizar((actual) => ({ ...actual, casosEnTurno: 0 }));
 }
-
-function salidaDeCaso(resultado: unknown) {
-  if (
-    resultado &&
-    typeof resultado === "object" &&
-    "herramienta" in resultado &&
-    resultado.herramienta === "preparar_caso" &&
-    "salida" in resultado &&
-    resultado.salida &&
-    typeof resultado.salida === "object" &&
-    "texto" in resultado.salida &&
-    typeof resultado.salida.texto === "string"
-  )
-    return resultado.salida as { texto: string; sinCaso?: unknown };
-}
-
-/**
- * El texto del caso cuando el turno solo preparó ese caso: el canal lo
- * entrega íntegro en vez de la respuesta del modelo. Si el turno usó otra
- * herramienta (por ejemplo simular_accion, cuyo enlace debe llegar) o el caso
- * no salió (sinCaso), devuelve undefined y el canal entrega la respuesta del
- * modelo, que lleva todo lo pedido.
- */
-export function textoDeCasoEnEntrega(resultados: readonly unknown[]) {
-  const salidas = resultados.map(salidaDeCaso);
-  if (salidas.some((s) => s === undefined)) return undefined;
-  return salidas.find((s) => s !== undefined && s.sinCaso !== true)?.texto;
-}

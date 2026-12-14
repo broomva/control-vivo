@@ -9,7 +9,6 @@ import {
   crearEstadoInicial,
   type EstadoSesionAgente,
 } from "../agent/lib/simulacion";
-import { textoDeCasoEnEntrega } from "../agent/lib/turno-herramientas";
 import { extraerMensajesEntrantesKapso } from "../agent/lib/whatsapp";
 import {
   CASO_UNO_POR_MENSAJE,
@@ -123,40 +122,6 @@ test("un mensaje reenviado, sin id citado, sigue siendo «sin cita»", () => {
   );
   expect(mensaje?.respuestaA).toBeUndefined();
   expect(mensaje?.citaInvalida).toBeUndefined();
-});
-
-test("el canal entrega el caso íntegro solo si el turno únicamente preparó ese caso", () => {
-  const salida = (texto: string, sinCaso?: true) => ({
-    herramienta: "preparar_caso",
-    salida: sinCaso ? { texto, sinCaso } : { texto },
-  });
-  // Solo preparar_caso: el caso, no el aviso de una llamada posterior.
-  expect(
-    textoDeCasoEnEntrega([
-      salida("No encontré la alerta", true),
-      salida("Caso de la alerta A"),
-      salida(CASO_UNO_POR_MENSAJE, true),
-    ]),
-  ).toBe("Caso de la alerta A");
-  // Otra herramienta en el turno (p. ej. simular_accion con su enlace): la
-  // respuesta del modelo, que lleva todo lo pedido.
-  expect(
-    textoDeCasoEnEntrega([
-      salida("Caso de la alerta A"),
-      { ok: true, enlace: "https://control-vivo.example/mesa/acciones" },
-    ]),
-  ).toBeUndefined();
-  expect(
-    textoDeCasoEnEntrega([
-      salida("Caso de la alerta A"),
-      { herramienta: "buscar_en_la_web", salida: { resultados: [] } },
-    ]),
-  ).toBeUndefined();
-  // Sin caso en el turno: la respuesta del modelo.
-  expect(
-    textoDeCasoEnEntrega([salida("No encontré la alerta", true)]),
-  ).toBeUndefined();
-  expect(textoDeCasoEnEntrega([])).toBeUndefined();
 });
 
 test("un turno prepara un solo caso; una consulta fallida no gasta el turno", async () => {
