@@ -158,6 +158,31 @@ class Matriz(unittest.TestCase):
             for carpeta in ("a-control-vivo", "b-control-vivo"):
                 Claude().escribir(raiz, carpeta, "/w/control-vivo", [("humano", PROYECTO)], "listo")
             self.assertEqual(total(Claude().medir(raiz)[0]), 100)
+        with tempfile.TemporaryDirectory() as raiz:
+            Gemini().escribir(raiz, "x-control-vivo", "/w/control-vivo", [("humano", PROYECTO)], "listo")
+            f = next(pathlib.Path(raiz, "tmp").glob("*/chats/*.jsonl"))
+            f.write_text(f.read_text() + f.read_text().splitlines()[-1] + "\n")
+            self.assertEqual(total(Gemini().medir(raiz)[0]), 100)
+
+    def test_entradas_sin_id_se_suman(self):
+        """Sin id no hay con qué fundirlas: dos entradas sin id son dos usos."""
+        for prov, quitar in ((Claude(), ("message", "id")), (Gemini(), (None, "id"))):
+            with self.subTest(proveedor=prov.nombre), tempfile.TemporaryDirectory() as raiz:
+                prov.escribir(raiz, "x-control-vivo", "/w/control-vivo", [("humano", PROYECTO)], "listo")
+                f = next(pathlib.Path(raiz).rglob("*.jsonl"))
+                filas = [json.loads(l) for l in f.read_text().splitlines()]
+                ultima = filas[-1]
+                (ultima[quitar[0]] if quitar[0] else ultima).pop(quitar[1])
+                ultima.pop("requestId", None)
+                f.write_text("".join(json.dumps(o) + "\n" for o in filas + [ultima]))
+                self.assertEqual(total(prov.medir(raiz)[0]), 200)
+
+    def test_fecha_ilegible_no_detiene_la_medicion(self):
+        with tempfile.TemporaryDirectory() as raiz:
+            for prov in PROVEEDORES:
+                prov.escribir(raiz, "x-control-vivo", "/w/control-vivo", [("humano", PROYECTO)], "listo",
+                              ts=1765562400, sid="malo")
+                self.assertEqual(total(prov.medir(raiz)[0]), 0)
 
     def test_claude_mensaje_meta_no_es_humano(self):
         """Claude guarda como mensaje del usuario, marcado isMeta, el texto de una

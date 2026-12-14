@@ -101,7 +101,11 @@ def registros(f):
 
 
 def dentro(o, t0, t1):
-    return bool(o.get("timestamp")) and t0 <= ts(o["timestamp"]) <= t1
+    """Un registro con fecha ausente o ilegible no cuenta y no detiene la medición."""
+    try:
+        return t0 <= ts(o["timestamp"]) <= t1
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
 
 
 # Cada herramienta solo traduce su formato a (carpetas de trabajo, mensajes del
