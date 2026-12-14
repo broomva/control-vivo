@@ -125,23 +125,37 @@ test("un mensaje reenviado, sin id citado, sigue siendo «sin cita»", () => {
   expect(mensaje?.citaInvalida).toBeUndefined();
 });
 
-test("el canal entrega el caso del turno, no el aviso de una llamada posterior", () => {
+test("el canal entrega el caso íntegro solo si el turno únicamente preparó ese caso", () => {
   const salida = (texto: string, sinCaso?: true) => ({
     herramienta: "preparar_caso",
     salida: sinCaso ? { texto, sinCaso } : { texto },
   });
+  // Solo preparar_caso: el caso, no el aviso de una llamada posterior.
   expect(
     textoDeCasoEnEntrega([
       salida("No encontré la alerta", true),
       salida("Caso de la alerta A"),
-      { herramienta: "buscar", salida: { texto: "otra cosa" } },
       salida(CASO_UNO_POR_MENSAJE, true),
     ]),
   ).toBe("Caso de la alerta A");
-  // Sin caso en el turno, el último aviso de la herramienta.
-  expect(textoDeCasoEnEntrega([salida("No encontré la alerta", true)])).toBe(
-    "No encontré la alerta",
-  );
+  // Otra herramienta en el turno (p. ej. simular_accion con su enlace): la
+  // respuesta del modelo, que lleva todo lo pedido.
+  expect(
+    textoDeCasoEnEntrega([
+      salida("Caso de la alerta A"),
+      { ok: true, enlace: "https://control-vivo.example/mesa/acciones" },
+    ]),
+  ).toBeUndefined();
+  expect(
+    textoDeCasoEnEntrega([
+      salida("Caso de la alerta A"),
+      { herramienta: "buscar_en_la_web", salida: { resultados: [] } },
+    ]),
+  ).toBeUndefined();
+  // Sin caso en el turno: la respuesta del modelo.
+  expect(
+    textoDeCasoEnEntrega([salida("No encontré la alerta", true)]),
+  ).toBeUndefined();
   expect(textoDeCasoEnEntrega([])).toBeUndefined();
 });
 

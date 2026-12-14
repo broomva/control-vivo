@@ -124,13 +124,14 @@ function salidaDeCaso(resultado: unknown) {
 }
 
 /**
- * El texto que entrega el canal: el caso preparado en el turno (hay uno como
- * máximo, ver reservarCaso). Si ninguna llamada preparó un caso, el último
- * aviso de la herramienta.
+ * El texto del caso cuando el turno solo preparó ese caso: el canal lo
+ * entrega íntegro en vez de la respuesta del modelo. Si el turno usó otra
+ * herramienta (por ejemplo simular_accion, cuyo enlace debe llegar) o el caso
+ * no salió (sinCaso), devuelve undefined y el canal entrega la respuesta del
+ * modelo, que lleva todo lo pedido.
  */
 export function textoDeCasoEnEntrega(resultados: readonly unknown[]) {
-  const salidas = resultados.map(salidaDeCaso).filter((s) => s !== undefined);
-  return (
-    salidas.find((s) => s.sinCaso !== true)?.texto ?? salidas.at(-1)?.texto
-  );
+  const salidas = resultados.map(salidaDeCaso);
+  if (salidas.some((s) => s === undefined)) return undefined;
+  return salidas.find((s) => s !== undefined && s.sinCaso !== true)?.texto;
 }
