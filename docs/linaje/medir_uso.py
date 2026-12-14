@@ -32,7 +32,20 @@ PRECIOS = {
 
 
 def ts(s):
-    return datetime.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+    """Fecha ISO a segundos; sin zona horaria se toma UTC, no la del equipo."""
+    d = datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=datetime.timezone.utc)
+    return d.timestamp()
+
+
+def texto_humano(contenido):
+    """Solo lo que escribió la persona: sin resultados de herramientas."""
+    if isinstance(contenido, str):
+        return contenido
+    if isinstance(contenido, list):
+        return [b for b in contenido if isinstance(b, dict) and b.get("type") == "text"]
+    return ""
 
 
 def archivos(dirs, patron, recursivo=True):
@@ -73,9 +86,10 @@ def claude(dirs, t0, t1, incluir):
             if "control-vivo" in (o.get("cwd") or ""):
                 incluida = True
             m = o.get("message") or {}
-            if o.get("type") == "user" and usuarios < 4:
+            humano = texto_humano(m.get("content", "")) if o.get("type") == "user" else ""
+            if humano and usuarios < 4:
                 usuarios += 1
-                incluida = incluida or nombra_proyecto(m.get("content", ""))
+                incluida = incluida or nombra_proyecto(humano)
             if m.get("usage") and dentro(o, t0, t1):
                 candidatos.append(o)
         if not incluida:
