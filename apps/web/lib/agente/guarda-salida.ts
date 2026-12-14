@@ -24,6 +24,7 @@ import { digitosAscii } from "@control-vivo/ontology";
  * La nota de corrección (`notaCorreccion`) nunca incrusta el texto bloqueado;
  * solo indica el tipo de contenido detenido.
  */
+import { enlaceSecopParaCaso } from "../casos-control";
 import { evidenciaBusqueda } from "./busqueda";
 import { ROLES_OFICIALES } from "./catalogo";
 import { describirCita } from "./diagnostico-guarda";
@@ -286,7 +287,22 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
     }
   }
   const urlsWeb = new Set<string>();
+  const urlsCasos = new Set<string>();
   for (const resultado of resultados) {
+    if (
+      resultado &&
+      typeof resultado === "object" &&
+      "herramienta" in resultado &&
+      resultado.herramienta === "preparar_caso" &&
+      "salida" in resultado &&
+      resultado.salida &&
+      typeof resultado.salida === "object" &&
+      "urlSecop" in resultado.salida &&
+      typeof resultado.salida.urlSecop === "string"
+    ) {
+      const url = enlaceSecopParaCaso(resultado.salida.urlSecop);
+      if (url) urlsCasos.add(url);
+    }
     if (
       !resultado ||
       typeof resultado !== "object" ||
@@ -301,7 +317,7 @@ export function extraerEvidenciaDeHerramientas(resultados: readonly unknown[]) {
     for (const pagina of busqueda.data.salida.resultados)
       urlsWeb.add(pagina.url);
   }
-  return { ...evidencia, identificadoresExactos, urlsWeb };
+  return { ...evidencia, identificadoresExactos, urlsWeb, urlsCasos };
 }
 export type EvidenciaHerramientas = ReturnType<
   typeof extraerEvidenciaDeHerramientas
@@ -356,7 +372,10 @@ export function evaluarGuardaSalida(params: {
 
   // Comparamos el enlace externo original, antes de normalizar el texto.
   const externas: string[] = [];
-  const autorizadas = [...evidencia.urlsWeb];
+  const autorizadas = [
+    ...evidencia.urlsWeb,
+    ...(esFuncionario ? evidencia.urlsCasos : []),
+  ];
   const sinExternas = params.texto.replace(/\S+/gu, (cita) => {
     const sinApertura = cita.replace(/^[(«“‘"']+/u, "");
     const url = autorizadas.find(
@@ -365,7 +384,8 @@ export function evaluarGuardaSalida(params: {
         /^[.,)?!;:"'”’»]*$/u.test(sinApertura.slice(fuente.length)),
     );
     if (!url) return cita;
-    externas.push(url);
+    // La ficha SECOP canónica solo tiene ruta fija e identificador público.
+    if (!esFuncionario || !evidencia.urlsCasos.has(url)) externas.push(url);
     return " · ";
   });
   const textoSinEnlacesValidos = normalizarTextoGuarda(sinExternas).replace(

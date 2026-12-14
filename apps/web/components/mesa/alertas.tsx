@@ -1,5 +1,6 @@
 import type { AlertaPriorizada } from "@control-vivo/kernel";
 import { type ContratoSecop, enlacePublico } from "@/lib/atlas/sismo";
+import { datosParaCaso } from "@/lib/casos-control";
 import { formatearCop } from "@/lib/formato";
 import type { AlertaFila } from "@/lib/lecturas";
 import { textoSinDocumentos } from "@/lib/rutas-control";
@@ -11,7 +12,8 @@ import {
 } from "./alertas-vista";
 import { MOTIVOS_REPRODUCCION } from "./motivos-reproduccion";
 
-const montos = {
+/** Cifras que la Mesa muestra en una alerta; el caso las conserva todas. */
+export const MONTOS_MESA = {
   montoCop: "Monto",
   facturadoCop: "Total facturado",
   asignadoCop: "Monto asignado",
@@ -63,7 +65,7 @@ export function solicitudDeMesa(
     !motivo && condicion ? `Condición de la regla: ${condicion}.` : "",
   ].filter(Boolean);
   const datos = alerta.datos ?? {};
-  for (const [clave, etiqueta] of Object.entries(montos)) {
+  for (const [clave, etiqueta] of Object.entries(MONTOS_MESA)) {
     const valor = datos[clave];
     if (
       (typeof valor === "string" && /^-?\d+$/.test(valor)) ||
@@ -77,7 +79,9 @@ export function solicitudDeMesa(
       `Contrato ${contrato.id}. Valor del contrato: ${formatearCop(contrato.valorCop)}.`,
     );
   return {
-    codigo,
+    codigo: codigo || alerta.codigo,
+    datos: datosParaCaso(datos),
+    reproduccion,
     hecho: `${reproduccion ? "En la simulación" : "Registro de la Mesa"}: ${hechos.join(" ") || "se registró una alerta para revisión."}`,
     contrato: contrato && {
       id: contrato.id,

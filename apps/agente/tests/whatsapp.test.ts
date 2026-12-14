@@ -11,8 +11,12 @@ import {
   leerMensajeAgenteParaEnvio,
 } from "../../../packages/kernel/src/index";
 import { prepararBaseDePrueba } from "../../../packages/kernel/src/pruebas";
+import { GET as getCaso } from "../../web/app/api/agente/caso/route";
+import { usarResolvedorSesionEnPruebas } from "../../web/app/api/lecturas/compartido";
 import { evaluarGuardaSalida } from "../../web/lib/agente/guarda-salida";
 import { prepararEnvioConversacionalAgente } from "../../web/lib/agente-envio";
+import { AVISO_CASO } from "../../web/lib/casos-control";
+import { sesionDesdeCabeceras } from "../../web/lib/sesion";
 import { CONDICIONES } from "../../web/lib/vista";
 import {
   type Catalogo,
@@ -126,6 +130,7 @@ function sobreKapsoTexto(params: {
   direction?: string;
   type?: string;
   timestamp?: string | null;
+  citaId?: string;
 }) {
   const message: Record<string, unknown> = {
     id: params.id,
@@ -134,6 +139,7 @@ function sobreKapsoTexto(params: {
     text: { body: params.body },
     kapso: { direction: params.direction ?? "inbound" },
   };
+  if (params.citaId) message.context = { id: params.citaId };
   if (params.timestamp !== null) {
     message.timestamp =
       params.timestamp ?? String(Math.floor(Date.now() / 1000));
@@ -596,6 +602,7 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
     process.env.KAPSO_WEBHOOK_SECRET = SECRETO_KAPSO_PRUEBA;
     process.env.CONTROL_VIVO_WA_HASH_KEY = CLAVE_HASH_PRUEBA;
     process.env.CONTROL_VIVO_URL = URL_BASE_PRUEBA;
+    process.env.CONTROL_VIVO_URL_PUBLICA = URL_BASE_PRUEBA;
     process.env.CONTROL_VIVO_AGENTE_TOKEN = TOKEN_AGENTE_PRUEBA;
     process.env.CONTROL_VIVO_AGENTE_WORKSPACE = workspaceId;
     process.env.KAPSO_API_KEY = randomBytes(8).toString("hex");
@@ -640,6 +647,7 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
 
     const peticionesGuarda: Array<Record<string, unknown>> = [];
     let vencimientoDuranteTurno: "arrendamiento" | "mensaje" | undefined;
+    let rechazarGuarda = false;
     let respuestasModeloCola: Array<{ reply: string; tools?: unknown[] }> = [];
     const datosContratos = {
       seccion: "contratos",
@@ -681,6 +689,17 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
         ? (JSON.parse(String(init.body)) as Record<string, unknown>)
         : {};
 
+      if (new URL(u).pathname === "/api/agente/caso") {
+        usarResolvedorSesionEnPruebas((solicitud) =>
+          sesionDesdeCabeceras(solicitud.headers, async () => null),
+        );
+        try {
+          return await getCaso(new Request(u, init));
+        } finally {
+          usarResolvedorSesionEnPruebas();
+        }
+      }
+
       if (u.includes("/api/agente/datos")) {
         const seccion = new URL(u).searchParams.get("seccion");
         if (seccion === "contratos") return Response.json(datosContratos);
@@ -694,6 +713,12 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
 
       if (u.includes("/api/agente/envio-conversacional")) {
         peticionesGuarda.push(body);
+        if (rechazarGuarda) {
+          return Response.json(
+            { ok: false, error: { codigo: "NUMERO_NO_RESPALDADO" } },
+            { status: 422 },
+          );
+        }
         if (vencimientoDuranteTurno) {
           const columna =
             vencimientoDuranteTurno === "arrendamiento"
@@ -767,9 +792,12 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       fromTel: string,
       body: string,
       timestamp?: string | null,
+      citaId?: string,
     ) => {
       const bytes = new TextEncoder().encode(
-        JSON.stringify(sobreKapsoTexto({ id, from: fromTel, body, timestamp })),
+        JSON.stringify(
+          sobreKapsoTexto({ id, from: fromTel, body, timestamp, citaId }),
+        ),
       );
       const resp = await ruta.handler(
         new Request("http://localhost/eve/v1/whatsapp/webhook", {
@@ -963,6 +991,141 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
         expect(llamadasModelo.length).toBe(llamadas + 1);
         expect(enviosKapso.length).toBe(envios);
       }
+      // CASO usa el último aviso entregado a este destinatario aunque se agote el modelo.
+      const alertaId = crypto.randomUUID();
+      const idAviso = `proactivo:${alertaId}:${hashA.slice(0, 16)}`;
+      await conTransaccion(async (tx) => {
+        await tx.query(
+          `insert into alertas(id, workspace_id, nivel, codigo, mensaje, datos)
+             values ($1, $2, 'bloqueo', 'SOBRECOSTO', 'Lectura de precio', $3)`,
+          [
+            alertaId,
+            workspaceId,
+            JSON.stringify({
+              precioUnitarioCop: "2450000",
+              medianaCop: "1200000",
+            }),
+          ],
+        );
+        await tx.query(
+          `insert into agente_mensajes(
+             workspace_id, canal, id_proveedor, destinatario_hash, rol, estado, intencion,
+             marca_proveedor_en, envio_iniciado_en, cuerpo_renderizado, id_salida_proveedor
+           ) values ($1, 'whatsapp', $2, $3, 'coordinador', 'respondido', 'alertas', now(), now(), $4,
+                     'wamid.e2e.aviso-con-caso')`,
+          [workspaceId, idAviso, hashA, AVISO_CASO],
+        );
+        return { confirmar: true, valor: null };
+      });
+      const { ejecutarPrepararCaso } = await import(
+        "../agent/tools/preparar_caso"
+      );
+      const salida = await ejecutarPrepararCaso({ alerta: alertaId });
+      expect(salida.texto).toContain("$ 2.450.000");
+      const mayusculas = await ejecutarPrepararCaso({
+        alerta: alertaId.toUpperCase(),
+      });
+      expect(mayusculas.texto).toBe(salida.texto);
+      expect(salida.texto).toContain("Contraloría General de la República");
+      expect(
+        herramientaPermitidaParaAlcance("preparar_caso", "whatsapp_publico"),
+      ).toBe(false);
+      expect(
+        herramientaPermitidaParaAlcance(
+          "preparar_caso",
+          "whatsapp_funcionario",
+        ),
+      ).toBe(true);
+
+      process.env.CONTROL_VIVO_WA_FUNCIONARIOS = `${hashA}:coordinador,${hashB}:auditor`;
+      const indiceModelo = llamadasModelo.length;
+      const indiceKapso = enviosKapso.length;
+      const indiceGuarda = peticionesGuarda.length;
+      await enviarWebhook("wamid.e2e.caso", TELEFONO_CIUDADANO_A, " caso ");
+      expect(llamadasModelo).toHaveLength(indiceModelo);
+      expect(peticionesGuarda[indiceGuarda]?.usoModelo).toBe(false);
+      expect((await fila("wamid.e2e.caso"))?.estado).toBe("respondido");
+      const borradores = enviosKapso
+        .slice(indiceKapso)
+        .map((envio) => envio.body)
+        .join("\n");
+      expect(borradores).toContain("Derecho de petición de documentos");
+      expect(borradores).toContain("Contraloría General de la República");
+      expect(borradores).toContain("nunca bloquea");
+
+      // Una cita con un id inutilizable no cae al último aviso, aunque ofrezca CASO.
+      await enviarWebhook(
+        "wamid.e2e.caso-cita-mala",
+        TELEFONO_CIUDADANO_A,
+        "CASO",
+        undefined,
+        "   ",
+      );
+      expect(enviosKapso.at(-1)?.body).toContain(
+        "No encontré un aviso reciente",
+      );
+      expect(enviosKapso.at(-1)?.body).not.toContain("Contraloría");
+
+      await enviarWebhook("wamid.e2e.sin-caso", TELEFONO_CIUDADANO_B, "CASO");
+      expect(llamadasModelo).toHaveLength(indiceModelo);
+      expect(enviosKapso.at(-1)?.body).toContain(
+        "No encontré un aviso reciente",
+      );
+      expect(enviosKapso.at(-1)?.body).not.toContain("Contraloría");
+
+      // Un aviso más reciente sin CASO deja sin caso al CASO sin cita.
+      await conTransaccion(async (tx) => {
+        await tx.query(
+          `insert into agente_mensajes(
+             workspace_id, canal, id_proveedor, destinatario_hash, rol, estado, intencion,
+             marca_proveedor_en, envio_iniciado_en, cuerpo_renderizado
+           ) values ($1, 'whatsapp', $2, $3, 'coordinador', 'respondido', 'alertas',
+                     now(), now() + interval '1 second', 'Aviso sin caso.')`,
+          [
+            workspaceId,
+            `proactivo:${crypto.randomUUID()}:${hashA.slice(0, 16)}`,
+            hashA,
+          ],
+        );
+        return { confirmar: true, valor: null };
+      });
+      await enviarWebhook("wamid.e2e.caso-viejo", TELEFONO_CIUDADANO_A, "CASO");
+      expect(enviosKapso.at(-1)?.body).toContain("Responde citando el aviso");
+      expect(enviosKapso.at(-1)?.body).not.toContain("Contraloría");
+
+      // Citando el aviso que ofreció CASO, el canal pasa el id citado y el caso sale.
+      const antesCita = enviosKapso.length;
+      await enviarWebhook(
+        "wamid.e2e.caso-citado",
+        TELEFONO_CIUDADANO_A,
+        "CASO",
+        undefined,
+        "wamid.e2e.aviso-con-caso",
+      );
+      expect(
+        enviosKapso
+          .slice(antesCita)
+          .map((envio) => envio.body)
+          .join("\n"),
+      ).toContain("Contraloría General de la República");
+
+      // Si la guarda rechaza los borradores de CASO, el funcionario recibe el respaldo.
+      rechazarGuarda = true;
+      const enviosAntes = enviosKapso.length;
+      const guardaAntes = peticionesGuarda.length;
+      await enviarWebhook(
+        "wamid.e2e.caso-rechazado",
+        TELEFONO_CIUDADANO_A,
+        "CASO",
+        undefined,
+        "wamid.e2e.aviso-con-caso",
+      );
+      rechazarGuarda = false;
+      expect(JSON.stringify(peticionesGuarda.slice(guardaAntes))).toContain(
+        "Contraloría General de la República",
+      );
+      expect(enviosKapso.length).toBe(enviosAntes + 1);
+      expect(enviosKapso.at(-1)?.body).toContain("Respaldo verificado");
     } finally {
       globalThis.fetch = fetchPrevio;
       await base.cerrar();

@@ -417,7 +417,7 @@ function Alerta({ alerta }: { alerta: AlertaPublica }) {
         )}
       </p>
       <p className="text-[15px]">{alerta.hecho}</p>
-      <RutasControl codigo={alerta.regla} hecho={alerta.hecho} />
+      <RutasControl codigo={alerta.regla} />
       {alerta.compra || alerta.rubro ? (
         <p className="text-[12px] text-tinta-suave">
           {[

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { defineChannel, POST } from "eve/channels";
+import { esPedidoCaso, prepararRespuestaCasoWhatsApp } from "../lib/casos";
 import { clasificarMensajeWhatsApp } from "../lib/clasificador";
 import { sanearTextoEntranteParaSesion } from "../lib/memoria-privacidad";
 import {
@@ -308,7 +309,20 @@ export default defineChannel({
               let envioListo: EnvioListo | null = null;
               let abortarSilencioso = false;
 
-              if (admision.presupuestoModeloDisponible) {
+              const pedidoCaso = esPedidoCaso(msg.texto, alcance);
+              if (pedidoCaso) {
+                const evaluacion = await prepararRespuestaCasoWhatsApp({
+                  destinatarioHash,
+                  respuestaA: msg.respuestaA,
+                  citaInvalida: msg.citaInvalida,
+                  idProveedor: msg.idProveedor,
+                  tokenReclamo,
+                });
+                abortarSilencioso =
+                  evaluacion.conflicto409 || evaluacion.sinUrlPublica503;
+                if (evaluacion.ok && evaluacion.datos)
+                  envioListo = evaluacion.datos;
+              } else if (admision.presupuestoModeloDisponible) {
                 const auth = construirAuthWhatsApp({
                   destinatarioHash,
                   alcance,

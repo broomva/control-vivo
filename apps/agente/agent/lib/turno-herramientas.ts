@@ -29,7 +29,7 @@ export async function extraerResultadosHerramientasDeEntrega(
     return [];
   }
   const resultados: unknown[] = [];
-  const busquedas = new Set<string>();
+  const herramientasConProcedencia = new Map<string, string>();
   for await (const evento of delivery.stream()) {
     if (evento?.type === "call.requested") {
       const dato = evento.data as
@@ -38,9 +38,10 @@ export async function extraerResultadosHerramientasDeEntrega(
       if (
         dato?.callId &&
         dato.capability?.kind === "tool" &&
-        dato.capability.name === "buscar_en_la_web"
+        (dato.capability.name === "buscar_en_la_web" ||
+          dato.capability.name === "preparar_caso")
       )
-        busquedas.add(dato.callId);
+        herramientasConProcedencia.set(dato.callId, dato.capability.name);
     }
     if (evento?.type !== "call.settled") continue;
     const data = evento.data as
@@ -53,9 +54,11 @@ export async function extraerResultadosHerramientasDeEntrega(
       data.output !== undefined &&
       resultados.length < MAX_RESULTADOS_POR_ENTREGA
     ) {
-      if (data.callId && busquedas.has(data.callId)) {
+      const herramienta =
+        data.callId && herramientasConProcedencia.get(data.callId);
+      if (herramienta) {
         resultados.push({
-          herramienta: "buscar_en_la_web",
+          herramienta,
           salida: data.output,
         });
       } else if (
@@ -79,4 +82,28 @@ export function reservarBusqueda(
     if (usadas >= 2) throw new Error("LIMITE_BUSQUEDAS_TURNO");
     return { ...actual, busquedasEnTurno: usadas + 1 };
   });
+}
+
+/**
+ * Reserva el único caso del turno: un mensaje lleva un caso completo y el
+ * texto del caso (PIE_CASO) dice cómo pedir otro. Devuelve false si el turno
+ * ya tiene uno.
+ */
+export function reservarCaso(
+  actualizar: (fn: (s: EstadoSesionAgente) => EstadoSesionAgente) => void,
+): boolean {
+  let reservado = false;
+  actualizar((actual) => {
+    if ((actual.casosEnTurno ?? 0) >= 1) return actual;
+    reservado = true;
+    return { ...actual, casosEnTurno: 1 };
+  });
+  return reservado;
+}
+
+/** Devuelve la reserva si la consulta no produjo un caso. */
+export function liberarCaso(
+  actualizar: (fn: (s: EstadoSesionAgente) => EstadoSesionAgente) => void,
+) {
+  actualizar((actual) => ({ ...actual, casosEnTurno: 0 }));
 }

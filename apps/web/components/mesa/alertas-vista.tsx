@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { InsigniaNivel } from "@/components/nivel";
 import { RutasControl } from "@/components/rutas-control";
 import { type ContratoSecop, enlacePublico } from "@/lib/atlas/sismo";
+import { datosParaCaso } from "@/lib/casos-control";
 import { formatearCop, formatearFecha } from "@/lib/formato";
 import type { AlertaFila } from "@/lib/lecturas";
 import {
@@ -19,6 +20,8 @@ export type OrdenAlertasMesa = "origen" | "prioridad";
 export interface SolicitudDeMesaProps {
   codigo: string;
   hecho: string;
+  datos?: Record<string, unknown>;
+  reproduccion?: boolean;
   contrato?: ContratoSolicitud;
 }
 
@@ -61,6 +64,8 @@ function Fila({
       (priorizada?.partes.porProveedor?.resueltas ?? 0) > 0);
   const solicitudResuelta: SolicitudDeMesaProps = solicitud ?? {
     codigo: alerta.codigo,
+    datos: datosParaCaso(alerta.datos),
+    reproduccion,
     hecho: `${reproduccion ? "En la simulación" : "Registro de la Mesa"}: ${textoSinDocumentos(motivo, contrato)}`,
     contrato: contrato && {
       id: contrato.id,

@@ -6,7 +6,10 @@ import { conLectura } from "@control-vivo/kernel";
  * al procesar su primer contrato evaluable (scripts/datos/reproducir.ts).
  * Las facturas y pagos SECOP llevan `contratoId` en su carga y datos.
  */
-export async function expedientesDeAlertas(workspaceId: string) {
+export async function expedientesDeAlertas(
+  workspaceId: string,
+  soloAbiertas = true,
+) {
   return conLectura(async (tx) => {
     const { rows } = await tx.query<{ alerta: string; contrato: string }>(
       `with intentos as (
@@ -27,7 +30,7 @@ export async function expedientesDeAlertas(workspaceId: string) {
              origen.action_id = 'proveedor.inscribir'
              and i.proveedor = a.datos->>'proveedorId' and i.seq > origen.seq
            )
-          where a.workspace_id = $1 and a.estado = 'abierta'
+          where a.workspace_id = $1 and (not $2::boolean or a.estado = 'abierta')
           order by a.id, i.seq
        ),
        secop as (
@@ -38,13 +41,13 @@ export async function expedientesDeAlertas(workspaceId: string) {
              and origen.id = a.evento_id
            join reproduccion_contratos r on r.workspace_id = a.workspace_id
              and r.contrato_id = coalesce(origen.payload->>'contratoId', a.datos->>'contratoId')
-          where a.workspace_id = $1 and a.estado = 'abierta'
+          where a.workspace_id = $1 and (not $2::boolean or a.estado = 'abierta')
             and origen.action_id in ('factura.secop', 'pago.secop')
        )
        select alerta, contrato from asignadas
        union all
        select alerta, contrato from secop`,
-      [workspaceId],
+      [workspaceId, soloAbiertas],
     );
     return new Map(rows.map((r) => [r.alerta, r.contrato]));
   });

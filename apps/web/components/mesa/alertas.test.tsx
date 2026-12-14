@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expedientesDeAlertas } from "@/lib/alertas-mesa";
 import type { ContratoSecop } from "@/lib/atlas/sismo";
+import { datosParaCaso, prepararCaso } from "@/lib/casos-control";
 import { formatearCop } from "@/lib/formato";
 import { leerAlertas } from "@/lib/lecturas";
 import { redactarSolicitud } from "@/lib/rutas-control";
@@ -11,7 +12,7 @@ import {
 } from "../../../../packages/kernel/scripts/reproducir";
 import { prepararBaseDePrueba } from "../../../../packages/kernel/src/pruebas";
 import { alertaCapacidadFinanciera } from "../../../../packages/kernel/src/verificaciones/capacidad";
-import { AlertasPorOrigen, solicitudDeMesa } from "./alertas";
+import { AlertasPorOrigen, MONTOS_MESA, solicitudDeMesa } from "./alertas";
 
 test("cada alerta del corte se enlaza al intento o al primer contrato de la inscripción, incluso si se bloqueó", async () => {
   const base = await prepararBaseDePrueba();
@@ -324,4 +325,31 @@ test("la comparación real de capacidad financiera sobrevive en Mesa y en el bor
   const props = solicitudDeMesa(alerta, undefined, false);
   expect(html).toContain(alerta.mensaje);
   expect(redactarSolicitud(props)).toContain(alerta.mensaje);
+});
+
+test("el caso conserva cada cifra que la Mesa muestra en una alerta", () => {
+  const datos = Object.fromEntries(
+    Object.keys(MONTOS_MESA).map((campo, i) => [campo, String(1000 + i)]),
+  );
+  expect(datosParaCaso(datos)).toMatchObject(datos);
+  // El caso de un pago sobre el saldo lleva el saldo disponible.
+  expect(
+    datosParaCaso({ montoCop: "85000000", disponibleCop: "50000000" }),
+  ).toEqual({ montoCop: "85000000", disponibleCop: "50000000" });
+});
+
+test.each([
+  "FACTURA_DUPLICADA",
+  "SOBRECOSTO",
+  "PRECIO_SOBRE_REFERENCIA",
+  "PAGO_SOBRE_SALDO",
+])("cada borrador de %s muestra cada cifra que la Mesa muestra", (codigo) => {
+  const datos = Object.fromEntries(
+    Object.keys(MONTOS_MESA).map((campo, i) => [campo, String(1000 * (i + 1))]),
+  );
+  const caso = prepararCaso({ codigo, datos: datosParaCaso(datos) });
+  expect(caso.borradores.length).toBeGreaterThan(0);
+  for (const borrador of caso.borradores)
+    for (const valor of Object.values(datos))
+      expect(borrador.texto).toContain(formatearCop(valor));
 });

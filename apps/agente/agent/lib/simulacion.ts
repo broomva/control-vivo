@@ -90,6 +90,7 @@ export interface EstadoSesionAgente {
   notasProgramadasPorOcurrencia: Record<string, number>;
   pasosEnTurno: number;
   busquedasEnTurno?: number;
+  casosEnTurno?: number;
   ultimoTablero?: SnapshotTablero;
   ultimasAlertas?: SnapshotAlertas;
 }

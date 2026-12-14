@@ -51,6 +51,9 @@ export interface MensajeEntranteKapso {
   texto: string;
   marcaProveedorMs: number | null;
   phoneNumberId?: string;
+  respuestaA?: string;
+  /** Cita un mensaje (trae id o remitente citado) sin un id usable: no vale como «sin cita». */
+  citaInvalida?: true;
 }
 
 export interface ResultadoAdmisionWhatsApp {
@@ -347,12 +350,21 @@ export function extraerMensajesEntrantesKapso(
     }
 
     const marcaProveedorMs = parsearMarcaTiempoMs(msg.timestamp);
+    const contexto = esRegistro(msg.context) ? msg.context : null;
+    const respuestaA =
+      typeof contexto?.id === "string" ? contexto.id.trim() : "";
+    const citaValida = respuestaA.length > 0 && respuestaA.length <= 160;
     mensajes.push({
       idProveedor,
       remitenteCrudo,
       texto,
       marcaProveedorMs,
       phoneNumberId,
+      ...(citaValida
+        ? { respuestaA }
+        : contexto && ("id" in contexto || "from" in contexto)
+          ? { citaInvalida: true as const }
+          : {}),
     });
   }
 
