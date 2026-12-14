@@ -59,8 +59,9 @@ export async function GET(solicitud: Request) {
         // Sin cita, cuenta solo el último aviso entregado a este destinatario,
         // y solo si ofreció CASO: no se recupera uno anterior. Citando un aviso
         // que se le entregó, la persona eligió la alerta: vale aunque el aviso
-        // sea anterior a la oferta de CASO. Las veinticuatro horas cuentan desde
-        // que el aviso quedó entregado (actualizado_en), no desde que empezó el envío.
+        // sea anterior a la oferta de CASO. «Entregado» es una sola marca,
+        // actualizado_en: la ventana de veinticuatro horas y cuál aviso es el
+        // último se miden con ella, nunca con el inicio del envío.
         `select a.id, a.codigo, a.datos
            from (select m.workspace_id, m.id_proveedor, m.cuerpo_renderizado
                    from agente_mensajes m
@@ -69,7 +70,7 @@ export async function GET(solicitud: Request) {
                     and m.estado = 'respondido' and m.id_proveedor like 'proactivo:%'
                     and (($4::text is null and m.actualizado_en >= now() - interval '24 hours')
                          or m.id_salida_proveedor = $4)
-                  order by m.envio_iniciado_en desc nulls last, m.id desc limit 1) m
+                  order by m.actualizado_en desc, m.id desc limit 1) m
            join alertas a on a.workspace_id = m.workspace_id
              and a.id::text = split_part(m.id_proveedor, ':', 2)
           where $4::text is not null or strpos(m.cuerpo_renderizado, $3) > 0`,

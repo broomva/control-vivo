@@ -108,6 +108,13 @@ describe("GET /api/agente/caso por aviso", () => {
     expect((await pedir("vencido")).status).toBe(404);
   });
 
+  test("sin cita, el último aviso es el último entregado, aunque haya empezado a enviarse antes", async () => {
+    // A empezó a enviarse antes y se entregó después, sin oferta; B ofreció CASO.
+    await aviso("orden", "wamid.orden-a", false, 10, 2);
+    await aviso("orden", "wamid.orden-b", true, 9, 3);
+    expect((await pedir("orden")).status).toBe(404);
+  });
+
   test("sin cita, si el último aviso no ofreció CASO no se recupera uno anterior", async () => {
     await aviso("viejo", "wamid.viejo-1", true, 30);
     await aviso("viejo", "wamid.viejo-2", false, 5);
