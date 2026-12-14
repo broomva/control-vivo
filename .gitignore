@@ -14,3 +14,6 @@ next-env.d.ts
 .turbo/
 .staging-sismo/
 .identidades-anonimizadas.json
+
+# Python
+__pycache__/
