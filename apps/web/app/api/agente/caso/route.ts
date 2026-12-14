@@ -92,7 +92,7 @@ export async function GET(solicitud: Request) {
     const resultado = await tx.query<AlertaLeida>(
       `select a.id, a.codigo, a.datos from alertas a
         where a.workspace_id = $1 and a.codigo not in ('AGENTE_NOTA', 'AGENTE_MENSAJE')
-          and ($2::text is null or a.id::text = $2 or (a.codigo = $2 and a.estado = 'abierta'))
+          and (($2::text is null and a.estado = 'abierta') or a.id::text = $2 or (a.codigo = $2 and a.estado = 'abierta'))
           and ($3::text is null or a.id::text = any($4::text[])
                or $3 in (a.datos->>'contratoId', a.datos->>'secopId', a.datos->>'referenciaContrato'))
         order by a.creado_en desc, a.id desc limit 2`,

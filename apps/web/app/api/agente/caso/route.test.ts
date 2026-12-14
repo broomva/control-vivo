@@ -178,4 +178,21 @@ describe("GET /api/agente/caso por alerta y contrato", () => {
     expect(cuerpo).not.toContain("Indica la alerta concreta");
     expect(cuerpo).toContain("ninguna alerta abierta en la Mesa");
   });
+
+  test("por contrato solo cuentan las alertas abiertas de la Mesa", async () => {
+    const contrato = "CO1.PCCNTR.990000001";
+    await conTransaccion(async (tx) => {
+      for (const estado of ["abierta", "resuelta"])
+        await tx.query(
+          `insert into alertas (workspace_id, nivel, codigo, mensaje, estado, datos)
+           values ($1, 'revision', 'SIN_CATALOGO', 'Compra sin catálogo', $2, $3)`,
+          [workspaceId, estado, JSON.stringify({ contratoId: contrato })],
+        );
+      return { confirmar: true, valor: undefined };
+    });
+    // Una abierta y una resuelta: no es ambiguo, el caso sale de la abierta.
+    expect((await consultar(new URLSearchParams({ contrato }))).status).toBe(
+      200,
+    );
+  });
 });
