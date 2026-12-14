@@ -85,8 +85,10 @@ export function reservarBusqueda(
 }
 
 /**
- * Los textos de todos los casos preparados en la entrega, en orden y sin
- * repetir: si el turno preparó dos alertas, la respuesta lleva las dos.
+ * Los textos de todos los casos preparados en la entrega, uno por llamada y en
+ * orden: si el turno preparó dos alertas, la respuesta lleva las dos, aunque
+ * sus borradores coincidan (no se deduplica por texto: dos alertas distintas
+ * pueden generar el mismo borrador).
  */
 export function textoDeCasoEnEntrega(resultados: readonly unknown[]) {
   const textos: string[] = [];
@@ -101,8 +103,7 @@ export function textoDeCasoEnEntrega(resultados: readonly unknown[]) {
       typeof resultado.salida === "object" &&
       "texto" in resultado.salida &&
       typeof resultado.salida.texto === "string" &&
-      resultado.salida.texto.trim() &&
-      !textos.includes(resultado.salida.texto)
+      resultado.salida.texto.trim()
     )
       textos.push(resultado.salida.texto);
   }

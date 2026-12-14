@@ -125,8 +125,11 @@ test("si el turno prepara dos casos, la respuesta lleva los dos", () => {
       caso("Caso de la alerta A"),
       { herramienta: "buscar", salida: { texto: "otra cosa" } },
       caso("Caso de la alerta B"),
-      caso("Caso de la alerta A"),
     ]),
   ).toBe("Caso de la alerta A\n\nCaso de la alerta B");
+  // Dos alertas distintas con borradores idénticos: llegan las dos.
+  expect(
+    textoDeCasoEnEntrega([caso("Mismo borrador"), caso("Mismo borrador")]),
+  ).toBe("Mismo borrador\n\nMismo borrador");
   expect(textoDeCasoEnEntrega([])).toBeUndefined();
 });
