@@ -61,9 +61,14 @@ export async function prepararCasoDelTurno(
     estadoAgente.update(fn);
   if (!reservarCaso(actualizar))
     return { texto: CASO_UNO_POR_MENSAJE, sinCaso: true as const };
-  const salida = await ejecutarPrepararCaso(input, http);
-  if ("sinCaso" in salida) liberarCaso(actualizar);
-  return salida;
+  let salida: Awaited<ReturnType<typeof ejecutarPrepararCaso>> | undefined;
+  try {
+    salida = await ejecutarPrepararCaso(input, http);
+    return salida;
+  } finally {
+    // Sin caso (aviso o excepción), la reserva vuelve al turno.
+    if (!salida || "sinCaso" in salida) liberarCaso(actualizar);
+  }
 }
 
 const herramienta = defineTool({

@@ -164,4 +164,18 @@ describe("GET /api/agente/caso por alerta y contrato", () => {
       ).status,
     ).toBe(404);
   });
+
+  test("un contrato con varias reglas en el corte y sin alerta en la Mesa no pide una alerta que no existe", async () => {
+    const corte = await cargarInstantaneaDefault();
+    const varias = corte?.reproduccion?.contratos.find(
+      (c) => new Set(c.alertas).size > 1,
+    );
+    if (!varias)
+      throw new Error("el corte no trae un contrato con varias reglas");
+    const r = await consultar(new URLSearchParams({ contrato: varias.id }));
+    expect(r.status).toBe(409);
+    const cuerpo = JSON.stringify(await r.json());
+    expect(cuerpo).not.toContain("Indica la alerta concreta");
+    expect(cuerpo).toContain("ninguna alerta abierta en la Mesa");
+  });
 });

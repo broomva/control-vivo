@@ -194,6 +194,23 @@ test("un turno prepara un solo caso; una consulta fallida no gasta el turno", as
       // La segunda alerta no se consultó.
       expect(pedidas.slice(antes)).toEqual(["NO_EXISTE", "ALERTA_A"]);
     }
+    // Una consulta que lanza devuelve la reserva al turno.
+    await manejarInicioTurno({
+      actualizarEstado,
+      control: { end() {}, cancel() {} },
+    });
+    const envQueFalla = new Proxy(
+      {},
+      {
+        get() {
+          throw new Error("configuración ilegible");
+        },
+      },
+    ) as NodeJS.ProcessEnv;
+    await expect(
+      prepararCasoDelTurno({ alerta: "ALERTA_A" }, { env: envQueFalla }),
+    ).rejects.toThrow("configuración ilegible");
+    expect(estado.casosEnTurno ?? 0).toBe(0);
   } finally {
     estadoMock.mockRestore();
   }

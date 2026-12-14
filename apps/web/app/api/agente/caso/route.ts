@@ -122,10 +122,19 @@ export async function GET(solicitud: Request) {
       : undefined;
   const codigos = [...new Set(evaluacion?.alertas ?? [])];
 
-  if (alertas.length > 1 || codigos.length > 1) {
+  if (alertas.length > 1) {
     return respuestaError(
       "CASO_AMBIGUO",
       "Hay varias alertas. Indica la alerta concreta del expediente.",
+      409,
+    );
+  }
+  if (codigos.length > 1) {
+    // Sin alerta en la Mesa no hay una alerta concreta que indicar: el código
+    // de regla con contrato pide una alerta abierta.
+    return respuestaError(
+      "CASO_AMBIGUO",
+      "El contrato tiene varias reglas marcadas en el corte público y ninguna alerta abierta en la Mesa. Abre la alerta que corresponda en la Mesa y prepara el caso desde ella.",
       409,
     );
   }
