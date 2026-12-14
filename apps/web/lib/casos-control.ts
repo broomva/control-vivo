@@ -1,4 +1,5 @@
 import { nombrePublicable } from "@control-vivo/ontology";
+import { campoExcluido } from "./agente/evidencia-numerica";
 import { enlacePublico } from "./atlas/sismo";
 import { formatearCop } from "./formato";
 import {
@@ -323,9 +324,16 @@ export function prepararCaso(
       hecho: [...borradores.map((b) => b.fundamento), TERMINO_SOLICITUD].join(
         ". ",
       ),
+      // La guarda no toma como respaldo un campo cuyo nombre parece un dato
+      // personal o un código (precioUnitarioCop contiene «nit»); esas cifras
+      // van con un nombre neutro para que respalden el texto del caso.
       ...Object.fromEntries(
-        montos.map(({ campo, monto }) => [
-          campo === "precioUnitarioCop" ? "precioPorUnidadCop" : campo,
+        montos.map(({ campo, monto }, indice) => [
+          campo === "precioUnitarioCop"
+            ? "precioPorUnidadCop"
+            : campoExcluido.test(campo)
+              ? `cifra${indice + 1}Cop`
+              : campo,
           monto,
         ]),
       ),

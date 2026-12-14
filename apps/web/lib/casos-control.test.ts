@@ -212,3 +212,24 @@ test("cada cifra de la alerta llega al borrador, también la que no tiene etique
     expect(borrador.texto).not.toContain("1060000001");
   }
 });
+
+test("la guarda acepta cada cifra del caso, también la de un campo con nombre de código", () => {
+  for (const campo of ["rubroCongeladoCop", "saldoRubroCop", "faltanteCop"]) {
+    const caso = prepararCaso({
+      codigo: "RUBRO_CONGELADO",
+      datos: { [campo]: "7340000" },
+    });
+    const texto = textoCaso(caso);
+    expect(texto).toContain("$ 7.340.000");
+    expect(
+      evaluarGuardaSalida({
+        texto,
+        resultadosHerramientas: [
+          { herramienta: "preparar_caso", salida: caso.evidencia },
+        ],
+        urlBase: "https://controlvivo.example",
+        rol: "publico",
+      }).ok,
+    ).toBe(true);
+  }
+});
