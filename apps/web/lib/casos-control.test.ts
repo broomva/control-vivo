@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { evaluarGuardaSalida } from "./agente/guarda-salida";
 import {
+  CAMPOS_MONTO,
   PIE_CASO,
   prepararCaso,
   textoCaso,
@@ -112,12 +113,11 @@ test.each([
     {
       codigo,
       reproduccion: true,
+      // Cada campo con etiqueta propia, con el mayor entero que acepta el caso.
       datos: {
-        precioUnitarioCop: "999999999999999999",
-        p25Cop: "899999999999999999",
-        medianaCop: "899999999999999999",
-        p75Cop: "899999999999999999",
-        montoCop: "999999999999999999",
+        ...Object.fromEntries(
+          CAMPOS_MONTO.map((campo) => [campo, "999999999999999999"]),
+        ),
         n: 1000000,
       },
     },
@@ -182,4 +182,33 @@ test("copiar en el navegador conserva cada borrador íntegro, también en un cas
   const completo = textoCompletoCaso(caso);
   for (const borrador of caso.borradores)
     expect(completo).toContain(borrador.texto);
+});
+
+test("cada cifra de la alerta llega al borrador, también la que no tiene etiqueta propia", () => {
+  // La alerta de capacidad compara el monto con los ingresos y los activos.
+  const caso = prepararCaso(
+    {
+      codigo: "CAPACIDAD_FINANCIERA",
+      datos: {
+        montoCop: "50000000",
+        ingresosCop: "20000000",
+        activosCop: "30000000",
+        pagadoPrevioTotalCop: "130000000",
+        "malo Cop": "1",
+        proveedor: "1060000001",
+      },
+    },
+    contrato,
+  );
+  expect(caso.borradores.length).toBeGreaterThan(0);
+  for (const borrador of caso.borradores) {
+    expect(borrador.texto).toContain(
+      "Monto registrado en la alerta: $ 50.000.000.",
+    );
+    expect(borrador.texto).toContain("Ingresos: $ 20.000.000.");
+    expect(borrador.texto).toContain("Activos: $ 30.000.000.");
+    expect(borrador.texto).toContain("Pagado previo total: $ 130.000.000.");
+    expect(borrador.texto).not.toContain("malo");
+    expect(borrador.texto).not.toContain("1060000001");
+  }
 });

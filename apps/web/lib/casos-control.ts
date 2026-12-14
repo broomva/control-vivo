@@ -140,6 +140,15 @@ const MONTOS = [
   ["usadoCop", "Monto utilizado"],
 ] as const;
 
+/** Los campos con etiqueta propia, en el orden en que aparecen en los hechos. */
+export const CAMPOS_MONTO = MONTOS.map(([campo]) => campo);
+const ETIQUETAS = new Map<string, string>(MONTOS);
+const ORDEN = new Map<string, number>(CAMPOS_MONTO.map((c, i) => [c, i]));
+// Toda cifra de una alerta es un campo «…Cop» con un entero. El caso las lleva
+// todas, tenga o no etiqueta propia: la lista de etiquetas no decide qué cifras
+// llegan al borrador.
+const CAMPO_MONTO = /^[a-z][A-Za-z0-9]{0,60}Cop$/;
+
 const SOLICITUDES = {
   veeduria: [
     "Solicitud de seguimiento ciudadano",
@@ -188,14 +197,39 @@ function entero(valor: unknown): string | null {
   return typeof valor === "string" && /^-?\d{1,18}$/.test(valor) ? valor : null;
 }
 
+function etiquetaDeCampo(campo: string): string {
+  const palabras = campo
+    .slice(0, -3)
+    .replace(/([A-Z]+|[0-9]+)/g, " $1")
+    .toLowerCase();
+  return palabras.charAt(0).toUpperCase() + palabras.slice(1);
+}
+
+/** Cada cifra entera de la alerta: primero las de etiqueta propia, luego por nombre. */
+function cifras(datos: Record<string, unknown>) {
+  return Object.keys(datos)
+    .filter((campo) => CAMPO_MONTO.test(campo))
+    .flatMap((campo) => {
+      const monto = entero(datos[campo]);
+      if (monto === null) return [];
+      const etiqueta = ETIQUETAS.get(campo) ?? etiquetaDeCampo(campo);
+      return [{ campo, etiqueta, monto }];
+    })
+    .sort(
+      (a, b) =>
+        (ORDEN.get(a.campo) ?? CAMPOS_MONTO.length) -
+          (ORDEN.get(b.campo) ?? CAMPOS_MONTO.length) ||
+        (a.campo < b.campo ? -1 : a.campo > b.campo ? 1 : 0),
+    );
+}
+
 /** Proyección de los únicos datos de alerta que necesita el borrador. */
 export function datosParaCaso(datos: Record<string, unknown>) {
-  return Object.fromEntries(
-    [...MONTOS.map(([campo]) => campo), "n"].flatMap((campo) => {
-      const valor = entero(datos[campo]);
-      return valor === null ? [] : [[campo, valor]];
-    }),
-  );
+  const n = entero(datos.n);
+  return Object.fromEntries([
+    ...cifras(datos).map(({ campo, monto }) => [campo, monto]),
+    ...(n === null ? [] : [["n", n]]),
+  ]);
 }
 
 export function prepararCaso(
@@ -221,10 +255,7 @@ export function prepararCaso(
   const datos = alerta.datos ?? {};
   // Cada cifra que trae la alerta (las mismas que muestra la Mesa) va a los
   // hechos: el borrador no elige cuáles importan.
-  const montos = MONTOS.flatMap(([campo, etiqueta]) => {
-    const monto = entero(datos[campo]);
-    return monto === null ? [] : [{ campo, etiqueta, monto }];
-  });
+  const montos = cifras(datos);
   // Un conteo de compras solo se muestra si es positivo.
   const n = regla === PRECIO ? entero(datos.n) : null;
   const muestras = n !== null && Number(n) > 0 ? n : null;
