@@ -130,6 +130,7 @@ function sobreKapsoTexto(params: {
   direction?: string;
   type?: string;
   timestamp?: string | null;
+  citaId?: string;
 }) {
   const message: Record<string, unknown> = {
     id: params.id,
@@ -138,6 +139,7 @@ function sobreKapsoTexto(params: {
     text: { body: params.body },
     kapso: { direction: params.direction ?? "inbound" },
   };
+  if (params.citaId) message.context = { id: params.citaId };
   if (params.timestamp !== null) {
     message.timestamp =
       params.timestamp ?? String(Math.floor(Date.now() / 1000));
@@ -790,9 +792,12 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       fromTel: string,
       body: string,
       timestamp?: string | null,
+      citaId?: string,
     ) => {
       const bytes = new TextEncoder().encode(
-        JSON.stringify(sobreKapsoTexto({ id, from: fromTel, body, timestamp })),
+        JSON.stringify(
+          sobreKapsoTexto({ id, from: fromTel, body, timestamp, citaId }),
+        ),
       );
       const resp = await ruta.handler(
         new Request("http://localhost/eve/v1/whatsapp/webhook", {
@@ -1005,8 +1010,9 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
         await tx.query(
           `insert into agente_mensajes(
              workspace_id, canal, id_proveedor, destinatario_hash, rol, estado, intencion,
-             marca_proveedor_en, envio_iniciado_en, cuerpo_renderizado
-           ) values ($1, 'whatsapp', $2, $3, 'coordinador', 'respondido', 'alertas', now(), now(), $4)`,
+             marca_proveedor_en, envio_iniciado_en, cuerpo_renderizado, id_salida_proveedor
+           ) values ($1, 'whatsapp', $2, $3, 'coordinador', 'respondido', 'alertas', now(), now(), $4,
+                     'wamid.e2e.aviso-con-caso')`,
           [workspaceId, idAviso, hashA, AVISO_CASO],
         );
         return { confirmar: true, valor: null };
@@ -1073,6 +1079,22 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       await enviarWebhook("wamid.e2e.caso-viejo", TELEFONO_CIUDADANO_A, "CASO");
       expect(enviosKapso.at(-1)?.body).toContain("Responde citando el aviso");
       expect(enviosKapso.at(-1)?.body).not.toContain("Contraloría");
+
+      // Citando el aviso que ofreció CASO, el canal pasa el id citado y el caso sale.
+      const antesCita = enviosKapso.length;
+      await enviarWebhook(
+        "wamid.e2e.caso-citado",
+        TELEFONO_CIUDADANO_A,
+        "CASO",
+        undefined,
+        "wamid.e2e.aviso-con-caso",
+      );
+      expect(
+        enviosKapso
+          .slice(antesCita)
+          .map((envio) => envio.body)
+          .join("\n"),
+      ).toContain("Contraloría General de la República");
 
       // Si la guarda rechaza la respuesta de CASO, el funcionario recibe el respaldo.
       rechazarGuarda = true;

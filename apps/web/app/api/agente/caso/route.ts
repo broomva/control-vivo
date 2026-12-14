@@ -59,14 +59,15 @@ export async function GET(solicitud: Request) {
         // Sin cita, cuenta solo el último aviso entregado a este destinatario,
         // y solo si ofreció CASO: no se recupera uno anterior. Citando un aviso
         // que se le entregó, la persona eligió la alerta: vale aunque el aviso
-        // sea anterior a la oferta de CASO.
+        // sea anterior a la oferta de CASO. Las veinticuatro horas cuentan desde
+        // que el aviso quedó entregado (actualizado_en), no desde que empezó el envío.
         `select a.id, a.codigo, a.datos
            from (select m.workspace_id, m.id_proveedor, m.cuerpo_renderizado
                    from agente_mensajes m
                   where m.workspace_id = $1 and m.canal = 'whatsapp'
                     and m.destinatario_hash = $2 and m.rol <> 'publico'
                     and m.estado = 'respondido' and m.id_proveedor like 'proactivo:%'
-                    and (($4::text is null and m.envio_iniciado_en >= now() - interval '24 hours')
+                    and (($4::text is null and m.actualizado_en >= now() - interval '24 hours')
                          or m.id_salida_proveedor = $4)
                   order by m.envio_iniciado_en desc nulls last, m.id desc limit 1) m
            join alertas a on a.workspace_id = m.workspace_id

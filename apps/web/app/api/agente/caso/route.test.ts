@@ -25,14 +25,16 @@ async function aviso(
   idSalida: string,
   ofreceCaso: boolean,
   haceMinutos: number,
+  entregadoHaceMinutos = haceMinutos,
 ) {
   await conTransaccion(async (tx) => {
     await tx.query(
       `insert into agente_mensajes (workspace_id, canal, id_proveedor, destinatario_hash, rol,
          estado, intencion, marca_proveedor_en, envio_iniciado_en, id_salida_proveedor,
-         cuerpo_renderizado)
+         cuerpo_renderizado, actualizado_en)
        values ($1, 'whatsapp', $2, $3, 'coordinador', 'respondido', 'alertas',
-         now(), now() - make_interval(mins => $4), $5, $6)`,
+         now(), now() - make_interval(secs => $4::float8 * 60), $5, $6,
+         now() - make_interval(secs => $7::float8 * 60))`,
       [
         workspaceId,
         `proactivo:${alertaId}:${idSalida}`,
@@ -40,6 +42,7 @@ async function aviso(
         haceMinutos,
         idSalida,
         `Alerta abierta en la Mesa.${ofreceCaso ? ` ${AVISO_CASO}` : ""}`,
+        entregadoHaceMinutos,
       ],
     );
     return { confirmar: true, valor: undefined };
@@ -89,6 +92,20 @@ describe("GET /api/agente/caso por aviso", () => {
     await aviso("ofrecido", "wamid.ofrecido", true, 5);
     const r = await pedir("ofrecido");
     expect(r.status).toBe(200);
+  });
+
+  test("sin cita, las veinticuatro horas cuentan desde la entrega, no desde el inicio del envío", async () => {
+    // Empezó a enviarse hace 24 h y 0,5 min, y quedó entregado hace 23 h 59,5 min.
+    await aviso(
+      "al-limite",
+      "wamid.al-limite",
+      true,
+      24 * 60 + 0.5,
+      24 * 60 - 0.5,
+    );
+    expect((await pedir("al-limite")).status).toBe(200);
+    await aviso("vencido", "wamid.vencido", true, 24 * 60 + 2, 24 * 60 + 1);
+    expect((await pedir("vencido")).status).toBe(404);
   });
 
   test("sin cita, si el último aviso no ofreció CASO no se recupera uno anterior", async () => {

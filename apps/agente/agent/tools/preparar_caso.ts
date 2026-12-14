@@ -47,7 +47,7 @@ export async function ejecutarPrepararCaso(
 
 const herramienta = defineTool({
   description:
-    "Prepara un caso de control y borradores de solicitudes para revisión y radicación humana. Consulta la alerta registrada por ID, por código si hay una sola alerta abierta con ese código, o por ID de contrato SECOP. Devuelve los borradores completos listos para copiar.",
+    "Prepara un caso de control y borradores de solicitudes para revisión y radicación humana. Consulta la alerta registrada por ID, por código si hay una sola alerta abierta con ese código, o por ID de contrato SECOP. Devuelve los borradores para revisar y copiar; si el texto pasa de 4096 caracteres, los hechos y la referencia del contrato van una sola vez al inicio.",
   inputSchema: entrada,
   async execute(input) {
     return ejecutarPrepararCaso(input);
