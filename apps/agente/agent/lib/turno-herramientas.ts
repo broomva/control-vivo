@@ -84,11 +84,20 @@ export function reservarBusqueda(
   });
 }
 
+/** Máximo de `texto` que acepta /api/agente/envio-conversacional. */
+export const LIMITE_TEXTO_ENVIO = 4096;
+
+/** Sin cifras: la guarda de salida rechaza números que no vengan de una herramienta. */
+export const AVISO_CASOS_PENDIENTES =
+  "Preparé más casos de los que caben en un mensaje. Pide cada alerta por separado para recibir el resto.";
+
 /**
- * Los textos de todos los casos preparados en la entrega, uno por llamada y en
+ * Los textos de los casos preparados en la entrega, uno por llamada y en
  * orden: si el turno preparó dos alertas, la respuesta lleva las dos, aunque
  * sus borradores coincidan (no se deduplica por texto: dos alertas distintas
- * pueden generar el mismo borrador).
+ * pueden generar el mismo borrador). El envío admite LIMITE_TEXTO_ENVIO
+ * caracteres: entran casos completos mientras quepan y, si alguno no cabe, el
+ * mensaje lo dice en vez de perderlo en silencio.
  */
 export function textoDeCasoEnEntrega(resultados: readonly unknown[]) {
   const textos: string[] = [];
@@ -105,7 +114,16 @@ export function textoDeCasoEnEntrega(resultados: readonly unknown[]) {
       typeof resultado.salida.texto === "string" &&
       resultado.salida.texto.trim()
     )
-      textos.push(resultado.salida.texto);
+      textos.push(resultado.salida.texto.trim());
   }
-  return textos.length > 0 ? textos.join("\n\n") : undefined;
+  if (textos.length === 0) return undefined;
+  const unido = textos.join("\n\n");
+  if (unido.length <= LIMITE_TEXTO_ENVIO) return unido;
+  const caben: string[] = [];
+  for (const texto of textos) {
+    const prueba = [...caben, texto, AVISO_CASOS_PENDIENTES].join("\n\n");
+    if (prueba.length > LIMITE_TEXTO_ENVIO) break;
+    caben.push(texto);
+  }
+  return [...caben, AVISO_CASOS_PENDIENTES].join("\n\n");
 }

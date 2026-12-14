@@ -1,9 +1,15 @@
 import { expect, test } from "bun:test";
+import { esquemaSolicitudEnvioConversacional } from "../../web/lib/agente-envio";
+import { prepararCaso, textoCaso } from "../../web/lib/casos-control";
 import {
   consultarCaso,
   prepararRespuestaCasoWhatsApp,
 } from "../agent/lib/casos";
-import { textoDeCasoEnEntrega } from "../agent/lib/turno-herramientas";
+import {
+  AVISO_CASOS_PENDIENTES,
+  LIMITE_TEXTO_ENVIO,
+  textoDeCasoEnEntrega,
+} from "../agent/lib/turno-herramientas";
 import { extraerMensajesEntrantesKapso } from "../agent/lib/whatsapp";
 
 // El camino de una respuesta citada: el id del aviso que llega en
@@ -132,4 +138,37 @@ test("si el turno prepara dos casos, la respuesta lleva los dos", () => {
     textoDeCasoEnEntrega([caso("Mismo borrador"), caso("Mismo borrador")]),
   ).toBe("Mismo borrador\n\nMismo borrador");
   expect(textoDeCasoEnEntrega([])).toBeUndefined();
+});
+
+test("si los casos del turno no caben en un envío, entran completos los que caben y el resto se avisa", () => {
+  const caso = (montoFacturaCop: string) => ({
+    herramienta: "preparar_caso",
+    salida: {
+      texto: textoCaso(
+        prepararCaso({
+          codigo: "FACTURA_DUPLICADA",
+          datos: { montoFacturaCop },
+        }),
+      ),
+    },
+  });
+  const primero = caso("2450000");
+  const segundo = caso("4800000");
+  const texto = textoDeCasoEnEntrega([primero, segundo]) ?? "";
+  // Cada caso cabe solo, los dos juntos no.
+  expect(primero.salida.texto.length).toBeLessThanOrEqual(LIMITE_TEXTO_ENVIO);
+  expect(
+    primero.salida.texto.length + segundo.salida.texto.length,
+  ).toBeGreaterThan(LIMITE_TEXTO_ENVIO);
+  // El envío conversacional real acepta el texto, con el primer caso completo y el aviso.
+  expect(
+    esquemaSolicitudEnvioConversacional.safeParse({
+      idProveedor: "wamid.prueba",
+      tokenReclamo: "reclamo-prueba",
+      texto,
+    }).success,
+  ).toBe(true);
+  expect(texto.startsWith(primero.salida.texto.trim())).toBe(true);
+  expect(texto.endsWith(AVISO_CASOS_PENDIENTES)).toBe(true);
+  expect(AVISO_CASOS_PENDIENTES).not.toMatch(/[0-9]/);
 });
