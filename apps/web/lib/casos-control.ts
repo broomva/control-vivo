@@ -219,15 +219,9 @@ export function prepararCaso(
       : "Entidad contratante";
   const regla = HECHOS.get(alerta.codigo);
   const datos = alerta.datos ?? {};
-  const montos = MONTOS.flatMap(([campo, etiqueta], indice) => {
-    if (regla === PRECIO && indice > 4) return [];
-    if (regla !== PRECIO && indice < 4) return [];
-    if (
-      alerta.codigo === "FACTURA_DUPLICADA" &&
-      campo !== "montoFacturaCop" &&
-      campo !== "montoCop"
-    )
-      return [];
+  // Cada cifra que trae la alerta (las mismas que muestra la Mesa) va a los
+  // hechos: el borrador no elige cuáles importan.
+  const montos = MONTOS.flatMap(([campo, etiqueta]) => {
     const monto = entero(datos[campo]);
     return monto === null ? [] : [{ campo, etiqueta, monto }];
   });

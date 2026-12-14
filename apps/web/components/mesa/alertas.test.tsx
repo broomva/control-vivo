@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expedientesDeAlertas } from "@/lib/alertas-mesa";
 import type { ContratoSecop } from "@/lib/atlas/sismo";
-import { datosParaCaso } from "@/lib/casos-control";
+import { datosParaCaso, prepararCaso } from "@/lib/casos-control";
 import { formatearCop } from "@/lib/formato";
 import { leerAlertas } from "@/lib/lecturas";
 import { redactarSolicitud } from "@/lib/rutas-control";
@@ -336,4 +336,20 @@ test("el caso conserva cada cifra que la Mesa muestra en una alerta", () => {
   expect(
     datosParaCaso({ montoCop: "85000000", disponibleCop: "50000000" }),
   ).toEqual({ montoCop: "85000000", disponibleCop: "50000000" });
+});
+
+test.each([
+  "FACTURA_DUPLICADA",
+  "SOBRECOSTO",
+  "PRECIO_SOBRE_REFERENCIA",
+  "PAGO_SOBRE_SALDO",
+])("cada borrador de %s muestra cada cifra que la Mesa muestra", (codigo) => {
+  const datos = Object.fromEntries(
+    Object.keys(MONTOS_MESA).map((campo, i) => [campo, String(1000 * (i + 1))]),
+  );
+  const caso = prepararCaso({ codigo, datos: datosParaCaso(datos) });
+  expect(caso.borradores.length).toBeGreaterThan(0);
+  for (const borrador of caso.borradores)
+    for (const valor of Object.values(datos))
+      expect(borrador.texto).toContain(formatearCop(valor));
 });
