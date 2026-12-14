@@ -52,7 +52,7 @@ export interface MensajeEntranteKapso {
   marcaProveedorMs: number | null;
   phoneNumberId?: string;
   respuestaA?: string;
-  /** Cita un mensaje cuyo id no es usable: no vale como «sin cita». */
+  /** Cita un mensaje (trae id o remitente citado) sin un id usable: no vale como «sin cita». */
   citaInvalida?: true;
 }
 
@@ -362,7 +362,7 @@ export function extraerMensajesEntrantesKapso(
       phoneNumberId,
       ...(citaValida
         ? { respuestaA }
-        : contexto && "id" in contexto
+        : contexto && ("id" in contexto || "from" in contexto)
           ? { citaInvalida: true as const }
           : {}),
     });

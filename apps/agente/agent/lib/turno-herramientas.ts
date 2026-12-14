@@ -84,8 +84,13 @@ export function reservarBusqueda(
   });
 }
 
+/**
+ * Los textos de todos los casos preparados en la entrega, en orden y sin
+ * repetir: si el turno preparó dos alertas, la respuesta lleva las dos.
+ */
 export function textoDeCasoEnEntrega(resultados: readonly unknown[]) {
-  for (const resultado of [...resultados].reverse()) {
+  const textos: string[] = [];
+  for (const resultado of resultados) {
     if (
       resultado &&
       typeof resultado === "object" &&
@@ -95,8 +100,11 @@ export function textoDeCasoEnEntrega(resultados: readonly unknown[]) {
       resultado.salida &&
       typeof resultado.salida === "object" &&
       "texto" in resultado.salida &&
-      typeof resultado.salida.texto === "string"
+      typeof resultado.salida.texto === "string" &&
+      resultado.salida.texto.trim() &&
+      !textos.includes(resultado.salida.texto)
     )
-      return resultado.salida.texto;
+      textos.push(resultado.salida.texto);
   }
+  return textos.length > 0 ? textos.join("\n\n") : undefined;
 }

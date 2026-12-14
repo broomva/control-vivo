@@ -3,6 +3,7 @@ import {
   consultarCaso,
   prepararRespuestaCasoWhatsApp,
 } from "../agent/lib/casos";
+import { textoDeCasoEnEntrega } from "../agent/lib/turno-herramientas";
 import { extraerMensajesEntrantesKapso } from "../agent/lib/whatsapp";
 
 // El camino de una respuesta citada: el id del aviso que llega en
@@ -46,7 +47,12 @@ test("un CASO que cita un aviso lleva el id citado hasta la consulta del caso", 
 // Una cita con un id que no sirve (vacío, no texto o demasiado largo) no se
 // trata como «sin cita»: no consulta el último aviso.
 test("un CASO que cita con un id inutilizable no cae al último aviso", async () => {
-  for (const id of ["   ", 42, "w".repeat(161)]) {
+  for (const contexto of [
+    { id: "   " },
+    { id: 42 },
+    { id: "w".repeat(161) },
+    { from: "573000000000" },
+  ]) {
     const [mensaje] = extraerMensajesEntrantesKapso(
       {
         message: {
@@ -55,7 +61,7 @@ test("un CASO que cita con un id inutilizable no cae al último aviso", async ()
           type: "text",
           text: { body: "CASO" },
           timestamp: String(Math.floor(Date.now() / 1000)),
-          context: { id },
+          context: contexto,
           kapso: { direction: "inbound" },
         },
         phone_number_id: "pnid_prueba",
@@ -107,4 +113,20 @@ test("un mensaje reenviado, sin id citado, sigue siendo «sin cita»", () => {
   );
   expect(mensaje?.respuestaA).toBeUndefined();
   expect(mensaje?.citaInvalida).toBeUndefined();
+});
+
+test("si el turno prepara dos casos, la respuesta lleva los dos", () => {
+  const caso = (texto: string) => ({
+    herramienta: "preparar_caso",
+    salida: { texto },
+  });
+  expect(
+    textoDeCasoEnEntrega([
+      caso("Caso de la alerta A"),
+      { herramienta: "buscar", salida: { texto: "otra cosa" } },
+      caso("Caso de la alerta B"),
+      caso("Caso de la alerta A"),
+    ]),
+  ).toBe("Caso de la alerta A\n\nCaso de la alerta B");
+  expect(textoDeCasoEnEntrega([])).toBeUndefined();
 });
