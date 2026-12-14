@@ -5,9 +5,13 @@ Lee los registros locales de sesión de cada herramienta, en las carpetas que se
   --claude DIR   transcripciones de Claude Code (*.jsonl con message.usage)
   --codex DIR    sesiones de Codex (rollout-*.jsonl con eventos token_count)
   --gemini DIR   carpeta .gemini (tmp/*/chats/*.jsonl con campo tokens)
-Una sesión cuenta si su carpeta de trabajo o sus primeros mensajes del usuario nombran
-control-vivo, o si su ruta contiene --incluir (por ejemplo, el id de la sesión del
-orquestador). Solo cuentan los mensajes dentro de la ventana --desde/--hasta (UTC, ISO).
+Una regla de selección para las tres (sesion_cuenta): la sesión cuenta si su ruta o su
+carpeta de trabajo nombran control-vivo, si su ruta contiene --incluir (por ejemplo, el id
+de la sesión del orquestador), o si alguno de los cuatro primeros mensajes que escribió la
+persona nombra control-vivo; no cuentan las respuestas del modelo, los resultados de
+herramientas ni las instrucciones que inyecta la herramienta. Es una heurística: una sesión
+que nombra el proyecto de pasada cuenta entera. La prueba test_medir_uso.py la ejerce en
+las tres herramientas. Solo cuentan los mensajes dentro de la ventana --desde/--hasta (UTC, ISO).
 Imprime JSON con tokens y costo por proveedor y modelo.
 
 Precios en USD por token, tomados del documento de tarifas de modelos (formato LiteLLM)
@@ -16,7 +20,7 @@ corrieron con suscripción, así que no es lo facturado. Escrituras de caché de
 tarifa de 1 hora. Sin recargos de contexto largo ni de prioridad, así que el costo es una
 cota inferior para Codex.
 """
-import argparse, collections, datetime, glob, json, os
+import argparse, collections, datetime, glob, json, os, re
 
 PRECIOS = {
     "claude-opus-5-5": dict(i=4e-6, o=2e-5, cr=2e-7, cw=8e-6),
@@ -39,13 +43,39 @@ def ts(s):
     return d.timestamp()
 
 
+# Bloques que la herramienta mete en el turno del usuario sin que la persona
+# los escribiera: instrucciones del repositorio, contexto del entorno, avisos.
+INYECTADO = ("# AGENTS.md instructions", "<INSTRUCTIONS>", "<environment_context>",
+             "<user_instructions>", "<system-reminder>")
+AVISO = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
+
+
 def texto_humano(contenido):
-    """Solo lo que escribió la persona: sin resultados de herramientas."""
+    """Los textos que escribió la persona en un mensaje del usuario, en el formato de
+    cualquiera de las tres herramientas: una cadena, o una lista de bloques de la que
+    solo cuentan los que traen text. Quedan fuera los resultados de herramientas, que
+    no traen text, y los bloques que inyecta la herramienta."""
     if isinstance(contenido, str):
-        return contenido
-    if isinstance(contenido, list):
-        return [b for b in contenido if isinstance(b, dict) and b.get("type") == "text"]
-    return ""
+        bloques = [contenido]
+    elif isinstance(contenido, list):
+        bloques = [b["text"] for b in contenido if isinstance(b, dict) and isinstance(b.get("text"), str)]
+    else:
+        bloques = []
+    textos = (AVISO.sub("", b).strip() for b in bloques)
+    return [t for t in textos if t and not t.startswith(INYECTADO)]
+
+
+def sesion_cuenta(ruta, cwds, mensajes, incluir):
+    """La única regla de selección, igual para las tres herramientas: la sesión cuenta
+    si su ruta nombra control-vivo o contiene --incluir, si alguna carpeta de trabajo
+    nombra control-vivo, o si alguno de los cuatro primeros mensajes que escribió la
+    persona nombra control-vivo. Lo que respondió el modelo nunca cuenta."""
+    if "control-vivo" in ruta or any(x in ruta for x in incluir):
+        return True
+    if any("control-vivo" in (c or "") for c in cwds):
+        return True
+    humanos = [t for t in (texto_humano(m) for m in mensajes) if t][:4]
+    return any("control-vivo" in t for textos in humanos for t in textos)
 
 
 def archivos(dirs, patron, recursivo=True):
@@ -59,138 +89,117 @@ def archivos(dirs, patron, recursivo=True):
                 yield f
 
 
+def registros(f):
+    with open(f, errors="replace") as h:
+        for linea in h:
+            try:
+                o = json.loads(linea)
+            except ValueError:
+                continue
+            if isinstance(o, dict):
+                yield o
+
+
 def dentro(o, t0, t1):
     return bool(o.get("timestamp")) and t0 <= ts(o["timestamp"]) <= t1
 
 
-def nombra_proyecto(contenido):
-    return "control-vivo" in json.dumps(contenido, ensure_ascii=False)
+# Cada herramienta solo traduce su formato a (carpetas de trabajo, mensajes del
+# usuario en orden, eventos de uso dentro de la ventana). Un evento es
+# (modelo, contador, clave para no contarlo dos veces o None, id de sesión).
+
+def leer_claude(f, t0, t1):
+    cwds, mensajes, eventos = [], [], []
+    for o in registros(f):
+        cwds.append(o.get("cwd"))
+        m = o.get("message") or {}
+        if o.get("type") == "user" and not o.get("isMeta"):
+            mensajes.append(m.get("content", ""))
+        u = m.get("usage")
+        if not u or not dentro(o, t0, t1) or m.get("model") == "<synthetic>":
+            continue
+        clave = (m.get("id"), o.get("requestId"))
+        c = collections.Counter(entrada=u.get("input_tokens", 0), salida=u.get("output_tokens", 0),
+                                escritura_cache=u.get("cache_creation_input_tokens", 0),
+                                cache=u.get("cache_read_input_tokens", 0))
+        eventos.append((m.get("model", "?"), c, None if clave == (None, None) else ("claude",) + clave,
+                        o.get("sessionId") or f))
+    return cwds, mensajes, eventos
 
 
-def claude(dirs, t0, t1, incluir):
+def leer_codex(f, t0, t1):
+    """Cada token_count trae el total acumulado de la sesión; la diferencia con el
+    anterior se atribuye al modelo vigente en ese turno."""
+    campos = ("input_tokens", "cached_input_tokens", "output_tokens")
+    cwds, mensajes, eventos = [], [], []
+    modelo, previo = "?", dict.fromkeys(campos, 0)
+    for o in registros(f):
+        p = o.get("payload") or {}
+        if o.get("type") == "session_meta":
+            cwds.append(p.get("cwd"))
+        elif o.get("type") == "turn_context":
+            cwds.append(p.get("cwd"))
+            modelo = p.get("model") or modelo
+        elif o.get("type") == "response_item" and p.get("role") == "user":
+            mensajes.append(p.get("content", ""))
+        elif o.get("type") == "event_msg" and p.get("type") == "token_count" and p.get("info"):
+            total = p["info"].get("total_token_usage")
+            if not total:
+                continue
+            d = {k: max(total.get(k, 0) - previo[k], 0) for k in campos}
+            previo = {k: total.get(k, 0) for k in campos}
+            if dentro(o, t0, t1) and any(d.values()):
+                c = collections.Counter(entrada=d["input_tokens"] - d["cached_input_tokens"],
+                                        cache=d["cached_input_tokens"], salida=d["output_tokens"])
+                eventos.append((modelo, c, None, f))
+    return cwds, mensajes, eventos
+
+
+def leer_gemini(f, t0, t1):
+    cwds, mensajes, eventos = [], [], []
+    for o in registros(f):
+        cwds.append(o.get("cwd"))
+        if o.get("type") == "user":
+            mensajes.append(o.get("content", ""))
+        tk = o.get("tokens")
+        if not tk or not dentro(o, t0, t1):
+            continue
+        c = collections.Counter(entrada=tk.get("input", 0) - tk.get("cached", 0), cache=tk.get("cached", 0),
+                                salida=tk.get("output", 0) + tk.get("thoughts", 0))
+        eventos.append((o.get("model", "?"), c, None if o.get("id") is None else ("gemini", f, o["id"]), f))
+    return cwds, mensajes, eventos
+
+
+def medir(leer, dirs, patron, t0, t1, incluir, recursivo=True):
     agg = collections.defaultdict(collections.Counter)
     ses = collections.defaultdict(set)
     vistos = set()
-    for f in archivos(dirs, "**/*.jsonl"):
+    for f in archivos(dirs, patron, recursivo):
         if os.path.getmtime(f) < t0:
             continue
-        # La sesión cuenta por su ruta, su carpeta de trabajo o sus
-        # primeros mensajes del usuario; se decide tras leer el archivo.
-        incluida = "control-vivo" in f or any(x in f for x in incluir)
-        usuarios, candidatos = 0, []
-        for linea in open(f, errors="replace"):
-            try:
-                o = json.loads(linea)
-            except ValueError:
-                continue
-            if "control-vivo" in (o.get("cwd") or ""):
-                incluida = True
-            m = o.get("message") or {}
-            humano = texto_humano(m.get("content", "")) if o.get("type") == "user" else ""
-            if humano and usuarios < 4:
-                usuarios += 1
-                incluida = incluida or nombra_proyecto(humano)
-            if m.get("usage") and dentro(o, t0, t1):
-                candidatos.append(o)
-        if not incluida:
+        cwds, mensajes, eventos = leer(f, t0, t1)
+        if not sesion_cuenta(f, cwds, mensajes, incluir):
             continue
-        for o in candidatos:
-            m, u = o["message"], o["message"]["usage"]
-            clave = (m.get("id"), o.get("requestId"))
-            if m.get("model") == "<synthetic>" or (clave != (None, None) and clave in vistos):
-                continue
-            vistos.add(clave)
-            c = agg[m.get("model", "?")]
-            c["entrada"] += u.get("input_tokens", 0)
-            c["salida"] += u.get("output_tokens", 0)
-            c["escritura_cache"] += u.get("cache_creation_input_tokens", 0)
-            c["cache"] += u.get("cache_read_input_tokens", 0)
-            ses[m.get("model", "?")].add(o.get("sessionId") or f)
+        for modelo, c, clave, sesion in eventos:
+            if clave is not None:
+                if clave in vistos:
+                    continue
+                vistos.add(clave)
+            agg[modelo].update(c)
+            ses[modelo].add(sesion)
     return agg, ses
+
+
+def claude(dirs, t0, t1, incluir):
+    return medir(leer_claude, dirs, "**/*.jsonl", t0, t1, incluir)
 
 
 def codex(dirs, t0, t1, incluir):
-    """Suma por evento: cada token_count trae el total acumulado de la sesión; la
-    diferencia con el anterior se atribuye al modelo vigente en ese turno y solo
-    cuenta si el evento cae dentro de la ventana."""
-    agg = collections.defaultdict(collections.Counter)
-    ses = collections.defaultdict(set)
-    campos = ("input_tokens", "cached_input_tokens", "output_tokens")
-    for f in archivos(dirs, "**/*.jsonl"):
-        if os.path.getmtime(f) < t0:
-            continue
-        incluida = any(x in f for x in incluir)
-        modelo, previo, n, deltas = "?", dict.fromkeys(campos, 0), 0, []
-        for linea in open(f, errors="replace"):
-            try:
-                o = json.loads(linea)
-            except ValueError:
-                continue
-            p = o.get("payload") or {}
-            if o.get("type") == "session_meta":
-                incluida = incluida or "control-vivo" in (p.get("cwd") or "")
-            elif o.get("type") == "turn_context" and p.get("model"):
-                modelo = p["model"]
-            elif o.get("type") == "response_item" and p.get("role") == "user" and n < 4:
-                n += 1
-                incluida = incluida or nombra_proyecto(p.get("content", ""))
-            elif o.get("type") == "event_msg" and p.get("type") == "token_count" and p.get("info"):
-                total = p["info"].get("total_token_usage")
-                if not total:
-                    continue
-                delta = {k: max(total.get(k, 0) - previo[k], 0) for k in campos}
-                previo = {k: total.get(k, 0) for k in campos}
-                if dentro(o, t0, t1) and any(delta.values()):
-                    deltas.append((modelo, delta))
-        if not incluida:
-            continue
-        for modelo, delta in deltas:
-            c = agg[modelo]
-            c["entrada"] += delta["input_tokens"] - delta["cached_input_tokens"]
-            c["cache"] += delta["cached_input_tokens"]
-            c["salida"] += delta["output_tokens"]
-            ses[modelo].add(f)
-    return agg, ses
+    return medir(leer_codex, dirs, "**/*.jsonl", t0, t1, incluir)
 
 
 def gemini(dirs, t0, t1, incluir):
-    """Igual que Claude: la sesión cuenta por su ruta o por sus primeros
-    mensajes del usuario, nunca por lo que respondió el modelo."""
-    agg = collections.defaultdict(collections.Counter)
-    ses = collections.defaultdict(set)
-    for f in archivos(dirs, "tmp/*/chats/*.jsonl", recursivo=False):
-        if os.path.getmtime(f) < t0:
-            continue
-        incluida = "control-vivo" in f or any(x in f for x in incluir)
-        usuarios, vistos, candidatos = 0, set(), []
-        for linea in open(f, errors="replace"):
-            try:
-                o = json.loads(linea)
-            except ValueError:
-                continue
-            if not isinstance(o, dict):
-                continue
-            if o.get("type") == "user" and usuarios < 4:
-                usuarios += 1
-                incluida = incluida or nombra_proyecto(o.get("content", ""))
-            tk = o.get("tokens")
-            if not tk or not dentro(o, t0, t1):
-                continue
-            if o.get("id") is not None:
-                if o["id"] in vistos:
-                    continue
-                vistos.add(o["id"])
-            candidatos.append(o)
-        if not incluida:
-            continue
-        for o in candidatos:
-            tk = o["tokens"]
-            c = agg[o.get("model", "?")]
-            c["entrada"] += tk.get("input", 0) - tk.get("cached", 0)
-            c["cache"] += tk.get("cached", 0)
-            c["salida"] += tk.get("output", 0) + tk.get("thoughts", 0)
-            ses[o.get("model", "?")].add(f)
-    return agg, ses
+    return medir(leer_gemini, dirs, "tmp/*/chats/*.jsonl", t0, t1, incluir, recursivo=False)
 
 
 def main():
