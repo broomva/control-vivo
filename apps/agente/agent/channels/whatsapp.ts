@@ -317,6 +317,7 @@ export default defineChannel({
                 const evaluacion = await prepararRespuestaCasoWhatsApp({
                   destinatarioHash,
                   respuestaA: msg.respuestaA,
+                  citaInvalida: msg.citaInvalida,
                   idProveedor: msg.idProveedor,
                   tokenReclamo,
                 });

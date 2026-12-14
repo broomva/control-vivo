@@ -1053,6 +1053,19 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
       expect(borradores).toContain("Contraloría General de la República");
       expect(borradores).toContain("nunca bloquea");
 
+      // Una cita con un id inutilizable no cae al último aviso, aunque ofrezca CASO.
+      await enviarWebhook(
+        "wamid.e2e.caso-cita-mala",
+        TELEFONO_CIUDADANO_A,
+        "CASO",
+        undefined,
+        "   ",
+      );
+      expect(enviosKapso.at(-1)?.body).toContain(
+        "No encontré un aviso reciente",
+      );
+      expect(enviosKapso.at(-1)?.body).not.toContain("Contraloría");
+
       await enviarWebhook("wamid.e2e.sin-caso", TELEFONO_CIUDADANO_B, "CASO");
       expect(llamadasModelo).toHaveLength(indiceModelo);
       expect(enviosKapso.at(-1)?.body).toContain(
@@ -1096,15 +1109,21 @@ describe("end-to-end webhook → agente conversacional eve → guarda REAL del s
           .join("\n"),
       ).toContain("Contraloría General de la República");
 
-      // Si la guarda rechaza la respuesta de CASO, el funcionario recibe el respaldo.
+      // Si la guarda rechaza los borradores de CASO, el funcionario recibe el respaldo.
       rechazarGuarda = true;
       const enviosAntes = enviosKapso.length;
+      const guardaAntes = peticionesGuarda.length;
       await enviarWebhook(
         "wamid.e2e.caso-rechazado",
         TELEFONO_CIUDADANO_A,
         "CASO",
+        undefined,
+        "wamid.e2e.aviso-con-caso",
       );
       rechazarGuarda = false;
+      expect(JSON.stringify(peticionesGuarda.slice(guardaAntes))).toContain(
+        "Contraloría General de la República",
+      );
       expect(enviosKapso.length).toBe(enviosAntes + 1);
       expect(enviosKapso.at(-1)?.body).toContain("Respaldo verificado");
     } finally {

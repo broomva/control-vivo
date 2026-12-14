@@ -114,14 +114,13 @@ export async function GET(solicitud: Request) {
     idSecopParaCaso(leida?.datos?.secopId) ??
     idSecopParaCaso(leida?.datos?.referenciaContrato);
   const contrato = id && corte?.contratos.find((c) => c.id === id);
+  // La reproducción del corte solo responde a un contrato sin alerta: quien
+  // indica una alerta (ID o código) pide una alerta abierta de la Mesa.
   const evaluacion =
-    !leida && contratoBuscado
+    !leida && contratoBuscado && !("alerta" in filtro)
       ? corte?.reproduccion?.contratos.find((c) => c.id === contratoBuscado)
       : undefined;
-  const codigoBuscado = "alerta" in filtro ? filtro.alerta : null;
-  const codigos = [...new Set(evaluacion?.alertas ?? [])].filter(
-    (codigo) => !codigoBuscado || codigo === codigoBuscado,
-  );
+  const codigos = [...new Set(evaluacion?.alertas ?? [])];
 
   if (alertas.length > 1 || codigos.length > 1) {
     return respuestaError(

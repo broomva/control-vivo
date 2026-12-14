@@ -1,4 +1,8 @@
-import { leerLectura, type OpcionesHttp } from "./cliente";
+import {
+  leerLectura,
+  type OpcionesHttp,
+  type RespuestaControlVivo,
+} from "./cliente";
 import { prepararEnvioConversacionalWhatsApp } from "./whatsapp";
 
 export interface CasoLeido {
@@ -32,18 +36,23 @@ export async function prepararRespuestaCasoWhatsApp(
   params: {
     destinatarioHash: string;
     respuestaA?: string;
+    citaInvalida?: boolean;
     idProveedor: string;
     tokenReclamo: string;
   },
   http: OpcionesHttp = {},
 ) {
-  const resultado = await consultarCaso(
-    {
-      destinatarioHash: params.destinatarioHash,
-      respuestaA: params.respuestaA,
-    },
-    http,
-  );
+  // Una cita ilegible no cae al último aviso: la persona eligió un mensaje
+  // concreto y no sabemos cuál, así que el caso no se encuentra.
+  const resultado: RespuestaControlVivo<CasoLeido> = params.citaInvalida
+    ? { ok: false, status: 404, datos: null }
+    : await consultarCaso(
+        {
+          destinatarioHash: params.destinatarioHash,
+          respuestaA: params.respuestaA,
+        },
+        http,
+      );
   const caso = resultado.ok && resultado.datos?.texto ? resultado.datos : null;
   return prepararEnvioConversacionalWhatsApp({
     idProveedor: params.idProveedor,

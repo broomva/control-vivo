@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { conTransaccion } from "@control-vivo/kernel";
+import { cargarInstantaneaDefault } from "@/lib/agente/datos-publicos";
 import { AVISO_CASO } from "@/lib/casos-control";
 import { sesionDesdeCabeceras } from "@/lib/sesion";
 import {
@@ -52,6 +53,10 @@ async function aviso(
 function pedir(destinatario: string, respuestaA?: string) {
   const q = new URLSearchParams({ destinatarioHash: hash(destinatario) });
   if (respuestaA) q.set("respuestaA", respuestaA);
+  return consultar(q);
+}
+
+function consultar(q: URLSearchParams) {
   return GET(
     new Request(`http://localhost/api/agente/caso?${q}`, {
       headers: { authorization: `Bearer ${credencial}` },
@@ -131,5 +136,32 @@ describe("GET /api/agente/caso por aviso", () => {
   test("citar un aviso entregado a otra persona no prepara el caso", async () => {
     await aviso("dueno", "wamid.ajeno", true, 5);
     expect((await pedir("otra", "wamid.ajeno")).status).toBe(404);
+  });
+});
+
+describe("GET /api/agente/caso por alerta y contrato", () => {
+  test("un código de regla con un contrato no usa la reproducción del corte sin alerta abierta", async () => {
+    const corte = await cargarInstantaneaDefault();
+    const reproducido = corte?.reproduccion?.contratos.find(
+      (c) => new Set(c.alertas).size === 1,
+    );
+    if (!reproducido)
+      throw new Error("el corte no trae un contrato reproducido");
+    // Solo el contrato: la reproducción del corte prepara el caso.
+    expect(
+      (await consultar(new URLSearchParams({ contrato: reproducido.id })))
+        .status,
+    ).toBe(200);
+    // Código de regla y contrato, sin alerta abierta en la Mesa: no hay caso.
+    expect(
+      (
+        await consultar(
+          new URLSearchParams({
+            alerta: reproducido.alertas[0],
+            contrato: reproducido.id,
+          }),
+        )
+      ).status,
+    ).toBe(404);
   });
 });
