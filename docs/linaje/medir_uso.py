@@ -91,7 +91,7 @@ def claude(dirs, t0, t1, incluir):
             c["salida"] += u.get("output_tokens", 0)
             c["escritura_cache"] += u.get("cache_creation_input_tokens", 0)
             c["cache"] += u.get("cache_read_input_tokens", 0)
-            ses[m.get("model", "?")].add(o.get("sessionId"))
+            ses[m.get("model", "?")].add(o.get("sessionId") or f)
     return agg, ses
 
 
@@ -114,7 +114,7 @@ def codex(dirs, t0, t1, incluir):
                 continue
             p = o.get("payload") or {}
             if o.get("type") == "session_meta":
-                incluida = incluida or "control-vivo" in p.get("cwd", "")
+                incluida = incluida or "control-vivo" in (p.get("cwd") or "")
             elif o.get("type") == "turn_context" and p.get("model"):
                 modelo = p["model"]
             elif o.get("type") == "response_item" and p.get("role") == "user" and n < 4:
@@ -144,7 +144,7 @@ def gemini(dirs, t0, t1, incluir):
     mensajes del usuario, nunca por lo que respondió el modelo."""
     agg = collections.defaultdict(collections.Counter)
     ses = collections.defaultdict(set)
-    for f in archivos(dirs, "tmp/*/chats/*.json*", recursivo=False):
+    for f in archivos(dirs, "tmp/*/chats/*.jsonl", recursivo=False):
         if os.path.getmtime(f) < t0:
             continue
         incluida = "control-vivo" in f or any(x in f for x in incluir)

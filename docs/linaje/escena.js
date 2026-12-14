@@ -168,9 +168,6 @@
     arco: !!arco,
     i,
   }));
-  // El camino verde es el del agente proactivo: los PR del área agente y los
-  // de los carriles marcados como parte de ese arco (por ejemplo, #91).
-  const EN_ARCO = new Set(lanes.filter((l) => l.arco).flatMap((l) => l.prs));
   const porHost = {};
   for (const l of lanes) {
     if (!porHost[l.host]) porHost[l.host] = [];
@@ -671,6 +668,13 @@
     ["L31", "Avisos proactivos", "ronda de control · #95"],
     ["L36", "Caso y solicitud", "por competencia · en curso"],
   ];
+  // El camino verde de la línea de tiempo es el del agente proactivo: los PR
+  // del área agente y los que nombra esta escena (por ejemplo, #91).
+  const EN_ARCO = new Set(
+    ARCO.flatMap(([, , d]) =>
+      [...d.matchAll(/#(\d+)/g)].map((m) => Number(m[1])),
+    ),
+  );
   function escArco(t) {
     const ent = prog(t, 0, 1);
     x.globalAlpha = 1;

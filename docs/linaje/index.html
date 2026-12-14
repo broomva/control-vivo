@@ -19,8 +19,9 @@ const r=document.getElementById('t'),b=document.getElementById('play'),l=documen
 let t=0,on=!matchMedia('(prefers-reduced-motion: reduce)').matches,prev=null,sucio=true;
 if(!on){t=66;b.textContent='Reproducir'}
 const pinta=()=>{window.renderAt(t);r.value=t;l.textContent=`${t.toFixed(1).replace('.',',')} s`};
-function paso(ms){if(prev!==null&&on){t+=(ms-prev)/1000;if(t>=window.DURACION)t=0}prev=ms;if(on||sucio){sucio=false;pinta()}requestAnimationFrame(paso)}
-if(window.__ready)requestAnimationFrame(paso);else window.addEventListener('linaje-listo',()=>requestAnimationFrame(paso),{once:true});
-b.onclick=()=>{on=!on;b.textContent=on?'Pausa':'Reproducir'};
+function paso(ms){if(prev!==null&&on){t+=(ms-prev)/1000;if(t>=window.DURACION)t=0}prev=ms;if(on||sucio){sucio=false;pinta()}if(on)requestAnimationFrame(paso);else{prev=null;vivo=false}}
+let vivo=false;const anima=()=>{if(!vivo){vivo=true;requestAnimationFrame(paso)}};
+if(window.__ready)anima();else window.addEventListener('linaje-listo',anima,{once:true});
+b.onclick=()=>{on=!on;b.textContent=on?'Pausa':'Reproducir';if(on)anima()};
 r.oninput=()=>{t=Number(r.value);on=false;b.textContent='Reproducir';pinta()};
 </script></html>
