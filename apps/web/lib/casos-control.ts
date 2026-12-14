@@ -297,9 +297,17 @@ export function prepararCaso(
   };
 }
 
+/** Todos los borradores íntegros, cada uno con sus hechos y su referencia. */
+export function textoCompletoCaso(
+  caso: ReturnType<typeof prepararCaso>,
+): string {
+  return [REVISION_CASO, ...caso.borradores.map((b) => b.texto)].join("\n\n");
+}
+
+/** El texto para WhatsApp: si pasa de 4096 caracteres, comparte hechos y referencia. */
 export function textoCaso(caso: ReturnType<typeof prepararCaso>): string {
   const partes = caso.borradores.map((b) => b.texto);
-  const completo = [REVISION_CASO, ...partes].join("\n\n");
+  const completo = textoCompletoCaso(caso);
   // El canal admite 4096 caracteres. Los borradores extensos comparten hechos
   // y referencia al inicio, con el resto de cada solicitud íntegro.
   if (completo.length <= 4096) return completo;

@@ -1,6 +1,10 @@
 "use client";
 import { useState } from "react";
-import { prepararCaso, REVISION_CASO, textoCaso } from "@/lib/casos-control";
+import {
+  prepararCaso,
+  REVISION_CASO,
+  textoCompletoCaso,
+} from "@/lib/casos-control";
 import { type ContratoSolicitud, rutasSugeridas } from "@/lib/rutas-control";
 
 export function RutasControl({
@@ -65,7 +69,7 @@ export function RutasControl({
             type="button"
             onClick={async () => {
               try {
-                await navigator.clipboard.writeText(textoCaso(caso));
+                await navigator.clipboard.writeText(textoCompletoCaso(caso));
                 informar("Borradores copiados.");
               } catch {
                 informar("Selecciona el texto de cada borrador para copiarlo.");

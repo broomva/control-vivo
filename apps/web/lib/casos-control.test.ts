@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { evaluarGuardaSalida } from "./agente/guarda-salida";
-import { prepararCaso, textoCaso } from "./casos-control";
-import { rutasSugeridas } from "./rutas-control";
+import { prepararCaso, textoCaso, textoCompletoCaso } from "./casos-control";
+import { POR_CODIGO, rutasSugeridas } from "./rutas-control";
 
 const contrato = {
   id: "CO1.PCCNTR.1234567",
@@ -100,12 +100,7 @@ test("ignora referencias que podrían ser documentos y deja la revisión y radic
 });
 
 test.each([
-  "PRECIO_SOBRE_REFERENCIA",
-  "SOBRECOSTO",
-  "COTIZACION_UNICA",
-  "SIN_EXPERIENCIA",
-  "FACTURA_DUPLICADA",
-  "SIN_CATALOGO",
+  ...Object.keys(POR_CODIGO),
   "CODIGO_NUEVO",
 ])("%s: reúne los hechos de un caso extenso sin perder solicitudes en WhatsApp", (codigo) => {
   const caso = prepararCaso(
@@ -168,4 +163,17 @@ test("sin plantilla para la regla, los hechos nombran la señal y no copian el h
   expect(caso.hechos).not.toContain("Rita");
   const raro = prepararCaso({ codigo: "x<script>" }, contrato);
   expect(raro.hechos).toContain("«sin código»");
+});
+
+test("copiar en el navegador conserva cada borrador íntegro, también en un caso extenso", () => {
+  const caso = prepararCaso(
+    {
+      codigo: "FACTURA_DUPLICADA",
+      datos: { montoCop: "999999999999999999", n: 1000000 },
+    },
+    { ...contrato, entidad: `Municipio ${"a".repeat(110)}` },
+  );
+  const completo = textoCompletoCaso(caso);
+  for (const borrador of caso.borradores)
+    expect(completo).toContain(borrador.texto);
 });
