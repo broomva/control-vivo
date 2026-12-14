@@ -43,26 +43,26 @@ def ts(s):
     return d.timestamp()
 
 
-# Bloques que la herramienta mete en el turno del usuario sin que la persona
-# los escribiera: instrucciones del repositorio, contexto del entorno, avisos.
-INYECTADO = ("# AGENTS.md instructions", "<INSTRUCTIONS>", "<environment_context>",
-             "<user_instructions>", "<system-reminder>")
-AVISO = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
+# Secciones que la herramienta mete en el turno del usuario sin que la persona
+# las escribiera (instrucciones del repositorio, contexto del entorno, avisos).
+# Se quitan donde aparezcan, también en medio de un bloque que escribió la persona.
+INYECTADO = re.compile(r"# AGENTS\.md instructions for [^\n]*|"
+                       r"<(INSTRUCTIONS|environment_context|user_instructions|system-reminder)>.*?</\1>", re.S)
 
 
 def texto_humano(contenido):
     """Los textos que escribió la persona en un mensaje del usuario, en el formato de
     cualquiera de las tres herramientas: una cadena, o una lista de bloques de la que
     solo cuentan los que traen text. Quedan fuera los resultados de herramientas, que
-    no traen text, y los bloques que inyecta la herramienta."""
+    no traen text, y las secciones que inyecta la herramienta."""
     if isinstance(contenido, str):
         bloques = [contenido]
     elif isinstance(contenido, list):
         bloques = [b["text"] for b in contenido if isinstance(b, dict) and isinstance(b.get("text"), str)]
     else:
         bloques = []
-    textos = (AVISO.sub("", b).strip() for b in bloques)
-    return [t for t in textos if t and not t.startswith(INYECTADO)]
+    textos = (INYECTADO.sub("", b).strip() for b in bloques)
+    return [t for t in textos if t]
 
 
 def sesion_cuenta(ruta, cwds, mensajes, incluir):

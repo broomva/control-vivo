@@ -104,6 +104,13 @@ CASOS = [
      [("humano", NEUTRO), ("herramienta", PROYECTO)], "listo", (), 0),
     ("solo un bloque inyectado lo nombra", "x", "/w/otro",
      [("inyectado", PROYECTO), ("humano", NEUTRO)], "listo", (), 0),
+    ("la persona lo nombra en un bloque con contexto inyectado", "x", "/w/otro",
+     [("humano", "<environment_context><cwd>/w/otro</cwd></environment_context>\n" + PROYECTO)], "listo", (), 100),
+    ("solo el contexto inyectado dentro de un bloque humano lo nombra", "x", "/w/otro",
+     [("humano", NEUTRO + "\n<environment_context><cwd>/w/control-vivo</cwd></environment_context>")], "listo", (), 0),
+    ("solo las instrucciones del repositorio lo nombran", "x", "/w/otro",
+     [("humano", "# AGENTS.md instructions for /w/control-vivo\n\n<INSTRUCTIONS>control-vivo</INSTRUCTIONS>"),
+      ("humano", NEUTRO)], "listo", (), 0),
     ("el quinto mensaje humano lo nombra", "x", "/w/otro",
      [("humano", NEUTRO)] * 4 + [("humano", PROYECTO)], "listo", (), 0),
     ("el cuarto mensaje humano lo nombra tras herramientas e inyecciones", "x", "/w/otro",
@@ -172,6 +179,25 @@ class Matriz(unittest.TestCase):
             agg, _ = Codex().medir(raiz)
             self.assertEqual(total(agg), 100)
             self.assertEqual(list(agg), ["gpt-6.2-sol"])
+
+    def test_codex_atribuye_por_modelo_y_ventana(self):
+        """Una sesión que empieza antes de la ventana y cambia de modelo: el total
+        acumulado previo no cuenta, cada diferencia va al modelo de su turno y lo que
+        pasa después de la ventana tampoco cuenta."""
+        def evento(ts, entrada):
+            return {"type": "event_msg", "timestamp": ts, "payload": {"type": "token_count", "info": {
+                "total_token_usage": {"input_tokens": entrada, "cached_input_tokens": 0, "output_tokens": 0}}}}
+        def turno(ts, modelo):
+            return {"type": "turn_context", "timestamp": ts, "payload": {"cwd": "/w/control-vivo", "model": modelo}}
+        filas = [turno("2026-12-12T16:00:00Z", "gpt-6.2-astra"), evento("2026-12-12T16:30:00Z", 500),
+                 evento("2026-12-12T18:00:00Z", 600),
+                 turno("2026-12-12T19:00:00Z", "gpt-6.2-sol"), evento("2026-12-12T19:30:00Z", 700),
+                 evento("2026-12-13T01:00:00Z", 5000)]
+        with tempfile.TemporaryDirectory() as raiz:
+            f = pathlib.Path(raiz, "rollout-x.jsonl")
+            f.write_text("".join(json.dumps(o) + "\n" for o in filas))
+            agg, _ = Codex().medir(raiz)
+            self.assertEqual({k: sum(c.values()) for k, c in agg.items()}, {"gpt-6.2-astra": 100, "gpt-6.2-sol": 100})
 
     def test_sin_carpeta_de_trabajo_no_falla(self):
         with tempfile.TemporaryDirectory() as raiz:
