@@ -56,8 +56,10 @@ export async function GET(solicitud: Request) {
   const alertas = await conLectura(async (tx) => {
     if ("destinatarioHash" in filtro) {
       const resultado = await tx.query<AlertaLeida>(
-        // Sin cita, cuenta solo el último aviso entregado a este destinatario:
-        // si ese aviso no ofreció CASO, no se recupera uno anterior.
+        // Sin cita, cuenta solo el último aviso entregado a este destinatario,
+        // y solo si ofreció CASO: no se recupera uno anterior. Citando un aviso
+        // que se le entregó, la persona eligió la alerta: vale aunque el aviso
+        // sea anterior a la oferta de CASO.
         `select a.id, a.codigo, a.datos
            from (select m.workspace_id, m.id_proveedor, m.cuerpo_renderizado
                    from agente_mensajes m
@@ -69,7 +71,7 @@ export async function GET(solicitud: Request) {
                   order by m.envio_iniciado_en desc nulls last, m.id desc limit 1) m
            join alertas a on a.workspace_id = m.workspace_id
              and a.id::text = split_part(m.id_proveedor, ':', 2)
-          where strpos(m.cuerpo_renderizado, $3) > 0`,
+          where $4::text is not null or strpos(m.cuerpo_renderizado, $3) > 0`,
         [
           workspaceId,
           filtro.destinatarioHash,

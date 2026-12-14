@@ -30,6 +30,16 @@ test.each([
   }
 });
 
+test("no muestra un conteo de compras en cero o negativo", () => {
+  for (const n of [0, -3, "0", "-3"]) {
+    const caso = prepararCaso(
+      { codigo: "SOBRECOSTO", datos: { precioUnitarioCop: "2450000", n } },
+      contrato,
+    );
+    expect(caso.hechos).not.toContain("Compras en la referencia");
+  }
+});
+
 test("proyecta los hechos y cifras de la alerta, y deja fuera nombres, documentos y texto libre", () => {
   const caso = prepararCaso(
     {
@@ -89,10 +99,18 @@ test("ignora referencias que podrían ser documentos y deja la revisión y radic
   expect(salida).toContain("Una persona debe revisar y radicar los borradores");
 });
 
-test("reúne los hechos de un caso extenso sin perder solicitudes en WhatsApp", () => {
+test.each([
+  "PRECIO_SOBRE_REFERENCIA",
+  "SOBRECOSTO",
+  "COTIZACION_UNICA",
+  "SIN_EXPERIENCIA",
+  "FACTURA_DUPLICADA",
+  "SIN_CATALOGO",
+  "CODIGO_NUEVO",
+])("%s: reúne los hechos de un caso extenso sin perder solicitudes en WhatsApp", (codigo) => {
   const caso = prepararCaso(
     {
-      codigo: "SOBRECOSTO",
+      codigo,
       reproduccion: true,
       datos: {
         precioUnitarioCop: "999999999999999999",

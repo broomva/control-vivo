@@ -219,7 +219,9 @@ export function prepararCaso(
     const monto = entero(datos[campo]);
     return monto === null ? [] : [{ campo, etiqueta, monto }];
   });
-  const muestras = regla === PRECIO ? entero(datos.n) : null;
+  // Un conteo de compras solo se muestra si es positivo.
+  const n = regla === PRECIO ? entero(datos.n) : null;
+  const muestras = n !== null && Number(n) > 0 ? n : null;
   const hechos = textoSinDocumentos(
     [
       `Indicios para pedir explicaciones: ${regla?.hecho ?? `El control registró la señal «${senal(alerta.codigo)}», que requiere verificar los soportes del expediente.`}`,

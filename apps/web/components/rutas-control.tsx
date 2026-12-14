@@ -10,7 +10,6 @@ export function RutasControl({
   contrato,
 }: {
   codigo: string;
-  hecho: string;
   datos?: Record<string, unknown>;
   reproduccion?: boolean;
   contrato?: ContratoSolicitud;
