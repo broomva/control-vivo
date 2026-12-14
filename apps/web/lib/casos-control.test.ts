@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import { evaluarGuardaSalida } from "./agente/guarda-salida";
-import { prepararCaso, textoCaso, textoCompletoCaso } from "./casos-control";
+import {
+  PIE_CASO,
+  prepararCaso,
+  textoCaso,
+  textoCompletoCaso,
+} from "./casos-control";
 import { POR_CODIGO, rutasSugeridas } from "./rutas-control";
 
 const contrato = {
@@ -120,6 +125,7 @@ test.each([
   );
   const texto = textoCaso(caso);
   expect(texto.length).toBeLessThanOrEqual(4096);
+  expect(texto.endsWith(PIE_CASO)).toBe(true);
   expect(texto).toContain(caso.hechos);
   expect(texto).toContain(contrato.id);
   for (const borrador of caso.borradores)

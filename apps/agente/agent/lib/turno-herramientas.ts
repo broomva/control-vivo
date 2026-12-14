@@ -84,46 +84,53 @@ export function reservarBusqueda(
   });
 }
 
-/** Máximo de `texto` que acepta /api/agente/envio-conversacional. */
-export const LIMITE_TEXTO_ENVIO = 4096;
+/**
+ * Reserva el único caso del turno: un mensaje lleva un caso completo y el
+ * texto del caso (PIE_CASO) dice cómo pedir otro. Devuelve false si el turno
+ * ya tiene uno.
+ */
+export function reservarCaso(
+  actualizar: (fn: (s: EstadoSesionAgente) => EstadoSesionAgente) => void,
+): boolean {
+  let reservado = false;
+  actualizar((actual) => {
+    if ((actual.casosEnTurno ?? 0) >= 1) return actual;
+    reservado = true;
+    return { ...actual, casosEnTurno: 1 };
+  });
+  return reservado;
+}
 
-/** Sin cifras: la guarda de salida rechaza números que no vengan de una herramienta. */
-export const AVISO_CASOS_PENDIENTES =
-  "Preparé más casos de los que caben en un mensaje. Pide cada alerta por separado para recibir el resto.";
+/** Devuelve la reserva si la consulta no produjo un caso. */
+export function liberarCaso(
+  actualizar: (fn: (s: EstadoSesionAgente) => EstadoSesionAgente) => void,
+) {
+  actualizar((actual) => ({ ...actual, casosEnTurno: 0 }));
+}
+
+function salidaDeCaso(resultado: unknown) {
+  if (
+    resultado &&
+    typeof resultado === "object" &&
+    "herramienta" in resultado &&
+    resultado.herramienta === "preparar_caso" &&
+    "salida" in resultado &&
+    resultado.salida &&
+    typeof resultado.salida === "object" &&
+    "texto" in resultado.salida &&
+    typeof resultado.salida.texto === "string"
+  )
+    return resultado.salida as { texto: string; sinCaso?: unknown };
+}
 
 /**
- * Los textos de los casos preparados en la entrega, uno por llamada y en
- * orden: si el turno preparó dos alertas, la respuesta lleva las dos, aunque
- * sus borradores coincidan (no se deduplica por texto: dos alertas distintas
- * pueden generar el mismo borrador). El envío admite LIMITE_TEXTO_ENVIO
- * caracteres: entran casos completos mientras quepan y, si alguno no cabe, el
- * mensaje lo dice en vez de perderlo en silencio.
+ * El texto que entrega el canal: el caso preparado en el turno (hay uno como
+ * máximo, ver reservarCaso). Si ninguna llamada preparó un caso, el último
+ * aviso de la herramienta.
  */
 export function textoDeCasoEnEntrega(resultados: readonly unknown[]) {
-  const textos: string[] = [];
-  for (const resultado of resultados) {
-    if (
-      resultado &&
-      typeof resultado === "object" &&
-      "herramienta" in resultado &&
-      resultado.herramienta === "preparar_caso" &&
-      "salida" in resultado &&
-      resultado.salida &&
-      typeof resultado.salida === "object" &&
-      "texto" in resultado.salida &&
-      typeof resultado.salida.texto === "string" &&
-      resultado.salida.texto.trim()
-    )
-      textos.push(resultado.salida.texto.trim());
-  }
-  if (textos.length === 0) return undefined;
-  const unido = textos.join("\n\n");
-  if (unido.length <= LIMITE_TEXTO_ENVIO) return unido;
-  const caben: string[] = [];
-  for (const texto of textos) {
-    const prueba = [...caben, texto, AVISO_CASOS_PENDIENTES].join("\n\n");
-    if (prueba.length > LIMITE_TEXTO_ENVIO) break;
-    caben.push(texto);
-  }
-  return [...caben, AVISO_CASOS_PENDIENTES].join("\n\n");
+  const salidas = resultados.map(salidaDeCaso).filter((s) => s !== undefined);
+  return (
+    salidas.find((s) => s.sinCaso !== true)?.texto ?? salidas.at(-1)?.texto
+  );
 }

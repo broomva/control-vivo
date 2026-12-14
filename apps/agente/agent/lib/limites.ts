@@ -169,6 +169,7 @@ export async function manejarInicioTurno(params: {
     ...actual,
     pasosEnTurno: 0,
     busquedasEnTurno: 0,
+    casosEnTurno: 0,
   }));
 
   if (params.schedule === undefined) {

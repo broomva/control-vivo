@@ -15,6 +15,10 @@ export const REVISION_CASO =
 export const AVISO_CASO =
   "Preparé el caso y los borradores de solicitud; responde CASO en las próximas veinticuatro horas para verlos.";
 
+/** Cierra el texto de WhatsApp: el agente prepara un caso por mensaje. */
+export const PIE_CASO =
+  "Preparo un caso por mensaje. Para otra alerta, envía otro mensaje con su ID de la Mesa o el contrato SECOP.";
+
 const BLANCO = "________________";
 
 // El hecho libre de una alerta puede nombrar personas naturales, así que el
@@ -304,13 +308,17 @@ export function textoCompletoCaso(
   return [REVISION_CASO, ...caso.borradores.map((b) => b.texto)].join("\n\n");
 }
 
-/** El texto para WhatsApp: si pasa de 4096 caracteres, comparte hechos y referencia. */
+/**
+ * El texto para WhatsApp, cerrado por PIE_CASO: si pasa de 4096 caracteres,
+ * los borradores comparten hechos y referencia.
+ */
 export function textoCaso(caso: ReturnType<typeof prepararCaso>): string {
   const partes = caso.borradores.map((b) => b.texto);
   const completo = textoCompletoCaso(caso);
   // El canal admite 4096 caracteres. Los borradores extensos comparten hechos
   // y referencia al inicio, con el resto de cada solicitud íntegro.
-  if (completo.length <= 4096) return completo;
+  if (completo.length + PIE_CASO.length + 2 <= 4096)
+    return `${completo}\n\n${PIE_CASO}`;
   const { id, url } = caso.borradores[0].referencia;
   const referencia = `Contrato: ${id}\nEnlace SECOP: ${url ?? BLANCO}`;
   const hechoPeticion = `Hecho que deseo revisar: ${caso.hechos}`;
@@ -325,5 +333,11 @@ export function textoCaso(caso: ReturnType<typeof prepararCaso>): string {
       )
       .join("\n\n"),
   );
-  return [REVISION_CASO, referencia, caso.hechos, ...solicitudes].join("\n\n");
+  return [
+    REVISION_CASO,
+    referencia,
+    caso.hechos,
+    ...solicitudes,
+    PIE_CASO,
+  ].join("\n\n");
 }
