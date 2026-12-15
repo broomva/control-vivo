@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { conLectura, conTransaccion } from "@control-vivo/kernel";
 import { prepararBaseDePrueba } from "../../../packages/kernel/src/pruebas";
+import { GET as readDashboard } from "../app/api/lecturas/alertas/route";
+import { usarResolvedorSesionEnPruebas } from "../app/api/lecturas/compartido";
 import { providerRequest, receiveChange, signChange } from "./provider";
 
 async function write(sql: string, values: string[] = []) {
@@ -103,11 +105,87 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
       "allowed",
       "duplicate",
     ]);
-    expect((await receive(second)).outcome).toBe("allowed");
+    expect(results.find((r) => r.outcome === "allowed")?.page).toEqual(page);
+    expect(
+      results.find((r) => r.outcome === "duplicate")?.page,
+    ).toBeUndefined();
+    expect(await receive(second)).toMatchObject({ outcome: "allowed", page });
+    expect(
+      (await receive(signChange({ ...change, workspace: other }, key))).outcome,
+    ).toBe("denied");
+    const stale = signChange(
+      { ...change, cursor: 3, eventId: randomUUID(), revision: "0".repeat(64) },
+      key,
+    );
+    const outdated = await receive(stale);
+    expect(outdated.outcome).toBe("stale");
+    expect(outdated.page).toBeUndefined();
+    expect((await receive(stale)).outcome).toBe("duplicate");
+    const notify = (id?: number) =>
+      providerRequest(
+        new Request(endpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            method: "notifications/initialized",
+            id,
+          }),
+        }),
+      );
+    expect((await notify(3)).status).toBe(400);
+    const audits = await conLectura(
+      async (tx) =>
+        (
+          await tx.query(
+            "select transport,outcome,count(*)::int as count from provider_read_audit where grant_id=$1 group by transport,outcome order by transport,outcome",
+            [grant.id],
+          )
+        ).rows,
+    );
+    expect(audits).toEqual([
+      { transport: "event", outcome: "allowed", count: 2 },
+      { transport: "event", outcome: "denied", count: 3 },
+      { transport: "event", outcome: "duplicate", count: 2 },
+      { transport: "event", outcome: "gap", count: 1 },
+      { transport: "event", outcome: "stale", count: 1 },
+      ...["http", "mcp"].flatMap((transport) =>
+        ["allowed", "denied"].map((outcome) => ({
+          transport,
+          outcome,
+          count: 1,
+        })),
+      ),
+    ]);
+    expect((await notify()).status).toBe(202);
+    headers["content-type"] = "Application/JSON ; charset=utf-8";
+    expect(
+      JSON.parse((await (await call(workspace)).json()).result.content[0].text),
+    ).toEqual(page);
     await write("alter table provider_read_audit rename to unavailable_audit");
     expect((await get(workspace)).status).toBe(503);
     await write("alter table unavailable_audit rename to provider_read_audit");
     expect((await get(workspace)).status).toBe(200);
+    const added = await write(
+      "insert into alertas(workspace_id,nivel,codigo,mensaje) select $1,'aviso','TEST','private' from generate_series(1,50) returning id",
+      [workspace],
+    );
+    const expectedIds = [change.alert, ...added.map((row) => row.id)].sort();
+    const first = await (await get(workspace)).json();
+    expect(first.items.map((row: { id: string }) => row.id)).toEqual(
+      expectedIds.slice(0, 50),
+    );
+    expect(first.next).toBe(expectedIds[49]);
+    const last = await (
+      await providerRequest(
+        new Request(`${endpoint}?workspace=${workspace}&after=${first.next}`, {
+          headers,
+        }),
+      )
+    ).json();
+    expect(last.items).toHaveLength(1);
+    expect(last.items[0].id).toBe(expectedIds[50]);
+    expect(last.next).toBeNull();
     const resource = await providerRequest(
       new Request(endpoint, {
         method: "POST",
@@ -125,7 +203,7 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     );
     const interrupted = await receiveChange(
       authorization,
-      signChange({ ...change, cursor: 3, eventId: randomUUID() }, key),
+      signChange({ ...change, cursor: 4, eventId: randomUUID() }, key),
       key,
       async () => {
         await write("update provider_read_grants set revoked_at=now()");
@@ -136,6 +214,25 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     expect((await get(workspace)).status).toBe(403);
     expect((await (await call(workspace)).json()).error.message).toBe("denied");
     expect((await receive(signed)).outcome).toBe("denied");
+    usarResolvedorSesionEnPruebas(async () => ({
+      usuario: { id: user, rol: "auditor" },
+      workspaceId: workspace,
+      nombre: "Reader",
+      procedencia: "navegador",
+    }));
+    try {
+      const dashboard = await readDashboard(
+        new Request("https://example.test/api/lecturas/alertas?limite=100"),
+      );
+      expect(dashboard.status).toBe(200);
+      const body = await dashboard.json();
+      expect(body.workspaceId).toBe(workspace);
+      expect(body.alertas.map((row: { id: string }) => row.id).sort()).toEqual(
+        expectedIds,
+      );
+    } finally {
+      usarResolvedorSesionEnPruebas();
+    }
     expect(
       await conLectura(
         async (tx) =>

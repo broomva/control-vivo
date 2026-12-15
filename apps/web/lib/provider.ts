@@ -213,7 +213,8 @@ export async function providerRequest(req: Request) {
     }
     if (
       req.method !== "POST" ||
-      req.headers.get("content-type")?.split(";")[0] !== "application/json"
+      req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
+        "application/json"
     )
       return respond({ error: "invalid_request" }, 400);
     const version = req.headers.get("mcp-protocol-version");
@@ -236,7 +237,7 @@ export async function providerRequest(req: Request) {
       respond({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
     if (method === "initialize" && params?.protocolVersion !== "2025-06-18")
       return error(-32602, "Unsupported version");
-    if (id === undefined && method !== "notifications/initialized")
+    if ((id === undefined) !== (method === "notifications/initialized"))
       return respond({ error: "invalid_request" }, 400);
     if (
       ![
