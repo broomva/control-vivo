@@ -16,6 +16,7 @@ import {
   urlBaseControlVivo,
 } from "./cliente";
 import { traducirCodigoAlerta } from "./etiquetas-alertas";
+import { retomar } from "./iniciativa";
 import { decidirAvisos } from "./relevancia";
 import type { SnapshotAlerta } from "./simulacion";
 import {
@@ -904,6 +905,8 @@ async function enviarUnoProactivo(params: {
  * ronda y tope por hora configurable por entorno.
  */
 export async function ejecutarAvisosProactivos(params: {
+  corteMs?: number;
+  retomarPersonal?: typeof retomar;
   alertasNuevas: readonly AlertaRondaDatos[];
   pendientes?: LecturaPendientesRonda | null;
   env?: Record<string, string | undefined>;
@@ -928,10 +931,23 @@ export async function ejecutarAvisosProactivos(params: {
       rol,
       env.CONTROL_VIVO_WA_INTERESES,
     );
-    if (relevantes.length) plan.set(hash, relevantes);
+    try {
+      const elegidas = await (params.retomarPersonal ?? retomar)(
+        hash,
+        rol,
+        relevantes,
+        params.corteMs ?? ahoraMs,
+        { env },
+      );
+      if (elegidas.length) plan.set(hash, elegidas);
+    } catch {
+      console.warn("agente.iniciativa.no_disponible", {
+        usuario: hash.slice(0, 16),
+      });
+    }
   }
   console.info("agente.ronda.relevancia", {
-    nuevas: params.alertasNuevas.length,
+    evaluadas: params.alertasNuevas.length,
     materiales: materiales.length,
     conInteres: plan.size,
     habilitado: avisosProactivosActivos(env),

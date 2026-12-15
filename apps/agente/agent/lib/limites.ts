@@ -95,6 +95,7 @@ export function evaluarLimitePasos(params: {
 export type ResultadoPrechequeoRonda =
   | {
       continuar: true;
+      inicioLecturaMs: number;
       tablero: SnapshotTablero;
       alertas: SnapshotAlertas;
       cambio: EvaluacionCambioRonda;
@@ -112,6 +113,7 @@ export type ResultadoPrechequeoRonda =
 export async function prechequearRondaAntesDelModelo(
   http: OpcionesHttp = {},
 ): Promise<ResultadoPrechequeoRonda> {
+  const inicioLecturaMs = Date.now();
   const [respTablero, respAlertas] = await Promise.all([
     leerLectura<SnapshotTablero>("/api/lecturas/tablero", undefined, http),
     leerLectura<SnapshotAlertas>(
@@ -141,6 +143,7 @@ export async function prechequearRondaAntesDelModelo(
   const cambio = evaluarCambioRonda(respTablero.datos, respAlertas.datos);
   return {
     continuar: true,
+    inicioLecturaMs,
     tablero: respTablero.datos,
     alertas: respAlertas.datos,
     cambio,

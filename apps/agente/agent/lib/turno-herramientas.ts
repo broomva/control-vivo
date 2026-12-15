@@ -31,6 +31,7 @@ export async function extraerResultadosHerramientasDeEntrega(
     return [];
   }
   const resultados: unknown[] = [];
+  const salidasPrivadas = new Set<string>();
   const herramientasConProcedencia = new Map<string, string>();
   for await (const evento of delivery.stream()) {
     if (hash && evento?.type === "usage.recorded") {
@@ -44,6 +45,12 @@ export async function extraerResultadosHerramientasDeEntrega(
       if (
         dato?.callId &&
         dato.capability?.kind === "tool" &&
+        ["taller", "compromisos"].includes(dato.capability.name ?? "")
+      )
+        salidasPrivadas.add(dato.callId);
+      if (
+        dato?.callId &&
+        dato.capability?.kind === "tool" &&
         (dato.capability.name === "buscar_en_la_web" ||
           dato.capability.name === "preparar_caso")
       )
@@ -54,6 +61,7 @@ export async function extraerResultadosHerramientasDeEntrega(
       | { callId?: string; outcome?: unknown; output?: unknown }
       | null
       | undefined;
+    if (data?.callId && salidasPrivadas.has(data.callId)) continue;
     if (
       data &&
       data.outcome === "completed" &&

@@ -1,5 +1,7 @@
 import { ejecutar } from "@control-vivo/kernel";
 import { solicitudAccion } from "@control-vivo/ontology";
+import { after } from "next/server";
+import { senalDeMesa } from "@/lib/despertar-mesa";
 import { errorConfiguracionAgente, resolverSesion } from "@/lib/sesion";
 
 export const maxDuration = 30;
@@ -47,6 +49,22 @@ export async function POST(
     idempotencyKey: cuerpo.data.idempotencyKey,
     usuario: sesion.usuario,
   });
+  if (
+    cuerpo.data.mode === "commit" &&
+    !resultado.error &&
+    !resultado.repetido &&
+    resultado.alertas.length &&
+    !actionId.startsWith("agente.")
+  ) {
+    const aviso = senalDeMesa(sesion.workspaceId);
+    if (aviso)
+      after(async () => {
+        try {
+          if ((await fetch(aviso)).ok) return;
+        } catch {}
+        console.warn("mesa.evento.no_entregado");
+      });
+  }
   const estado = resultado.error
     ? resultado.error.codigo === "ROL_NO_AUTORIZADO"
       ? 403
