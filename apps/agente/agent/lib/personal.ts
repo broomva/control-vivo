@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import type { Compromiso } from "./compromisos";
+import { agendaGuardada, type Compromiso } from "./compromisos";
 import type { AuthActualMinima } from "./permisos-sesion";
 import {
   type Aprendizaje,
@@ -116,7 +116,7 @@ export async function conEspacio<T>(
     !["reactivo", "delegado", "iniciativa"].includes(e.modo) ||
     (e.consumo !== undefined &&
       !consumoPersonal.safeParse(e.consumo).success) ||
-    !Array.isArray(e.compromisos)
+    !agendaGuardada.safeParse(e.compromisos).success
   )
     throw Error("Versión del espacio inválida");
   const anterior = JSON.stringify(e);

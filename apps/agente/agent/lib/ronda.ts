@@ -547,6 +547,7 @@ async function prepararNota(
 export async function ejecutarRonda(
   schedule: ContextoProgramado,
   pre: {
+    inicioLecturaMs?: number;
     tablero: SnapshotTablero;
     alertas: SnapshotAlertas;
     cambio: EvaluacionCambioRonda;
@@ -571,6 +572,7 @@ export async function ejecutarRonda(
           pendientes,
           env: http.env,
           http,
+          corteMs: pre.inicioLecturaMs,
           ahoraMs: ahora.getTime(),
           retomarPersonal,
         });

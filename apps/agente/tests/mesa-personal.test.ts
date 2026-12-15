@@ -257,3 +257,54 @@ test("un contador corrupto no permite gastar y un origen inválido no interrumpe
     expect(llamadas).toBe(0);
   }
 });
+
+test("un compromiso sin disparador no se convierte en permiso para actuar antes de tiempo", async () => {
+  const s = await preparar();
+  const leer = s.almacen.leer;
+  s.almacen.leer = async (k) => {
+    const r = await leer(k);
+    if (!r) return null;
+    const e = JSON.parse(r.contenido);
+    delete e.compromisos[0].disparador;
+    return { ...r, contenido: JSON.stringify(e) };
+  };
+  await expect(
+    retomar(
+      a,
+      "auditor",
+      materiales,
+      inicio + hora * 0.75,
+      s,
+      async () => true,
+    ),
+  ).rejects.toThrow("inválid");
+});
+
+test("la siguiente revisión recupera una alerta surgida después del inicio de lectura", async () => {
+  const { ejecutarAvisosProactivos } = await import("../agent/lib/proactivo");
+  const s = await preparar();
+  await recibirPersonal(auth(), "/mesa delegado", "modo", inicio, s);
+  const corte = inicio + hora;
+  const nueva = {
+    ...materiales[0].alerta,
+    creadoEn: new Date(corte + 1000).toISOString(),
+  };
+  const revisar = (corteMs: number, alertasNuevas: (typeof nueva)[]) =>
+    ejecutarAvisosProactivos({
+      env: s.env,
+      corteMs,
+      ahoraMs: corteMs + 2000,
+      alertasNuevas,
+      retomarPersonal: (hash, rol, permitidas, marca) =>
+        retomar(hash, rol, permitidas, marca, s),
+    });
+  await revisar(corte, []);
+  await revisar(corte + hora, [nueva]);
+  expect(
+    await conEspacio(
+      auth(),
+      async (e) => e.compromisos[0].ultima?.coincidencias,
+      s,
+    ),
+  ).toBe(1);
+});

@@ -42,19 +42,39 @@ export const entradaCompromisos = z.strictObject({
 });
 
 type Entrada = z.infer<typeof entradaCompromisos>;
-export type Compromiso = {
-  id: string;
-  motivo: string;
-  tema: z.infer<typeof temas>;
-  contrato?: string;
-  disparador: z.infer<typeof disparadores>;
-  inicio: string;
-  desde: string;
-  vence: string;
-  cadaMinutos?: number;
-  restantes: number;
-  ultima?: { en: string; coincidencias: number };
-};
+const compromisoGuardado = z
+  .strictObject({
+    id: z.uuid(),
+    tema: temas,
+    motivo: entradaCompromisos.shape.motivo.unwrap(),
+    contrato: entradaCompromisos.shape.contrato,
+    disparador: disparadores,
+    inicio: fecha,
+    desde: fecha,
+    vence: fecha,
+    cadaMinutos: entradaCompromisos.shape.cadaMinutos,
+    restantes: z.int().min(0).max(30),
+    ultima: z
+      .strictObject({ en: fecha, coincidencias: z.int().nonnegative() })
+      .optional(),
+  })
+  .refine((c) => {
+    const inicio = Date.parse(c.inicio),
+      vence = Date.parse(c.vence);
+    return (
+      inicio < vence &&
+      vence - inicio <= HORIZONTE_MS &&
+      Date.parse(c.desde) >= inicio &&
+      (c.disparador === "evento"
+        ? !c.cadaMinutos
+        : c.restantes <= 1 || !!c.cadaMinutos)
+    );
+  });
+export const agendaGuardada = z
+  .array(compromisoGuardado)
+  .max(MAX_COMPROMISOS)
+  .refine((lista) => new Set(lista.map((c) => c.id)).size === lista.length);
+export type Compromiso = z.infer<typeof compromisoGuardado>;
 
 type Agenda = {
   modo: "reactivo" | "delegado" | "iniciativa";

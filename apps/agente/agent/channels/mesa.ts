@@ -42,6 +42,7 @@ export default defineChannel({
           }
           await ejecutarAvisosProactivos({
             alertasNuevas: pre.alertas.alertas,
+            corteMs: pre.inicioLecturaMs,
           });
         })(),
       );

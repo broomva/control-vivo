@@ -905,6 +905,7 @@ async function enviarUnoProactivo(params: {
  * ronda y tope por hora configurable por entorno.
  */
 export async function ejecutarAvisosProactivos(params: {
+  corteMs?: number;
   retomarPersonal?: typeof retomar;
   alertasNuevas: readonly AlertaRondaDatos[];
   pendientes?: LecturaPendientesRonda | null;
@@ -935,7 +936,7 @@ export async function ejecutarAvisosProactivos(params: {
         hash,
         rol,
         relevantes,
-        ahoraMs,
+        params.corteMs ?? ahoraMs,
         { env },
       );
       if (elegidas.length) plan.set(hash, elegidas);
