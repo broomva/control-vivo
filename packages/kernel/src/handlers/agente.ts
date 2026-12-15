@@ -524,14 +524,34 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
     const usados = cuota.rows[0]?.usados ?? 0;
     const yaAvisoLimite = cuota.rows[0]?.ya_aviso_limite === true;
     const limiteVentana = limiteCuotaParaRol(entrada.rol);
-    const permitidoPorCuota = usados < limiteVentana;
+    // El bloqueo del workspace serializa la reserva incluso entre distintas instancias.
+    const aviso =
+      entrada.direccion === "saliente" &&
+      entrada.idProveedor.startsWith("proactivo:");
+    let permiteAviso = true;
+    if (aviso) {
+      const { rows } = await contexto.tx.query<{ n: number }>(
+        `select count(*)::int as n from agente_mensajes
+       where workspace_id=$1 and canal=$2 and destinatario_hash=$3
+       and id_proveedor like 'proactivo:%' and estado <> 'rechazado_limite'
+       and creado_en > now() - interval '1 hour'`,
+        [contexto.workspace.id, entrada.canal, destinatarioHash],
+      );
+      permiteAviso = (rows[0]?.n ?? 0) < 3;
+    }
+    const permitidoPorCuota = usados < limiteVentana && permiteAviso;
+    const reservarModelo =
+      permitidoPorCuota &&
+      entrada.direccion === "entrante" &&
+      presupuestoModeloDisponible;
     const estadoEfectivo: EstadoMensajeAgente = permitidoPorCuota
       ? "recibido"
       : "rechazado_limite";
     const intencionEfectiva: IntencionMensajeAgente = permitidoPorCuota
       ? entrada.intencion
       : "limite_tasa";
-    const debeEnviarAvisoLimite = !permitidoPorCuota && !yaAvisoLimite;
+    const debeEnviarAvisoLimite =
+      entrada.direccion === "entrante" && !permitidoPorCuota && !yaAvisoLimite;
 
     const insertado = await contexto.tx.query<{ id: string }>(
       `insert into agente_mensajes (
@@ -552,7 +572,7 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
         entrada.longitudTexto,
         debeEnviarAvisoLimite,
         marcaProveedor,
-        permitidoPorCuota && presupuestoModeloDisponible,
+        reservarModelo,
       ],
     );
 
@@ -591,10 +611,11 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
         reclamable: permitidoPorCuota,
         permitidoPorCuota,
         debeEnviarAvisoLimite,
-        presupuestoModeloDisponible:
-          permitidoPorCuota && presupuestoModeloDisponible,
+        presupuestoModeloDisponible: reservarModelo,
         llamadasModeloHoy,
         topeModeloDiario,
+        llamadasModeloUsuarioHoy,
+        topeModeloUsuarioDiario,
         expiradosCerrados,
         usadosEnVentana: usados + 1,
         limiteVentana,

@@ -7,6 +7,7 @@
  * depender de ningún `Map` en memoria local del proceso.
  */
 
+import { consumoModelo } from "./consumo";
 import type { EstadoSesionAgente } from "./simulacion";
 
 export interface EntregaConStream {
@@ -24,6 +25,7 @@ const MAX_RESULTADOS_POR_ENTREGA = 40;
  */
 export async function extraerResultadosHerramientasDeEntrega(
   delivery: EntregaConStream,
+  hash?: string,
 ): Promise<unknown[]> {
   if (typeof delivery.stream !== "function") {
     return [];
@@ -31,6 +33,10 @@ export async function extraerResultadosHerramientasDeEntrega(
   const resultados: unknown[] = [];
   const herramientasConProcedencia = new Map<string, string>();
   for await (const evento of delivery.stream()) {
+    if (hash && evento?.type === "usage.recorded") {
+      const consumo = consumoModelo(hash, evento.data);
+      if (consumo) console.info("agente.wa.consumo", consumo);
+    }
     if (evento?.type === "call.requested") {
       const dato = evento.data as
         | { callId?: string; capability?: { kind?: string; name?: string } }

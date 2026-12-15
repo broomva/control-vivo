@@ -178,7 +178,16 @@ export const agenteMensaje = definirAccion({
         .optional(),
       usoModelo: z.boolean().optional(),
     })
-    .strict(),
+    .strict()
+    .refine(
+      (m) =>
+        m.estadoEntrega !== "recibido" ||
+        (m.direccion === "saliente") === m.idProveedor.startsWith("proactivo:"),
+      {
+        message: "Solo los avisos salientes se admiten con prefijo proactivo:",
+        path: ["idProveedor"],
+      },
+    ),
 });
 
 export const agenteVerificar = definirAccion({

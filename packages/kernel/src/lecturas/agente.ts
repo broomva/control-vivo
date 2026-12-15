@@ -82,3 +82,23 @@ export async function leerMensajeAgenteParaEnvio(
     };
   });
 }
+
+// Los avisos copian la marca del último entrante. Nunca renuevan una ventana.
+export async function leerVentanasWhatsApp(workspaceId: string) {
+  return conLectura(async (tx) => {
+    const { rows } = await tx.query<{ hash: string; marca: Date }>(
+      `
+ select destinatario_hash as hash, max(marca_proveedor_en) as marca
+ from agente_mensajes where workspace_id=$1 and canal='whatsapp'
+ and rol <> 'publico' and id_proveedor not like 'proactivo:%'
+ and intencion <> 'mensaje_antiguo'
+ and marca_proveedor_en > now() - interval '24 hours' and marca_proveedor_en <= now()
+ group by destinatario_hash`,
+      [workspaceId],
+    );
+    return rows.map(({ hash, marca }) => ({
+      hash,
+      ultimoEntranteMs: marca.getTime(),
+    }));
+  });
+}

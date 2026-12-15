@@ -11,16 +11,20 @@ import { dirname, join } from "node:path";
 import { consultarCaso } from "./casos";
 import {
   invocarAccion,
+  leerLectura,
   type OpcionesHttp,
   urlBaseControlVivo,
 } from "./cliente";
 import { traducirCodigoAlerta } from "./etiquetas-alertas";
+import { decidirAvisos } from "./relevancia";
 import type { SnapshotAlerta } from "./simulacion";
 import {
   ARRENDAMIENTO_WORKER_MS,
   cerrarMensajeWhatsApp,
   type EnlaceAgente,
   enviarTextoKapso,
+  espacioOperativoConfigurado,
+  hashDestinatario,
   parsearListaFuncionarios,
   prepararEnvioConversacionalWhatsApp,
   type RolWhatsApp,
@@ -35,7 +39,6 @@ export const MAX_AVISOS_PROACTIVOS_POR_HORA_DEFECTO = 3;
 
 const HORA_MS = 60 * 60 * 1000;
 const RETENCION_DEDUPE_MS = 30 * 24 * HORA_MS;
-const TOLERANCIA_FUTURO_VENTANA_MS = 5 * 60 * 1000;
 
 const PATRON_DIGITOS = /^\d{1,18}$/;
 const PATRON_CODIGO_RUBRO = /\b[A-Za-z]{2,5}[-_\s]\d{2,3}\b/g;
@@ -121,124 +124,69 @@ interface EstadoProactivoPersistido {
 }
 
 /**
- * Registro en memoria de ventanas abiertas de 24 horas de funcionarios en WhatsApp,
- * indexado por el hash del destinatario. Retiene `destinoCrudo` solo mientras la
- * ventana de 24 horas esté abierta y nunca se vuelca a disco, logs, memoria ni espina.
- */
-const ventanasFuncionarios = new Map<string, VentanaFuncionarioAbierta>();
-
-/**
  * Cerrojo en memoria: si falla la escritura del estado persistido tras un envío,
  * se detienen nuevos envíos proactivos en este proceso para no perder dedupe ni topes.
  */
 let enviosDetenidosPorErrorEstado = false;
-
-/** Limpia las ventanas en memoria (uso en pruebas). */
-export function limpiarVentanasFuncionarios(): void {
-  ventanasFuncionarios.clear();
-}
 
 /** Reinicia el cerrojo de error de persistencia (uso en pruebas). */
 export function reiniciarCerrojoEstadoProactivo(): void {
   enviosDetenidosPorErrorEstado = false;
 }
 
-/** Indica si un funcionario (por hash) conserva ventana en memoria, sin exponer el teléfono. */
-export function tieneVentanaFuncionarioEnMemoria(
-  destinatarioHash: string,
-): boolean {
-  return ventanasFuncionarios.has(destinatarioHash.trim().toLowerCase());
-}
-
-/**
- * Elimina de memoria toda ventana cuyo último mensaje entrante supere las 24 horas
- * para no retener números crudos fuera de la ventana de atención de WhatsApp.
- */
-export function purgarVentanasExpiradas(ahoraMs: number = Date.now()): number {
-  let purgadas = 0;
-  for (const [hash, ventana] of ventanasFuncionarios.entries()) {
-    if (ahoraMs - ventana.ultimoEntranteMs > VENTANA_SERVICIO_WA_MS) {
-      ventanasFuncionarios.delete(hash);
-      purgadas += 1;
-    }
+/** Cruza las ventanas del servidor con destinos autorizados en el secreto de
+ * entrega. La base de datos solo conoce el HMAC, que no se puede invertir. */
+export async function recuperarVentanas(
+  env: Record<string, string | undefined>,
+  ahoraMs: number,
+  http?: OpcionesHttp,
+): Promise<VentanaFuncionarioAbierta[]> {
+  const workspace = espacioOperativoConfigurado(env);
+  if (!workspace) return [];
+  const roles = parsearListaFuncionarios(env.CONTROL_VIVO_WA_FUNCIONARIOS);
+  const destinos = new Map<string, string>();
+  for (const valor of (env.CONTROL_VIVO_WA_DESTINOS ?? "").split(",")) {
+    const destino = valor.trim();
+    if (!/^\+?[1-9]\d{7,14}$/.test(destino)) continue;
+    const hash = hashDestinatario(destino, env.CONTROL_VIVO_WA_HASH_KEY);
+    if (hash && roles.has(hash)) destinos.set(hash, destino);
   }
-  return purgadas;
-}
-
-/**
- * Registra o renueva la ventana de servicio de 24 horas de un funcionario tras
- * un mensaje entrante verificado por el webhook de Kapso. Purga primero las
- * ventanas vencidas y jamás almacena una entrada ya expirada.
- */
-export function registrarVentanaFuncionario(
-  entrada: VentanaFuncionarioAbierta,
-  ahoraMs: number = Date.now(),
-): void {
-  purgarVentanasExpiradas(ahoraMs);
-
-  const hash = entrada.destinatarioHash.trim().toLowerCase();
-  const destino = entrada.destinoCrudo.trim();
+  if (!destinos.size) return [];
+  const res = await leerLectura<{
+    workspaceId: string;
+    ventanas: { hash: string; ultimoEntranteMs: number }[];
+  }>("/api/agente/ventanas", undefined, { ...http, env });
   if (
-    !/^[0-9a-f]{64}$/.test(hash) ||
-    !destino ||
-    !Number.isFinite(entrada.ultimoEntranteMs) ||
-    entrada.ultimoEntranteMs <= 0
+    !res.ok ||
+    res.datos?.workspaceId !== workspace ||
+    !Array.isArray(res.datos.ventanas)
   ) {
-    return;
+    console.warn("agente.ventanas.no_disponibles", { status: res.status });
+    return [];
   }
-  if (ahoraMs - entrada.ultimoEntranteMs > VENTANA_SERVICIO_WA_MS) {
-    ventanasFuncionarios.delete(hash);
-    return;
-  }
-  const previa = ventanasFuncionarios.get(hash);
-  if (previa && previa.ultimoEntranteMs > entrada.ultimoEntranteMs) {
-    return;
-  }
-  ventanasFuncionarios.set(hash, {
-    destinatarioHash: hash,
-    rol: entrada.rol,
-    destinoCrudo: destino,
-    phoneNumberId: entrada.phoneNumberId?.trim() || previa?.phoneNumberId,
-    ultimoEntranteMs: entrada.ultimoEntranteMs,
-  });
-}
-
-/**
- * Devuelve los funcionarios que cumplen ambas condiciones obligatorias:
- * 1. Siguen registrados en `CONTROL_VIVO_WA_FUNCIONARIOS`.
- * 2. Tienen una ventana de atención de WhatsApp abierta (último mensaje entrante <= 24 h).
- *
- * Purga automáticamente las ventanas vencidas para no retener teléfonos crudos en memoria.
- */
-export function listarFuncionariosConVentanaAbierta(
-  env: Record<string, string | undefined> = process.env,
-  ahoraMs: number = Date.now(),
-): VentanaFuncionarioAbierta[] {
-  purgarVentanasExpiradas(ahoraMs);
-  const registrados = parsearListaFuncionarios(
-    env.CONTROL_VIVO_WA_FUNCIONARIOS,
-  );
-  const elegibles: VentanaFuncionarioAbierta[] = [];
-
-  for (const [hash, ventana] of ventanasFuncionarios.entries()) {
-    const edadMs = ahoraMs - ventana.ultimoEntranteMs;
-    if (edadMs < -TOLERANCIA_FUTURO_VENTANA_MS) {
+  const salida: VentanaFuncionarioAbierta[] = [];
+  for (const ventana of res.datos.ventanas) {
+    if (!ventana || typeof ventana !== "object") continue;
+    const { hash, ultimoEntranteMs } = ventana;
+    const destinoCrudo = destinos.get(hash);
+    const rol = roles.get(hash);
+    if (
+      !rol ||
+      !destinoCrudo ||
+      !Number.isSafeInteger(ultimoEntranteMs) ||
+      ultimoEntranteMs > ahoraMs ||
+      ahoraMs - ultimoEntranteMs >= VENTANA_SERVICIO_WA_MS
+    )
       continue;
-    }
-    const rolActual = registrados.get(hash);
-    if (!rolActual) {
-      continue;
-    }
-    elegibles.push({
-      ...ventana,
-      rol: rolActual,
+    salida.push({
+      destinatarioHash: hash,
+      rol,
+      destinoCrudo,
+      ultimoEntranteMs,
     });
+    destinos.delete(hash);
   }
-
-  elegibles.sort((a, b) =>
-    a.destinatarioHash.localeCompare(b.destinatarioHash),
-  );
-  return elegibles;
+  return salida;
 }
 
 /** Feature flag: apagado por defecto, activo solo cuando es exactamente `"1"`. */
@@ -455,6 +403,7 @@ export function seleccionarAlertasMateriales(
   const materiales: AlertaMaterial[] = [];
 
   for (const alerta of alertasNuevas) {
+    if (alerta.estado === "resuelta") continue;
     if (alerta.codigo === "AGENTE_NOTA" || alerta.codigo === "AGENTE_MENSAJE") {
       continue;
     }
@@ -907,6 +856,10 @@ async function enviarUnoProactivo(params: {
   let estadoFinal: "respondido" | "fallido" | "entrega_incierta" = "respondido";
   let ultimoIdSalida: string | undefined;
   for (let i = 0; i < prep.datos.partes.length; i += 1) {
+    if (Date.now() - funcionario.ultimoEntranteMs >= VENTANA_SERVICIO_WA_MS) {
+      estadoFinal = i === 0 ? "fallido" : "entrega_incierta";
+      break;
+    }
     const envio = await enviarTextoKapso({
       destinoCrudo: funcionario.destinoCrudo,
       texto: prep.datos.partes[i],
@@ -959,30 +912,34 @@ export async function ejecutarAvisosProactivos(params: {
 }): Promise<ResultadoAvisosProactivos> {
   const env = params.env ?? params.http?.env ?? process.env;
   const ahoraMs = params.ahoraMs ?? Date.now();
-  purgarVentanasExpiradas(ahoraMs);
-
-  if (!avisosProactivosActivos(env)) {
-    return {
-      activo: false,
-      alertasMateriales: 0,
-      funcionariosAlcanzables: 0,
-      enviados: 0,
-      omitidosDedupe: 0,
-      omitidosLimiteHora: 0,
-      fallidos: 0,
-      bloqueadoPorEstado: false,
-    };
-  }
 
   const materiales = seleccionarAlertasMateriales(
     params.alertasNuevas,
     env,
     params.pendientes,
   );
-  if (materiales.length === 0) {
+  const plan = new Map<string, AlertaMaterial[]>();
+  for (const [hash, rol] of parsearListaFuncionarios(
+    env.CONTROL_VIVO_WA_FUNCIONARIOS,
+  )) {
+    const relevantes = decidirAvisos(
+      materiales,
+      hash,
+      rol,
+      env.CONTROL_VIVO_WA_INTERESES,
+    );
+    if (relevantes.length) plan.set(hash, relevantes);
+  }
+  console.info("agente.ronda.relevancia", {
+    nuevas: params.alertasNuevas.length,
+    materiales: materiales.length,
+    conInteres: plan.size,
+    habilitado: avisosProactivosActivos(env),
+  });
+  if (!avisosProactivosActivos(env)) {
     return {
-      activo: true,
-      alertasMateriales: 0,
+      activo: false,
+      alertasMateriales: materiales.length,
       funcionariosAlcanzables: 0,
       enviados: 0,
       omitidosDedupe: 0,
@@ -992,7 +949,22 @@ export async function ejecutarAvisosProactivos(params: {
     };
   }
 
-  const funcionarios = listarFuncionariosConVentanaAbierta(env, ahoraMs);
+  if (plan.size === 0) {
+    return {
+      activo: true,
+      alertasMateriales: materiales.length,
+      funcionariosAlcanzables: 0,
+      enviados: 0,
+      omitidosDedupe: 0,
+      omitidosLimiteHora: 0,
+      fallidos: 0,
+      bloqueadoPorEstado: false,
+    };
+  }
+
+  const funcionarios = (
+    await recuperarVentanas(env, ahoraMs, params.http)
+  ).filter((f) => plan.has(f.destinatarioHash));
   if (funcionarios.length === 0) {
     return {
       activo: true,
@@ -1050,13 +1022,17 @@ export async function ejecutarAvisosProactivos(params: {
       estado.enviosPorHora[funcionario.destinatarioHash] ?? []
     ).filter((ts) => ahoraMs - ts < HORA_MS && ts <= ahoraMs);
 
-    const candidata = materiales.find(
-      (item) =>
-        !(
-          claveDedupeProactiva(item.alerta.id, funcionario.destinatarioHash) in
-          estado.enviados
-        ),
-    );
+    const candidata = plan
+      .get(funcionario.destinatarioHash)
+      ?.find(
+        (item) =>
+          !(
+            claveDedupeProactiva(
+              item.alerta.id,
+              funcionario.destinatarioHash,
+            ) in estado.enviados
+          ),
+      );
     if (!candidata) {
       omitidosDedupe += 1;
       continue;
