@@ -402,6 +402,24 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
         "select count(*)::int as count from provider_read_audit where grant_id is null and transport in ('http','mcp')",
       ),
     ).toEqual([{ count: 0 }]);
+    for (const bearer of [
+      null,
+      `Bearer ${randomBytes(32).toString("base64url")}`,
+    ]) {
+      const unknown = new Headers(headers);
+      if (bearer) unknown.set("authorization", bearer);
+      else unknown.delete("authorization");
+      const rejected = await providerRequest(
+        new Request(`${endpoint}?workspace=${workspace}`, { headers: unknown }),
+      );
+      expect(rejected.status).toBe(403);
+      expect(await rejected.json()).toEqual({ error: "denied" });
+    }
+    expect(
+      await write(
+        "select count(*)::int as count from provider_read_audit where grant_id is null and transport='http' and outcome='denied'",
+      ),
+    ).toEqual([{ count: 2 }]);
     usarResolvedorSesionEnPruebas(async () => ({
       usuario: { id: user, rol: "auditor" },
       workspaceId: workspace,
