@@ -22,7 +22,9 @@ writes an audit outcome. An unavailable audit store prevents delivery.
   filters `alert` and `after`. Follow `next` as the next exclusive cursor until
   null. Pages contain at most 50 alerts in UUID order. Each read is current.
   Pagination does not freeze the dataset across requests.
-- POST accepts stateless MCP JSON-RPC version 2025-06-18. Discover the workspace
+- POST accepts stateless MCP JSON-RPC. During initialization the server offers
+  2025-06-18. Compatible clients send that version in the MCP-Protocol-Version
+  header on subsequent requests. Unsupported headers are rejected. Discover the workspace
   resource with `resources/list`, open it or an item reference with
   `resources/read`, or paginate using `list_alerts_v1` through `tools/call`.
   A denial ends the operation on either transport.

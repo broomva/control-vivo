@@ -21,7 +21,10 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     const user = randomUUID();
     const token = randomBytes(32).toString("base64url");
     const authorization = "Bearer " + token;
-    const headers = { authorization, "content-type": "application/json" };
+    const headers: Record<string, string> = {
+      authorization,
+      "content-type": "application/json",
+    };
     const endpoint = "https://example.test/api/provider/v1";
     const get = (id: string) =>
       providerRequest(new Request(endpoint + "?workspace=" + id, { headers }));
@@ -157,7 +160,46 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
         })),
       ),
     ]);
-    expect((await notify()).status).toBe(202);
+    const rpc = async (
+      method: string,
+      params: Record<string, unknown> = {},
+    ) => {
+      const response = await providerRequest(
+        new Request(endpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ jsonrpc: "2.0", id: 10, method, params }),
+        }),
+      );
+      return response.json();
+    };
+    const initialized = await rpc("initialize", {
+      protocolVersion: "2025-11-25",
+      capabilities: {},
+      clientInfo: { name: "test", version: "1" },
+    });
+    expect(initialized.result?.protocolVersion).toBe("2025-06-18");
+    expect(initialized.result.capabilities).toMatchObject({
+      resources: {},
+      tools: {},
+    });
+    headers["mcp-protocol-version"] = initialized.result.protocolVersion;
+    const accepted = await notify();
+    expect(accepted.status).toBe(202);
+    expect(await accepted.text()).toBe("");
+    expect(await rpc("ping")).toEqual({ jsonrpc: "2.0", id: 10, result: {} });
+    const tools = (await rpc("tools/list")).result.tools;
+    expect(tools.map((item: { name: string }) => item.name)).toEqual([
+      "list_alerts_v1",
+    ]);
+    const resources = (await rpc("resources/list")).result.resources;
+    expect(resources).toHaveLength(1);
+    expect(resources[0].uri).toBe(`control-vivo://alerts/v1/${workspace}`);
+    const opened = await rpc("resources/read", { uri: resources[0].uri });
+    expect(JSON.parse(opened.result.contents[0].text)).toEqual(page);
+    headers["mcp-protocol-version"] = "2025-11-25";
+    expect((await call(workspace)).status).toBe(400);
+    headers["mcp-protocol-version"] = initialized.result.protocolVersion;
     headers["content-type"] = "Application/JSON ; charset=utf-8";
     expect(
       JSON.parse((await (await call(workspace)).json()).result.content[0].text),
@@ -211,6 +253,19 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     );
     expect(interrupted.outcome).toBe("denied");
     expect(interrupted.page).toBeUndefined();
+    const denied = await notify();
+    expect(denied.status).toBe(403);
+    expect(await denied.text()).toBe("");
+    expect(
+      await conLectura(
+        async (tx) =>
+          (
+            await tx.query(
+              "select outcome from provider_read_audit where transport='mcp' order by recorded_at desc limit 1",
+            )
+          ).rows[0].outcome,
+      ),
+    ).toBe("denied");
     expect((await get(workspace)).status).toBe(403);
     expect((await (await call(workspace)).json()).error.message).toBe("denied");
     expect((await receive(signed)).outcome).toBe("denied");

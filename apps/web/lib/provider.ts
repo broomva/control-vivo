@@ -171,8 +171,9 @@ async function readProvider(
       const {
         rows: [receipt],
       } = await tx.query(
-        `select coalesce(max(position),0)::text as last,
-        bool_or(event_id=$2) as seen from provider_event_receipts where grant_id=$1`,
+        `select coalesce((select position from provider_event_receipts
+          where grant_id=$1 order by position desc limit 1),0)::text as last,
+        exists(select from provider_event_receipts where grant_id=$1 and event_id=$2) as seen`,
         [grant.id, change.eventId],
       );
       if (receipt.seen || change.cursor <= Number(receipt.last))
@@ -189,6 +190,12 @@ async function readProvider(
   });
 }
 
+const supportedVersion = "2025-06-18";
+const initialize = z.object({
+  protocolVersion: z.string().min(1),
+  capabilities: z.record(z.string(), z.unknown()),
+  clientInfo: z.object({ name: z.string(), version: z.string() }),
+});
 const rpc = z.object({
   jsonrpc: z.literal("2.0"),
   id: z.union([z.string(), z.int()]).optional(),
@@ -218,7 +225,7 @@ export async function providerRequest(req: Request) {
     )
       return respond({ error: "invalid_request" }, 400);
     const version = req.headers.get("mcp-protocol-version");
-    if (version !== null && version !== "2025-06-18")
+    if (version !== null && version !== supportedVersion)
       return respond({ error: "unsupported_version" }, 400);
     const message = rpc.safeParse(await req.json().catch(() => null));
     if (!message.success)
@@ -235,8 +242,6 @@ export async function providerRequest(req: Request) {
       respond({ jsonrpc: "2.0", id, result: value });
     const error = (code: number, message: string) =>
       respond({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
-    if (method === "initialize" && params?.protocolVersion !== "2025-06-18")
-      return error(-32602, "Unsupported version");
     if ((id === undefined) !== (method === "notifications/initialized"))
       return respond({ error: "invalid_request" }, 400);
     if (
@@ -251,6 +256,8 @@ export async function providerRequest(req: Request) {
       ].includes(method)
     )
       return error(-32601, "Method not found");
+    if (method === "initialize" && !initialize.safeParse(params).success)
+      return error(-32602, "Invalid params");
     let input: Query | undefined;
     if (method === "tools/call") {
       const parsed = query.safeParse(params?.arguments);
@@ -269,14 +276,18 @@ export async function providerRequest(req: Request) {
       input = parsed.data;
     }
     const read = await readProvider(auth, input, "mcp");
+    if (id === undefined)
+      return new Response(null, {
+        status: read.outcome === "allowed" ? 202 : 403,
+        headers: { "Cache-Control": "no-store" },
+      });
     if (read.outcome !== "allowed") return error(-32001, "denied");
-    if (id === undefined) return new Response(null, { status: 202 });
     const uri =
       uriPrefix + read.workspace + (input?.alert ? "/" + input.alert : "");
     switch (method) {
       case "initialize":
         return result({
-          protocolVersion: "2025-06-18",
+          protocolVersion: supportedVersion,
           capabilities: { tools: {}, resources: {} },
           serverInfo: { name: "control-vivo", version: "1.0.0" },
         });
