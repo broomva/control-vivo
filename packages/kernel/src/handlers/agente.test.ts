@@ -1137,6 +1137,8 @@ test("ventanas por espacio, límite durable de avisos y reserva solo al recibir"
         },
       });
     const { leerVentanasWhatsApp } = await import("../lecturas/agente");
+    expect((await admitir("wamid.saliente", true)).ok).toBe(false);
+    expect((await admitir("proactivo:entrante", false)).ok).toBe(false);
     const entrada = await admitir("wamid.ventana", false);
     expect(entrada.ok && entrada.datos.llamadasModeloUsuarioHoy).toBe(0);
     const avisos = await Promise.all(
@@ -1148,6 +1150,9 @@ test("ventanas por espacio, límite durable de avisos y reserva solo al recibir"
     expect(
       avisos.every((a) => a.ok && !a.datos.presupuestoModeloDisponible),
     ).toBe(true);
+    expect(avisos.every((a) => a.ok && !a.datos.debeEnviarAvisoLimite)).toBe(
+      true,
+    );
     expect(await leerVentanasWhatsApp(workspaceId)).toEqual([
       { hash: HASH_DESTINATARIO, ultimoEntranteMs: marca },
     ]);

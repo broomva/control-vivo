@@ -550,7 +550,8 @@ registrarHandler(agenteMensaje, async (contexto, entrada) => {
     const intencionEfectiva: IntencionMensajeAgente = permitidoPorCuota
       ? entrada.intencion
       : "limite_tasa";
-    const debeEnviarAvisoLimite = !permitidoPorCuota && !yaAvisoLimite;
+    const debeEnviarAvisoLimite =
+      entrada.direccion === "entrante" && !permitidoPorCuota && !yaAvisoLimite;
 
     const insertado = await contexto.tx.query<{ id: string }>(
       `insert into agente_mensajes (
