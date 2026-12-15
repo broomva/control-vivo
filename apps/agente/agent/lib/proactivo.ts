@@ -16,6 +16,7 @@ import {
   urlBaseControlVivo,
 } from "./cliente";
 import { traducirCodigoAlerta } from "./etiquetas-alertas";
+import { decidirAvisos } from "./relevancia";
 import type { SnapshotAlerta } from "./simulacion";
 import {
   ARRENDAMIENTO_WORKER_MS,
@@ -402,6 +403,7 @@ export function seleccionarAlertasMateriales(
   const materiales: AlertaMaterial[] = [];
 
   for (const alerta of alertasNuevas) {
+    if (alerta.estado === "resuelta") continue;
     if (alerta.codigo === "AGENTE_NOTA" || alerta.codigo === "AGENTE_MENSAJE") {
       continue;
     }
@@ -911,28 +913,33 @@ export async function ejecutarAvisosProactivos(params: {
   const env = params.env ?? params.http?.env ?? process.env;
   const ahoraMs = params.ahoraMs ?? Date.now();
 
-  if (!avisosProactivosActivos(env)) {
-    return {
-      activo: false,
-      alertasMateriales: 0,
-      funcionariosAlcanzables: 0,
-      enviados: 0,
-      omitidosDedupe: 0,
-      omitidosLimiteHora: 0,
-      fallidos: 0,
-      bloqueadoPorEstado: false,
-    };
-  }
-
   const materiales = seleccionarAlertasMateriales(
     params.alertasNuevas,
     env,
     params.pendientes,
   );
-  if (materiales.length === 0) {
+  const plan = new Map<string, AlertaMaterial[]>();
+  for (const [hash, rol] of parsearListaFuncionarios(
+    env.CONTROL_VIVO_WA_FUNCIONARIOS,
+  )) {
+    const relevantes = decidirAvisos(
+      materiales,
+      hash,
+      rol,
+      env.CONTROL_VIVO_WA_INTERESES,
+    );
+    if (relevantes.length) plan.set(hash, relevantes);
+  }
+  console.info("agente.ronda.relevancia", {
+    nuevas: params.alertasNuevas.length,
+    materiales: materiales.length,
+    conInteres: plan.size,
+    habilitado: avisosProactivosActivos(env),
+  });
+  if (!avisosProactivosActivos(env)) {
     return {
-      activo: true,
-      alertasMateriales: 0,
+      activo: false,
+      alertasMateriales: materiales.length,
       funcionariosAlcanzables: 0,
       enviados: 0,
       omitidosDedupe: 0,
@@ -942,7 +949,22 @@ export async function ejecutarAvisosProactivos(params: {
     };
   }
 
-  const funcionarios = await recuperarVentanas(env, ahoraMs, params.http);
+  if (plan.size === 0) {
+    return {
+      activo: true,
+      alertasMateriales: materiales.length,
+      funcionariosAlcanzables: 0,
+      enviados: 0,
+      omitidosDedupe: 0,
+      omitidosLimiteHora: 0,
+      fallidos: 0,
+      bloqueadoPorEstado: false,
+    };
+  }
+
+  const funcionarios = (
+    await recuperarVentanas(env, ahoraMs, params.http)
+  ).filter((f) => plan.has(f.destinatarioHash));
   if (funcionarios.length === 0) {
     return {
       activo: true,
@@ -1000,13 +1022,17 @@ export async function ejecutarAvisosProactivos(params: {
       estado.enviosPorHora[funcionario.destinatarioHash] ?? []
     ).filter((ts) => ahoraMs - ts < HORA_MS && ts <= ahoraMs);
 
-    const candidata = materiales.find(
-      (item) =>
-        !(
-          claveDedupeProactiva(item.alerta.id, funcionario.destinatarioHash) in
-          estado.enviados
-        ),
-    );
+    const candidata = plan
+      .get(funcionario.destinatarioHash)
+      ?.find(
+        (item) =>
+          !(
+            claveDedupeProactiva(
+              item.alerta.id,
+              funcionario.destinatarioHash,
+            ) in estado.enviados
+          ),
+      );
     if (!candidata) {
       omitidosDedupe += 1;
       continue;

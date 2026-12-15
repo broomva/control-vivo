@@ -1234,3 +1234,45 @@ test("el tope de avisos por hora solo puede bajar el valor por defecto", () => {
     limiteProactivoPorHora({ CONTROL_VIVO_AVISO_MAX_POR_HORA: "-2" }),
   ).toBe(tope);
 });
+
+test("la misma ronda decide por función e intereses sin extender permisos", async () => {
+  const { decidirAvisos } = await import("../agent/lib/relevancia");
+  const materiales = seleccionarAlertasMateriales(
+    ["PAGO_DUPLICADO", "SIN_RECIBIDO", "FACTURA_DUPLICADA", "DESCONOCIDA"].map(
+      (codigo, i) => ({
+        id: String(i),
+        codigo,
+        mensaje: "",
+        nivel: "bloqueo",
+        creadoEn: new Date(0).toISOString(),
+      }),
+    ),
+  );
+  const filtros = JSON.stringify({
+    [HASH_FUNCIONARIO_A]: ["factura"],
+    [HASH_FUNCIONARIO_B]: ["pago"],
+  });
+  const elegir = (
+    hash: string,
+    rol: "receptor" | "aprobador" | "publico",
+    config?: string,
+  ) =>
+    decidirAvisos(materiales, hash, rol, config).map(
+      (item) => item.alerta.codigo,
+    );
+  expect(elegir(HASH_FUNCIONARIO_A, "aprobador", filtros)).toEqual([
+    "FACTURA_DUPLICADA",
+  ]);
+  expect(elegir(HASH_FUNCIONARIO_B, "aprobador", filtros)).toEqual([
+    "PAGO_DUPLICADO",
+  ]);
+  expect(elegir(HASH_FUNCIONARIO_A, "receptor")).toEqual(["SIN_RECIBIDO"]);
+  expect(elegir(HASH_FUNCIONARIO_B, "receptor", filtros)).toEqual([]);
+  expect(elegir(HASH_FUNCIONARIO_A, "publico")).toEqual([]);
+  for (const config of [
+    "{",
+    "{}",
+    JSON.stringify({ [HASH_FUNCIONARIO_A]: [] }),
+  ])
+    expect(elegir(HASH_FUNCIONARIO_A, "aprobador", config)).toEqual([]);
+});

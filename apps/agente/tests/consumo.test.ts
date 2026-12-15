@@ -50,3 +50,35 @@ test("costo ausente es desconocido, sin filtrar datos del proveedor", () => {
   ).toBe(0.01);
   expect(consumoModelo("invalido", { kind: "model", usage })).toBeUndefined();
 });
+
+test("el flujo contabiliza cada paso de modelo sin mezclar resultados de herramientas", async () => {
+  const { extraerResultadosHerramientasDeEntrega } = await import(
+    "../agent/lib/turno-herramientas"
+  );
+  const eventos: unknown[] = [];
+  const original = console.info;
+  try {
+    console.info = (nombre, datos) => {
+      if (nombre === "agente.wa.consumo") eventos.push(datos);
+    };
+    const entrega = {
+      async *stream() {
+        for (const kind of ["model", "other", "model"])
+          yield {
+            type: "usage.recorded",
+            data: { kind, usage: { inputTokens: 4, costUsd: 0.02 } },
+          };
+        yield {
+          type: "call.settled",
+          data: { outcome: "completed", output: "ok" },
+        };
+      },
+    };
+    expect(await extraerResultadosHerramientasDeEntrega(entrega, hash)).toEqual(
+      ["ok"],
+    );
+    expect(eventos).toHaveLength(2);
+  } finally {
+    console.info = original;
+  }
+});
