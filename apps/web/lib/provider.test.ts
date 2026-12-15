@@ -230,9 +230,21 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
         [grant.id],
       ),
     ).toEqual([{ count: 2 }]);
+    const auditCount = async () =>
+      (await write("select count(*)::int as count from provider_read_audit"))[0]
+        .count;
+    const prior = await auditCount();
+    const stream = await providerRequest(
+      new Request(endpoint, {
+        headers: { ...headers, accept: "text/event-stream" },
+      }),
+    );
+    expect(stream.status).toBe(405);
+    expect(stream.headers.get("allow")).toBe("POST");
     headers.origin = "https://other.example.test";
     expect((await get(workspace)).status).toBe(403);
     expect((await call(workspace)).status).toBe(403);
+    expect(await auditCount()).toBe(prior);
     headers.origin = new URL(endpoint).origin;
     expect((await get(workspace)).status).toBe(200);
     await write(
@@ -326,6 +338,21 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     expect((await get(workspace)).status).toBe(403);
     expect((await (await call(workspace)).json()).error.message).toBe("denied");
     expect((await receive(signed)).outcome).toBe("denied");
+    expect(
+      await write(
+        "select distinct transport from provider_read_audit where grant_id=$1 and outcome='denied' order by transport",
+        [grant.id],
+      ),
+    ).toEqual([
+      { transport: "event" },
+      { transport: "http" },
+      { transport: "mcp" },
+    ]);
+    expect(
+      await write(
+        "select count(*)::int as count from provider_read_audit where grant_id is null and transport in ('http','mcp')",
+      ),
+    ).toEqual([{ count: 0 }]);
     usarResolvedorSesionEnPruebas(async () => ({
       usuario: { id: user, rol: "auditor" },
       workspaceId: workspace,

@@ -15,6 +15,11 @@ reassign a token. Revoke the row and provision a fresh grant for any identity ch
 No endpoint here issues credentials. The current account role and workspace are
 checked before reading and again before returning a page. The same transaction
 writes an audit outcome. An unavailable audit store prevents delivery.
+Denials retain the matching grant ID even after expiry or revocation. Unknown
+tokens have no grant ID. Transport checks reject untrusted origins and malformed
+requests before authorization, so they create no provider audit entry.
+A GET probe for an MCP event stream without a query returns 405. Use POST
+for stateless MCP calls.
 
 ## Reads
 

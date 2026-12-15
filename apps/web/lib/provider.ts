@@ -130,8 +130,8 @@ async function readProvider(
       page?: Awaited<ReturnType<typeof evidence>>,
     ) {
       await tx.query(
-        "insert into provider_read_audit(grant_id,transport,outcome) values ($1,$2,$3)",
-        [grant?.id ?? null, transport, outcome],
+        "insert into provider_read_audit(grant_id,transport,outcome) values (coalesce($1::uuid,(select id from provider_read_grants where token_hash=$4)),$2,$3)",
+        [grant?.id ?? null, transport, outcome, tokenHash],
       );
       return {
         confirmar: true,
@@ -216,6 +216,20 @@ export async function providerRequest(req: Request) {
     return respond({ error: "denied" }, 403);
   try {
     if (req.method === "GET") {
+      if (
+        !url.search &&
+        req.headers
+          .get("accept")
+          ?.split(",")
+          .some(
+            (type) =>
+              type.split(";")[0].trim().toLowerCase() === "text/event-stream",
+          )
+      )
+        return new Response(null, {
+          status: 405,
+          headers: { Allow: "POST", "Cache-Control": "no-store" },
+        });
       if (new Set(url.searchParams.keys()).size !== url.searchParams.size)
         return respond({ error: "invalid_query" }, 400);
       const input = query.safeParse(Object.fromEntries(url.searchParams));
