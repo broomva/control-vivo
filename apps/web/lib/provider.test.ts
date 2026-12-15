@@ -219,6 +219,39 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     const resources = (await rpc("resources/list")).result.resources;
     expect(resources).toHaveLength(1);
     expect(resources[0].uri).toBe(`control-vivo://alerts/v1/${workspace}`);
+    const refused = await rpc("resources/read", {
+      uri: `control-vivo://alerts/v1/${other}`,
+    });
+    expect(refused.error.message).toBe("denied");
+    expect(refused.result).toBeUndefined();
+    expect(
+      await write(
+        "select count(*)::int as count from provider_read_audit where grant_id=$1 and transport='mcp' and outcome='denied'",
+        [grant.id],
+      ),
+    ).toEqual([{ count: 2 }]);
+    headers.origin = "https://other.example.test";
+    expect((await get(workspace)).status).toBe(403);
+    expect((await call(workspace)).status).toBe(403);
+    headers.origin = new URL(endpoint).origin;
+    expect((await get(workspace)).status).toBe(200);
+    await write(
+      "update provider_read_grants set expires_at=now() where id=$1",
+      [grant.id],
+    );
+    expect((await get(workspace)).status).toBe(403);
+    expect(
+      (await rpc("resources/read", { uri: resources[0].uri })).error.message,
+    ).toBe("denied");
+    await write(
+      "update provider_read_grants set expires_at=now()+interval '10 minutes' where id=$1",
+      [grant.id],
+    );
+    expect((await get(workspace)).status).toBe(200);
+    await write("update auth_user set rol='service_agent' where id=$1", [user]);
+    expect((await get(workspace)).status).toBe(403);
+    expect((await (await call(workspace)).json()).error.message).toBe("denied");
+    await write("update auth_user set rol='auditor' where id=$1", [user]);
     const opened = await rpc("resources/read", { uri: resources[0].uri });
     expect(JSON.parse(opened.result.contents[0].text)).toEqual(page);
     headers["mcp-protocol-version"] = "2025-11-25";

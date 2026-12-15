@@ -183,11 +183,10 @@ async function readProvider(
     if (!current || JSON.stringify(current) !== JSON.stringify(grant))
       return finish("denied");
     if (change) {
-      await tx.query("insert into provider_event_receipts values ($1,$2,$3)", [
-        grant.id,
-        change.eventId,
-        change.cursor,
-      ]);
+      await tx.query(
+        "insert into provider_event_receipts (grant_id, event_id, position) values ($1,$2,$3)",
+        [grant.id, change.eventId, change.cursor],
+      );
       if (page?.items[0]?.revision !== change.revision) return finish("stale");
     }
     return finish("allowed", page);
