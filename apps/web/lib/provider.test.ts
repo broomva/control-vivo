@@ -55,9 +55,15 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
       `insert into auth_user(id,name,email,"emailVerified",rol,"workspaceId") values ($1,'Reader','reader@example.test',true,'auditor',$2)`,
       [user, workspace],
     );
+    const audience = "\u{10400}".repeat(128);
     const [grant] = await write(
-      `insert into provider_read_grants(token_hash,audience,principal,user_id,workspace_id,expires_at) values ($1,'integration','user-a',$2,$3,now()+interval '10 minutes') returning id`,
-      [createHash("sha256").update(token).digest("hex"), user, workspace],
+      `insert into provider_read_grants(token_hash,audience,principal,user_id,workspace_id,expires_at) values ($1,$4,'user-a',$2,$3,now()+interval '10 minutes') returning id`,
+      [
+        createHash("sha256").update(token).digest("hex"),
+        user,
+        workspace,
+        audience,
+      ],
     );
     for (const id of [workspace, other])
       await write(
@@ -101,12 +107,15 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
       provider: "control-vivo" as const,
       workspace,
       grant: grant.id,
-      audience: "integration",
+      audience,
       alert: page.items[0].id,
       revision: page.items[0].revision,
       eventId: randomUUID(),
       cursor: 1,
     };
+    expect(() =>
+      signChange({ ...change, audience: audience + "x" }, key),
+    ).toThrow();
     const signed = signChange(change, key);
     let evidenceReads = 0;
     const receive = (value: unknown) =>

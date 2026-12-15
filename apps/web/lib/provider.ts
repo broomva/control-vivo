@@ -20,7 +20,17 @@ type Query = z.infer<typeof query>;
 const event = z.strictObject({
   version: z.literal(1),
   provider: z.literal("control-vivo"),
-  audience: z.string().min(1).max(128),
+  // PostgreSQL length(text) counts code points, including supplementary characters.
+  audience: z
+    .string()
+    .min(1)
+    .max(256)
+    .refine(
+      (value) =>
+        !value.includes("\0") &&
+        !/[\uD800-\uDFFF]/u.test(value) &&
+        Array.from(value).length <= 128,
+    ),
   grant: uuid,
   workspace: uuid,
   eventId: uuid,
