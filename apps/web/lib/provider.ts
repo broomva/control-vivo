@@ -3,7 +3,7 @@ import { conTransaccion, type Tx } from "@control-vivo/kernel";
 import { ROLES } from "@control-vivo/ontology";
 import { z } from "zod";
 
-const uuid = z.uuid();
+const uuid = z.uuid().toLowerCase();
 const query = z.strictObject({
   workspace: uuid,
   after: uuid.optional(),
@@ -373,6 +373,6 @@ export function receiveChange(
     change ? { workspace: change.workspace, alert: change.alert } : undefined,
     "event",
     change ?? undefined,
-    afterRead,
+    process.env.NODE_ENV === "test" ? afterRead : undefined,
   );
 }

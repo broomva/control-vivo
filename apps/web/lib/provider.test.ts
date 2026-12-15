@@ -264,6 +264,14 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     expect((await get(workspace)).status).toBe(403);
     expect((await (await call(workspace)).json()).error.message).toBe("denied");
     await write("update auth_user set rol='auditor' where id=$1", [user]);
+    expect(await (await get(workspace.toUpperCase())).json()).toEqual(page);
+    expect(
+      (
+        await rpc("resources/read", {
+          uri: `control-vivo://alerts/v1/${workspace.toUpperCase()}`,
+        })
+      ).result,
+    ).toBeDefined();
     const opened = await rpc("resources/read", { uri: resources[0].uri });
     expect(JSON.parse(opened.result.contents[0].text)).toEqual(page);
     headers["mcp-protocol-version"] = "2025-11-25";
@@ -275,8 +283,14 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     ).toEqual(page);
     await write("alter table provider_read_audit rename to unavailable_audit");
     expect((await get(workspace)).status).toBe(503);
+    const retryEvent = signChange(
+      { ...change, cursor: 4, eventId: randomUUID() },
+      key,
+    );
+    await expect(receive(retryEvent)).rejects.toThrow();
     await write("alter table unavailable_audit rename to provider_read_audit");
     expect((await get(workspace)).status).toBe(200);
+    expect((await receive(retryEvent)).outcome).toBe("allowed");
     const added = await write(
       "insert into alertas(workspace_id,nivel,codigo,mensaje) select $1,'aviso','TEST','private' from generate_series(1,50) returning id",
       [workspace],
@@ -314,7 +328,7 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     );
     const interrupted = await receiveChange(
       authorization,
-      signChange({ ...change, cursor: 4, eventId: randomUUID() }, key),
+      signChange({ ...change, cursor: 5, eventId: randomUUID() }, key),
       key,
       async () => {
         await write("update provider_read_grants set revoked_at=now()");

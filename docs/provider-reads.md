@@ -60,3 +60,8 @@ PostgreSQL database. The test uses an isolated schema and exercises HTTP and MCP
 handlers, audit parity, invalid signatures, concurrent replay, gap recovery,
 an unavailable audit store and revocation during a read. No external service,
 real identity, production migration or live message is part of this test.
+
+The optional fourth argument of `receiveChange` is a test-only synchronization
+hook for exercising revocation during a read. Production ignores it. Transport
+payloads cannot supply executable callbacks. UUIDs are normalized to lowercase
+after signature verification and before grant comparison.
