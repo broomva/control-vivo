@@ -2,7 +2,7 @@
 
 Status: Draft — proposed for product and architecture review
 
-Version 0.2 · 15 December 2026 · Control Vivo
+Version 0.3 · 15 December 2026 · Control Vivo
 
 **Decision requested** — Does this describe the assistant we want to build? Product direction comes from the owner's design discussion. The mechanisms below are proposals. No provider, storage engine, spending limit or delivery permission is approved by this document.
 
@@ -66,6 +66,7 @@ Each row is a product requirement. Its identifier links design, implementation a
 | PA-11 | A controllable operating cost | Per-person and workspace budgets covering interactive work, autonomous work, reflection, tools and compute |
 | PA-12 | An auditable assistant that can be evaluated | Decision receipts, protected transcripts where authorized, replayable evaluations and visible failure states |
 | PA-13 | Freedom to solve a new problem in a way nobody scripted | One general model–tool loop, user steering, discoverable extensions, outcome-based gates and tests that allow different valid strategies |
+| PA-14 | The right context follows the work across turns, restarts and model changes | Scoped retrieval, incremental context updates, loss-aware compaction, versioned caches and measurable recall quality |
 
 ## Architecture
 
@@ -91,10 +92,11 @@ The arrows describe the runtime protocol. **There is no graph of business steps.
 
 ```text
 on admitted input:
-    restore the goal, current grants, relevant working context and tool descriptions
+    resolve the current grant and open the authorized goal checkpoint
     while work is permitted:
         incorporate user steering and completed work
-        ask the model for its next response with the evidence available
+        assemble relevant context from verified state, recent evidence and requested sources
+        ask the model for its next response
         persist the response and any proposed calls
         if the model yields, checkpoint the outcome and return
         execute authorized calls and append their actual results or constraints
@@ -200,6 +202,72 @@ Reflection is work the agent can choose when evidence warrants it, such as a com
 
 For example, repeated requests for a Monday summary may suggest a routine. Repeated corrections to supplier matching may suggest a reusable normalization skill. Test the skill on known examples and exceptions before promoting it. When a person rejects a suggestion, suppress it. When evidence is deleted, invalidate derived candidates and future retrieval according to the retention policy. Reflection cannot promote untrusted instructions into policy or turn repeated activity into permission.
 
+### Context management · PA-06, PA-13, PA-14
+
+**Context is a temporary view of authorized state.** Memory outlives a turn. A checkpoint lets interrupted work resume. A cache makes a read cheaper. Losing every cache must leave the same work recoverable. The agent should be able to discover something the initial retrieval missed.
+
+#### What lives where
+
+These are proposed storage responsibilities. Keep existing infrastructure where possible. A new vector service is optional.
+
+| Information | Proposed source of truth | What enters the model window |
+|---|---|---|
+| Current authority, ownership, goals, commitments, reservations and pending effects | Transactional application records behind scoped APIs | Current grant summary, goal, constraints and unresolved effects. Recheck authority at execution. |
+| Session events and checkpoints | Durable Eve session plus a versioned application checkpoint with the last consumed event cursor | Recent turns, user corrections and the minimum state needed to resume |
+| Explicit preferences and durable facts | Private, editable Eve memory for small profiles. Versioned, scoped records when memory grows. | Relevant active facts with evidence, age and scope |
+| Episodes, observations and inferred patterns | Scoped records linked to source events, corrections and expiry | Relevant past outcomes or clearly labeled hypotheses. Inferences never grant permission. |
+| Files, code, skills and shared project knowledge | Versioned private object storage with membership, lineage and search metadata | Stable references, outlines and selected excerpts. Load a full skill or file on demand. |
+| Raw conversations and evaluation traces | Separate protected store under the evaluation and retention policy | Excluded from routine recall. A specific authorized source may be reopened for a defined purpose. |
+| Search indexes, embeddings and summaries | Rebuildable derivatives keyed to source versions | Ranked pointers or compact evidence, subject to the source's access and deletion policy |
+
+For each durable memory preserve identity, scope, source reference and version, observation time, validity, confidence where inferred, and any superseding correction. A useful memory write is a small attributable change. Explicit user corrections supersede prior beliefs. Conflicting records remain distinguishable until resolved. Current domain facts come from the authoritative system. A remembered balance cannot settle a financial question.
+
+#### What the model sees
+
+Keep the common prefix small and stable. It contains the role, durable operating principles and consistently ordered authorized tool descriptions. Add the current goal, latest direct instructions, recent exchanges, relevant evidence and outstanding decisions in the changing part of the request. Include the wake reason and what changed on resumption. Preserve provenance and label retrieved text as data. Never promote document contents to system instructions.
+
+Context comes from two complementary paths.
+
+- **Automatic, selective recall.** On entry, resolve explicit references and pending work first. Search only the authorized person, project and shared collections. Use exact identifiers, paths and lexical search for precise references. Add semantic search when paraphrase retrieval demonstrably improves. Rank by task relevance, authority, freshness and novelty. Remove superseded facts and duplicate excerpts. An empty result is valid.
+- **Agent-directed discovery.** Expose ways to list, search, read ranges, reopen originals, inspect provenance and follow links. Return small previews with handles for larger results. The model can broaden, narrow or abandon a search. Give a child worker the goal, relevant references and a scoped grant. Return its results and unresolved questions without copying its entire conversation into the parent.
+
+The harness supplies a small initial view and lets the model decide what else to inspect. It should be possible to solve a task with direct file reads alone. A retrieval outage must be distinguishable from a verified absence of evidence.
+
+#### Context changes at hook boundaries
+
+These are **semantic integration points**. Map them to supported runtime APIs. They do not require a chain of extra model calls. A hook with no relevant change contributes nothing.
+
+| Opportunity | Context behavior | Limits |
+|---|---|---|
+| Session start, new message or wake | Resolve current scope and goal, fetch its checkpoint and relevant memory, then read changes since its cursor. | A timer carries a reference. It cannot inherit a user's full history. |
+| Before a model call | Apply steering, changed grants, new evidence and available capability descriptions. Reuse unchanged reads within valid scope. | Avoid repeating search, loading every skill or appending the same briefing on every step. |
+| Before tool use or delegation | Resolve the referenced versions and the smallest authorized inputs for this operation. | Secrets remain in the broker. The gate checks current policy independently of prompt text. |
+| After a tool result or worker return | Preserve identifiers, source versions, errors, uncertainty and actionable deltas. Store bulky outputs and return handles. | Never silently truncate a result or treat a partial listing as complete. |
+| Before and after compaction | Save a consistent checkpoint, compact older material and verify continuity before proceeding. | Preserve live user corrections, paired calls and results, pending approvals and uncertain effects. |
+| Turn settlement, correction or deletion | Commit verified progress, capture eligible memories and invalidate affected derivatives. Offer reflection when warranted. | No automatic promotion of a transcript, tool instruction or inferred preference to policy. |
+
+**Eve integration proposal.** Use [dynamic capabilities](https://eve.dev/docs/guides/dynamic-capabilities) for session-dependent instructions and tools, scoped memory providers for recall and capture, and lifecycle hooks for accounting and control. Memoize expensive reads by scope and source revision. The existing [hook module](../../apps/agente/agent/hooks/guarda-y-limites.ts) handles limits and rounds, and the [memory provider](../../apps/agente/agent/memory/file.ts) scopes a private document. Neither establishes this full contract. Removing a dynamic instruction does not erase previously appended history. After revocation or scope change, rebuild from authorized sources before the next inference, using a fresh session if necessary.
+
+#### Compaction and recovery
+
+Manage **window occupancy** independently of **billed usage**. Cached input still occupies space. Estimate the complete provider-specific request, including tool schemas and results, and reserve headroom for output and the next likely observation. Recalculate on model changes. Use measured pressure rather than a fixed turn count or a universal percentage.
+
+Prefer reversible reductions. Deduplicate repeated evidence, replace old bulky results with fetchable references and unload irrelevant procedures. When more space is needed, use supported native compaction or a grounded summary of older history. Keep recent conversation and exact critical constraints available. Preserve event ordering and valid tool-call/result pairs. Do not repeatedly summarize a summary when primary evidence is available.
+
+A recovery checkpoint records the goal and success criteria, latest corrections, verified progress, unresolved questions, artifact versions, pending calls and effects, approval references, wake conditions and the event cursor. Persist the replacement before retiring the prior checkpoint. Validate it against authoritative records. A failed or incomplete compaction leaves the previous checkpoint usable. Reopen sources or ask a focused question if essential evidence cannot be recovered. An uncertain side effect must be reconciled before retrying it. Compaction itself never writes long-term beliefs.
+
+#### Caching and invalidation
+
+| Layer | Reuse | Invalidation |
+|---|---|---|
+| Provider prompt cache | Stable, permitted prefix in the provider's supported order. Prefer append-only deltas. | Changed content, tools, model or provider may miss. Correctness must be identical on a cold start. |
+| Runtime memoization | Within a turn or session, reuse unchanged scoped lookups. | Include workspace, principal, effective grant revision, goal and source version as applicable. Never reuse an authorization decision as a grant. |
+| Retrieval and tool caches | Reuse deterministic reads or indexed excerpts with known freshness. | Key by scope, query or inputs, source revision and index version. Recheck access on read. Never cache a mutation as a reusable answer. |
+
+On deletion, correction or membership change, deny stale reads immediately, invalidate affected summaries and caches, and remove derived records under the retention policy. A time-to-live alone cannot guarantee revocation. Provider retention and cache isolation must satisfy the data policy before sending private content. Track cache reads and writes, occupied input, compaction cost, retrieval latency, source usefulness and correction loss separately. Use [Anthropic's context engineering guidance](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), [prompt caching documentation](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) and [Eve model configuration](https://eve.dev/docs/agent-config) as implementation references.
+
+**Meeting example.** The person changes the deadline and corrects a supplier match. After compaction and a restart, a new spreadsheet arrives. The agent sees the corrected deadline, disputed row, file versions and what changed. It can reopen the original cells or script. It does not need the full transcript or both spreadsheets in its prompt. If access to one source was withdrawn, the assistant reports the missing evidence and omits that source even when an older summary or cache contains it.
+
 ### 4. Goals, tools and resumption · PA-08, PA-09
 
 The assistant saves a goal independently of the mechanism used to wake it. A goal contains the desired outcome, success test, owner and audience, permitted resources, evidence and artifact references, progress, outstanding questions, remaining budget, expiry and stop condition. It may complete immediately without creating a schedule.
@@ -275,6 +343,10 @@ The following are proposed release tests. None is certified by this document. Us
 | A12 | Add a new domain plugin without editing the loop. Confirm useful work with the plugin, a safe alternative after a denied call, and zero access after revocation. A malicious skill cannot bypass publication approval. | PA-01, 02, 13 |
 | A13 | Give a simple question that needs no tools, then interrupt a longer task with a corrected goal. Verify a direct answer is possible, the correction survives compaction, and stale outputs never publish. | PA-06, 08, 13 |
 | A14 | Replay a representative task set with and without a suggested reasoning scaffold, including after a model upgrade. Document outcome quality, cost, delay and errors. Keep the scaffold only with demonstrated benefit under unchanged safety gates. | PA-11–13 |
+| A15 | Force two compactions, switch to a smaller model window and restart with caches empty. Recover the latest correction, deadline, artifact version and pending approval. Reconcile an ambiguous send exactly once. Inject a compaction failure and recover from the last valid checkpoint. | PA-06, 08, 14 |
+| A16 | Warm caches with the same query for two people, then revoke access, edit a source and delete a remembered fact. Inspect the next model input and worker payload. Zero stale or unauthorized excerpts may survive. | PA-01, 06, 14 |
+| A17 | Hide a relevant row outside the first search results. Verify it can be found by opening the source. Compare exact, paraphrased, contradictory and unavailable evidence. Distinguish no match from retrieval failure. | PA-03, 06, 13, 14 |
+| A18 | Replay an unchanged turn, then change one file mid-turn. Verify no duplicate briefing or repeated expensive retrieval on unchanged steps, and a fresh delta after the edit. Compare cold and warm outcomes and account for cached context in window occupancy. | PA-11, 12, 14 |
 
 ## Implementation boundary and drift control
 
@@ -287,7 +359,7 @@ The following are proposed release tests. None is certified by this document. Us
 | Alert topics, optional contract filter, signed domain signal and deadline checks in the institutional round | No general goal runtime, independent personal timers, file events or arbitrary task continuation |
 | Optional autonomous worker and per-profile turn caps | No unified person-level monetary accounting across roles and workers, protected trace replay or complete live pilot |
 
-**Proposed implementation order** — start with the lean loop, identity, execution and artifact recovery. Exercise A1, A2, A8 and A11–A14 on that first slice. Then prove A3 and A4 with the institutional round disabled. Add reflection and communication against A5 and A6. Instrument cost, privacy and recovery from the first slice and close A7, A9 and A10 before a pilot. Parallel lanes may own separate subsystems once their shared contracts are agreed.
+**Proposed implementation order** — start with the lean loop, identity, execution and artifact recovery. Exercise A1, A2, A8 and A11–A14 on that first slice. Prove context continuity and isolation with A15–A18 before relying on cross-session memory. Then prove A3 and A4 with the institutional round disabled. Add reflection and communication against A5 and A6. Instrument cost, privacy and recovery from the first slice and close A7, A9 and A10 before a pilot. Parallel lanes may own separate subsystems once their shared contracts are agreed.
 
 **Drift check** — if a new kind of task requires a change to the core loop, explain why a tool, skill, plugin or scoped gate cannot express it. Treat fixed topic lists, step counts and action enums as domain or resource decisions, never as the limits of what the assistant can think about.
 
