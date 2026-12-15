@@ -6,7 +6,6 @@ import {
   extraerReferenciaContratoSegura,
   formatearCopEntero,
   type LecturaPendientesRonda,
-  purgarVentanasExpiradas,
   sanearTextoSinSensibles,
 } from "./proactivo";
 import {
@@ -554,7 +553,7 @@ export async function ejecutarRonda(
   http: OpcionesHttp = {},
 ) {
   const ahora = new Date(Date.now());
-  purgarVentanasExpiradas(ahora.getTime());
+
   const { payload, pendientes } = await prepararNota(
     pre,
     claveOcurrenciaProgramada(schedule, ahora),

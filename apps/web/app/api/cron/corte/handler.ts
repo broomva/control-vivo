@@ -76,6 +76,20 @@ export function crearHandlerCronCorte(
         origen: "cron",
         env: entorno,
       });
+      const {
+        estado,
+        filasVistas,
+        filasNuevas,
+        filasCambiadas,
+        topeAlcanzado,
+      } = recibo;
+      console.info("secop.corte", {
+        estado,
+        filasVistas,
+        filasNuevas,
+        filasCambiadas,
+        topeAlcanzado,
+      });
       return NextResponse.json(
         { ok: true, recibo },
         { status: 200, headers: { "cache-control": "no-store" } },

@@ -11,6 +11,7 @@ import {
   leerLectura,
   urlBaseControlVivo,
 } from "./cliente";
+import { estadoPresupuesto } from "./consumo";
 
 export type RolWhatsApp =
   | "publico"
@@ -490,6 +491,15 @@ export async function admitirMensajeWhatsApp(params: {
     };
   }
 
+  const presupuesto = estadoPresupuesto(params.destinatarioHash, datos);
+  if (presupuesto) {
+    if (
+      presupuesto.persona.estado === "normal" &&
+      presupuesto.espacio.estado === "normal"
+    )
+      console.info("agente.wa.presupuesto", presupuesto);
+    else console.warn("agente.wa.presupuesto", presupuesto);
+  }
   return {
     ok: true,
     duplicado: datos.duplicado === true,
