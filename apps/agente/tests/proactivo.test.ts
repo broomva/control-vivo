@@ -14,7 +14,7 @@ import { AVISO_CASO } from "../../web/lib/casos-control";
 import {
   avisosProactivosActivos,
   construirMensajeProactivo,
-  ejecutarAvisosProactivos,
+  ejecutarAvisosProactivos as despachar,
   extraerMontoAlertaCop,
   limiteProactivoPorHora,
   MAX_AVISOS_PROACTIVOS_POR_HORA_DEFECTO,
@@ -33,6 +33,13 @@ import {
   VENTANA_SERVICIO_WA_MS,
 } from "../agent/lib/whatsapp";
 
+// En estas pruebas de transporte se asume un seguimiento vigente por cada tema autorizado.
+function ejecutarAvisosProactivos(p: Parameters<typeof despachar>[0]) {
+  return despachar({
+    ...p,
+    retomarPersonal: async (_hash, _rol, autorizadas) => autorizadas,
+  });
+}
 const URL_BASE_PUBLICA = "https://controlvivo.example";
 const CLAVE_HASH = randomBytes(16).toString("hex");
 const TOKEN_AGENTE = randomBytes(24).toString("hex");
@@ -951,6 +958,7 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
         },
       },
       { env, fetchImpl: conVentanas(fetchImpl) },
+      async (_hash, _rol, autorizadas) => autorizadas,
     );
 
     expect(res).toBe("Ronda registrada.");

@@ -1616,6 +1616,33 @@ describe("rondas programadas, hallazgos QA W1 y escenario Calima El Darién (2 t
       },
     });
 
+    const blob = await import("@vercel/blob");
+    const { spyOn } = await import("bun:test");
+    let perfil: string | undefined;
+    let escrituras = 0;
+    const lectura = spyOn(blob, "get").mockImplementation(async (_ruta, op) => {
+      if (op?.access !== "private" || op.useCache !== false)
+        throw Error("lectura inválida");
+      return perfil
+        ? ({
+            statusCode: 200,
+            stream: new Response(perfil).body,
+            blob: { size: perfil.length, etag: String(escrituras) },
+          } as never)
+        : null;
+    });
+    const escritura = spyOn(blob, "put").mockImplementation(
+      async (_ruta, cuerpo, op) => {
+        if (
+          op?.access !== "private" ||
+          (perfil && op.ifMatch !== String(escrituras))
+        )
+          throw Error("conflicto");
+        perfil = String(cuerpo);
+        escrituras++;
+        return { etag: String(escrituras) } as never;
+      },
+    );
     globalThis.fetch = (async (
       url: string | URL | Request,
       init?: RequestInit,
@@ -1705,6 +1732,15 @@ describe("rondas programadas, hallazgos QA W1 y escenario Calima El Darién (2 t
       await enviar("wamid.demote.1", "Dame el reporte interno");
       expect(enviosKapso[0]).toContain("coordinación");
 
+      await enviar("wamid.mesa.inicio", "/mesa iniciativa");
+      expect(enviosKapso.pop()).toContain("Modo iniciativa");
+      await enviar("wamid.mesa.estado", "/mesa estado");
+      expect(enviosKapso.pop()).toContain("Modo iniciativa");
+      await enviar("wamid.mesa.parar", "/mesa reactivo");
+      expect(enviosKapso.pop()).toContain("Modo reactivo");
+      expect(escrituras).toBe(2);
+      expect(perfil).not.toContain(TELEFONO_FUNCIONARIO);
+
       // 2. Se retira el teléfono de CONTROL_VIVO_WA_FUNCIONARIOS (degradación a público)
       delete process.env.CONTROL_VIVO_WA_FUNCIONARIOS;
       await enviar("wamid.demote.2", "¿Qué hablamos antes?");
@@ -1715,6 +1751,8 @@ describe("rondas programadas, hallazgos QA W1 y escenario Calima El Darién (2 t
       expect(enviosKapso[1]).not.toContain("AGU-01");
       expect(sesiones.size).toBe(2);
     } finally {
+      lectura.mockRestore();
+      escritura.mockRestore();
       globalThis.fetch = fetchPrevio;
       for (const k of Object.keys(process.env)) {
         if (!(k in envPrevio)) delete process.env[k];

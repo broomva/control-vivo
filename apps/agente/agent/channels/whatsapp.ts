@@ -7,6 +7,7 @@ import {
   construirAuthWhatsApp,
   construirClaveSesionWhatsApp,
 } from "../lib/permisos-sesion";
+import { recibirPersonal } from "../lib/personal";
 import { extraerResultadosHerramientasDeEntrega } from "../lib/turno-herramientas";
 import {
   admitirMensajeWhatsApp,
@@ -240,6 +241,23 @@ export default defineChannel({
 
         if (!admision.permitidoPorCuota) {
           limitados += 1;
+          // El límite de conversación nunca impide retirar la delegación.
+          if (
+            alcance === "funcionario" &&
+            msg.texto.trim().toLowerCase() === "/mesa reactivo"
+          ) {
+            await recibirPersonal(
+              construirAuthWhatsApp({
+                destinatarioHash,
+                alcance,
+                rol,
+                workspaceId: workspaceIdCanal,
+              }),
+              "/mesa reactivo",
+              msg.idProveedor,
+              ahoraMs,
+            );
+          }
           if (admision.debeEnviarAvisoLimite) {
             const avisoLimite = mensajeRechazoLimiteTasa(alcance);
             waitUntil(
@@ -290,8 +308,35 @@ export default defineChannel({
               let envioListo: EnvioListo | null = null;
               let abortarSilencioso = false;
 
+              const auth = construirAuthWhatsApp({
+                destinatarioHash,
+                alcance,
+                rol,
+                workspaceId: workspaceIdCanal,
+              });
+              const personal =
+                alcance === "funcionario"
+                  ? await recibirPersonal(
+                      auth,
+                      textoSeguroParaSesion,
+                      msg.idProveedor,
+                      ahoraMs,
+                    )
+                  : null;
               const pedidoCaso = esPedidoCaso(msg.texto, alcance);
-              if (pedidoCaso) {
+              if (personal?.respuesta) {
+                const evaluacion = await prepararEnvioConversacionalWhatsApp({
+                  idProveedor: msg.idProveedor,
+                  tokenReclamo,
+                  texto: personal.respuesta,
+                  resultadosHerramientas: [],
+                  usoModelo: false,
+                });
+                if (evaluacion.ok && evaluacion.datos)
+                  envioListo = evaluacion.datos;
+                abortarSilencioso =
+                  evaluacion.conflicto409 || evaluacion.sinUrlPublica503;
+              } else if (pedidoCaso) {
                 const evaluacion = await prepararRespuestaCasoWhatsApp({
                   destinatarioHash,
                   respuestaA: msg.respuestaA,
@@ -304,12 +349,6 @@ export default defineChannel({
                 if (evaluacion.ok && evaluacion.datos)
                   envioListo = evaluacion.datos;
               } else if (admision.presupuestoModeloDisponible) {
-                const auth = construirAuthWhatsApp({
-                  destinatarioHash,
-                  alcance,
-                  rol,
-                  workspaceId: workspaceIdCanal,
-                });
                 const claveSesion = construirClaveSesionWhatsApp({
                   workspaceId: workspaceIdCanal,
                   destinatarioHash,
@@ -318,7 +357,9 @@ export default defineChannel({
                 });
 
                 try {
-                  let entradaModelo = textoSeguroParaSesion;
+                  let entradaModelo = personal?.contexto
+                    ? `[${personal.contexto}]\n${textoSeguroParaSesion}`
+                    : textoSeguroParaSesion;
                   let evidencia: unknown[] = [];
                   for (const intento of [1, 2]) {
                     const entrega = await from(claveSesion).send(

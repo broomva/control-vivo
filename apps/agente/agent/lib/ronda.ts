@@ -1,4 +1,5 @@
 import { leerLectura, type OpcionesHttp } from "./cliente";
+import type { retomar } from "./iniciativa";
 import {
   type AlertaRondaDatos,
   ejecutarAvisosProactivos,
@@ -551,6 +552,7 @@ export async function ejecutarRonda(
     cambio: EvaluacionCambioRonda;
   },
   http: OpcionesHttp = {},
+  retomarPersonal?: typeof retomar,
 ) {
   const ahora = new Date(Date.now());
 
@@ -560,7 +562,22 @@ export async function ejecutarRonda(
     pre.alertas.ultimaNotaAgente?.referencias ?? [],
     http,
   );
-  if (!payload) return "Ronda sin novedades para registrar.";
+  // Una fecha elegida por la persona puede vencer sin cambios institucionales.
+  const revisar = () =>
+    pre.alertas.truncado
+      ? console.warn("mesa.ronda.lectura_incompleta")
+      : ejecutarAvisosProactivos({
+          alertasNuevas: pre.alertas.alertas as AlertaRondaDatos[],
+          pendientes,
+          env: http.env,
+          http,
+          ahoraMs: ahora.getTime(),
+          retomarPersonal,
+        });
+  if (!payload) {
+    await revisar();
+    return "Ronda sin novedades para registrar.";
+  }
   let estado: EstadoSesionAgente = {
     ...crearEstadoInicial(),
     ultimoTablero: pre.tablero,
@@ -591,16 +608,6 @@ export async function ejecutarRonda(
     return "No se pudo confirmar la nota de ronda.";
   }
 
-  // Tras registrar la ronda, despacha avisos proactivos por WhatsApp si hubo cambios materiales.
-  if (pre.cambio.alertasNuevas.length > 0) {
-    await ejecutarAvisosProactivos({
-      alertasNuevas: pre.cambio.alertasNuevas as AlertaRondaDatos[],
-      pendientes,
-      env: http.env,
-      http,
-      ahoraMs: ahora.getTime(),
-    });
-  }
-
+  await revisar();
   return "Ronda registrada.";
 }

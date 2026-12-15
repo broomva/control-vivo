@@ -63,8 +63,7 @@ const competencias: Record<RolWhatsApp, Tema[]> = {
   receptor: ["entrega"],
   auditor: ["cupo", "compra", "factura", "entrega", "pago"],
 };
-export function decidirAvisos(
-  materiales: readonly AlertaMaterial[],
+export function temasPermitidos(
   hash: string,
   rol: RolWhatsApp,
   config?: string,
@@ -91,13 +90,24 @@ export function decidirAvisos(
       return [];
     }
   }
+  return competencias[rol].filter(
+    (t) => !Array.isArray(intereses) || intereses.includes(t),
+  );
+}
+export function decidirAvisos(
+  materiales: readonly AlertaMaterial[],
+  hash: string,
+  rol: RolWhatsApp,
+  config?: string,
+) {
+  const permitidos = temasPermitidos(hash, rol, config);
   return materiales.filter(
     ({ alerta }) =>
       alerta.estado !== "resuelta" &&
-      competencias[rol].some(
-        (t) =>
-          temas[t].includes(alerta.codigo) &&
-          (!Array.isArray(intereses) || intereses.includes(t)),
-      ),
+      permitidos.some((t) => temas[t].includes(alerta.codigo)),
   );
+}
+
+export function temaDeAlerta(codigo: string): Tema | undefined {
+  return (Object.keys(temas) as Tema[]).find((t) => temas[t].includes(codigo));
 }
