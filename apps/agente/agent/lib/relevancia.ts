@@ -13,6 +13,10 @@ const temas = {
     "SALDO_RUBRO_NO_COINCIDE",
   ],
   compra: [
+    "SEGREGACION_DE_FUNCIONES",
+    "PROVEEDOR_SIN_PRECALIFICAR",
+    "PROVEEDOR_SOBRE_MAXIMO",
+    "CAPACIDAD_FINANCIERA",
     "SOBREPRECIO",
     "SOBRECOSTO",
     "PRECIO_SOBRE_REFERENCIA",
@@ -24,6 +28,7 @@ const temas = {
     "PROVEEDOR_ATIPICO",
   ],
   factura: [
+    "DIFERENCIA_ENTRE_FUENTES",
     "FACTURA_DUPLICADA",
     "FACTURA_PARECIDA",
     "FACTURA_NO_COINCIDE_DIAN",
@@ -40,6 +45,7 @@ const temas = {
     "CANTIDAD_ESPERADA_NO_COINCIDE",
   ],
   pago: [
+    "SIN_SALDO_PAGABLE",
     "PAGO_DUPLICADO",
     "PAGO_SUPERA_ASIGNADO",
     "PAGO_SUPERA_CONTRATADO",
@@ -69,7 +75,11 @@ export function decidirAvisos(
       const filtros = JSON.parse(config);
       if (!filtros || typeof filtros !== "object" || Array.isArray(filtros))
         return [];
-      intereses = filtros[hash];
+      const claves = Object.keys(filtros).filter(
+        (k) => k.toLowerCase() === hash,
+      );
+      if (claves.length !== 1) return [];
+      intereses = filtros[claves[0]];
       if (
         !Array.isArray(intereses) ||
         !intereses.every(

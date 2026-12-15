@@ -724,6 +724,42 @@ describe("avisos proactivos por WhatsApp (proactivo.ts)", () => {
     expect(r4.enviados).toBe(1);
     expect(enviosKapso).toHaveLength(3);
     expect(enviosKapso[2].body).toContain("$ 80.000.000");
+
+    // Ambos están disponibles. La factura de menor monto solo le interesa a A.
+    ventanas[1].ultimoEntranteMs = ahoraMs - 1000;
+    const porPersona = envProactivo({
+      CONTROL_VIVO_WA_INTERESES: JSON.stringify({
+        [HASH_FUNCIONARIO_A.toUpperCase()]: ["factura"],
+        [HASH_FUNCIONARIO_B]: ["cupo"],
+      }),
+    });
+    const ronda = await ejecutarAvisosProactivos({
+      alertasNuevas: [
+        { ...alerta1, id: "cupo-nuevo" },
+        {
+          ...alerta2,
+          id: "factura-nueva",
+          codigo: "DIFERENCIA_ENTRE_FUENTES",
+          nivel: "revision",
+        },
+      ],
+      env: porPersona,
+      http: { env: porPersona, fetchImpl: conVentanas(fetchImpl) },
+      ahoraMs,
+    });
+    expect(ronda.enviados).toBe(2);
+    expect(enviosKapso.slice(3)).toEqual(
+      expect.arrayContaining([
+        {
+          to: TEL_FUNCIONARIO_A,
+          body: expect.stringContaining("$ 60.000.000"),
+        },
+        {
+          to: TEL_FUNCIONARIO_B,
+          body: expect.stringContaining("$ 90.000.000"),
+        },
+      ]),
+    );
   });
 
   test("si la guarda de salida rechaza con 422, jamás llama a Kapso y cierra como fallido", async () => {
@@ -1275,4 +1311,32 @@ test("la misma ronda decide por función e intereses sin extender permisos", asy
     JSON.stringify({ [HASH_FUNCIONARIO_A]: [] }),
   ])
     expect(elegir(HASH_FUNCIONARIO_A, "aprobador", config)).toEqual([]);
+});
+
+test("las señales de compras, pago y diferencias SECOP llegan a auditoría", async () => {
+  const { decidirAvisos } = await import("../agent/lib/relevancia");
+  const codigos = [
+    "SEGREGACION_DE_FUNCIONES",
+    "PROVEEDOR_SIN_PRECALIFICAR",
+    "PROVEEDOR_SOBRE_MAXIMO",
+    "SIN_SALDO_PAGABLE",
+    "CAPACIDAD_FINANCIERA",
+    "DIFERENCIA_ENTRE_FUENTES",
+  ];
+  const materiales = seleccionarAlertasMateriales(
+    codigos.map((codigo, i) => ({
+      codigo,
+      id: String(i),
+      nivel: i < 4 ? "bloqueo" : "revision",
+      datos: i === 5 ? { diferenciaCop: "60000000" } : { montoCop: "60000000" },
+      mensaje: "",
+      creadoEn: new Date(0).toISOString(),
+    })),
+    {},
+  );
+  expect(
+    decidirAvisos(materiales, HASH_FUNCIONARIO_B, "auditor").map(
+      (m) => m.alerta.codigo,
+    ),
+  ).toEqual(codigos);
 });
