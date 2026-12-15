@@ -1,10 +1,14 @@
 # The personal agent · a workspace that continues between conversations
 
-Status: Draft — proposed for product and architecture review
+Status: In-review · v0.4 baseline for implementation planning
 
-Version 0.3 · 15 December 2026 · Control Vivo
+Version 0.4 · 15 December 2026 · Control Vivo
 
-**Decision requested** — Does this describe the assistant we want to build? Product direction comes from the owner's design discussion. The mechanisms below are proposals. No provider, storage engine, spending limit or delivery permission is approved by this document.
+**Frozen at v0.4** — The person owns the mandate, the model chooses the method, and the platform enforces authority, spending and the integrity of effects. The [feature map](#goals-and-feature-map) and [acceptance criteria](#acceptance-criteria) define observable behavior. Changing a principle or weakening a pass condition requires a documented decision and an updated test before implementation.
+
+**Open to experimentation** — Runtime, model, sandbox, storage engine, queue, retrieval strategy, tool names and interface layout. Compare alternatives on the same tasks with the same permissions. This baseline grants no production access, spending, retention or delivery permissions.
+
+**Review guide** — Start with the meeting assignment below, then read [the loop](#architecture), [the operational contracts](#operational-contracts) and [the release evidence](#acceptance-criteria). The [prototype comparison](#implementation-boundary-and-drift-control) keeps today's capabilities separate from the target.
 
 ## Objective
 
@@ -67,6 +71,11 @@ Each row is a product requirement. Its identifier links design, implementation a
 | PA-12 | An auditable assistant that can be evaluated | Decision receipts, protected transcripts where authorized, replayable evaluations and visible failure states |
 | PA-13 | Freedom to solve a new problem in a way nobody scripted | One general model–tool loop, user steering, discoverable extensions, outcome-based gates and tests that allow different valid strategies |
 | PA-14 | The right context follows the work across turns, restarts and model changes | Scoped retrieval, incremental context updates, loss-aware compaction, versioned caches and measurable recall quality |
+| PA-15 | A personal computer that can adapt to unfamiliar work | Reproducible environments, scoped connections, approved dependencies, hibernation and clean teardown |
+| PA-16 | Coherent progress across channels and concurrent workers | Live steering, cancellation, isolated delegation, conflict handling and recovery from uncertain effects |
+| PA-17 | Timely work without a storm of tasks or charges | Ordered changes where needed, coalescing, bounded fan-out, replay protection and quiet idle behavior |
+| PA-18 | Control of the assistant from chat and the web | Inspect, correct, revoke, export and audit the same underlying state through authorized interfaces |
+| PA-19 | New domains and model upgrades without losing continuity | Portable state, removable domain plugins, versioned capabilities and comparative evaluation |
 
 ## Architecture
 
@@ -304,6 +313,78 @@ Reserve capacity before spending and reconcile actual use after each run. Enforc
 
 A trace connects person, goal, trigger, permission decision, model and skill versions, tool calls, artifact versions, delivery outcome and usage. Ordinary operational logs contain no message bodies or secrets. For authorized evaluation, preserve raw inbound and outbound messages with relevant tool context in a separate protected store. Require encryption, purpose-bound access, access history, retention and deletion. Use redacted fixtures for routine regression tests. Evaluate missed opportunities, unnecessary interruptions, task completion, artifact correctness, learned behavior, cost and user corrections. Gateway selection and BYOK are implementation choices. Neither is a substitute for end-to-end records.
 
+## Operational contracts
+
+These contracts constrain what can happen to a person's work. They introduce no compulsory sequence of reasoning steps. The examples below extend the same meeting assignment.
+
+### Personal computer and credential broker · PA-03–05, PA-15
+
+A workspace survives the loss of its computer. Open an isolated environment only when a task needs one. Mount the authorized input versions read-only, give the worker private scratch space and stage outputs separately. Record the runtime, resolved package versions, integrity evidence, generating code and input versions needed to reproduce a result. At idle, checkpoint useful work and release compute. A sanitized snapshot may accelerate restoration. Rebuilding from the manifest and durable files must also work when the snapshot is missing, expired or incompatible.
+
+Suppose the second spreadsheet uses an unfamiliar format. The assistant may inspect it, discover a parser, install an allowed package in isolation, write a conversion script and verify the resulting row counts and totals. A package install can execute code. Apply the sandbox's network and resource restrictions during installation as well as execution. If policy denies the dependency, return a specific reason so the assistant can choose another tool, use an existing runtime or ask for an export. A denied install leaves the persistent environment unchanged.
+
+The broker owns credentials for data sources, browser sessions and package access. Workers receive scoped operations or opaque handles bound to the principal, workspace, goal, allowed destination and expiry. The broker verifies the current grant on use, supplies credentials outside the worker and records a redacted receipt. Revoke access on disconnect, role change or cancellation. Exclude secrets, cookies and temporary grants from files, snapshots, prompts, logs and child contexts. If access expires mid-run, preserve safe local progress and identify the blocked dependency.
+
+An artifact has a stable identity, immutable revisions, an owner, provenance and an audience. Preview and download use current access checks. Sharing names a version and audience. New revisions stay private until covered by a sharing grant. Revocation stops subsequent access through the service and cannot recall copies already downloaded.
+
+### Coordination, steering and recovery · PA-01, PA-08, PA-16
+
+Two conversations may contribute to one goal. Each message retains its channel, authenticated author and audience. A verified correction updates the goal revision. Give direct user steering priority over queued background work. Cancel queued descendants, signal running workers and reject stale results at publication. An unrelated goal can continue. If two authorized people give conflicting instructions and ownership does not resolve them, preserve both and ask for a decision before the disputed effect.
+
+Independent readers may run concurrently. A delegated task names its parent, expected output, input versions, scoped capabilities, budget share and stop condition. Children cannot expand the parent's grants or multiply its budget. Return evidence and proposed changes to the parent. A worker whose lease expires cannot commit after a replacement takes over. Use a version check on the affected resource so unrelated files can still advance.
+
+| Interruption | Required behavior |
+|---|---|
+| User edits a workbook while a worker prepares a revision | Preserve the user's edit. Merge independent changes or present the conflict with both versions. Revalidate the result before publication. |
+| The user changes the meeting date in chat while the web session is active | Update the same goal, invalidate the old deadline and show the new commitment on both surfaces. |
+| Provider fails after a partial response | Restore verified progress. Retry within the original budget or use an authorized compatible provider. Never silently change data residency, privacy or cost policy. |
+| A worker crashes after an external call but before saving the receipt | Reconcile by operation ID with the destination. If the result is unknowable, mark it uncertain and block automatic repetition. Report already completed effects honestly. |
+| User cancels during a run | Stop future work for that mandate and release unused reservations. Reconcile any effect already in flight. Keep prior verified artifacts unless the user requests deletion. |
+
+### Event delivery and cost containment · PA-08–11, PA-17
+
+An event is evidence that something may deserve attention. It carries a source, stable ID, scope, time, resource version or cursor, and causal parent where available. Authenticate it before accepting work. Plugins may introduce new event types without changing the model loop.
+
+- Deduplicate by source and event ID. Apply ordering per affected resource where necessary. On a gap, recover the missing changes or reread an authoritative snapshot before advancing the cursor.
+- Group related changes by goal and affected resource. Preserve distinct obligations, corrections and deadlines. A new event arriving during execution remains eligible after the current checkpoint.
+- Tag the effects of the assistant's own work. Saving its report must not recursively wake the same watch. Permit legitimate downstream dependencies with bounded fan-out and a shared budget.
+- Reserve funds before inference or compute. Prioritize cancellation and user input. Defer optional background work under pressure, retain its cursor and expose why it was deferred. An event burst alone never increases the spending ceiling.
+
+For the meeting, a bulk upload can yield one consolidated investigation. The person may still interrupt it. A second upload after the snapshot must not disappear. No hook needs to invoke a model merely to decide that an exact replay is a duplicate.
+
+### Skill evolution and the limits of self-modification · PA-07, PA-13, PA-19
+
+A useful script can become a private candidate skill. Record its provenance, intended scope, required capabilities, examples, counterexamples and tests. Compare it with the previous method on held-out inputs. Within the person's grant the agent may promote a passing version for private reuse. Sharing with a team or requesting broader access is a separate decision. Pin the version used by each run. A failed update leaves the known-good version available. Withdraw a faulty version from discovery, flag affected outputs and support rollback.
+
+| The assistant may evolve within the mandate | Authority stays outside the assistant |
+|---|---|
+| Notes, project structure, scripts, retrieval preferences, personal instructions and suggested routines | Identity, organizational policy, funding limits, credential access, isolation, retention and audit history |
+| Private skills and their tests | Mandatory gates, plugin installation privileges, external recipients and shared-skill approval |
+
+Discover capabilities through compact descriptions, permissions and versions. Load details when the task warrants them. Removing a skill must leave the underlying authorized primitives available. A plugin or generated file that asks to weaken a gate has no authority to do so.
+
+### User control across channels · PA-02, PA-10, PA-18
+
+The web interface and WhatsApp operate on the same authorized records. The table describes user abilities, leaving screen layout and commands open. A revoked session must lose access even when it has a cached preview.
+
+| Surface | The person can |
+|---|---|
+| Conversation and activity | Ask what is running, why the agent woke, what changed and what needs a decision. Steer, pause, resume or cancel a specific goal. |
+| Workspace and artifacts | Browse projects, preview and download a version, compare changes, restore work and inspect or revoke sharing. |
+| Memory and skills | Inspect evidence and scope, correct or forget a belief, reject a suggested routine, disable a skill and restore a prior version. |
+| Commitments and autonomy | See the purpose, origin, next condition, expiry and recent outcome. Change initiative independently from communication permission. |
+| Connections and consumption | Inspect and revoke grants. See reserved and actual spend by goal, pending charges, blocked work and available budget. |
+
+Give the person a way to pause all autonomous work without waiting for inference or purchasing more capacity. Resuming after a pause rechecks current grants and whether the work is still relevant. It must not replay every missed notification.
+
+### Runtime boundary and model upgrades · PA-12, PA-13, PA-19
+
+The general runtime owns sessions, context assembly, capabilities, execution, goals, events, recovery and receipts. A Control Vivo plugin owns procurement vocabulary, record watchers, SECOP adapters and domain procedures. The existing kernel remains authoritative for financial decisions. Removing that plugin must leave the spreadsheet assignment usable. Keep this boundary inside the current repository until a separate distribution has a demonstrated need.
+
+Keep durable state readable across provider changes. Preserve the goal, original evidence references, current permissions, pending effects and artifact versions independently of any provider's opaque continuation token. If a replacement runtime lacks a required capability, report that limitation and keep the checkpoint recoverable.
+
+For each material model or harness upgrade, replay the same authorized fixtures with the minimal loop, the production harness and the production harness with selected optional guidance removed. Hold tools, budgets, input versions and mandatory gates constant. Compare verified outcomes, missed opportunities, interruptions, skill regressions, retrieval loss, tool failures, latency and cost per completed goal. Record the model, prompt, plugin and skill versions. Repeat variable cases and report uncertainty. A privacy breach or unauthorized effect blocks promotion. Set quality and cost tolerances before the comparison, retain the last working configuration and roll back on regression.
+
 ## Non-goals
 
 - A universal procurement alert subscription product. Domain watches are one use of the assistant.
@@ -325,7 +406,7 @@ A trace connects person, goal, trigger, permission decision, model and skill ver
 
 ## Acceptance criteria
 
-The following are proposed release tests. None is certified by this document. Use synthetic identities and controlled clocks first. For the idle and timer scenarios, advance the test clock by 24 hours and record all wake, compute and delivery receipts. Repeat the complete journey in a consented pilot with real transports and bounded spend before declaring production readiness.
+These release criteria define the v0.4 baseline. This document records no test results. Use synthetic identities and controlled clocks first. For the idle and timer scenarios, advance the test clock by 24 hours and record all wake, compute and delivery receipts. Repeat the complete journey in a consented pilot with real transports and bounded spend before declaring production readiness.
 
 | Test | Scenario and pass condition | Requirements |
 |---|---|---|
@@ -347,6 +428,16 @@ The following are proposed release tests. None is certified by this document. Us
 | A16 | Warm caches with the same query for two people, then revoke access, edit a source and delete a remembered fact. Inspect the next model input and worker payload. Zero stale or unauthorized excerpts may survive. | PA-01, 06, 14 |
 | A17 | Hide a relevant row outside the first search results. Verify it can be found by opening the source. Compare exact, paraphrased, contradictory and unavailable evidence. Distinguish no match from retrieval failure. | PA-03, 06, 13, 14 |
 | A18 | Replay an unchanged turn, then change one file mid-turn. Verify no duplicate briefing or repeated expensive retrieval on unchanged steps, and a fresh delta after the edit. Compare cold and warm outcomes and account for cached context in window occupancy. | PA-11, 12, 14 |
+| A19 | Supply an unfamiliar workbook format. Allow a parser, destroy the sandbox and restore on a clean worker without a snapshot. Reproduce verified totals. Deny the parser in a second run and verify safe recovery or a precise request for help. | PA-03–05, 15 |
+| A20 | Disconnect a source during work. Verify zero later reads using the old grant and zero credentials in worker files, logs, prompts or snapshots. Confirm an unrelated source still works. | PA-01, 15, 18 |
+| A21 | Race two workers, a user edit and an expired lease. Accept zero stale writes, preserve both conflicting versions, and keep combined reservations within the parent budget. | PA-05, 11, 16 |
+| A22 | Change the deadline in one channel and cancel in another while a child is running. Verify both views converge, the old wake cannot publish, and a different goal remains operable. | PA-02, 08, 16, 18 |
+| A23 | Replay 100 copies of one change, reorder two versions, skip a version and include a self-generated report event. Verify one logical effect for the duplicate, recovery of the gap, no recursive run and no lost late change. | PA-08, 11, 17 |
+| A24 | Promote a parser skill against held-out inputs, introduce a faulty version, revoke it and recover the last good behavior. A request inside the skill for broader permissions grants zero access. | PA-07, 13, 19 |
+| A25 | Preview, export and share one revision with a second user. Publish a private revision and revoke the original share. The second user cannot fetch either through the service after revocation. | PA-01, 05, 18 |
+| A26 | Exhaust the budget. Inspect usage, cancel a goal, revoke a connector and pause all autonomous work without any model call. Restore capacity and resume without a burst of stale messages. | PA-02, 10, 11, 17, 18 |
+| A27 | Disable the procurement plugin and interrupt the model during the meeting assignment. Recover using a compatible runtime and prove the result still opens, the original permissions hold and no effect repeats. Reject an incompatible fallback. | PA-08, 13, 16, 19 |
+| A28 | Compare three harness variants on the same fixtures under two model versions. Capture outcome, safety, interruption, cost and latency differences. Demonstrate rollback on an injected authorization regression. | PA-11–14, 19 |
 
 ## Implementation boundary and drift control
 
@@ -359,7 +450,14 @@ The following are proposed release tests. None is certified by this document. Us
 | Alert topics, optional contract filter, signed domain signal and deadline checks in the institutional round | No general goal runtime, independent personal timers, file events or arbitrary task continuation |
 | Optional autonomous worker and per-profile turn caps | No unified person-level monetary accounting across roles and workers, protected trace replay or complete live pilot |
 
-**Proposed implementation order** — start with the lean loop, identity, execution and artifact recovery. Exercise A1, A2, A8 and A11–A14 on that first slice. Prove context continuity and isolation with A15–A18 before relying on cross-session memory. Then prove A3 and A4 with the institutional round disabled. Add reflection and communication against A5 and A6. Instrument cost, privacy and recovery from the first slice and close A7, A9 and A10 before a pilot. Parallel lanes may own separate subsystems once their shared contracts are agreed.
+**Proposed verification slices** — These group evidence for delivery planning. They impose no order on model reasoning. Use synthetic identities, controlled clocks and isolated resources before any live pilot.
+
+| Slice | Acceptance evidence |
+|---|---|
+| Personal computer, artifact recovery and independent loop | A1, A2, A8, A11–A13, A19, A20, A25 |
+| Continuity under interruption, changing context and concurrent work | A3, A4, A7, A10, A15–A18, A21–A23, A27 |
+| Learning, communication and user controls | A5, A6, A24, A26 |
+| Observability, evaluation and upgrade safety across every slice | A9, A14, A28 |
 
 **Drift check** — if a new kind of task requires a change to the core loop, explain why a tool, skill, plugin or scoped gate cannot express it. Treat fixed topic lists, step counts and action enums as domain or resource decisions, never as the limits of what the assistant can think about.
 
