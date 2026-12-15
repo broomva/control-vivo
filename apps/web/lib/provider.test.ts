@@ -236,6 +236,16 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     expect(accepted.status).toBe(202);
     expect(await accepted.text()).toBe("");
     expect(await rpc("ping")).toEqual({ jsonrpc: "2.0", id: 10, result: {} });
+    const beforeDiscovery = await write(
+      "select count(*)::int as count from provider_read_audit",
+    );
+    for (const method of ["tools/list", "resources/list"]) {
+      for (const cursor of [42, "unknown"])
+        expect((await rpc(method, { cursor })).error.code).toBe(-32602);
+    }
+    expect(
+      await write("select count(*)::int as count from provider_read_audit"),
+    ).toEqual(beforeDiscovery);
     const tools = (await rpc("tools/list")).result.tools;
     expect(tools.map((item: { name: string }) => item.name)).toEqual([
       "list_alerts_v1",

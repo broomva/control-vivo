@@ -314,6 +314,12 @@ export async function providerRequest(req: Request) {
       return error(-32601, "Method not found");
     if (method === "initialize" && !initialize.safeParse(params).success)
       return error(-32602, "Invalid params");
+    // Discovery always fits in one page and never issues a continuation cursor.
+    if (
+      (method === "tools/list" || method === "resources/list") &&
+      params?.cursor !== undefined
+    )
+      return error(-32602, "Invalid params");
     let input: Query | undefined;
     if (method === "tools/call") {
       const parsed = query.safeParse(params?.arguments);
