@@ -1,7 +1,9 @@
 # The personal agent · a workspace that continues between conversations
 
-Status: Draft — proposed for product and architecture review  
-Version 0.1 · 15 December 2026 · Control Vivo  
+Status: Draft — proposed for product and architecture review
+
+Version 0.1 · 15 December 2026 · Control Vivo
+
 **Decision requested** — Does this describe the assistant we want to build? Product direction comes from the owner's design discussion. The mechanisms below are proposals. No provider, storage engine, spending limit or delivery permission is approved by this document.
 
 ## Objective
