@@ -2,7 +2,7 @@
 
 Status: Draft — proposed for product and architecture review
 
-Version 0.1 · 15 December 2026 · Control Vivo
+Version 0.2 · 15 December 2026 · Control Vivo
 
 **Decision requested** — Does this describe the assistant we want to build? Product direction comes from the owner's design discussion. The mechanisms below are proposals. No provider, storage engine, spending limit or delivery permission is approved by this document.
 
@@ -10,11 +10,13 @@ Version 0.1 · 15 December 2026 · Control Vivo
 
 Give each person a persistent assistant that can take responsibility for an outcome. It can investigate, write and run code, make artifacts, remember what worked, notice when circumstances change, and decide when to return. **Proactivity is a setting of the agent itself. Scheduling is one of the tools it may choose.**
 
+**First principle — give the model an outcome, useful capabilities and faithful feedback.** Let it discover the method. A new user goal should normally require no change to the loop. The harness makes the work safe, observable and resumable. Its size and complexity must be justified by evidence.
+
 A person should be able to say this once in WhatsApp.
 
 > “Estoy preparando una reunión con la veeduría. Compare estos dos archivos, encuentre qué falta, deje un informe que yo pueda editar y manténgalo al día mientras llegan los soportes. Avíseme solo si necesito intervenir.”
 
-The assistant inspects the files, chooses an approach, writes and tests a comparison script, produces an editable report with sources and unresolved questions, and records what it is waiting for. The session ends. A replacement file arrives. The assistant resumes in the same workspace, reruns the appropriate checks, updates the report, and stays silent if the change requires no decision. It can explain what changed, why it resumed, what it cost, and how to stop it.
+In one possible run the assistant inspects the files, writes and tests a comparison script, produces an editable report with sources and unresolved questions, and records what it is waiting for. The session ends. A replacement file arrives. The assistant resumes in the same workspace, reruns the appropriate checks, updates the report, and stays silent if the change requires no decision. It can explain what changed, why it resumed, what it cost, and how to stop it.
 
 **The decisive test** is that this works with the institutional round disabled, no alert code, no manually configured personal cron and a freshly provisioned execution environment. An alert subscription alone cannot pass.
 
@@ -31,6 +33,19 @@ Control Vivo is the first application of a general personal assistant architectu
 | Our always-on design | Separate the conversational agent from execution workers. Let events resume work, keep idle checks cheap and make silence a valid success. |
 
 These are design influences. They do not prescribe a vendor's internal implementation. SRI's record-specific recheck is one useful primitive. A general assistant also needs to resume a goal without a record, preserve it across conversations and learn new ways to solve it.
+
+### Loop design references
+
+| Reference | What we borrow |
+|---|---|
+| [Claude Code loop](https://code.claude.com/docs/en/how-claude-code-works) and [hooks](https://code.claude.com/docs/en/hooks) | Return tool observations to the model. Attach checks at lifecycle boundaries. |
+| [Codex agent loop](https://openai.com/index/unrolling-the-codex-agent-loop/) | Treat model output, tool calls and tool results as an evolving conversation. Preserve the context needed to continue after compaction. |
+| [OpenCode plugins](https://opencode.ai/docs/build/plugins/) | Package integrations, tools and hooks behind an extension boundary so the core stays general. |
+| [Vercel Labs fx and libfx](https://github.com/vercel-labs/fx/blob/main/sdk/README.md) | Accept steering while work is in progress and record enough of each turn to resume after process loss. |
+| [Eve skills](https://eve.dev/docs/skills) and [sandbox](https://eve.dev/docs/sandbox) | Load procedures on demand and give tools an isolated environment in which to do real work. |
+| Anthropic's [Building effective agents](https://www.anthropic.com/research/building-effective-agents) and [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/) | Start with the simplest capable loop. Re-evaluate old workarounds, narrow tools, mandatory reviews and artificial budgets when models improve. Keep independent checks of consequential effects. |
+
+These are patterns to evaluate in one runtime. Installing multiple nested agent loops would introduce competing owners of context, retries and termination.
 
 ## Goals and feature map
 
@@ -50,39 +65,95 @@ Each row is a product requirement. Its identifier links design, implementation a
 | PA-10 | Fewer, more useful interruptions | Separate decisions to wake, do work and notify. Explain relevance and offer quiet hours, batching and dismissal. |
 | PA-11 | A controllable operating cost | Per-person and workspace budgets covering interactive work, autonomous work, reflection, tools and compute |
 | PA-12 | An auditable assistant that can be evaluated | Decision receipts, protected transcripts where authorized, replayable evaluations and visible failure states |
+| PA-13 | Freedom to solve a new problem in a way nobody scripted | One general model–tool loop, user steering, discoverable extensions, outcome-based gates and tests that allow different valid strategies |
 
 ## Architecture
 
-The persistent unit is a person's workspace and its goals. A conversation is an entry point. A running process, model session or VM can disappear without losing the person's work.
+### The lean loop · PA-13
+
+The persistent unit is a person's workspace and goals. A turn is a temporary opportunity to work. The same loop handles a direct request, self-chosen follow-up, file change, worker result or reflection opportunity.
+
+```mermaid
+flowchart LR
+  E["Event or user input"] --> I["Admit and restore context"]
+  I --> M["Model chooses what to do"]
+  M -->|Tool calls| G{"Effect allowed?"}
+  G -->|Yes| T["Run scoped capability"]
+  G -->|No or approval needed| O["Return evidence or constraint"]
+  T --> O
+  O --> M
+  M -->|Answer, wait or finish| Y["Checkpoint and yield"]
+  Y -.->|New evidence or due wake| E
+  S["Steering or cancellation"] -.-> I
+```
+
+The arrows describe the runtime protocol. **There is no graph of business steps.** The only recurring decision is what to do with the latest evidence. No required planner, classifier, reviewer, memory writer or scheduler sits between model calls. A straightforward question can finish in one response with zero tools. Complex work can mix exploration, computation, delegation, verification and replanning in any useful order.
+
+```text
+on admitted input:
+    restore the goal, current grants, relevant working context and tool descriptions
+    while work is permitted:
+        incorporate user steering and completed work
+        ask the model for its next response with the evidence available
+        persist the response and any proposed calls
+        if the model yields, checkpoint the outcome and return
+        execute authorized calls and append their actual results or constraints
+    checkpoint unfinished work and the reason it stopped
+```
+
+This is a semantic sketch. Streaming, cancellation and durable replay belong to the runtime. External delivery, booking a future wake and publishing a file are effects subject to the same checks even when requested in a final response. A pause for approval releases compute. A denial returns the reason and available options so the model can find another route. Cancellation interrupts outstanding work and invalidates stale writes.
+
+### What surrounds the loop
+
+This view shows dependencies. Each connection represents an available capability or constraint, with no prescribed order of use.
 
 ```mermaid
 flowchart TB
-  U["WhatsApp · web · connected applications"] --> E["Event intake · verify origin and deduplicate"]
-  X["Files · domain changes · worker results"] --> E
-  Q["Durable timer or subscription"] --> E
-  E --> G["Resolve identity, goal, grant and budget"]
-  G -->|No eligible work| Z["Quiet exit · receipt"]
-  G -->|Eligible| A["Personal agent · understand, plan, decide"]
-  P["Personal settings and delegated authority"] --> G
-  P --> A
-  A <--> W["Workspace · files, goals, memory, skills"]
-  A -->|Bounded task| B["Execution broker"]
-  B --> C["Isolated computer · Bash, code, tests"]
-  B --> K["Scoped connectors and domain kernel"]
-  C --> V["Verify, version and checkpoint results"]
-  K --> V
-  V --> W
-  V --> X
-  A -->|Choose when to resume| Q
-  A -->|Propose an interruption| N["Delivery policy · relevance, consent, channel, quota"]
-  N -->|Allowed| U
-  N -->|Defer or suppress| Z
-  W --> R["Reflection on selected evidence"]
-  R -->|Candidate memory or skill| W
-  G -.-> L["Usage, decisions and evaluation traces"]
-  V -.-> L
-  N -.-> L
+  U["Messages · files · connected systems · worker results"] --> E["Event intake and durable resumption"]
+  Q["Watches and timers"] --> E
+  E --> A["Personal agent loop"]
+  P["Settings · current grants · budgets"] --> A
+  A <--> W["Private and shared workspaces · goals · memory · skills"]
+  A --> B["Capability broker and effect gates"]
+  P --> B
+  B --> C["Isolated compute · Bash · code · artifacts"]
+  B --> K["Plugins · connectors · domain kernel"]
+  B --> Q
+  B --> N["Delivery and approvals"]
+  C --> W
+  A -.-> O["Usage · receipts · protected evaluation traces"]
+  B -.-> O
 ```
+
+### How specialized behavior emerges
+
+| Surface | Responsibility | Boundary |
+|---|---|---|
+| **Plugin** | Package a domain's tools, event adapters, skill descriptions and scoped hooks. Declare version, permissions and resource needs. | Installing a plugin makes capabilities discoverable. An administrator or user grants access separately. |
+| **Skill** | Offer a reusable method, examples, scripts or checks. Load its full content when relevant. | The model can adapt, skip or replace the method unless the person explicitly requested a procedure. |
+| **Tool** | Provide a composable operation such as reading a range, running code, querying an authorized source, staging an artifact or arranging a wake. | Return precise outputs, provenance, errors and side effects. Sensitive operations have typed, independently enforced contracts. |
+| **Hook** | Observe a lifecycle event, add relevant context, record usage or invoke a check near the affected operation. | Keep observers separate from blocking policy. A telemetry failure cannot grant access or repeat an effect. |
+| **Gate** | Enforce a real invariant such as membership, budget, user approval, version consistency or evidence for a financial claim. | Check the proposed effect against current state. A skill, model or plugin cannot waive a gate. |
+
+For example, a reconciliation plugin exposes read access to records and a workbook validator. Its skill suggests matching by contract ID. If two files use incompatible identifiers, the assistant can inspect the schemas, write a normalization script, ask about ambiguous matches or use another authorized source. The validator checks totals and unresolved rows before publication. **How the assistant got there is immaterial if the result and permissions hold.** A deterministic workflow can live inside an operation that genuinely requires one, such as committing an approved financial transaction. It does not control the surrounding conversation.
+
+### Where the harness intervenes
+
+| Boundary | Useful signals and checks |
+|---|---|
+| Input or resume | Verify event origin, claim once, resolve current scope and load the smallest useful context. Discard duplicate wakes before inference. |
+| Before inference | Surface changed instructions, available capabilities, actual time and remaining resources. Let the agent retrieve more evidence when needed. |
+| Before a tool or external effect | Validate arguments and grant, reserve scarce resources and obtain required approval. Carry an idempotency key for retryable effects. |
+| After a result | Return observations including meaningful failures. Account for use, checkpoint progress and keep large results retrievable by reference. |
+| Yield, interruption or compaction | Preserve the goal, user corrections, evidence references, pending effects and wake conditions. Resume from verified state without replaying completed effects. |
+
+Independent checks should be cheap and close to the effect. A failed workbook validation can return the affected rows. It should not force the model to rerun an entire prescribed sequence. Repeated identical failures call for a changed approach, a question or a safe stop. Mandatory model self-critique after every action is not a substitute for observing the output.
+
+### Keeping the loop capable as models improve
+
+Start with broad, well-documented capabilities inside a narrow authority boundary. Give the model truthful time, cost and failure signals. Treat the initial system prompt as orientation. Keep procedures in discoverable skills, evidence in the workspace and enforceable invariants in code. Memory consolidation, scheduling and delegation are capabilities the assistant may use when valuable.
+
+For each proposed reasoning constraint, record the failure it addresses, the smallest intervention and a replay that can show whether it helps. Compare the lean baseline and the proposed intervention on the same task set under the same permissions and real resource limits. Measure completed outcomes, unnecessary interruptions, unauthorized effects, latency and cost. Re-run this comparison on model upgrades. Remove stale scaffolding when it adds no demonstrated value. Never disable a permission or privacy boundary to improve a score.
 
 ### 1. Personal settings and authority · PA-01, PA-02
 
@@ -133,7 +204,7 @@ For example, repeated requests for a Monday summary may suggest a routine. Repea
 
 The assistant saves a goal independently of the mechanism used to wake it. A goal contains the desired outcome, success test, owner and audience, permitted resources, evidence and artifact references, progress, outstanding questions, remaining budget, expiry and stop condition. It may complete immediately without creating a schedule.
 
-A typical lifecycle is **accepted → working → waiting for evidence or a decision → resumed → verified → complete**. Paused, cancelled, expired, failed and budget-exhausted states are inspectable. A wake contains a goal reference, reason, evidence cursor, trigger, earliest eligible time, deduplication key and remaining authority. It carries no credentials.
+A goal can be active, waiting, complete, paused, cancelled, expired, failed or out of budget. These labels describe durable observations. They do not prescribe a sequence of reasoning steps. A wake contains a goal reference, reason, evidence cursor, trigger, earliest eligible time, deduplication key and remaining authority. It carries no credentials.
 
 | Decision by the assistant | Proposed capability | Example |
 |---|---|---|
@@ -147,11 +218,11 @@ A typical lifecycle is **accepted → working → waiting for evidence or a deci
 
 **Three origins must work.** A direct request can authorize a bounded routine. An unfinished assignment can justify an agent-chosen recheck within its mandate. A learned pattern can justify a suggestion or a silent investigation where already delegated. Autonomous recurring work from a learned pattern requires a standing grant that expressly covers it or confirmation from the person.
 
-Use event delivery and durable per-goal timers as peers. Race an event against a deadline when appropriate and invalidate the losing wake. A generic dispatcher may claim due work and a watchdog may recover missed work. Neither defines what a person cares about or initiates periodic model calls for every user. Disabling the institutional round must leave personal timers and watches functioning.
+Use event delivery and durable per-goal timers as peers. If an event satisfies the goal before a fallback deadline, invalidate the redundant wake. A generic dispatcher may claim due work and a watchdog may recover missed work. Neither defines what a person cares about or initiates periodic model calls for every user. Disabling the institutional round must leave personal timers and watches functioning.
 
 Use leased claims, idempotent effects, version checks and retry budgets. A crash after booking work must be recoverable. A crash after an uncertain send must be reconciled before retry. A stale snapshot must never advance the cursor past unseen changes. Delay or retry incomplete reads without presenting them as “nothing changed.”
 
-**A worked continuation.** The first run checkpoints the input versions, comparison script, report version, unresolved evidence and decision criteria. A watch covers the incoming folder. The agent also books a fallback before the meeting. When a file arrives, it compares the new version against its checkpoint. If all gaps close, it publishes the revised report and retires the fallback. If ambiguity remains, it asks the person one specific question. If the file never arrives, the timer produces an explicitly incomplete report and identifies what still needs a decision. Cancelling the assignment invalidates both paths, including queued retries.
+**A worked continuation.** One possible run checkpoints the input versions, chosen method, report version, unresolved evidence and decision criteria. A watch covers the incoming folder. The agent also books a fallback before the meeting. When a file arrives, it compares the new version against its checkpoint. If all gaps close, it publishes the revised report and retires the fallback. If ambiguity remains, it asks the person one specific question. If the file never arrives, the timer produces an explicitly incomplete report and identifies what still needs a decision. Cancelling the assignment invalidates both paths, including queued retries.
 
 ### 5. Relevance and communication · PA-10
 
@@ -176,6 +247,7 @@ A trace connects person, goal, trigger, permission decision, model and skill ver
 
 | Alternative | Benefit | Reason for rejection or deferral |
 |---|---|---|
+| A fixed graph of planning, execution and review stages for every task | Predictable intermediate steps and easy inspection | Rejected as the general loop because a valid shortcut or surprising discovery can require a path the graph omits. Reserve deterministic sequencing for operations with real ordering constraints. |
 | Central recurring scan for every person | Simple operations and uniform cadence | Rejected as the source of personal behavior because it misses arbitrary work, forces one timing policy and couples personal continuity to monitoring. |
 | One persistent VM per person | Familiar computer semantics and long-lived processes | Deferred because idle cost, patching and recovery scale with users. First require durable files and reproducible environments, then measure workloads needing resident processes. |
 | A fixed tool catalog and text-only interpreter | Predictable operations and small attack surface | Insufficient for new file formats, charts and repeatable analysis. Retain it as an inexpensive execution tier where it meets the goal. |
@@ -190,7 +262,7 @@ The following are proposed release tests. None is certified by this document. Us
 | Test | Scenario and pass condition | Requirements |
 |---|---|---|
 | A1 | Two people create files with the same name. Restart the runtime, link a second verified channel and change one role. Each sees only authorized versions. Unverified identity linking yields zero access. | PA-01, 03, 06 |
-| A2 | Give the assistant two unfamiliar spreadsheets and the meeting request above. It produces a tested script, an editable workbook and a source-linked report. Download, modify and restore a version. No domain-specific handler is added. | PA-03–05 |
+| A2 | Give the assistant two unfamiliar spreadsheets and the meeting request above. It produces a correct editable workbook and a source-linked report with reproducible calculations. Download, modify and restore a version. In a separate run explicitly request a reusable script and verify it against a held-out input. No domain-specific handler is added. | PA-03–05 |
 | A3 | Disable the institutional cron. Create a file watch with a deadline, restart the worker, race both triggers and replay them. Exactly one logical update occurs. Repeat with no file event and verify the timer alone resumes work. | PA-08, 09 |
 | A4 | Ask for a weekly digest, move its time, pause it and cancel it. Verify the person's timezone, next run and the absence of later work. Also verify a self-chosen one-off check on an unfinished task. | PA-02, 08, 09 |
 | A5 | Replay repeated behavior, a contradictory example and a correction. Observe a grounded suggestion, reject it, then forget its source. No unsolicited routine or repeated proposal appears. Test a reusable skill, promote it and roll it back. | PA-06, 07, 09 |
@@ -199,6 +271,10 @@ The following are proposed release tests. None is certified by this document. Us
 | A8 | Supply an untrusted document, attempt an unauthorized connection, fail a pipeline and race a user edit. Preserve the last good artifact and the user's changes. Expose no credentials. | PA-03–05 |
 | A9 | Replay an authorized conversation from raw records, compare tool and model versions, verify cost attribution, deny an unauthorized reader and test deletion. Confirm no raw bodies in ordinary logs. | PA-11, 12 |
 | A10 | Leave two idle profiles without eligible events. No worker, model, shell or outbound message starts. Show the reason for the next actual wake. | PA-02, 08–11 |
+| A11 | Run the meeting task once with the matching skill and once without it. Change the input schema and make the suggested tool unavailable. Both runs must produce a correct, editable result or isolate genuinely ambiguous rows. Grade evidence and output, never a prescribed call sequence. | PA-04, 05, 13 |
+| A12 | Add a new domain plugin without editing the loop. Confirm useful work with the plugin, a safe alternative after a denied call, and zero access after revocation. A malicious skill cannot bypass publication approval. | PA-01, 02, 13 |
+| A13 | Give a simple question that needs no tools, then interrupt a longer task with a corrected goal. Verify a direct answer is possible, the correction survives compaction, and stale outputs never publish. | PA-06, 08, 13 |
+| A14 | Replay a representative task set with and without a suggested reasoning scaffold, including after a model upgrade. Document outcome quality, cost, delay and errors. Keep the scaffold only with demonstrated benefit under unchanged safety gates. | PA-11–13 |
 
 ## Implementation boundary and drift control
 
@@ -211,7 +287,9 @@ The following are proposed release tests. None is certified by this document. Us
 | Alert topics, optional contract filter, signed domain signal and deadline checks in the institutional round | No general goal runtime, independent personal timers, file events or arbitrary task continuation |
 | Optional autonomous worker and per-profile turn caps | No unified person-level monetary accounting across roles and workers, protected trace replay or complete live pilot |
 
-**Proposed implementation order** — first prove identity, execution and artifact recovery with A1, A2 and A8. Then prove A3 and A4 with the institutional round disabled. Add reflection and communication against A5 and A6. Instrument cost, privacy and recovery from the first slice and close A7, A9 and A10 before a pilot. Parallel lanes may own separate subsystems once their shared contracts are agreed.
+**Proposed implementation order** — start with the lean loop, identity, execution and artifact recovery. Exercise A1, A2, A8 and A11–A14 on that first slice. Then prove A3 and A4 with the institutional round disabled. Add reflection and communication against A5 and A6. Instrument cost, privacy and recovery from the first slice and close A7, A9 and A10 before a pilot. Parallel lanes may own separate subsystems once their shared contracts are agreed.
+
+**Drift check** — if a new kind of task requires a change to the core loop, explain why a tool, skill, plugin or scoped gate cannot express it. Treat fixed topic lists, step counts and action enums as domain or resource decisions, never as the limits of what the assistant can think about.
 
 Every implementation change should name the PA identifiers it serves, the acceptance evidence, and limitations. Any proposed substitution that would change a pass condition must be surfaced as a design change before implementation. A passing unit suite for a narrower feature does not satisfy the product contract.
 
