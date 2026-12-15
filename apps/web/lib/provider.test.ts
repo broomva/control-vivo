@@ -26,6 +26,16 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
       "content-type": "application/json",
     };
     const endpoint = "https://example.test/api/provider/v1";
+    for (const [body, code] of [
+      ["{", -32700],
+      ["null", -32600],
+    ] as const) {
+      const response = await providerRequest(
+        new Request(endpoint, { method: "POST", headers, body }),
+      );
+      expect(response.status).toBe(400);
+      expect((await response.json()).error.code).toBe(code);
+    }
     const get = (id: string) =>
       providerRequest(new Request(endpoint + "?workspace=" + id, { headers }));
     const call = (id: string) =>
@@ -54,6 +64,15 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
         "insert into alertas(workspace_id,nivel,codigo,mensaje) values ($1,'aviso','TEST','private')",
         [id],
       );
+    for (const key of ["workspace", "alert", "after"]) {
+      const url = new URL(endpoint);
+      url.searchParams.set("workspace", workspace);
+      url.searchParams.append(key, other);
+      url.searchParams.append(key, workspace);
+      expect(
+        (await providerRequest(new Request(url, { headers }))).status,
+      ).toBe(400);
+    }
     const page = await (await get(workspace)).json();
     expect(page.items).toHaveLength(1);
     expect(JSON.stringify(page)).not.toContain("private");
@@ -89,8 +108,11 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
       cursor: 1,
     };
     const signed = signChange(change, key);
+    let evidenceReads = 0;
     const receive = (value: unknown) =>
-      receiveChange(authorization, value, key);
+      receiveChange(authorization, value, key, async () => {
+        evidenceReads++;
+      });
     expect(
       (await receive({ ...signed, payload: signed.payload + " " })).outcome,
     ).toBe("denied");
@@ -103,7 +125,9 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
       key,
     );
     expect((await receive(second)).outcome).toBe("gap");
+    expect(evidenceReads).toBe(0);
     const results = await Promise.all([receive(signed), receive(signed)]);
+    expect(evidenceReads).toBe(1);
     expect(results.map((r) => r.outcome).sort()).toEqual([
       "allowed",
       "duplicate",

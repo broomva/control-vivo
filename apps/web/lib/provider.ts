@@ -158,16 +158,13 @@ async function readProvider(
         change.alert !== request?.alert)
     )
       return finish("denied");
-    const page = request ? await evidence(tx, request) : undefined;
-    await afterRead?.();
-    if (change)
+    if (change) {
       await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [
         grant.id,
       ]);
-    const current = await authorize(tx, tokenHash, true);
-    if (!current || JSON.stringify(current) !== JSON.stringify(grant))
-      return finish("denied");
-    if (change) {
+      const current = await authorize(tx, tokenHash, false);
+      if (!current || JSON.stringify(current) !== JSON.stringify(grant))
+        return finish("denied");
       const {
         rows: [receipt],
       } = await tx.query(
@@ -179,6 +176,13 @@ async function readProvider(
       if (receipt.seen || change.cursor <= Number(receipt.last))
         return finish("duplicate");
       if (change.cursor !== Number(receipt.last) + 1) return finish("gap");
+    }
+    const page = request ? await evidence(tx, request) : undefined;
+    await afterRead?.();
+    const current = await authorize(tx, tokenHash, true);
+    if (!current || JSON.stringify(current) !== JSON.stringify(grant))
+      return finish("denied");
+    if (change) {
       await tx.query("insert into provider_event_receipts values ($1,$2,$3)", [
         grant.id,
         change.eventId,
@@ -213,6 +217,8 @@ export async function providerRequest(req: Request) {
     return respond({ error: "denied" }, 403);
   try {
     if (req.method === "GET") {
+      if (new Set(url.searchParams.keys()).size !== url.searchParams.size)
+        return respond({ error: "invalid_query" }, 400);
       const input = query.safeParse(Object.fromEntries(url.searchParams));
       if (!input.success) return respond({ error: "invalid_query" }, 400);
       const read = await readProvider(auth, input.data, "http");
@@ -227,7 +233,20 @@ export async function providerRequest(req: Request) {
     const version = req.headers.get("mcp-protocol-version");
     if (version !== null && version !== supportedVersion)
       return respond({ error: "unsupported_version" }, 400);
-    const message = rpc.safeParse(await req.json().catch(() => null));
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return respond(
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32700, message: "Parse error" },
+        },
+        400,
+      );
+    }
+    const message = rpc.safeParse(body);
     if (!message.success)
       return respond(
         {
