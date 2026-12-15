@@ -12,7 +12,10 @@ base64url bearer per connection. Store its lowercase SHA-256 hex digest in
 `provider_read_grants` with the audience, principal, account, workspace and expiry.
 Keep the bearer only in the caller's credential broker. Never reuse a grant ID or
 reassign a token. Revoke the row and provision a fresh grant for any identity change.
-No endpoint here issues credentials. The current account role and workspace are
+No endpoint here issues credentials. Only the existing human workspace roles
+`coordinador`, `ordenador`, `aprobador`, `receptor` and `auditor` are eligible.
+Adding a role to the application does not grant provider access.
+The current account role and workspace are
 checked before reading and again before returning a page. The same transaction
 writes an audit outcome. An unavailable audit store prevents delivery.
 Denials retain the matching grant ID even after expiry or revocation. Unknown

@@ -1,8 +1,15 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { conTransaccion, type Tx } from "@control-vivo/kernel";
-import { ROLES } from "@control-vivo/ontology";
+import type { Rol } from "@control-vivo/ontology";
 import { z } from "zod";
 
+const readRoles = [
+  "coordinador",
+  "ordenador",
+  "aprobador",
+  "receptor",
+  "auditor",
+] as const satisfies readonly Rol[];
 const uuid = z.uuid().toLowerCase();
 const query = z.strictObject({
   workspace: uuid,
@@ -71,7 +78,7 @@ async function authorize(tx: Tx, tokenHash: string, lock: boolean) {
     where g.token_hash=$1 and g.revoked_at is null and g.expires_at>clock_timestamp()
     and u."workspaceId"=g.workspace_id::text and u.rol=any($2::text[])
     ${lock ? "for share of g,u" : ""}`,
-    [tokenHash, ROLES.filter((role) => role !== "service_agent")],
+    [tokenHash, readRoles],
   );
   return result.rows[0];
 }
@@ -260,7 +267,11 @@ export async function providerRequest(req: Request) {
       );
     }
     const message = rpc.safeParse(body);
-    if (!message.success)
+    if (
+      !message.success ||
+      (message.data.method === "notifications/initialized" &&
+        message.data.id !== undefined)
+    )
       return respond(
         {
           jsonrpc: "2.0",
@@ -274,8 +285,11 @@ export async function providerRequest(req: Request) {
       respond({ jsonrpc: "2.0", id, result: value });
     const error = (code: number, message: string) =>
       respond({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
-    if ((id === undefined) !== (method === "notifications/initialized"))
-      return respond({ error: "invalid_request" }, 400);
+    if (id === undefined && method !== "notifications/initialized")
+      return new Response(null, {
+        status: 400,
+        headers: { "Cache-Control": "no-store" },
+      });
     if (
       ![
         "initialize",

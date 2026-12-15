@@ -160,7 +160,22 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
           }),
         }),
       );
-    expect((await notify(3)).status).toBe(400);
+    const malformed = await notify(3);
+    expect(malformed.status).toBe(400);
+    expect(await malformed.json()).toEqual({
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32600, message: "Invalid Request" },
+    });
+    const unsupported = await providerRequest(
+      new Request(endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ jsonrpc: "2.0", method: "ping" }),
+      }),
+    );
+    expect(unsupported.status).toBe(400);
+    expect(await unsupported.text()).toBe("");
     const audits = await conLectura(
       async (tx) =>
         (
@@ -263,7 +278,18 @@ test("PA-20 A30 scoped reads, events, outage recovery and disconnect", async () 
     await write("update auth_user set rol='service_agent' where id=$1", [user]);
     expect((await get(workspace)).status).toBe(403);
     expect((await (await call(workspace)).json()).error.message).toBe("denied");
-    await write("update auth_user set rol='auditor' where id=$1", [user]);
+    await write("update auth_user set rol='ciudadano' where id=$1", [user]);
+    expect((await get(workspace)).status).toBe(403);
+    for (const role of [
+      "coordinador",
+      "ordenador",
+      "aprobador",
+      "receptor",
+      "auditor",
+    ]) {
+      await write("update auth_user set rol=$2 where id=$1", [user, role]);
+      expect((await get(workspace)).status).toBe(200);
+    }
     expect(await (await get(workspace.toUpperCase())).json()).toEqual(page);
     expect(
       (
