@@ -157,6 +157,8 @@ export async function retomar(
       )
         return { seleccion, reserva: false };
       const dia = new Date(ahora - 5 * 3600000).toISOString().slice(0, 10);
+      if (e.consumo && e.consumo.dia > dia)
+        throw Error("Fecha de consumo inválida");
       if (e.consumo?.dia !== dia) e.consumo = { dia, turnos: 0 };
       if (e.consumo.turnos >= limite) {
         console.warn("agente.iniciativa.agotado", {

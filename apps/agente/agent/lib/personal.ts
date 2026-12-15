@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { z } from "zod";
 import type { Compromiso } from "./compromisos";
 import type { AuthActualMinima } from "./permisos-sesion";
 import {
@@ -10,13 +11,18 @@ import {
 } from "./reflexion";
 import { espacioOperativoConfigurado, resolverRolWhatsApp } from "./whatsapp";
 
+const consumoPersonal = z.strictObject({
+  dia: z.iso.date(),
+  turnos: z.int().min(0).max(10),
+  finalizado: z.int().min(1).max(10).optional(),
+});
 export interface Espacio {
   version: 1;
   modo: "reactivo" | "delegado" | "iniciativa";
   archivos: Record<string, string>;
   aprendizaje: Aprendizaje;
   compromisos: Compromiso[];
-  consumo?: { dia: string; turnos: number; finalizado?: number };
+  consumo?: z.infer<typeof consumoPersonal>;
 }
 type Entorno = Record<string, string | undefined>;
 type Auth = AuthActualMinima | null | undefined;
@@ -108,6 +114,8 @@ export async function conEspacio<T>(
   if (
     e.version !== 1 ||
     !["reactivo", "delegado", "iniciativa"].includes(e.modo) ||
+    (e.consumo !== undefined &&
+      !consumoPersonal.safeParse(e.consumo).success) ||
     !Array.isArray(e.compromisos)
   )
     throw Error("Versión del espacio inválida");

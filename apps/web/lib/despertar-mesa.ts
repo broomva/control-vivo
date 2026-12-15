@@ -11,6 +11,7 @@ export function senalDeMesa(
   const clave = env.CONTROL_VIVO_AGENTE_TOKEN;
   if (
     !url ||
+    !URL.canParse(url) ||
     !/^https:\/\/[a-z0-9.-]+$/i.test(url) ||
     !clave ||
     clave.length < 32 ||

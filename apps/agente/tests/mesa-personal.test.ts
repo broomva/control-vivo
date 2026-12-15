@@ -225,3 +225,35 @@ test("el evento entre web y agente no lleva datos, expira y se liga a la entidad
     }),
   ).toBeNull();
 });
+
+test("un contador corrupto no permite gastar y un origen inválido no interrumpe la acción", async () => {
+  const { senalDeMesa } = await import("../../web/lib/despertar-mesa");
+  expect(
+    senalDeMesa(workspaceId, {
+      CONTROL_VIVO_MESA_URL: "https://256.256.256.256",
+      CONTROL_VIVO_AGENTE_TOKEN: crypto.randomUUID(),
+      CONTROL_VIVO_AGENTE_WORKSPACE: workspaceId,
+    }),
+  ).toBeNull();
+  for (const turnos of [-1, 1.5, null, undefined]) {
+    const s = await preparar();
+    const leer = s.almacen.leer;
+    s.almacen.leer = async (k) => {
+      const r = await leer(k);
+      if (!r) return null;
+      const contenido = JSON.stringify({
+        ...JSON.parse(r.contenido),
+        consumo: { dia: "2026-12-15", turnos },
+      });
+      return { ...r, contenido };
+    };
+    let llamadas = 0;
+    await expect(
+      retomar(a, "auditor", materiales, inicio + hora, s, async () => {
+        llamadas++;
+        return true;
+      }),
+    ).rejects.toThrow("inválid");
+    expect(llamadas).toBe(0);
+  }
+});
